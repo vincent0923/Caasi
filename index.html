@@ -1425,61 +1425,8 @@
             if (remote.security) state.security = remote.security;
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       
-      // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
-      const heroPhrasesEn = ['✨ Let\'s go!', '🚀 Awesome!', '⭐ Ready!', '🔥 Keep it up!'];
-      const heroPhrasesZh = ['✨ 出發冒險！', '🚀 超棒！', '⭐ 準備好了！', '🔥 繼續連勝！'];
-      document.getElementById('stage-hero-btn').addEventListener('click', () => {
-        const av = document.getElementById('stage-hero-avatar');
-        const bubble = document.getElementById('hero-speech-bubble');
-        av.classList.remove('hero-jump');
-        void av.offsetWidth;
-        av.classList.add('hero-jump');
-        AudioEngine.coin();
-        Juice.vibrate(15);
-        const list = activeLang() === 'en' ? heroPhrasesEn : heroPhrasesZh;
-        bubble.textContent = list[Math.floor(Math.random() * list.length)];
-        bubble.classList.remove('hidden');
-        setTimeout(() => { av.classList.remove('hero-jump'); }, 500);
-        setTimeout(() => { bubble.classList.add('hidden'); }, 1500);
-      });
-
-      document.getElementById('stage-chest-btn').addEventListener('click', () => {
-        AudioEngine.tap();
-        const hasLoot = state.submissions.some(s => s.status === 'approved_unclaimed');
-        if (hasLoot) { openNextLootModal(); return; }
-        if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
-        if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }
-        showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本週滿 1,500 分就能開啟銀寶箱喔！', 'gold');
-      });
 
 
-      // Finch ☰ Menu Drawer
-      function openMenuDrawer() {
-        const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
-        const lang = activeLang();
-        document.getElementById('drawer-theme-icon').textContent = th.emoji;
-        document.getElementById('drawer-theme-name').textContent = th.name;
-        document.getElementById('drawer-lang-text').textContent = lang === 'en' ? '切換中文' : 'English';
-        document.getElementById('drawer-sound-text').textContent = AudioEngine.muted ? T().sfxOff : T().sfxOn;
-        document.getElementById('drawer-themes-list').innerHTML = state.profile.unlockedThemes.map(tid => {
-          const item = THEMES[tid]; if (!item) return '';
-          const act = state.profile.activeTheme === tid;
-          return `<button type="button" data-equip-theme="${tid}" class="btn-3d px-3 py-1.5 text-xs font-black flex items-center gap-1 ${act ? 'btn-gold' : 'btn-white'}"><span>${item.emoji}</span><span>${lang === 'en' ? item.shortEn : item.shortZh}</span></button>`;
-        }).join('');
-        document.getElementById('menu-drawer-dialog').showModal();
-      }
-      document.getElementById('open-menu-drawer-btn').addEventListener('click', () => { AudioEngine.tap(); openMenuDrawer(); });
-      document.getElementById('drawer-lang-btn').addEventListener('click', () => { toggleRoleLanguage(); openMenuDrawer(); });
-      document.getElementById('drawer-sound-btn').addEventListener('click', () => { toggleSound(); openMenuDrawer(); });
-      document.getElementById('drawer-parent-btn').addEventListener('click', () => { document.getElementById('menu-drawer-dialog').close(); openPinGate(); });
-      document.getElementById('coin-target-anchor').addEventListener('click', () => { AudioEngine.tap(); state.childTab = 'shop'; renderShell(); });
-
-
-      if ('serviceWorker' in navigator && location.protocol === 'https:') {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
-      }
       renderShell();
             if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已從雲端同步最新家庭資料！', 'success');
           }
@@ -2671,6 +2618,61 @@
       function toggleSound() { AudioEngine.muted = !AudioEngine.muted; if (!AudioEngine.muted) AudioEngine.tap(); renderShell(); }
       document.getElementById('sidebar-sound-btn').addEventListener('click', toggleSound);
       document.getElementById('mobile-sound-btn').addEventListener('click', toggleSound);
+
+      // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
+      const heroPhrasesEn = ['✨ Let\'s go!', '🚀 Awesome!', '⭐ Ready!', '🔥 Keep it up!'];
+      const heroPhrasesZh = ['✨ 出發冒險！', '🚀 超棒！', '⭐ 準備好了！', '🔥 繼續連勝！'];
+      document.getElementById('stage-hero-btn').addEventListener('click', () => {
+        const av = document.getElementById('stage-hero-avatar');
+        const bubble = document.getElementById('hero-speech-bubble');
+        av.classList.remove('hero-jump');
+        void av.offsetWidth;
+        av.classList.add('hero-jump');
+        AudioEngine.coin();
+        Juice.vibrate(15);
+        const list = activeLang() === 'en' ? heroPhrasesEn : heroPhrasesZh;
+        bubble.textContent = list[Math.floor(Math.random() * list.length)];
+        bubble.classList.remove('hidden');
+        setTimeout(() => { av.classList.remove('hero-jump'); }, 500);
+        setTimeout(() => { bubble.classList.add('hidden'); }, 1500);
+      });
+
+      document.getElementById('stage-chest-btn').addEventListener('click', () => {
+        AudioEngine.tap();
+        const hasLoot = state.submissions.some(s => s.status === 'approved_unclaimed');
+        if (hasLoot) { openNextLootModal(); return; }
+        if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
+        if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }
+        showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本週滿 1,500 分就能開啟銀寶箱喔！', 'gold');
+      });
+
+
+      // Finch ☰ Menu Drawer
+      function openMenuDrawer() {
+        const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
+        const lang = activeLang();
+        document.getElementById('drawer-theme-icon').textContent = th.emoji;
+        document.getElementById('drawer-theme-name').textContent = th.name;
+        document.getElementById('drawer-lang-text').textContent = lang === 'en' ? '切換中文' : 'English';
+        document.getElementById('drawer-sound-text').textContent = AudioEngine.muted ? T().sfxOff : T().sfxOn;
+        document.getElementById('drawer-themes-list').innerHTML = state.profile.unlockedThemes.map(tid => {
+          const item = THEMES[tid]; if (!item) return '';
+          const act = state.profile.activeTheme === tid;
+          return `<button type="button" data-equip-theme="${tid}" class="btn-3d px-3 py-1.5 text-xs font-black flex items-center gap-1 ${act ? 'btn-gold' : 'btn-white'}"><span>${item.emoji}</span><span>${lang === 'en' ? item.shortEn : item.shortZh}</span></button>`;
+        }).join('');
+        document.getElementById('menu-drawer-dialog').showModal();
+      }
+      document.getElementById('open-menu-drawer-btn').addEventListener('click', () => { AudioEngine.tap(); openMenuDrawer(); });
+      document.getElementById('drawer-lang-btn').addEventListener('click', () => { toggleRoleLanguage(); openMenuDrawer(); });
+      document.getElementById('drawer-sound-btn').addEventListener('click', () => { toggleSound(); openMenuDrawer(); });
+      document.getElementById('drawer-parent-btn').addEventListener('click', () => { document.getElementById('menu-drawer-dialog').close(); openPinGate(); });
+      document.getElementById('coin-target-anchor').addEventListener('click', () => { AudioEngine.tap(); state.childTab = 'shop'; renderShell(); });
+
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
 
       renderShell();
 
