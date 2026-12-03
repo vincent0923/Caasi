@@ -963,7 +963,7 @@
           </div>
           <div>
             <label for="edit-task-title" class="block text-xs font-black text-muted mb-1">任务名称（中文，可留空同英文）</label>
-            <input id="edit-task-title" type="text" placeholder="例如：帮忙擺放餐具" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+            <input id="edit-task-title" type="text" placeholder="例如：帮忙摆放餐具" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -1010,7 +1010,7 @@
         </div>
         <div class="pt-2 flex gap-2">
           <button type="button" data-close-dialog="task-editor-dialog" class="btn-3d btn-white flex-1 py-2.5 font-black text-xs">Cancel / 取消</button>
-          <button type="submit" class="btn-3d btn-blue flex-1 py-2.5 font-black text-sm">Save Quest / 储存</button>
+          <button type="submit" class="btn-3d btn-blue flex-1 py-2.5 font-black text-sm">Save Quest / 存储</button>
         </div>
       </form>
     </div>
@@ -1164,14 +1164,14 @@
         nintendo: {
           id: 'nintendo', name: 'Super Nintendo Bros.', shortEn: 'Nintendo', shortZh: '任天堂兄弟', emoji: '🍄', cost: 0,
           taglineEn: 'Tactile Mario 3D pop buttons + classic 8-bit coin SFX',
-          taglineZh: '经典马力歐微 3D 活力卡通 + 8-bit 金币音效',
+          taglineZh: '经典马里奥微 3D 活力卡通 + 8-bit 金币音效',
           swatches: ['#FF4B4B', '#FFC800', '#58CC02', '#1CB0F6'],
           confetti: ['#FF4B4B', '#FFC800', '#1CB0F6', '#58CC02', '#CE82FF'], coinChar: '★'
         },
         minecraft: {
           id: 'minecraft', name: 'Minecraft', shortEn: 'Minecraft', shortZh: 'Minecraft', emoji: '⛏️', cost: 500,
           taglineEn: 'Blocky grass, stone & diamond pixels + XP orb chimes',
-          taglineZh: '草地泥土钻石像素方块 + 敲击与经验球叮鈴音',
+          taglineZh: '草地泥土钻石像素方块 + 敲击与经验球叮铃音',
           swatches: ['#56A82E', '#635342', '#3CD0D4', '#FCEE4B'],
           confetti: ['#56A82E', '#3CD0D4', '#FCEE4B', '#8B5A2B'], coinChar: '◆'
         },
@@ -1199,12 +1199,12 @@
         metroid: {
           id: 'metroid', name: 'Metroid', shortEn: 'Metroid', shortZh: '银河战士', emoji: '🛸', cost: 500,
           taglineEn: 'Deep space purple, Samus suit orange & visor green + sci-fi item jingle',
-          taglineZh: '深空暗紫、薩姆斯装甲橘红与极光绿 + 科幻道具琶音',
+          taglineZh: '深空暗紫、萨姆斯装甲橘红与极光绿 + 科幻道具琶音',
           swatches: ['#12091C', '#FF5522', '#22E58A', '#C084FC'],
           confetti: ['#FF5522', '#22E58A', '#FFAE1A', '#C084FC'], coinChar: '✦'
         },
         gundam: {
-          id: 'gundam', name: 'Gundam RX-78', shortEn: 'Gundam', shortZh: '钢弹', emoji: '🛡️', cost: 500,
+          id: 'gundam', name: 'Gundam RX-78', shortEn: 'Gundam', shortZh: '高达', emoji: '🛡️', cost: 500,
           taglineEn: 'White armor hangar tricolors + beam saber & Newtype flash SFX',
           taglineZh: '机库白甲三原色精密线条 + 光束军刀与新人类闪光音',
           swatches: ['#FFFFFF', '#1D4ED8', '#DC2626', '#FACC15'],
@@ -1346,24 +1346,24 @@
       const STORAGE_KEY = 'starquest_pwa_state_v11';
 
       const DEFAULT_TASKS = [
-        { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣掛进衣橱', domain: 'housekeeping', rarity: 'legendary', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣挂进衣橱', domain: 'housekeeping', rarity: 'legendary', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一周不乱丢零食包装', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
         { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一周不乱丢袜子衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
         { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一周保持房间整洁', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: true },
-        { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遺留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遗留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
         { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一周学校不弄丢餐盒/水壶/衣物/帽子', domain: 'study', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壶 Water Bottle', '🧥 学校衣服外套', '🧢 学校帽子'] },
-        { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服掛衣橱', domain: 'housekeeping', rarity: 'rare', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服挂衣橱', domain: 'housekeeping', rarity: 'rare', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '帮忙晾全家衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
         { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丢回收垃圾', domain: 'housekeeping', rarity: 'epic', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每周作业（每早1天 +300分）', domain: 'study', rarity: 'legendary', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
         { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时睡觉', domain: 'health', rarity: 'rare', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
-        { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Practice Piano', title: '練钢琴', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Practice Piano', title: '练钢琴', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Play Tennis', title: '打网球', domain: 'health', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '上悟空网课', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
         { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', rarity: 'common', basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
         { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
-        { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '徹底整理小孩房', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
+        { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '彻底整理小孩房', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
       ];
 
       function getDefaultState() {
@@ -1405,6 +1405,12 @@
           merged.profile = Object.assign(getDefaultState().profile, parsed.profile || {});
           merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
           merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
+          // Refresh preset task Simplified Chinese titles & subItems without losing user progress
+          if (Array.isArray(merged.tasks)) {
+            const defMap = {};
+            DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
+            merged.tasks = merged.tasks.map(t => defMap[t.id] ? Object.assign({}, t, { title: defMap[t.id].title, titleEn: defMap[t.id].titleEn, subItems: defMap[t.id].subItems, subItemsEn: defMap[t.id].subItemsEn }) : t);
+          }
           return merged;
         } catch (e) { return getDefaultState(); }
       }
@@ -1461,7 +1467,7 @@
 
 
       renderShell();
-            if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭资料！', 'success');
+            if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
           }
         } catch (e) {}
       }
@@ -1699,7 +1705,7 @@
           { id: 'quests', label: lang === 'en' ? 'Home' : '大本营', emoji: '🏠', icon: 'home' },
           { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
           { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
-          { id: 'history', label: lang === 'en' ? 'Log' : '战績', emoji: '🏆', icon: 'trophy' }
+          { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
         ];
         const parentTabs = [
           { id: 'approvals', label: t.tabsParent.approvals, icon: 'check-square', badge: state.submissions.filter(s => s.status === 'pending').length },
@@ -1817,7 +1823,7 @@
           emoji: '🧙‍♂️',
           nameEn: 'Time Wizard', nameZh: '时光魔法师',
           quoteEn: '"Walked all the way here! Pick your Screen Time!"',
-          quoteZh: '「欢迎光临！想换多少荧幕时间呢？」',
+          quoteZh: '「欢迎光临！想换多少屏幕时间呢？」',
           items: [
             { type: 'ST', badge: '15 min', cost: 150, reward: '15 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
             { type: 'ST', badge: '30 min', cost: 300, reward: '30 min ST', emoji: '🎮', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
@@ -1882,7 +1888,7 @@
         // Camp Entities (Normalized to 600x380 courtyard)
         const hero = { x: 300, y: 295, vx: 0, vy: 0, walkPhase: 0, facing: 1, targetX: null, targetY: null };
         const stalls = [
-          { key: 'ST', x: 155, y: 120, r: 62, emoji: '🧙‍♂️', badge: '🎮 ST', awning: '#1CB0F6', awningDark: '#0284C7', labelEn: 'Screen Time', labelZh: '荧幕时间' },
+          { key: 'ST', x: 155, y: 120, r: 62, emoji: '🧙‍♂️', badge: '🎮 ST', awning: '#1CB0F6', awningDark: '#0284C7', labelEn: 'Screen Time', labelZh: '屏幕时间' },
           { key: 'PM', x: 445, y: 120, r: 62, emoji: '🧔‍♂️', badge: '💵 $AUD', awning: '#58CC02', awningDark: '#15803D', labelEn: 'Pocket Money', labelZh: '零用钱' }
         ];
         const dusts = [];
@@ -2384,14 +2390,14 @@
             <div class="pop-card-gold p-5">
               <div class="flex items-center justify-between gap-2 mb-1">
                 <h3 class="text-lg font-black">☁️ ${isEn ? 'Cross-Device Cloud Sync (Firebase)' : '联机存档（全家手机 & iPad 实时同步）'}</h3>
-                <span class="text-xs font-black px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已连线云端') : (isEn ? 'Local Only' : '目前仅本机储存')}</span>
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已连接云端') : (isEn ? 'Local Only' : '目前仅本机存储')}</span>
               </div>
-              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台装置共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步！'}</p>
+              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台设备共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步！'}</p>
               <div class="space-y-2.5 max-w-lg">
                 <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
                 <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭专属代码（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
                 <div class="flex gap-2">
-                  <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连线'}</button>
+                  <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连接'}</button>
                   <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
                 </div>
               </div>
@@ -2411,10 +2417,10 @@
             <!-- Instant Push Notification -->
             <div class="pop-card p-5">
               <h3 class="text-lg font-black mb-1">🔔 ${isEn ? 'Instant Push Notifications (ntfy.sh / Webhook)' : '营地飞鸽传书（秒收提醒）'}</h3>
-              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家长手机安装免费 ntfy App 订阅专属主题，小孩在任何装置一按提交，你 1 秒内收到锁屏推播！'}</p>
+              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家长手机安装免费 ntfy App 订阅专属主题，小孩在任何设备一按提交，你 1 秒内收到锁屏推送！'}</p>
               <div class="space-y-3 max-w-md">
                 <div class="flex items-center justify-between p-3 rounded-xl surface-alt border">
-                  <span class="text-xs font-black">${isEn ? 'Browser / PWA Notifications' : '本机瀏览器 / PWA 系统通知'}</span>
+                  <span class="text-xs font-black">${isEn ? 'Browser / PWA Notifications' : '本机浏览器 / PWA 系统通知'}</span>
                   <button id="enable-browser-notif-btn" type="button" class="btn-3d ${state.notifications.browserEnabled ? 'btn-green' : 'btn-blue'} px-3.5 py-1.5 text-xs font-black">${state.notifications.browserEnabled ? 'ON ✓' : 'Enable'}</button>
                 </div>
                 <input id="ntfy-topic-input" type="text" value="${state.notifications.ntfyTopic}" placeholder="${isEn ? 'Shared Family ntfy topic (both get alerts)' : '家庭共用 ntfy 主题（爸妈同时收到）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
@@ -2460,15 +2466,15 @@
         document.getElementById('submit-note-label').textContent = lang === 'en' ? 'Note for Mum & Dad (Optional)' : '想对爸爸妈妈说的话（可选）';
         document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部扫得干干净净啦！';
         document.getElementById('submit-base-label').textContent = lang === 'en' ? 'Reward:' : '预计奖励：';
-        document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Needs Mum or Dad's stamp' : '由爸爸妈妈审核后发奖';
+        document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Needs Mum or Dad\'s stamp' : '由爸爸妈妈审核后发奖';
         document.getElementById('confirm-submit-text').textContent = t.sendToParents;
 
-        const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['帮妈妈打扫花园', '帮忙拿快递', '帮忙擺碗筷'];
+        const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['帮妈妈打扫花园', '帮忙拿快递', '帮忙摆碗筷'];
         document.getElementById('submit-adhoc-chips').innerHTML = chips.map(c => `<button type="button" data-adhoc-fill="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">⚡ ${c}</button>`).join('');
 
         if (adhoc) {
           document.getElementById('submit-task-badge').textContent = t.domains.adhoc;
-          document.getElementById('submit-dialog-title').textContent = lang === 'en' ? 'Submit Extra Quest' : '申報临时帮忙任务';
+          document.getElementById('submit-dialog-title').textContent = lang === 'en' ? 'Submit Extra Quest' : '申报临时帮忙任务';
           document.getElementById('submit-base-pts').textContent = lang === 'en' ? 'Parent decides (100+)' : '家长定价 (100分起)';
           document.getElementById('submit-anti-gaming-tip').classList.add('hidden');
           document.getElementById('submit-hw-wrap').classList.add('hidden');
@@ -2506,7 +2512,7 @@
           if (subs.length) {
             subWrap.classList.remove('hidden');
             if (q.subSingleHint) {
-              document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Tap the zone you completely cleared (ALL socks & trash):' : '点选你已徹底清空（所有袜子与垃圾）的区域：';
+              document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Tap the zone you completely cleared (ALL socks & trash):' : '点选你已彻底清空（所有袜子与垃圾）的区域：';
             }
             subList.innerHTML = subs.map(item => `<label class="flex items-center gap-2 p-2.5 rounded-xl surface-alt border-2 cursor-pointer font-bold text-xs"><input type="checkbox" value="${item}" class="subitem-check w-4 h-4 accent-[#58CC02]" ${q.subSingleHint ? '' : 'checked'}><span>${item}</span></label>`).join('');
           } else { subWrap.classList.add('hidden'); subList.innerHTML = ''; }
@@ -2749,7 +2755,7 @@
         const deadlineType = document.getElementById('edit-task-dl').value;
         const photoPolicy = document.getElementById('edit-task-photo').value;
         if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy }); }
-        else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自订任务' });
+        else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
         saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
       });
 
@@ -2825,7 +2831,7 @@
           saveState(); AudioEngine.redeem(); Juice.vibrate([30, 40, 80]); Juice.shake(); Juice.confettiBurst();
           document.getElementById('shop-buy-emoji').textContent = emoji;
           document.getElementById('shop-buy-title').textContent = reward;
-          document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸妈妈！给他们看这張凭证！';
+          document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸妈妈！给他们看这张凭证！';
           document.getElementById('merchant-dialog')?.close(); document.getElementById('shop-buy-dialog').showModal();
           sendPushNotification('🎟️ Caasi Redemption!', `Kid redeemed ${reward} (-${cost} pts)`);
           renderShell(); return;
