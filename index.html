@@ -581,7 +581,7 @@
       <header id="mobile-parent-header" class="hidden lg:hidden items-center justify-between gap-2 mb-3 px-1">
         <div class="flex items-center gap-2">
           <span class="text-xl" id="mobile-theme-icon">🛡️</span>
-          <span class="font-black text-base" id="mobile-mode-tag">家長管理端</span>
+          <span class="font-black text-base" id="mobile-mode-tag">家长管理端</span>
           <span id="mobile-theme-name" class="hidden"></span>
         </div>
         <div class="flex items-center gap-1.5">
@@ -715,7 +715,7 @@
 
       <!-- Owned Themes Quick Switcher -->
       <div>
-        <p class="text-xs font-black text-muted mb-2">🎨 My Themes / 切換主題</p>
+        <p class="text-xs font-black text-muted mb-2">🎨 My Themes / 切换主题</p>
         <div id="drawer-themes-list" class="flex flex-wrap gap-2"></div>
       </div>
 
@@ -726,7 +726,7 @@
         <div class="flex justify-between"><span>🎨 New Theme</span><span class="font-black">500 ★</span></div>
       </div>
 
-      <button id="drawer-parent-btn" type="button" class="btn-3d btn-purple w-full py-3 font-black text-sm flex items-center justify-center gap-2">🔐 Parent 6-Digit PIN / 家長後台</button>
+      <button id="drawer-parent-btn" type="button" class="btn-3d btn-purple w-full py-3 font-black text-sm flex items-center justify-center gap-2">🔐 Parent 6-Digit PIN / 家长后台</button>
     </div>
   </dialog>
 
@@ -817,7 +817,7 @@
       <div class="flex items-center justify-between gap-3 pt-2">
         <div class="text-xs font-extrabold text-muted">
           <span id="submit-base-label">Reward:</span> <span id="submit-base-pts" class="text-base font-black" style="color:var(--accent-gold-dark);">200 PTS</span><br>
-          <span id="submit-parent-hint" class="text-[11px]">Requires Parent Approval</span>
+          <span id="submit-parent-hint" class="text-[11px]">Needs Mum or Dad's stamp</span>
         </div>
         <button id="confirm-submit-btn" type="button" class="btn-3d btn-green px-5 py-3 font-black text-sm flex items-center gap-1.5">
           <i data-lucide="send" class="w-4 h-4"></i> <span id="confirm-submit-text">Send to Parents</span>
@@ -857,13 +857,13 @@
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <div class="w-9 h-9 rounded-xl text-white flex items-center justify-center" style="background:var(--accent-purple);"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
-          <h3 id="pin-dialog-title" class="text-lg font-black">家長 6 位數密碼驗證 / Parent PIN</h3>
+          <h3 id="pin-dialog-title" class="text-lg font-black">爸妈暗门 · 6 位暗号</h3>
         </div>
         <button type="button" data-close-dialog="pin-dialog" class="w-8 h-8 rounded-xl surface-alt font-black">✕</button>
       </div>
 
       <div id="pin-entry-view">
-        <p class="text-xs font-bold text-muted mb-3">Enter 6-Digit Parent PIN · 請輸入 6 位數家長密碼</p>
+        <p class="text-xs font-bold text-muted mb-3">Enter 6-Digit Parent PIN · 请输入 6 位数家长密码</p>
         <div id="pin-dots" class="flex justify-center gap-2.5 my-4">
           <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-black"></div>
           <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-black"></div>
@@ -875,19 +875,19 @@
         <p id="pin-error-msg" class="text-center text-xs font-black text-[#FF4B4B] min-h-5 mb-2"></p>
         <div id="pin-keypad" class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto mb-4"></div>
         <div class="text-center">
-          <button id="show-pin-reset-btn" type="button" class="text-xs font-extrabold underline" style="color:var(--accent-2);">忘記密碼？重設密碼 / Forgot PIN?</button>
+          <button id="show-pin-reset-btn" type="button" class="text-xs font-extrabold underline" style="color:var(--accent-2);">忘记密码？重设密码 / Forgot PIN?</button>
         </div>
       </div>
 
       <div id="pin-reset-view" class="hidden space-y-3">
-        <p class="text-xs font-bold text-muted">回答安全問題重設 6 位數密碼 / Answer security question to reset:</p>
+        <p class="text-xs font-bold text-muted">回答安全问题重设 6 位数密码 / Answer security question to reset:</p>
         <div class="p-3 rounded-xl surface-alt border text-sm font-black" id="reset-question-text"></div>
-        <input id="reset-answer-input" type="text" placeholder="Answer / 請輸入安全答案" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-        <input id="reset-new-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="輸入新的 6 位數密碼 / New 6-digit PIN" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold tracking-widest">
+        <input id="reset-answer-input" type="text" placeholder="Answer / 请输入安全答案" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+        <input id="reset-new-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="输入新的 6 位数密码 / New 6-digit PIN" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold tracking-widest">
         <p id="reset-error-msg" class="text-xs font-black text-[#FF4B4B]"></p>
         <div class="flex gap-2">
           <button id="back-to-pin-btn" type="button" class="btn-3d btn-white flex-1 py-2.5 font-black text-xs">返回 / Back</button>
-          <button id="confirm-reset-pin-btn" type="button" class="btn-3d btn-purple flex-1 py-2.5 font-black text-xs">確認重設 / Reset</button>
+          <button id="confirm-reset-pin-btn" type="button" class="btn-3d btn-purple flex-1 py-2.5 font-black text-xs">确认重设 / Reset</button>
         </div>
       </div>
     </div>
@@ -941,7 +941,7 @@
       <div class="flex gap-2.5">
         <button id="reject-submission-btn" type="button" class="btn-3d btn-white px-4 py-3 font-black text-xs text-[#FF4B4B]">Reject</button>
         <button id="confirm-approve-btn" type="button" class="btn-3d btn-green flex-1 py-3 font-black text-sm flex items-center justify-center gap-1.5">
-          <i data-lucide="check-circle-2" class="w-4 h-4"></i> <span id="confirm-approve-text">Approve & Award!</span>
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> <span id="confirm-approve-text">Stamp & Drop Loot!</span>
         </button>
       </div>
     </div>
@@ -962,26 +962,26 @@
             <input id="edit-task-title-en" type="text" required placeholder="e.g. Set the dinner table" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           </div>
           <div>
-            <label for="edit-task-title" class="block text-xs font-black text-muted mb-1">任務名稱（中文，可留空同英文）</label>
-            <input id="edit-task-title" type="text" placeholder="例如：幫忙擺放餐具" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+            <label for="edit-task-title" class="block text-xs font-black text-muted mb-1">任务名称（中文，可留空同英文）</label>
+            <input id="edit-task-title" type="text" placeholder="例如：帮忙擺放餐具" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="edit-task-domain" class="block text-xs font-black text-muted mb-1">Domain / 功能性質</label>
+            <label for="edit-task-domain" class="block text-xs font-black text-muted mb-1">Domain / 功能性质</label>
             <select id="edit-task-domain" class="theme-input w-full px-3 py-2.5 text-sm font-bold">
-              <option value="housekeeping">🏠 Housekeeping / 家務整理</option>
-              <option value="study">📚 Study / 學習課業</option>
+              <option value="housekeeping">🏠 Housekeeping / 家务整理</option>
+              <option value="study">📚 Study / 学习课业</option>
               <option value="health">💤 Health / 健康作息</option>
             </select>
           </div>
           <div>
-            <label for="edit-task-rarity" class="block text-xs font-black text-muted mb-1">Habit Rarity / 珍貴度</label>
+            <label for="edit-task-rarity" class="block text-xs font-black text-muted mb-1">Habit Rarity / 珍贵度</label>
             <select id="edit-task-rarity" class="theme-input w-full px-3 py-2.5 text-sm font-bold">
-              <option value="legendary">👑 Legendary (Prosocial / 主動利他)</option>
-              <option value="epic">🟪 Epic (Upkeep / 維持幫手)</option>
-              <option value="rare">🟦 Rare (Self-Care / 自主習慣)</option>
-              <option value="common">⬜ Common (Fix-it / 事後修復)</option>
+              <option value="legendary">👑 Legendary (Prosocial / 主动利他)</option>
+              <option value="epic">🟪 Epic (Upkeep / 维持帮手)</option>
+              <option value="rare">🟦 Rare (Self-Care / 自主习惯)</option>
+              <option value="common">⬜ Common (Fix-it / 事后修复)</option>
             </select>
           </div>
         </div>
@@ -1010,7 +1010,7 @@
         </div>
         <div class="pt-2 flex gap-2">
           <button type="button" data-close-dialog="task-editor-dialog" class="btn-3d btn-white flex-1 py-2.5 font-black text-xs">Cancel / 取消</button>
-          <button type="submit" class="btn-3d btn-blue flex-1 py-2.5 font-black text-sm">Save Quest / 儲存</button>
+          <button type="submit" class="btn-3d btn-blue flex-1 py-2.5 font-black text-sm">Save Quest / 储存</button>
         </div>
       </form>
     </div>
@@ -1051,8 +1051,8 @@
       // ==========================================
       const I18N = {
         en: {
-          kidMode: 'Kid Adventure', parentMode: 'Parent Portal', kidTag: 'Kid', parentTag: 'Parent',
-          openParentBtn: 'Parent 6-Digit PIN', backToKidBtn: 'Back to Kid Mode',
+          kidMode: 'Kid Adventure', parentMode: "Parents' HQ", kidTag: 'Kid', parentTag: 'Parent',
+          openParentBtn: "Parents' Secret Door", backToKidBtn: 'Back to Kid Mode',
           sfxOn: 'SFX ON', sfxOff: 'Muted', langToggle: '中文',
           econTitle: 'Exchange Rates', stRate: '🎮 Screen Time (ST)', stVal: '15m / 30m / 60m / Day',
           pmRate: '💵 Pocket Money (PM)', pmVal: '200 pts = $2 AUD',
@@ -1066,13 +1066,13 @@
           lootBannerSub: 'Mum & Dad approved your reward — tap to burst coins!',
           lootBannerCta: 'CLAIM!',
           tabsChild: { quests: 'Quests', shop: 'Shop & Themes', history: 'Log & Badges' },
-          tabsParent: { approvals: 'Approvals', adhoc: 'Ad-hoc & Award', tasks: 'Quests', redeem: 'Redemptions', settings: 'PIN & Sync' },
+          tabsParent: { approvals: 'Stamp Desk', adhoc: 'Surprise Drop', tasks: 'Quest Board', redeem: 'Loot Claims', settings: 'Gear Room' },
           adhocBannerTitle: 'Helped Mum or Dad with something extra? (e.g. Sweeping garden)',
           adhocBannerSub: 'Send an Ad-hoc Quest request so parents can log & award points!',
           adhocBannerBtn: '⚡ Request Extra Quest',
           domains: { all: 'All Domains', housekeeping: '🏠 Housekeeping', study: '📚 Study', health: '💤 Health', adhoc: '⚡ Ad-hoc' },
           rarities: { all: 'All Rarities', legendary: '👑 Legendary · Prosocial', epic: '🟪 Epic · Upkeep/Helper', rare: '🟦 Rare · Self-Care', common: '⬜ Common · Fix-it' },
-          btnDone: "I Did It!", btnWaiting: 'Waiting for Parents',
+          btnDone: "I Did It!", btnWaiting: 'Waiting for Stamp...',
           commonTip: '💡 Pro Tip: Keeping tidy all week (Epic 400 pts) or helping parents (Legendary 500 pts) pays 2x+!',
           shopThemesTab: '🎨 Theme Shop (500 pts)', shopStPmTab: '🎮 Screen Time & 💵 Cash',
           shopThemesNote: '✨ Every theme includes custom colors, UI style, particles & matching Web Audio sound effects! Unlock once, switch anytime.',
@@ -1082,7 +1082,7 @@
           badgesTitle: '🏅 Unlocked Badges & Themes', ledgerTitle: '📒 Quest & Reward Ledger',
           noPendingTitle: 'All caught up! No pending requests.',
           noPendingSub: 'Use "Ad-hoc & Award" to instantly reward offline chores like sweeping the garden.',
-          reviewBtn: 'Review & Adjust',
+          reviewBtn: 'Grade & Stamp',
           adhocCardTitle: '⚡ Quick Ad-hoc Reward & Log (Life Notebook)',
           adhocCardSub: 'Did they help offline (e.g. sweep the garden)? Type what happened, pick points (step 100), and award instantly!',
           adhocInputLabel: 'What did they help with? (Saved to ledger)',
@@ -1092,71 +1092,71 @@
           upkeepAwardTitle: '🏆 Parent Surprise Award (Upkeep & Legendary)',
           upkeepAwardSub: 'Noticed zero snack wrappers or socks on the floor all week? Tap to send a surprise chest!',
           quickAwardBtn: '🎁 Surprise Award',
-          taskMgrTitle: 'Preset Quest Manager', taskMgrSub: 'Customize domain, habit rarity, photo proof, deadline & points (×100)',
+          taskMgrTitle: 'Quest Board', taskMgrSub: 'Customize domain, habit rarity, photo proof, deadline & points (×100)',
           addQuestBtn: 'Add Quest', editBtn: 'Edit', enabledBtn: 'Active', disabledBtn: 'Paused',
-          redeemMgrTitle: 'ST & PM Redemptions', redeemMgrSub: 'Confirm after granting Screen Time or Pocket Money',
-          fulfillBtn: 'Mark Fulfilled', fulfilledTag: 'Fulfilled ✓',
+          redeemMgrTitle: 'Camp Loot Claims', redeemMgrSub: 'Confirm after granting Screen Time or Pocket Money',
+          fulfillBtn: 'Handed Over ✓', fulfilledTag: 'Given ✓',
           noRedeem: 'No ST / PM redemptions yet.',
           titles: ['Rookie Hero', 'Tidy Star', 'Chore Master', 'Gold Knight', 'Super Captain', 'Legendary Champion'],
           noDl: 'Anytime · No DL',
           photoNone: 'No Photo', photoOpt: 'Optional Photo', photoReq: 'Photo Required',
           sendToParents: 'Send to Parents', claimCoins: '✨ CLAIM COINS!',
-          approveBtn: 'Approve & Award!', rejectBtn: 'Send Back',
+          approveBtn: 'Stamp & Drop Loot!', rejectBtn: 'Try Again',
           syncLocal: '💾 Local Storage', syncCloud: '☁️ Cloud Sync ON'
         },
         zh: {
-          kidMode: '小孩冒險模式', parentMode: '家長管理模式', kidTag: '冒險端', parentTag: '家長端',
-          openParentBtn: '家長 6 位數密碼後台', backToKidBtn: '返回小孩冒險端',
-          sfxOn: '音效開', sfxOff: '已靜音', langToggle: 'EN',
-          econTitle: '積分兌換速查', stRate: '🎮 螢幕時間 ST', stVal: '15/30/60分 & 全天',
-          pmRate: '💵 零花錢 PM', pmVal: '200分 = $2 AUD',
-          themeRate: '🎨 解鎖新主題', themeVal: '500分 / 套',
-          upkeepRate: '🏆 維持 / 主動利他', upkeepVal: '2x–2.5x 高分!',
-          xpNeverDrops: 'XP 永久累積', levelProgress: '等級進度', ptsUnit: '分',
-          myThemes: '🎨 我的主題：', moreThemes: '+ 更多主題',
-          weeklyChests: '🎁 本週寶箱', silverChest: '🥈 銀寶箱 (1,500分)', goldChest: '👑 黃金寶箱 (2,400分)',
-          claimed: '已領取 ✓', openChest: '開箱領獎', ptsLeft: '差',
-          lootBannerTitle: (n) => `你有 ${n} 個戰利品寶箱還沒領取！`,
-          lootBannerSub: '爸爸媽媽已發放獎勵，點擊開啟專屬主題慶祝特效！',
-          lootBannerCta: '立即領獎!',
-          tabsChild: { quests: '懸賞任務', shop: '獎品與主題店', history: '記帳與徽章' },
-          tabsParent: { approvals: '待審批', adhoc: '臨時&主動發獎', tasks: '任務管理', redeem: '兌換核銷', settings: '密碼與雲端' },
-          adhocBannerTitle: '幫爸爸媽媽做了清單以外的事？（如打掃花園）',
-          adhocBannerSub: '直接提交臨時任務申請，讓爸爸媽媽給你記帳發分！',
-          adhocBannerBtn: '⚡ 申報臨時任務',
-          domains: { all: '全部分類', housekeeping: '🏠 家務整理', study: '📚 學習課業', health: '💤 健康作息', adhoc: '⚡ 臨時生活' },
-          rarities: { all: '全部稀有度', legendary: '👑 傳說 · 主動利他', epic: '🟪 史詩 · 維持/幫手', rare: '🟦 稀有 · 自主習慣', common: '⬜ 普通 · 事後修復' },
-          btnDone: '我完成了！', btnWaiting: '等待家長審核',
-          commonTip: '💡 升級秘訣：自主維持不亂丟 (史詩 400分) 或主動幫家人 (傳說 500分) 獎勵翻倍！',
-          shopThemesTab: '🎨 酷炫主題商店 (500分)', shopStPmTab: '🎮 ST 螢幕 & 💵 PM 零花錢',
-          shopThemesNote: '✨ 每套主題都附帶專屬視覺配色、介面風格、粒子特效與 Web Audio 專屬音效！買下後永久自由切換。',
-          equipped: '使用中', owned: '已擁有', useTheme: '立即切換套用！', activeThemeBtn: '目前正套用此主題 ✓',
-          unlockTheme: (c) => `🔓 用 ${c} 分解鎖主題！`, needMore: (n) => `還差 ${n} 分解鎖`,
-          redeemNow: (c) => `立即兌換 (${c} 分)`, keepEarning: '積分加油中',
-          badgesTitle: '🏅 已解鎖冒險徽章 & 主題收藏', ledgerTitle: '📒 家庭生活任務與兌換記帳本',
-          noPendingTitle: '目前沒有待審批的任務',
-          noPendingSub: '若線下請小孩做了臨時家務（如打掃花園），請點「臨時&主動發獎」秒記帳發分！',
-          reviewBtn: '審核與調分',
-          adhocCardTitle: '⚡ 臨時任務快速發獎 & 記帳（生活筆記本）',
-          adhocCardSub: '線下請小孩幫了忙（如媽媽叫他打掃花園），不用建模板，直接輸入事由、以 100 分步長發獎記帳！',
-          adhocInputLabel: '實際完成的事由（將記錄到帳本）',
-          adhocInputPh: '例如：幫媽媽用掃把打掃花園',
-          adhocNotePh: '給小孩的一句誇獎（可選，例如：花園掃得超乾淨！）',
-          adhocSubmitBtn: '立刻發放臨時獎勵寶箱並記帳！',
-          upkeepAwardTitle: '🏆 家長主動發現 · 驚喜發獎（維持 & 利他）',
-          upkeepAwardSub: '爸爸或媽媽發現一週都沒亂丟零食包裝、沒亂丟襪子，直接點發獎給小孩驚喜！',
-          quickAwardBtn: '🎁 直接發獎',
-          taskMgrTitle: '預設任務管理器', taskMgrSub: '自訂功能性質、稀缺珍貴度、照片要求、DL 與 100 分倍數獎勵',
-          addQuestBtn: '新增預設任務', editBtn: '編輯', enabledBtn: '啟用中', disabledBtn: '已停用',
-          redeemMgrTitle: 'ST / PM 兌換核銷', redeemMgrSub: '確認發放螢幕時間或零花錢後點擊核銷（主題兌換自動解鎖）',
-          fulfillBtn: '確認已兌現', fulfilledTag: '已核銷 ✓',
-          noRedeem: '小孩尚未發起任何 ST / PM 兌換申請',
-          titles: ['見習小勇者', '整潔新星', '家務達人', '黃金騎士', '超能隊長', '傳奇大冒險家'],
-          noDl: '隨時可做 · 無 DL',
-          photoNone: '免拍照', photoOpt: '可選照片', photoReq: '必傳照片',
-          sendToParents: '提交給家長審核', claimCoins: '✨ 收下金幣！',
-          approveBtn: '批准發放獎勵！', rejectBtn: '退回重做',
-          syncLocal: '💾 本機儲存', syncCloud: '☁️ 雲端已同步'
+          kidMode: '小勇者大冒险', parentMode: '爸妈大本营', kidTag: '小勇者', parentTag: '爸妈端',
+          openParentBtn: '爸妈暗门 (6位密码)', backToKidBtn: '回到冒险世界',
+          sfxOn: '音效开', sfxOff: '已静音', langToggle: 'EN',
+          econTitle: '营地兑换价', stRate: '🎮 游戏时间 ST', stVal: '15/30/60分 & 全天',
+          pmRate: '💵 零花钱 PM', pmVal: '200★ = $2 澳元',
+          themeRate: '🎨 解锁新皮肤', themeVal: '500★ / 套',
+          upkeepRate: '🏆 好习惯 / 帮家人', upkeepVal: '2倍～2.5倍暴击!',
+          xpNeverDrops: '经验永不掉级', levelProgress: '升级条', ptsUnit: '★',
+          myThemes: '🎨 我的皮肤：', moreThemes: '+ 更多皮肤',
+          weeklyChests: '🎁 本周宝箱', silverChest: '🥈 白银宝箱', goldChest: '👑 黄金宝箱',
+          claimed: '已开箱 ✓', openChest: '砸开！', ptsLeft: '还差',
+          lootBannerTitle: (n) => `有 ${n} 个闪光宝箱等你砸开！`,
+          lootBannerSub: '爸妈刚盖章发赏，快点开爆金币！',
+          lootBannerCta: '开箱！',
+          tabsChild: { quests: '大本营', shop: '商人营地', history: '战绩榜' },
+          tabsParent: { approvals: '批奏折', adhoc: '随手发奖', tasks: '悬赏池', redeem: '发福利', settings: '机关房' },
+          adhocBannerTitle: '帮爸妈干了清单外的活？（比如扫花园）',
+          adhocBannerSub: '直接报备，让爸妈给你空投金币！',
+          adhocBannerBtn: '⚡ 报备加餐',
+          domains: { all: '全部', housekeeping: '🏠 整理家务', study: '📚 学习修炼', health: '💤 健康活力', adhoc: '⚡ 奇遇加餐' },
+          rarities: { all: '全部稀有度', legendary: '👑 传说 · 暖心帮手', epic: '🟪 史诗 · 黄金坚持', rare: '🟦 稀有 · 自主达人', common: '⬜ 普通 · 亡羊补牢' },
+          btnDone: '搞定！交差！', btnWaiting: '等爸妈盖章中…',
+          commonTip: '💡 攻略秘籍：整周守住不乱丢 (史诗 400★) 或主动帮爸妈 (传说 500★) 收益翻倍！',
+          shopThemesTab: '🎨 皮肤商店 (500★)', shopStPmTab: '🏕️ 商人营地',
+          shopThemesNote: '✨ 每套皮肤自带专属画风、特效和游戏音效！解锁一次永久随便换。',
+          equipped: '穿戴中', owned: '已收入囊中', useTheme: '换上这套！', activeThemeBtn: '正在使用 ✓',
+          unlockTheme: (c) => `🔓 ${c}★ 拿下皮肤！`, needMore: (n) => `再攒 ${n}★ 解锁`,
+          redeemNow: (c) => `★ ${c} 拿下`, keepEarning: '金币还差点',
+          badgesTitle: '🏅 荣耀勋章 & 皮肤收藏', ledgerTitle: '📒 冒险流水账本',
+          noPendingTitle: '空空如也，小勇者还没交差！',
+          noPendingSub: '线下让娃帮了忙（比如扫花园）？去「随手发奖」直接空投宝箱！',
+          reviewBtn: '翻牌打分',
+          adhocCardTitle: '⚡ 随手发大赏（生活记账本）',
+          adhocCardSub: '线下临时帮了忙（比如帮妈妈扫花园）？不用建模板，写一句话、选个分数直接空投宝箱！',
+          adhocInputLabel: '小勇者干了啥好事？（自动记账）',
+          adhocInputPh: '比如：帮妈妈把花园扫得干干净净',
+          adhocNotePh: '夸娃一句话（可选，比如：今天超给力！）',
+          adhocSubmitBtn: '🎁 咻！直接空投宝箱并记账！',
+          upkeepAwardTitle: '🏆 抓到好习惯！空投惊喜宝箱',
+          upkeepAwardSub: '发现整周都没乱丢零食袋或袜子？直接点一下给娃空投大惊喜！',
+          quickAwardBtn: '🎁 空投发奖',
+          taskMgrTitle: '悬赏任务池', taskMgrSub: '自由加减任务、调拍照要求、截止时间和 100★ 倍数悬赏',
+          addQuestBtn: '加新悬赏', editBtn: '改一下', enabledBtn: '营业中', disabledBtn: '休息中',
+          redeemMgrTitle: '小勇者兑换单', redeemMgrSub: '给了游戏时间或零花钱后，点一下盖章消单',
+          fulfillBtn: '已发福利 ✓', fulfilledTag: '已兑现 ✓',
+          noRedeem: '小勇者还没去商人那儿花钱呢',
+          titles: ['见习小勇者', '整理小旋风', '家务小能手', '黄金大骑士', '星际队长', '传说大英雄'],
+          noDl: '随时开刷',
+          photoNone: '免拍照', photoOpt: '可晒图', photoReq: '必晒图',
+          sendToParents: '交差领赏！', claimCoins: '✨ 爆金币收下！',
+          approveBtn: '盖章！发大赏！', rejectBtn: '打回重练',
+          syncLocal: '💾 本机存档', syncCloud: '☁️ 云端联机中'
         }
       };
 
@@ -1164,49 +1164,49 @@
         nintendo: {
           id: 'nintendo', name: 'Super Nintendo Bros.', shortEn: 'Nintendo', shortZh: '任天堂兄弟', emoji: '🍄', cost: 0,
           taglineEn: 'Tactile Mario 3D pop buttons + classic 8-bit coin SFX',
-          taglineZh: '經典馬力歐微 3D 活力卡通 + 8-bit 金幣音效',
+          taglineZh: '经典马力歐微 3D 活力卡通 + 8-bit 金币音效',
           swatches: ['#FF4B4B', '#FFC800', '#58CC02', '#1CB0F6'],
           confetti: ['#FF4B4B', '#FFC800', '#1CB0F6', '#58CC02', '#CE82FF'], coinChar: '★'
         },
         minecraft: {
           id: 'minecraft', name: 'Minecraft', shortEn: 'Minecraft', shortZh: 'Minecraft', emoji: '⛏️', cost: 500,
           taglineEn: 'Blocky grass, stone & diamond pixels + XP orb chimes',
-          taglineZh: '草地泥土鑽石像素方塊 + 敲擊與經驗球叮鈴音',
+          taglineZh: '草地泥土钻石像素方块 + 敲击与经验球叮鈴音',
           swatches: ['#56A82E', '#635342', '#3CD0D4', '#FCEE4B'],
           confetti: ['#56A82E', '#3CD0D4', '#FCEE4B', '#8B5A2B'], coinChar: '◆'
         },
         rivals: {
           id: 'rivals', name: 'Roblox Rivals', shortEn: 'Rivals', shortZh: 'Roblox Rivals', emoji: '🎯', cost: 500,
           taglineEn: 'Neon esports HUD + crisp FPS hit-marker audio',
-          taglineZh: '電競霓虹高對比 HUD + FPS 擊殺確認清脆音效',
+          taglineZh: '电竞霓虹高对比 HUD + FPS 击杀确认清脆音效',
           swatches: ['#0B0F19', '#00E5FF', '#FF2A5F', '#00F59B'],
           confetti: ['#00E5FF', '#FF2A5F', '#00F59B', '#FFB800'], coinChar: '⚡'
         },
         pacific: {
-          id: 'pacific', name: 'Pacific Rim', shortEn: 'Pacific Rim', shortZh: '環太平洋', emoji: '🤖', cost: 500,
+          id: 'pacific', name: 'Pacific Rim', shortEn: 'Pacific Rim', shortZh: '环太平洋', emoji: '🤖', cost: 500,
           taglineEn: 'Deep-sea Jaeger steel & orange reactor + heavy mecha synth',
-          taglineZh: '深海鋼鐵藍與反應爐橘金 + 機甲神經同步重低音',
+          taglineZh: '深海钢铁蓝与反应炉橘金 + 机甲神经同步重低音',
           swatches: ['#07131E', '#FF7A00', '#18C3E2', '#FFB020'],
           confetti: ['#FF7A00', '#18C3E2', '#FFB020', '#FFFFFF'], coinChar: '⚙'
         },
         godzilla: {
-          id: 'godzilla', name: 'Godzilla', shortEn: 'Godzilla', shortZh: '哥吉拉', emoji: '🦖', cost: 500,
+          id: 'godzilla', name: 'Godzilla', shortEn: 'Godzilla', shortZh: '哥斯拉', emoji: '🦖', cost: 500,
           taglineEn: 'Obsidian Kaiju & atomic blue plasma + earth-shaking roar',
-          taglineZh: '黑曜怪獸底色與原子吐息電漿藍 + 震地咆哮爆裂音',
+          taglineZh: '黑曜怪兽底色与原子吐息电浆蓝 + 震地咆哮爆裂音',
           swatches: ['#090A0F', '#00B4FF', '#38D6FF', '#8B5CF6'],
           confetti: ['#00B4FF', '#38D6FF', '#8B5CF6', '#E0F7FF'], coinChar: '☢'
         },
         metroid: {
-          id: 'metroid', name: 'Metroid', shortEn: 'Metroid', shortZh: '銀河戰士', emoji: '🛸', cost: 500,
+          id: 'metroid', name: 'Metroid', shortEn: 'Metroid', shortZh: '银河战士', emoji: '🛸', cost: 500,
           taglineEn: 'Deep space purple, Samus suit orange & visor green + sci-fi item jingle',
-          taglineZh: '深空暗紫、薩姆斯裝甲橘紅與極光綠 + 科幻道具琶音',
+          taglineZh: '深空暗紫、薩姆斯装甲橘红与极光绿 + 科幻道具琶音',
           swatches: ['#12091C', '#FF5522', '#22E58A', '#C084FC'],
           confetti: ['#FF5522', '#22E58A', '#FFAE1A', '#C084FC'], coinChar: '✦'
         },
         gundam: {
-          id: 'gundam', name: 'Gundam RX-78', shortEn: 'Gundam', shortZh: '鋼彈', emoji: '🛡️', cost: 500,
+          id: 'gundam', name: 'Gundam RX-78', shortEn: 'Gundam', shortZh: '钢弹', emoji: '🛡️', cost: 500,
           taglineEn: 'White armor hangar tricolors + beam saber & Newtype flash SFX',
-          taglineZh: '機庫白甲三原色精密線條 + 光束軍刀與新人類閃光音',
+          taglineZh: '机库白甲三原色精密线条 + 光束军刀与新人类闪光音',
           swatches: ['#FFFFFF', '#1D4ED8', '#DC2626', '#FACC15'],
           confetti: ['#1D4ED8', '#DC2626', '#FACC15', '#38BDF8'], coinChar: 'V'
         }
@@ -1346,23 +1346,23 @@
       const STORAGE_KEY = 'starquest_pwa_state_v11';
 
       const DEFAULT_TASKS = [
-        { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '幫爸媽收衣掛進衣櫥', domain: 'housekeeping', rarity: 'legendary', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一週不亂丟零食包裝', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
-        { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一週不亂丟襪子衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
-        { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一週保持房間整潔', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: true },
-        { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一週兩台車不遺留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
-        { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一週學校不弄丟餐盒/水壺/衣物/帽子', domain: 'study', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壺 Water Bottle', '🧥 學校衣服外套', '🧢 學校帽子'] },
-        { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服掛衣櫥', domain: 'housekeeping', rarity: 'rare', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '幫忙晾全家衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '飯後收碗擦桌撿碎渣', domain: 'housekeeping', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['髒碗放水槽', '擦乾淨桌面', '撿地上碎渣'] },
-        { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丟回收垃圾', domain: 'housekeeping', rarity: 'epic', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每週作業（每早1天 +300分）', domain: 'study', rarity: 'legendary', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
-        { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 準時睡覺', domain: 'health', rarity: 'rare', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
-        { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Practice Piano', title: '練鋼琴', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Play Tennis', title: '打網球', domain: 'health', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '上悟空網課', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 個區域（含車內與房間）', domain: 'housekeeping', rarity: 'common', basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 電視房', '💻 Office 書房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 飯廳', "🛁 Mum's Bathroom 媽媽浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 車（衣服/玩具/餐盒袋）', '🚙 Toyota 車（衣服/玩具/餐盒袋）'], subSingleHint: true },
-        { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 區域總清空（7 房間 + 2 車）', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 電視房', '💻 Office 書房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 飯廳', "🛁 Mum's Bathroom 媽媽浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 車', '🚙 Toyota 車'] },
+        { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣掛进衣橱', domain: 'housekeeping', rarity: 'legendary', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一周不乱丢零食包装', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一周不乱丢袜子衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一周保持房间整洁', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: true },
+        { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遺留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一周学校不弄丢餐盒/水壶/衣物/帽子', domain: 'study', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壶 Water Bottle', '🧥 学校衣服外套', '🧢 学校帽子'] },
+        { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服掛衣橱', domain: 'housekeeping', rarity: 'rare', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '帮忙晾全家衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
+        { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丢回收垃圾', domain: 'housekeeping', rarity: 'epic', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每周作业（每早1天 +300分）', domain: 'study', rarity: 'legendary', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
+        { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时睡觉', domain: 'health', rarity: 'rare', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
+        { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Practice Piano', title: '練钢琴', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Play Tennis', title: '打网球', domain: 'health', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '上悟空网课', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', rarity: 'common', basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
+        { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
         { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '徹底整理小孩房', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
       ];
 
@@ -1383,14 +1383,14 @@
             activeTheme: 'nintendo', unlockedThemes: ['nintendo'],
             badges: ['🌟 Starter Hero']
           },
-          security: { pin: '202688', recoveryQuestion: '我們家的復原密語 / Family Secret Word?', recoveryAnswer: 'FAMILY', failedAttempts: 0, lockoutUntil: 0 },
+          security: { pin: '202688', recoveryQuestion: '我们家的复原密语 / Family Secret Word?', recoveryAnswer: 'FAMILY', failedAttempts: 0, lockoutUntil: 0 },
           notifications: { ntfyTopic: '', dadTopic: '', mumTopic: '', webhookUrl: '', browserEnabled: false },
           cloudSync: { dbUrl: '', familyCode: '' },
           tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
           submissions: [],
           redemptions: [],
           ledger: [
-            { id: 'L-INIT', type: 'earn', title: 'Starter Welcome Bonus / 初始冒險啟動禮包', points: 600, note: 'Enough to unlock your first 500-pt theme right away!', time: new Date().toISOString() }
+            { id: 'L-INIT', type: 'earn', title: 'Starter Welcome Bonus / 初始冒险启动礼包', points: 600, note: 'Enough to unlock your first 500-pt theme right away!', time: new Date().toISOString() }
           ]
         };
       }
@@ -1461,7 +1461,7 @@
 
 
       renderShell();
-            if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已從雲端同步最新家庭資料！', 'success');
+            if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭资料！', 'success');
           }
         } catch (e) {}
       }
@@ -1484,7 +1484,7 @@
       function applyTheme(themeId) {
         const t = THEMES[themeId] ? themeId : 'nintendo';
         document.documentElement.setAttribute('data-theme', t);
-        document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-Hant';
+        document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-CN';
         const metaTheme = document.querySelector('meta[name="theme-color"]');
         if (metaTheme) metaTheme.setAttribute('content', THEMES[t].swatches[0]);
       }
@@ -1528,10 +1528,10 @@
 
       function getHomeworkTier(dayIndex) {
         // 1=Mon (1100), 2=Tue (800), 3=Wed (500), 4=Thu (200)
-        if (dayIndex === 1) return { day: 1, pts: 1100, labelEn: 'Mon Night (+900 Early!)', labelZh: '週一晚完成（早3天 +900!）' };
-        if (dayIndex === 2) return { day: 2, pts: 800, labelEn: 'Tue Night (+600 Early!)', labelZh: '週二晚完成（早2天 +600!）' };
-        if (dayIndex === 3) return { day: 3, pts: 500, labelEn: 'Wed Night (+300 Early!)', labelZh: '週三晚完成（早1天 +300!）' };
-        return { day: 4, pts: 200, labelEn: 'Thu Night (On Time)', labelZh: '週四晚完成（準時達標）' };
+        if (dayIndex === 1) return { day: 1, pts: 1100, labelEn: 'Mon Night (+900 Early!)', labelZh: '周一晚完成（早3天 +900!）' };
+        if (dayIndex === 2) return { day: 2, pts: 800, labelEn: 'Tue Night (+600 Early!)', labelZh: '周二晚完成（早2天 +600!）' };
+        if (dayIndex === 3) return { day: 3, pts: 500, labelEn: 'Wed Night (+300 Early!)', labelZh: '周三晚完成（早1天 +300!）' };
+        return { day: 4, pts: 200, labelEn: 'Thu Night (On Time)', labelZh: '周四晚完成（准时达标）' };
       }
       function getLiveTaskPoints(q) {
         if (!q.isHomeworkLadder) return q.basePoints;
@@ -1556,7 +1556,7 @@
         else if (dl === 'weekly_sun') { target.setDate(now.getDate() + ((7 - now.getDay()) % 7)); target.setHours(21, 0, 0, 0); if (target <= now) target.setDate(target.getDate() + 7); }
         const diffMs = target - now, totalHrs = Math.floor(diffMs / 3600000), days = Math.floor(totalHrs / 24), hrs = totalHrs % 24, mins = Math.floor((diffMs % 3600000) / 60000);
         if (lang === 'en') return days > 0 ? `${days}d ${hrs}h left` : `${hrs}h ${mins}m left`;
-        return days > 0 ? `剩 ${days} 天 ${hrs} 小時` : `剩 ${hrs} 小時 ${mins} 分`;
+        return days > 0 ? `剩 ${days} 天 ${hrs} 小时` : `剩 ${hrs} 小时 ${mins} 分`;
       }
 
       function getDomainMeta(domain) {
@@ -1568,7 +1568,7 @@
         return { label: T().rarities[rarity] || T().rarities.rare, color: colors[rarity] || '#0284C7' };
       }
       function formatTime(iso) {
-        return new Date(iso).toLocaleString(activeLang() === 'en' ? 'en-AU' : 'zh-Hant', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return new Date(iso).toLocaleString(activeLang() === 'en' ? 'en-AU' : 'zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
       }
       function compressImageFile(file) {
         return new Promise((resolve) => {
@@ -1609,7 +1609,7 @@
         document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;
         document.getElementById('mobile-theme-name').textContent = activeThemeObj.name;
         document.getElementById('sidebar-sound-text').textContent = AudioEngine.muted ? t.sfxOff : t.sfxOn;
-        document.getElementById('sidebar-lang-text').textContent = lang === 'en' ? '切換中文' : 'English';
+        document.getElementById('sidebar-lang-text').textContent = lang === 'en' ? '切换中文' : 'English';
         document.getElementById('mobile-lang-btn').textContent = t.langToggle;
 
         document.getElementById('child-hud').classList.toggle('hidden', isParent);
@@ -1653,7 +1653,7 @@
 
           const mins = Math.floor(state.profile.currentPoints / 10);
           const aud = (state.profile.currentPoints / 100).toFixed(0);
-          document.getElementById('hud-equiv').textContent = lang === 'en' ? `= ${mins} min ST or $${aud} AUD` : `可換 ${mins} 分鐘 ST 或 $${aud} AUD`;
+          document.getElementById('hud-equiv').textContent = lang === 'en' ? `= ${mins} min ST or $${aud} AUD` : `可换 ${mins} 分钟 ST 或 $${aud} AUD`;
 
           document.getElementById('hud-themes-label').textContent = t.myThemes;
           document.getElementById('hud-theme-switcher').innerHTML = state.profile.unlockedThemes.map(tid => {
@@ -1663,7 +1663,7 @@
           }).join('') + `<button type="button" data-goto-theme-shop="1" class="btn-3d btn-white shrink-0 px-2.5 py-1 text-[11px] font-black text-muted">${t.moreThemes}</button>`;
 
           /* kept inline */
-          document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Sun 9 PM · ' : '週日 21:00 · '}${getCountdownText('weekly_sun')}`;
+          document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Sun 9 PM · ' : '周日 21:00 · '}${getCountdownText('weekly_sun')}`;
           document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
           document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
           document.getElementById('silver-chest-label').textContent = '🥈 1,500';
@@ -1696,10 +1696,10 @@
           mobParentHeader.classList.toggle('flex', isParent);
         }
         const childTabs = [
-          { id: 'quests', label: lang === 'en' ? 'Home' : '冒險', emoji: '🏠', icon: 'home' },
-          { id: 'themes', label: lang === 'en' ? 'Themes' : '主題', emoji: '🎨', icon: 'palette' },
-          { id: 'shop', label: lang === 'en' ? 'Shop' : '商店', emoji: '🛍️', icon: 'shopping-bag' },
-          { id: 'history', label: lang === 'en' ? 'Log' : '戰績', emoji: '🏆', icon: 'trophy' }
+          { id: 'quests', label: lang === 'en' ? 'Home' : '大本营', emoji: '🏠', icon: 'home' },
+          { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
+          { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
+          { id: 'history', label: lang === 'en' ? 'Log' : '战績', emoji: '🏆', icon: 'trophy' }
         ];
         const parentTabs = [
           { id: 'approvals', label: t.tabsParent.approvals, icon: 'check-square', badge: state.submissions.filter(s => s.status === 'pending').length },
@@ -1771,7 +1771,7 @@
             <div class="flex items-center gap-1.5">
               ${domainPills.map(p => `<button type="button" data-domain-filter="${p.id}" class="btn-3d px-3 h-9 text-xs font-black flex items-center justify-center ${state.domainFilter === p.id ? 'btn-blue' : 'btn-white'}">${p.label}</button>`).join('')}
             </div>
-            <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '臨時'}</button>
+            <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
           </div>
 
           <!-- Finch-Style Single-Tap Quest Rows -->
@@ -1795,7 +1795,7 @@
                     </div>
                   </div>
                   ${(state.profile.weeklyClaimedIds || []).includes(q.id)
-                    ? `<div class="px-2.5 py-1.5 rounded-xl surface-alt border text-[11px] font-black text-muted shrink-0">✓ ${lang === 'en' ? 'Done/Wk' : '本週已領'}</div>`
+                    ? `<div class="px-2.5 py-1.5 rounded-xl surface-alt border text-[11px] font-black text-muted shrink-0">✓ ${lang === 'en' ? 'Done/Wk' : '本周通关'}</div>`
                     : (isPending
                       ? `<div class="finch-check-btn surface-alt border-2 shrink-0" style="border-color:var(--gold-border);" title="Pending">⏳</div>`
                       : `<button type="button" data-open-submit="${q.id}" aria-label="Complete" class="btn-3d finch-check-btn shrink-0 ${isLeg ? 'btn-gold' : (isEpic ? 'btn-purple' : 'btn-green')}">✓</button>`)
@@ -1815,9 +1815,9 @@
       const MERCHANT_CATALOG = {
         ST: {
           emoji: '🧙‍♂️',
-          nameEn: 'Time Wizard', nameZh: '時間法師商人',
+          nameEn: 'Time Wizard', nameZh: '时光魔法师',
           quoteEn: '"Walked all the way here! Pick your Screen Time!"',
-          quoteZh: '「歡迎光臨！想換多少螢幕時間呢？」',
+          quoteZh: '「欢迎光临！想换多少荧幕时间呢？」',
           items: [
             { type: 'ST', badge: '15 min', cost: 150, reward: '15 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
             { type: 'ST', badge: '30 min', cost: 300, reward: '30 min ST', emoji: '🎮', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
@@ -1827,9 +1827,9 @@
         },
         PM: {
           emoji: '🧔‍♂️',
-          nameEn: 'Gold Coin Merchant', nameZh: '金幣銀行商人',
+          nameEn: 'Gold Coin Merchant', nameZh: '金币大掌柜',
           quoteEn: '"Shiny Aussie dollars ready to trade!"',
-          quoteZh: '「亮晶晶的澳元零用錢，隨時兌換！」',
+          quoteZh: '「叮当当！真金白银澳元都在这儿！」',
           items: [
             { type: 'PM', badge: '$1 AUD', cost: 100, reward: '$1 AUD', emoji: '🪙', bg: 'from-[#DCFCE7] to-[#86EFAC]', border: '#22C55E' },
             { type: 'PM', badge: '$2 AUD', cost: 200, reward: '$2 AUD', emoji: '💵', bg: 'from-[#D1FAE5] to-[#6EE7B7]', border: '#10B981' },
@@ -1882,8 +1882,8 @@
         // Camp Entities (Normalized to 600x380 courtyard)
         const hero = { x: 300, y: 295, vx: 0, vy: 0, walkPhase: 0, facing: 1, targetX: null, targetY: null };
         const stalls = [
-          { key: 'ST', x: 155, y: 120, r: 62, emoji: '🧙‍♂️', badge: '🎮 ST', awning: '#1CB0F6', awningDark: '#0284C7', labelEn: 'Screen Time', labelZh: '螢幕時間' },
-          { key: 'PM', x: 445, y: 120, r: 62, emoji: '🧔‍♂️', badge: '💵 $AUD', awning: '#58CC02', awningDark: '#15803D', labelEn: 'Pocket Money', labelZh: '零用錢' }
+          { key: 'ST', x: 155, y: 120, r: 62, emoji: '🧙‍♂️', badge: '🎮 ST', awning: '#1CB0F6', awningDark: '#0284C7', labelEn: 'Screen Time', labelZh: '荧幕时间' },
+          { key: 'PM', x: 445, y: 120, r: 62, emoji: '🧔‍♂️', badge: '💵 $AUD', awning: '#58CC02', awningDark: '#15803D', labelEn: 'Pocket Money', labelZh: '零用钱' }
         ];
         const dusts = [];
         let joyDx = 0, joyDy = 0, joyActive = false, activePointerId = null;
@@ -1995,7 +1995,7 @@
               Juice.vibrate(15);
               talkBtn.disabled = false;
               talkBtn.className = `btn-3d ${nearMerchant.key === 'ST' ? 'btn-blue' : 'btn-green'} loot-pulse px-5 py-3 font-black text-sm flex items-center gap-1.5`;
-              talkBtn.innerHTML = `<span>${nearMerchant.emoji}</span><span>${activeLang() === 'en' ? 'TRADE!' : '點擊交易!'}</span>`;
+              talkBtn.innerHTML = `<span>${nearMerchant.emoji}</span><span>${activeLang() === 'en' ? 'TRADE!' : '点击交易!'}</span>`;
             } else {
               talkBtn.disabled = true;
               talkBtn.className = 'btn-3d btn-white px-4 py-3 font-black text-xs opacity-60';
@@ -2093,7 +2093,7 @@
           if (!nearMerchant && tick % 90 < 60 && hero.y > 240) {
             ctx.fillStyle = 'rgba(43,45,66,0.75)';
             ctx.font = 'bold 12px Inter, sans-serif';
-            ctx.fillText(activeLang() === 'en' ? '⬆ Walk to a Merchant!' : '⬆ 操控搖桿走向商人！', hero.x, hero.y - 34);
+            ctx.fillText(activeLang() === 'en' ? '⬆ Walk to a Merchant!' : '⬆ 操控摇杆走向商人！', hero.x, hero.y - 34);
           }
 
           campRafId = requestAnimationFrame(frame);
@@ -2109,8 +2109,8 @@
         container.innerHTML = `
           <!-- Shop Sub-Tabs -->
           <div class="grid grid-cols-2 gap-2 mb-3">
-            <button type="button" data-shop-tab="st_pm" class="btn-3d py-2.5 font-black text-sm flex items-center justify-center gap-1.5 ${state.shopSubTab === 'st_pm' ? 'btn-blue' : 'btn-white'}">🏕️ ${lang === 'en' ? 'Merchant Camp' : '商人營地'}</button>
-            <button type="button" data-shop-tab="themes" class="btn-3d py-2.5 font-black text-sm flex items-center justify-center gap-1.5 ${state.shopSubTab === 'themes' ? 'btn-gold' : 'btn-white'}">🎨 ${lang === 'en' ? 'Themes (500★)' : '主題商店 (500★)'}</button>
+            <button type="button" data-shop-tab="st_pm" class="btn-3d py-2.5 font-black text-sm flex items-center justify-center gap-1.5 ${state.shopSubTab === 'st_pm' ? 'btn-blue' : 'btn-white'}">🏕️ ${lang === 'en' ? 'Merchant Camp' : '商人营地'}</button>
+            <button type="button" data-shop-tab="themes" class="btn-3d py-2.5 font-black text-sm flex items-center justify-center gap-1.5 ${state.shopSubTab === 'themes' ? 'btn-gold' : 'btn-white'}">🎨 ${lang === 'en' ? 'Themes (500★)' : '主题商店 (500★)'}</button>
           </div>
 
           ${state.shopSubTab === 'themes' ? `
@@ -2146,12 +2146,12 @@
                     <div id="camp-joy-knob" class="w-11 h-11 rounded-full shadow-lg border-2 border-white transition-transform duration-75" style="background:linear-gradient(135deg,var(--accent-2),var(--accent-2-dark));"></div>
                   </div>
                   <div class="text-xs font-black text-muted leading-snug">
-                    <span class="block text-sm" style="color:var(--ink);">🕹️ ${lang === 'en' ? 'Move Hero' : '拖曳搖桿'}</span>
-                    <span>${lang === 'en' ? 'Walk to a stall!' : '走近商人開買！'}</span>
+                    <span class="block text-sm" style="color:var(--ink);">🕹️ ${lang === 'en' ? 'Move Hero' : '拖曳摇杆'}</span>
+                    <span>${lang === 'en' ? 'Walk to a stall!' : '走近商人开买！'}</span>
                   </div>
                 </div>
                 <button id="camp-talk-btn" type="button" disabled class="btn-3d btn-white px-4 py-3 font-black text-xs opacity-60">
-                  ${lang === 'en' ? 'Walk to Merchant' : '走近商人交易'}
+                  ${lang === 'en' ? 'Walk to Merchant' : '走近商人开买'}
                 </button>
               </div>
             </div>
@@ -2195,8 +2195,8 @@
         const t = T(), lang = activeLang();
         const me = state.activeParent || 'dad';
         const other = me === 'dad' ? 'mum' : 'dad';
-        const meLabel = me === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 媽媽');
-        const otherLabel = other === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 媽媽');
+        const meLabel = me === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 妈妈');
+        const otherLabel = other === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 妈妈');
 
         // Sort: items diverted specifically to ME float to the top!
         const pending = state.submissions
@@ -2209,18 +2209,18 @@
           <!-- Dad / Mum Identity Bar -->
           <div class="pop-card p-3.5 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-black text-muted">${lang === 'en' ? 'Acting as:' : '目前家長身份：'}</span>
+              <span class="text-xs font-black text-muted">${lang === 'en' ? 'Acting as:' : '谁在掌印：'}</span>
               <div class="flex gap-1.5">
                 <button type="button" data-set-parent="dad" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'dad' ? 'btn-blue' : 'btn-white'}">👨 ${lang === 'en' ? 'Dad' : '爸爸'}</button>
-                <button type="button" data-set-parent="mum" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'mum' ? 'btn-red' : 'btn-white'}">👩 ${lang === 'en' ? 'Mum' : '媽媽'}</button>
+                <button type="button" data-set-parent="mum" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'mum' ? 'btn-red' : 'btn-white'}">👩 ${lang === 'en' ? 'Mum' : '妈妈'}</button>
               </div>
             </div>
-            ${myHighlightedCount > 0 ? `<span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white text-xs font-black animate-pulse">🔔 ${myHighlightedCount} ${lang === 'en' ? 'Ball Passed to You!' : '顆皮球踢給你啦！'}</span>` : ''}
+            ${myHighlightedCount > 0 ? `<span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white text-xs font-black animate-pulse">🔔 ${myHighlightedCount} ${lang === 'en' ? 'Ball Passed to You!' : '颗皮球踢给你啦！'}</span>` : ''}
           </div>
 
           <div class="pop-card p-4 sm:p-5">
             <div class="flex items-center justify-between mb-4">
-              <div><h2 class="text-xl font-black">${t.tabsParent.approvals}</h2><p class="text-xs font-bold text-muted">${lang === 'en' ? 'Out of town or busy? Kick the ball to the other parent!' : '出差看不到證據？一鍵「踢皮球」給另一半接招！'}</p></div>
+              <div><h2 class="text-xl font-black">${t.tabsParent.approvals}</h2><p class="text-xs font-bold text-muted">${lang === 'en' ? 'Out of town or busy? Kick the ball to the other parent!' : '出差看不到证据？一键「踢皮球」给另一半接招！'}</p></div>
               <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-black text-xs">${pending.length}</span>
             </div>
             ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-black text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
@@ -2232,8 +2232,8 @@
                   return `
                     <div class="p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 ${isMine ? 'pop-card-gold ring-2 ring-[#FF4B4B]' : 'surface-alt'}">
                       <div>
-                        ${isMine ? `<div class="mb-2 px-2.5 py-1 rounded-xl bg-[#FF4B4B] text-white text-[11px] font-black flex items-center gap-1.5">🔔 ${lang === 'en' ? `${other === 'dad' ? 'Dad' : 'Mum'} kicked the ball to you — Your catch!` : `${other === 'dad' ? '爸爸' : '媽媽'}把皮球踢給你啦！快接招審批！`}</div>` : ''}
-                        ${isDivertedToOther ? `<div class="mb-2 px-2.5 py-1 rounded-xl surface-alt border text-[11px] font-black text-muted">⚽ ${lang === 'en' ? `Kicked to ${otherLabel}` : `已把皮球踢給 ${otherLabel}`}</div>` : ''}
+                        ${isMine ? `<div class="mb-2 px-2.5 py-1 rounded-xl bg-[#FF4B4B] text-white text-[11px] font-black flex items-center gap-1.5">🔔 ${lang === 'en' ? `${other === 'dad' ? 'Dad' : 'Mum'} kicked the ball to you — Your catch!` : `${other === 'dad' ? '爸爸' : '妈妈'}把皮球踢给你啦！快接招审批！`}</div>` : ''}
+                        ${isDivertedToOther ? `<div class="mb-2 px-2.5 py-1 rounded-xl surface-alt border text-[11px] font-black text-muted">⚽ ${lang === 'en' ? `Kicked to ${otherLabel}` : `已把皮球踢给 ${otherLabel}`}</div>` : ''}
                         <div class="flex items-center justify-between gap-2 mb-1.5">
                           <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
                           <span class="text-[11px] font-bold text-muted">${formatTime(sub.createdAt)}</span>
@@ -2246,7 +2246,7 @@
                       <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
                         <span class="font-black text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
                         <div class="flex items-center gap-1.5">
-                          ${!isDivertedToOther ? `<button type="button" data-divert-sub="${sub.id}" data-divert-to="${other}" class="btn-3d btn-white px-2.5 py-2 font-black text-[11px]">⚽ ${lang === 'en' ? `Pass to ${other === 'dad' ? 'Dad' : 'Mum'}!` : `踢皮球給${other === 'dad' ? '爸爸' : '媽媽'}`}</button>` : ''}
+                          ${!isDivertedToOther ? `<button type="button" data-divert-sub="${sub.id}" data-divert-to="${other}" class="btn-3d btn-white px-2.5 py-2 font-black text-[11px]">⚽ ${lang === 'en' ? `Pass to ${other === 'dad' ? 'Dad' : 'Mum'}!` : `踢皮球给${other === 'dad' ? '爸爸' : '妈妈'}`}</button>` : ''}
                           <button type="button" data-open-approve="${sub.id}" class="btn-3d ${isMine ? 'btn-red' : 'btn-purple'} px-3.5 py-2 font-black text-xs">${t.reviewBtn}</button>
                         </div>
                       </div>
@@ -2264,7 +2264,7 @@
         const upkeepTasks = state.tasks.filter(x => x.enabled && (x.rarity === 'legendary' || x.id.startsWith('UPK-')));
         const quickChips = lang === 'en'
           ? ['Swept the garden for Mum', 'Brought in parcels', 'Cleared & wiped dinner table', 'Helped organize garage']
-          : ['幫媽媽打掃花園', '幫忙搬快遞與收包裹', '幫忙洗碗與擦餐桌', '幫忙整理車庫'];
+          : ['帮妈妈打扫花园', '帮忙搬快递与收包裹', '帮忙洗碗与擦餐桌', '帮忙整理车库'];
 
         container.innerHTML = `
           <div class="space-y-4">
@@ -2281,7 +2281,7 @@
                 </div>
                 <div class="p-3.5 rounded-2xl surface-alt border flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span class="text-xs font-black text-muted block">${lang === 'en' ? 'Reward Points (Step: 100)' : '獎勵積分（100 分步長）'}</span>
+                    <span class="text-xs font-black text-muted block">${lang === 'en' ? 'Reward Points (Step: 100)' : '奖励积分（100 分步长）'}</span>
                     <span id="padhoc-equiv" class="text-xs font-extrabold" style="color:var(--accent-3);">= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD</span>
                   </div>
                   <div class="flex items-center gap-2">
@@ -2383,58 +2383,58 @@
             <!-- Cloud Sync (Firebase Realtime Database) -->
             <div class="pop-card-gold p-5">
               <div class="flex items-center justify-between gap-2 mb-1">
-                <h3 class="text-lg font-black">☁️ ${isEn ? 'Cross-Device Cloud Sync (Firebase)' : '跨裝置即時雲端同步（Firebase 免費版）'}</h3>
-                <span class="text-xs font-black px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已連線雲端') : (isEn ? 'Local Only' : '目前僅本機儲存')}</span>
+                <h3 class="text-lg font-black">☁️ ${isEn ? 'Cross-Device Cloud Sync (Firebase)' : '联机存档（全家手机 & iPad 实时同步）'}</h3>
+                <span class="text-xs font-black px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已连线云端') : (isEn ? 'Local Only' : '目前仅本机储存')}</span>
               </div>
-              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '單台裝置共用可留空（存於 localStorage）。若家長手機與小孩 iPad 分開用，兩端填入同一個免費 Firebase Realtime Database 網址與家庭代碼，即可每秒即時同步！'}</p>
+              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台装置共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步！'}</p>
               <div class="space-y-2.5 max-w-lg">
                 <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-                <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭專屬代碼（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+                <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭专属代码（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
                 <div class="flex gap-2">
-                  <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '儲存並立即同步'}</button>
-                  <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '手動拉取雲端資料'}</button>
+                  <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连线'}</button>
+                  <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
                 </div>
               </div>
             </div>
 
             <!-- 6-Digit PIN -->
             <div class="pop-card p-5">
-              <h3 class="text-lg font-black mb-3">🔐 ${isEn ? 'Change 6-Digit Parent PIN' : '修改 6 位數家長密碼'}</h3>
+              <h3 class="text-lg font-black mb-3">🔐 ${isEn ? 'Change 6-Digit Parent PIN' : '修改 6 位数家长密码'}</h3>
               <form id="change-pin-form" class="space-y-3 max-w-md">
-                <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="${isEn ? 'New 6-digit PIN' : '輸入新的 6 位數字密碼'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-black tracking-widest">
+                <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="${isEn ? 'New 6-digit PIN' : '输入新的 6 位数字密码'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-black tracking-widest">
                 <input id="recovery-q-input" type="text" value="${state.security.recoveryQuestion}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
                 <input id="recovery-a-input" type="text" value="${state.security.recoveryAnswer}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-                <button type="submit" class="btn-3d btn-purple px-5 py-2.5 font-black text-sm">${isEn ? 'Update PIN & Recovery' : '更新密碼與安全設定'}</button>
+                <button type="submit" class="btn-3d btn-purple px-5 py-2.5 font-black text-sm">${isEn ? 'Update PIN & Recovery' : '保存新暗号'}</button>
               </form>
             </div>
 
             <!-- Instant Push Notification -->
             <div class="pop-card p-5">
-              <h3 class="text-lg font-black mb-1">🔔 ${isEn ? 'Instant Push Notifications (ntfy.sh / Webhook)' : '即時通知推送設定（Android / iOS 秒收提醒）'}</h3>
-              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家長手機安裝免費 ntfy App 訂閱專屬主題，小孩在任何裝置一按提交，你 1 秒內收到鎖屏推播！'}</p>
+              <h3 class="text-lg font-black mb-1">🔔 ${isEn ? 'Instant Push Notifications (ntfy.sh / Webhook)' : '营地飞鸽传书（秒收提醒）'}</h3>
+              <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家长手机安装免费 ntfy App 订阅专属主题，小孩在任何装置一按提交，你 1 秒内收到锁屏推播！'}</p>
               <div class="space-y-3 max-w-md">
                 <div class="flex items-center justify-between p-3 rounded-xl surface-alt border">
-                  <span class="text-xs font-black">${isEn ? 'Browser / PWA Notifications' : '本機瀏覽器 / PWA 系統通知'}</span>
+                  <span class="text-xs font-black">${isEn ? 'Browser / PWA Notifications' : '本机瀏览器 / PWA 系统通知'}</span>
                   <button id="enable-browser-notif-btn" type="button" class="btn-3d ${state.notifications.browserEnabled ? 'btn-green' : 'btn-blue'} px-3.5 py-1.5 text-xs font-black">${state.notifications.browserEnabled ? 'ON ✓' : 'Enable'}</button>
                 </div>
-                <input id="ntfy-topic-input" type="text" value="${state.notifications.ntfyTopic}" placeholder="${isEn ? 'Shared Family ntfy topic (both get alerts)' : '家庭共用 ntfy 主題（爸媽同時收到）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+                <input id="ntfy-topic-input" type="text" value="${state.notifications.ntfyTopic}" placeholder="${isEn ? 'Shared Family ntfy topic (both get alerts)' : '家庭共用 ntfy 主题（爸妈同时收到）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
                 <div class="grid grid-cols-2 gap-2">
-                  <input id="ntfy-dad-input" type="text" value="${state.notifications.dadTopic || ''}" placeholder="${isEn ? '👨 Dad private topic (optional)' : '👨 爸爸專屬主題（轉交高亮用）'}" class="theme-input w-full px-3 py-2 text-xs font-bold">
-                  <input id="ntfy-mum-input" type="text" value="${state.notifications.mumTopic || ''}" placeholder="${isEn ? '👩 Mum private topic (optional)' : '👩 媽媽專屬主題（轉交高亮用）'}" class="theme-input w-full px-3 py-2 text-xs font-bold">
+                  <input id="ntfy-dad-input" type="text" value="${state.notifications.dadTopic || ''}" placeholder="${isEn ? '👨 Dad private topic (optional)' : '👨 爸爸专属主题（转交高亮用）'}" class="theme-input w-full px-3 py-2 text-xs font-bold">
+                  <input id="ntfy-mum-input" type="text" value="${state.notifications.mumTopic || ''}" placeholder="${isEn ? '👩 Mum private topic (optional)' : '👩 妈妈专属主题（转交高亮用）'}" class="theme-input w-full px-3 py-2 text-xs font-bold">
                 </div>
                 <input id="webhook-url-input" type="url" value="${state.notifications.webhookUrl}" placeholder="Optional HTTPS Webhook URL" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
                 <div class="flex gap-2">
-                  <button id="save-notif-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save Push Config' : '儲存推播設定'}</button>
-                  <button id="test-notif-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Send Test Push' : '發送測試推播'}</button>
+                  <button id="save-notif-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save Push Config' : '保存飞鸽频道'}</button>
+                  <button id="test-notif-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Send Test Push' : '放一只测试信鸽'}</button>
                 </div>
               </div>
             </div>
 
             <div class="pop-card p-5">
-              <h3 class="text-base font-black mb-2">${isEn ? 'Weekly Reset & Data' : '週結算與資料管理'}</h3>
+              <h3 class="text-base font-black mb-2">${isEn ? 'Weekly Reset & Data' : '新赛季 & 存档管理'}</h3>
               <div class="flex flex-wrap gap-2">
-                <button id="reset-week-btn" type="button" class="btn-3d btn-gold px-4 py-2.5 font-black text-xs">🔄 ${isEn ? 'Start New Week' : '開啟新的一週'}</button>
-                <button id="factory-reset-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs text-[#FF4B4B]">${isEn ? 'Reset Demo Data' : '重置全部測試資料'}</button>
+                <button id="reset-week-btn" type="button" class="btn-3d btn-gold px-4 py-2.5 font-black text-xs">🔄 ${isEn ? 'Start New Week' : '开启新赛季（重置本周宝箱）'}</button>
+                <button id="factory-reset-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs text-[#FF4B4B]">${isEn ? 'Reset Demo Data' : '删档重来'}</button>
               </div>
             </div>
           </div>
@@ -2453,23 +2453,23 @@
         document.getElementById('submit-adhoc-wrap').classList.toggle('hidden', !adhoc);
         document.getElementById('submit-adhoc-title').value = '';
         document.getElementById('submit-child-note').value = '';
-        document.getElementById('submit-adhoc-label').textContent = lang === 'en' ? 'What extra help did you do?' : '你幫忙做了什麼臨時任務？';
-        document.getElementById('submit-adhoc-title').placeholder = lang === 'en' ? 'e.g. Swept the garden for Mum' : '例如：幫媽媽掃了花園...';
-        document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Check off what you completed:' : '請勾選已完成的項目：';
-        document.getElementById('submit-photos-label').textContent = lang === 'en' ? 'Before / After Photos' : 'Before / After 照片證據';
-        document.getElementById('submit-note-label').textContent = lang === 'en' ? 'Note for Mum & Dad (Optional)' : '想對爸爸媽媽說的話（可選）';
-        document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部掃得乾乾淨淨啦！';
-        document.getElementById('submit-base-label').textContent = lang === 'en' ? 'Reward:' : '預計獎勵：';
-        document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Requires Parent Approval' : '由爸爸媽媽審核後發獎';
+        document.getElementById('submit-adhoc-label').textContent = lang === 'en' ? 'What extra help did you do?' : '你帮忙做了什么临时任务？';
+        document.getElementById('submit-adhoc-title').placeholder = lang === 'en' ? 'e.g. Swept the garden for Mum' : '例如：帮妈妈扫了花园...';
+        document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Check off what you completed:' : '请勾选已完成的项目：';
+        document.getElementById('submit-photos-label').textContent = lang === 'en' ? 'Before / After Photos' : 'Before / After 照片证据';
+        document.getElementById('submit-note-label').textContent = lang === 'en' ? 'Note for Mum & Dad (Optional)' : '想对爸爸妈妈说的话（可选）';
+        document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部扫得干干净净啦！';
+        document.getElementById('submit-base-label').textContent = lang === 'en' ? 'Reward:' : '预计奖励：';
+        document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Needs Mum or Dad's stamp' : '由爸爸妈妈审核后发奖';
         document.getElementById('confirm-submit-text').textContent = t.sendToParents;
 
-        const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['幫媽媽打掃花園', '幫忙拿快遞', '幫忙擺碗筷'];
+        const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['帮妈妈打扫花园', '帮忙拿快递', '帮忙擺碗筷'];
         document.getElementById('submit-adhoc-chips').innerHTML = chips.map(c => `<button type="button" data-adhoc-fill="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">⚡ ${c}</button>`).join('');
 
         if (adhoc) {
           document.getElementById('submit-task-badge').textContent = t.domains.adhoc;
-          document.getElementById('submit-dialog-title').textContent = lang === 'en' ? 'Submit Extra Quest' : '申報臨時幫忙任務';
-          document.getElementById('submit-base-pts').textContent = lang === 'en' ? 'Parent decides (100+)' : '家長定價 (100分起)';
+          document.getElementById('submit-dialog-title').textContent = lang === 'en' ? 'Submit Extra Quest' : '申報临时帮忙任务';
+          document.getElementById('submit-base-pts').textContent = lang === 'en' ? 'Parent decides (100+)' : '家长定价 (100分起)';
           document.getElementById('submit-anti-gaming-tip').classList.add('hidden');
           document.getElementById('submit-hw-wrap').classList.add('hidden');
           document.getElementById('submit-subitems-wrap').classList.add('hidden');
@@ -2484,7 +2484,7 @@
             const today = new Date().getDay();
             selectedHwDay = (today >= 1 && today <= 4) ? today : 4;
             hwWrap.classList.remove('hidden');
-            document.getElementById('submit-hw-label').textContent = lang === 'en' ? 'Select finish evening (+300 each day early!):' : '選擇完成晚上（每早 1 天多 +300 分！）：';
+            document.getElementById('submit-hw-label').textContent = lang === 'en' ? 'Select finish evening (+300 each day early!):' : '选择完成晚上（每早 1 天多 +300 分！）：';
             const tiers = [1, 2, 3, 4].map(getHomeworkTier);
             document.getElementById('submit-hw-options').innerHTML = tiers.map(tr => `
               <button type="button" data-hw-day="${tr.day}" class="btn-3d p-2.5 text-left text-xs font-black ${selectedHwDay === tr.day ? 'btn-gold' : 'btn-white'}">
@@ -2506,7 +2506,7 @@
           if (subs.length) {
             subWrap.classList.remove('hidden');
             if (q.subSingleHint) {
-              document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Tap the zone you completely cleared (ALL socks & trash):' : '點選你已徹底清空（所有襪子與垃圾）的區域：';
+              document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Tap the zone you completely cleared (ALL socks & trash):' : '点选你已徹底清空（所有袜子与垃圾）的区域：';
             }
             subList.innerHTML = subs.map(item => `<label class="flex items-center gap-2 p-2.5 rounded-xl surface-alt border-2 cursor-pointer font-bold text-xs"><input type="checkbox" value="${item}" class="subitem-check w-4 h-4 accent-[#58CC02]" ${q.subSingleHint ? '' : 'checked'}><span>${item}</span></label>`).join('');
           } else { subWrap.classList.add('hidden'); subList.innerHTML = ''; }
@@ -2528,19 +2528,19 @@
         const childNote = document.getElementById('submit-child-note').value.trim();
         if (isAdhocSubmit) {
           const customTitle = document.getElementById('submit-adhoc-title').value.trim();
-          if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '請填寫你做了什麼事喔！', 'warn'); return; }
+          if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '请填写你做了什么事哦！', 'warn'); return; }
           state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: 'ADHOC', taskTitle: `⚡ ${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
           saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
-          showToast(activeLang() === 'en' ? `Sent "${customTitle}" to parents!` : `已提交「${customTitle}」給爸爸媽媽！`, 'success');
+          showToast(activeLang() === 'en' ? `Sent "${customTitle}" to parents!` : `已提交「${customTitle}」给爸爸妈妈！`, 'success');
           sendPushNotification('Caasi Ad-hoc Quest!', `Kid submitted: ${customTitle}`);
           renderShell(); return;
         }
         const q = state.tasks.find(x => x.id === activeSubmitTaskId); if (!q) return;
-        if (q.photoPolicy === 'required' && !tempBeforePhoto && !tempAfterPhoto) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Photo proof required!' : '此任務需要上傳照片喔！', 'warn'); return; }
+        if (q.photoPolicy === 'required' && !tempBeforePhoto && !tempAfterPhoto) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Photo proof required!' : '此任务需要上传照片哦！', 'warn'); return; }
         const checkedSubs = Array.from(document.querySelectorAll('.subitem-check:checked')).map(cb => cb.value);
         if (q.subSingleHint && checkedSubs.length === 0) {
           AudioEngine.error();
-          showToast(activeLang() === 'en' ? 'Please select which room zone you cleared!' : '請勾選你清空了哪一個區域喔！', 'warn');
+          showToast(activeLang() === 'en' ? 'Please select which room zone you cleared!' : '请勾选你清空了哪一个区域哦！', 'warn');
           return;
         }
         const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
@@ -2548,7 +2548,7 @@
         const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
         state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
         saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
-        showToast(activeLang() === 'en' ? `Sent "${taskTitle(q)}" for approval!` : `已提交「${taskTitle(q)}」給爸爸媽媽審核！`, 'success');
+        showToast(activeLang() === 'en' ? `Sent "${taskTitle(q)}" for approval!` : `已提交「${taskTitle(q)}」给爸爸妈妈审核！`, 'success');
         sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${q.basePoints} pts)`);
         renderShell();
       });
@@ -2560,13 +2560,13 @@
         const lang = activeLang(), th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
         activeLootId = loot.id;
         document.getElementById('loot-emoji').textContent = loot.initiatedBy === 'parent' ? th.emoji : '🏆';
-        document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸媽媽主動發獎！') : (lang === 'en' ? 'PARENT APPROVED!' : '家長已批准通過！');
+        document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸妈妈主动发奖！') : (lang === 'en' ? 'PARENT APPROVED!' : '家长已批准通过！');
         document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
-        document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : (lang === 'en' ? '“Awesome job! Keep it up!”' : '「做得太棒了，繼續保持！」');
+        document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : (lang === 'en' ? '“Awesome job! Keep it up!”' : '「做得太棒了，继续保持！」');
         document.getElementById('loot-pts-value').textContent = `+${loot.finalPoints}`;
         document.getElementById('claim-loot-confirm-btn').textContent = T().claimCoins;
         const adj = loot.parentAdjustment || 0;
-        document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `Includes +${adj} Parent Bonus!` : `含家長額外加分 +${adj} 分！`) : (adj < 0 ? `Adjusted ${adj}` : '');
+        document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `Includes +${adj} Parent Bonus!` : `含家长额外加分 +${adj} 分！`) : (adj < 0 ? `Adjusted ${adj}` : '');
         document.getElementById('loot-dialog').showModal();
       }
       document.getElementById('open-loot-btn').addEventListener('click', () => { AudioEngine.tap(); openNextLootModal(); });
@@ -2662,13 +2662,13 @@
       function populatePraiseChips() {
         const chips = activeLang() === 'en'
           ? ['Awesome initiative without being asked!', 'Super clean and tidy!', 'Amazing habit streak — proud of you!']
-          : ['太棒了，完全不用催就自己完成！', '收得超級乾淨！', '這週好習慣守得太好了，給你大獎！'];
+          : ['太棒了，完全不用催就自己完成！', '收得超级干净！', '这周好习惯守得太好了，给你大奖！'];
         document.getElementById('approve-praise-chips').innerHTML = chips.map(c => `<button type="button" data-praise="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">✨ ${c}</button>`).join('');
       }
       function openApproveModalForSubmission(subId) {
         const sub = state.submissions.find(s => s.id === subId); if (!sub) return;
         activeApproveContext = { mode: 'submission', submissionId: subId, basePoints: sub.basePoints, currentPoints: sub.basePoints };
-        document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? 'Parent Approval' : '家長審批任務';
+        document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? 'Stamp & Reward' : '家长审批任务';
         document.getElementById('approve-dialog-title').textContent = sub.taskTitle;
         document.getElementById('approve-parent-note').value = '';
         document.getElementById('confirm-approve-text').textContent = T().approveBtn;
@@ -2690,7 +2690,7 @@
       function openQuickAwardModal(taskId) {
         const q = state.tasks.find(x => x.id === taskId); if (!q) return;
         activeApproveContext = { mode: 'award', taskId: q.id, taskTitle: `🎁 ${q.titleEn || q.title}`, basePoints: q.basePoints, currentPoints: q.basePoints };
-        document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? '🎁 Surprise Parent Award' : '🎁 家長主動驚喜發獎';
+        document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? '🎁 Surprise Parent Award' : '🎁 家长主动惊喜发奖';
         document.getElementById('approve-dialog-title').textContent = taskTitle(q);
         document.getElementById('approve-parent-note').value = 'Mum & Dad noticed your awesome habit all week!';
         document.getElementById('confirm-approve-text').textContent = T().approveBtn;
@@ -2749,7 +2749,7 @@
         const deadlineType = document.getElementById('edit-task-dl').value;
         const photoPolicy = document.getElementById('edit-task-photo').value;
         if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy }); }
-        else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家長自訂任務' });
+        else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自订任务' });
         saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
       });
 
@@ -2825,7 +2825,7 @@
           saveState(); AudioEngine.redeem(); Juice.vibrate([30, 40, 80]); Juice.shake(); Juice.confettiBurst();
           document.getElementById('shop-buy-emoji').textContent = emoji;
           document.getElementById('shop-buy-title').textContent = reward;
-          document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸媽媽！給他們看這張憑證！';
+          document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸妈妈！给他们看这張凭证！';
           document.getElementById('merchant-dialog')?.close(); document.getElementById('shop-buy-dialog').showModal();
           sendPushNotification('🎟️ Caasi Redemption!', `Kid redeemed ${reward} (-${cost} pts)`);
           renderShell(); return;
@@ -2837,7 +2837,7 @@
           state.activeParent = setParentRole;
           saveState(false);
           AudioEngine.tap();
-          showToast(setParentRole === 'dad' ? '👨 Switched to Dad / 已切換為爸爸' : '👩 Switched to Mum / 已切換為媽媽', 'info');
+          showToast(setParentRole === 'dad' ? '👨 Switched to Dad / 已切换为爸爸' : '👩 Switched to Mum / 已切换为妈妈', 'info');
           renderShell();
           return;
         }
@@ -2851,10 +2851,10 @@
             saveState(true);
             AudioEngine.kick();
             Juice.vibrate([25, 35, 50]);
-            const targetShort = targetP === 'mum' ? (activeLang() === 'en' ? 'Mum' : '媽媽') : (activeLang() === 'en' ? 'Dad' : '爸爸');
-            Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢給${targetShort}接招！`);
-            showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢給${targetShort}！已發送高亮提醒！`, 'gold');
-            sendPushNotification(`⚽ 踢皮球來了！(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '媽媽'}把「${sub.taskTitle}」踢給你接招審批啦！`, targetP);
+            const targetShort = targetP === 'mum' ? (activeLang() === 'en' ? 'Mum' : '妈妈') : (activeLang() === 'en' ? 'Dad' : '爸爸');
+            Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢给${targetShort}接招！`);
+            showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢给${targetShort}！已发送高亮提醒！`, 'gold');
+            sendPushNotification(`⚽ 踢皮球来了！(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '妈妈'}把「${sub.taskTitle}」踢给你接招审批啦！`, targetP);
             renderShell();
           }
           return;
@@ -2929,7 +2929,7 @@
 
       // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
       const heroPhrasesEn = ['✨ Let\'s go!', '🚀 Awesome!', '⭐ Ready!', '🔥 Keep it up!'];
-      const heroPhrasesZh = ['✨ 出發冒險！', '🚀 超棒！', '⭐ 準備好了！', '🔥 繼續連勝！'];
+      const heroPhrasesZh = ['✨ 出发冒险！', '🚀 超棒！', '⭐ 准备好了！', '🔥 继续连胜！'];
       document.getElementById('stage-hero-btn').addEventListener('click', () => {
         const av = document.getElementById('stage-hero-avatar');
         const bubble = document.getElementById('hero-speech-bubble');
@@ -2951,7 +2951,7 @@
         if (hasLoot) { openNextLootModal(); return; }
         if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
         if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }
-        showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本週滿 1,500 分就能開啟銀寶箱喔！', 'gold');
+        showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦！', 'gold');
       });
 
 
@@ -2961,7 +2961,7 @@
         const lang = activeLang();
         document.getElementById('drawer-theme-icon').textContent = th.emoji;
         document.getElementById('drawer-theme-name').textContent = th.name;
-        document.getElementById('drawer-lang-text').textContent = lang === 'en' ? '切換中文' : 'English';
+        document.getElementById('drawer-lang-text').textContent = lang === 'en' ? '切换中文' : 'English';
         document.getElementById('drawer-sound-text').textContent = AudioEngine.muted ? T().sfxOff : T().sfxOn;
         document.getElementById('drawer-themes-list').innerHTML = state.profile.unlockedThemes.map(tid => {
           const item = THEMES[tid]; if (!item) return '';
