@@ -730,6 +730,39 @@
     </div>
   </dialog>
 
+
+
+  <!-- DIALOG 8: Camp Merchant Trade Stall (Minecraft Dungeons Style) -->
+  <dialog id="merchant-dialog" aria-labelledby="merchant-dialog-title">
+    <div class="pop-card p-5 relative overflow-hidden">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5">
+          <div id="merchant-avatar" class="w-12 h-12 rounded-2xl flex items-center justify-center text-3xl border-2 shadow-sm surface-alt">🧙‍♂️</div>
+          <div>
+            <h3 id="merchant-dialog-title" class="text-lg font-black leading-none">Time Wizard</h3>
+            <p id="merchant-dialog-quote" class="text-xs font-bold text-muted mt-1">"Trade your ★ coins for Screen Time!"</p>
+          </div>
+        </div>
+        <button type="button" data-close-dialog="merchant-dialog" class="w-9 h-9 rounded-xl surface-alt font-black">✕</button>
+      </div>
+      <div id="merchant-items-grid" class="grid grid-cols-2 gap-2.5"></div>
+    </div>
+  </dialog>
+
+  <!-- DIALOG 7: Game Shop Purchase Celebration -->
+  <dialog id="shop-buy-dialog" aria-labelledby="shop-buy-title">
+    <div class="pop-card-gold p-6 text-center relative overflow-hidden">
+      <div class="relative w-28 h-28 mx-auto mb-3 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full sunburst-bg"></div>
+        <div id="shop-buy-emoji" class="relative w-24 h-24 rounded-3xl bg-white border-4 border-white shadow-xl flex items-center justify-center text-5xl chest-wobble">🎮</div>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full text-white text-xs font-black mb-2" style="background:var(--accent-3);">UNLOCKED!</span>
+      <h3 id="shop-buy-title" class="text-3xl font-black mb-1">20m ST</h3>
+      <p id="shop-buy-sub" class="text-xs font-black text-muted mb-4">Show Mum or Dad to claim!</p>
+      <button type="button" data-close-dialog="shop-buy-dialog" class="btn-3d btn-green w-full py-3.5 font-black text-lg">🎉 AWESOME!</button>
+    </div>
+  </dialog>
+
   <!-- DIALOG 1: Child Task Submission -->
   <dialog id="submit-dialog" aria-labelledby="submit-dialog-title">
     <div class="pop-card p-5 sm:p-6">
@@ -830,7 +863,7 @@
       </div>
 
       <div id="pin-entry-view">
-        <p class="text-xs font-bold text-muted mb-3">請輸入 6 位數家長密碼（初始密碼：<span class="font-black" style="color:var(--accent-purple);">202688</span> / Default PIN: 202688）</p>
+        <p class="text-xs font-bold text-muted mb-3">Enter 6-Digit Parent PIN · 請輸入 6 位數家長密碼</p>
         <div id="pin-dots" class="flex justify-center gap-2.5 my-4">
           <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-black"></div>
           <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-black"></div>
@@ -849,7 +882,7 @@
       <div id="pin-reset-view" class="hidden space-y-3">
         <p class="text-xs font-bold text-muted">回答安全問題重設 6 位數密碼 / Answer security question to reset:</p>
         <div class="p-3 rounded-xl surface-alt border text-sm font-black" id="reset-question-text"></div>
-        <input id="reset-answer-input" type="text" placeholder="安全答案（預設：FAMILY）" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+        <input id="reset-answer-input" type="text" placeholder="Answer / 請輸入安全答案" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
         <input id="reset-new-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="輸入新的 6 位數密碼 / New 6-digit PIN" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold tracking-widest">
         <p id="reset-error-msg" class="text-xs font-black text-[#FF4B4B]"></p>
         <div class="flex gap-2">
@@ -1021,7 +1054,7 @@
           kidMode: 'Kid Adventure', parentMode: 'Parent Portal', kidTag: 'Kid', parentTag: 'Parent',
           openParentBtn: 'Parent 6-Digit PIN', backToKidBtn: 'Back to Kid Mode',
           sfxOn: 'SFX ON', sfxOff: 'Muted', langToggle: '中文',
-          econTitle: 'Exchange Rates', stRate: '🎮 Screen Time (ST)', stVal: '200 pts = 20 min',
+          econTitle: 'Exchange Rates', stRate: '🎮 Screen Time (ST)', stVal: '15m / 30m / 60m / Day',
           pmRate: '💵 Pocket Money (PM)', pmVal: '200 pts = $2 AUD',
           themeRate: '🎨 Unlock Themes', themeVal: '500 pts each',
           upkeepRate: '🏆 Upkeep / Prosocial', upkeepVal: '2x–2.5x Bonus!',
@@ -1075,7 +1108,7 @@
           kidMode: '小孩冒險模式', parentMode: '家長管理模式', kidTag: '冒險端', parentTag: '家長端',
           openParentBtn: '家長 6 位數密碼後台', backToKidBtn: '返回小孩冒險端',
           sfxOn: '音效開', sfxOff: '已靜音', langToggle: 'EN',
-          econTitle: '積分兌換速查', stRate: '🎮 螢幕時間 ST', stVal: '200分 = 20分鐘',
+          econTitle: '積分兌換速查', stRate: '🎮 螢幕時間 ST', stVal: '15/30/60分 & 全天',
           pmRate: '💵 零花錢 PM', pmVal: '200分 = $2 AUD',
           themeRate: '🎨 解鎖新主題', themeVal: '500分 / 套',
           upkeepRate: '🏆 維持 / 主動利他', upkeepVal: '2x–2.5x 高分!',
@@ -1774,89 +1807,360 @@
         `;
       }
 
-      function renderChildShop(container) {
-        const t = T(), lang = activeLang(), pts = state.profile.currentPoints;
-        const themeList = Object.values(THEMES);
-        const stItems = [
-          { type: 'ST', label: lang === 'en' ? '10 Min Screen Time' : '10 分鐘螢幕時間', cost: 100, reward: '10 min ST', emoji: '🎮' },
-          { type: 'ST', label: lang === 'en' ? '20 Min Screen Time' : '20 分鐘螢幕時間', cost: 200, reward: '20 min ST', emoji: '📺' },
-          { type: 'ST', label: lang === 'en' ? '40 Min Gaming Session' : '40 分鐘暢玩時光', cost: 400, reward: '40 min ST', emoji: '🕹️' },
-          { type: 'ST', label: lang === 'en' ? '60 Min Weekend Marathon' : '60 分鐘週末大放送', cost: 600, reward: '60 min ST', emoji: '🚀' }
-        ];
-        const pmItems = [
-          { type: 'PM', label: lang === 'en' ? '$1 AUD Pocket Money' : '$1 AUD 零花錢', cost: 100, reward: '$1 AUD', emoji: '🪙' },
-          { type: 'PM', label: lang === 'en' ? '$2 AUD Pocket Money' : '$2 AUD 零花錢', cost: 200, reward: '$2 AUD', emoji: '💵' },
-          { type: 'PM', label: lang === 'en' ? '$5 AUD Dream Fund' : '$5 AUD 夢想基金', cost: 500, reward: '$5 AUD', emoji: '💰' },
-          { type: 'PM', label: lang === 'en' ? '$10 AUD Mega Cash' : '$10 AUD 超級大紅包', cost: 1000, reward: '$10 AUD', emoji: '💎' }
-        ];
+      let campRafId = null;
+      function stopCampLoop() {
+        if (campRafId) { cancelAnimationFrame(campRafId); campRafId = null; }
+      }
 
-        const renderRewardCard = (item) => {
-          const canBuy = pts >= item.cost, pct = Math.min(100, Math.round((pts / item.cost) * 100));
+      const MERCHANT_CATALOG = {
+        ST: {
+          emoji: '🧙‍♂️',
+          nameEn: 'Time Wizard', nameZh: '時間法師商人',
+          quoteEn: '"Walked all the way here! Pick your Screen Time!"',
+          quoteZh: '「歡迎光臨！想換多少螢幕時間呢？」',
+          items: [
+            { type: 'ST', badge: '15 min', cost: 150, reward: '15 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
+            { type: 'ST', badge: '30 min', cost: 300, reward: '30 min ST', emoji: '🎮', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
+            { type: 'ST', badge: '60 min', cost: 600, reward: '60 min ST', emoji: '🕹️', bg: 'from-[#E0E7FF] to-[#A5B4FC]', border: '#4F46E5' },
+            { type: 'ST', badge: 'Whole Day!', cost: 1200, reward: 'Whole Day ST ($12)', emoji: '👑', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
+          ]
+        },
+        PM: {
+          emoji: '🧔‍♂️',
+          nameEn: 'Gold Coin Merchant', nameZh: '金幣銀行商人',
+          quoteEn: '"Shiny Aussie dollars ready to trade!"',
+          quoteZh: '「亮晶晶的澳元零用錢，隨時兌換！」',
+          items: [
+            { type: 'PM', badge: '$1 AUD', cost: 100, reward: '$1 AUD', emoji: '🪙', bg: 'from-[#DCFCE7] to-[#86EFAC]', border: '#22C55E' },
+            { type: 'PM', badge: '$2 AUD', cost: 200, reward: '$2 AUD', emoji: '💵', bg: 'from-[#D1FAE5] to-[#6EE7B7]', border: '#10B981' },
+            { type: 'PM', badge: '$5 AUD', cost: 500, reward: '$5 AUD', emoji: '💰', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' },
+            { type: 'PM', badge: '$10 AUD', cost: 1000, reward: '$10 AUD', emoji: '💎', bg: 'from-[#FFEDD5] to-[#FDBA74]', border: '#F97316' }
+          ]
+        }
+      };
+
+      function openMerchantStall(merchantKey) {
+        const m = MERCHANT_CATALOG[merchantKey];
+        if (!m) return;
+        const lang = activeLang(), pts = state.profile.currentPoints;
+        document.getElementById('merchant-avatar').textContent = m.emoji;
+        document.getElementById('merchant-dialog-title').textContent = lang === 'en' ? m.nameEn : m.nameZh;
+        document.getElementById('merchant-dialog-quote').textContent = lang === 'en' ? m.quoteEn : m.quoteZh;
+        document.getElementById('merchant-items-grid').innerHTML = m.items.map(item => {
+          const canBuy = pts >= item.cost;
+          const pct = Math.min(100, Math.round((pts / item.cost) * 100));
           return `
-            <div class="pop-card p-4 flex flex-col justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl surface-alt border flex items-center justify-center text-2xl shrink-0">${item.emoji}</div>
-                <div class="min-w-0">
-                  <h4 class="font-black text-base truncate">${item.label}</h4>
-                  <p class="text-xs font-extrabold text-muted">${item.cost} ${t.ptsUnit}</p>
-                </div>
+            <div class="pop-card p-3 flex flex-col items-center text-center gap-2 ${canBuy ? 'quest-tile' : 'opacity-80'}">
+              <div class="w-full h-20 rounded-2xl bg-gradient-to-b ${item.bg} border-2 flex items-center justify-center relative" style="border-color:${item.border};">
+                <span class="text-4xl leading-none ${canBuy ? 'float-bob' : ''}">${item.emoji}</span>
+                ${!canBuy ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/35 text-white text-[10px] flex items-center justify-center">🔒</span>` : `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-white/95 text-[9px] font-black text-[#16A34A]">BUY</span>`}
               </div>
-              <div>
-                ${!canBuy ? `<div class="mb-2"><div class="flex justify-between text-[11px] font-extrabold text-muted mb-1"><span>${pct}%</span><span>${t.needMore(item.cost - pts)}</span></div><div class="h-2 rounded-full surface-alt overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:var(--accent-gold);"></div></div></div>` : ''}
-                <button type="button" data-redeem-type="${item.type}" data-redeem-cost="${item.cost}" data-redeem-reward="${item.reward}" ${canBuy ? '' : 'disabled'} class="btn-3d ${item.type === 'ST' ? 'btn-blue' : 'btn-green'} w-full py-2.5 font-black text-sm">
-                  ${canBuy ? t.redeemNow(item.cost) : t.keepEarning}
-                </button>
-              </div>
+              <div class="text-base font-black leading-none">${item.badge}</div>
+              ${!canBuy ? `<div class="w-full h-1.5 rounded-full surface-alt overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:var(--accent-gold);"></div></div>` : ''}
+              <button type="button" data-redeem-type="${item.type}" data-redeem-cost="${item.cost}" data-redeem-reward="${item.reward}" data-redeem-emoji="${item.emoji}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? (item.type === 'ST' ? 'btn-blue' : 'btn-green') : 'btn-white'} w-full py-2 font-black text-sm flex items-center justify-center gap-1">
+                <span>★</span><span>${item.cost}</span>
+              </button>
             </div>
           `;
+        }).join('');
+        AudioEngine.coin();
+        document.getElementById('merchant-dialog').showModal();
+      }
+
+      function initCampPlaza() {
+        stopCampLoop();
+        const canvas = document.getElementById('camp-canvas');
+        const joyBase = document.getElementById('camp-joy-base');
+        const joyKnob = document.getElementById('camp-joy-knob');
+        const talkBtn = document.getElementById('camp-talk-btn');
+        if (!canvas || !joyBase || !joyKnob || !talkBtn) return;
+
+        const ctx = canvas.getContext('2d');
+        const W = 600, H = 380;
+        canvas.width = W; canvas.height = H;
+
+        // Camp Entities (Normalized to 600x380 courtyard)
+        const hero = { x: 300, y: 295, vx: 0, vy: 0, walkPhase: 0, facing: 1, targetX: null, targetY: null };
+        const stalls = [
+          { key: 'ST', x: 155, y: 120, r: 62, emoji: '🧙‍♂️', badge: '🎮 ST', awning: '#1CB0F6', awningDark: '#0284C7', labelEn: 'Screen Time', labelZh: '螢幕時間' },
+          { key: 'PM', x: 445, y: 120, r: 62, emoji: '🧔‍♂️', badge: '💵 $AUD', awning: '#58CC02', awningDark: '#15803D', labelEn: 'Pocket Money', labelZh: '零用錢' }
+        ];
+        const dusts = [];
+        let joyDx = 0, joyDy = 0, joyActive = false, activePointerId = null;
+        let nearMerchant = null, prevNear = null;
+        const keys = {};
+
+        // Virtual Joystick Pointer Events (Touch + Mouse!)
+        const updateJoystick = (clientX, clientY) => {
+          const rect = joyBase.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.36;
+          let dx = clientX - cx, dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          joyDx = dx / maxR;
+          joyDy = dy / maxR;
+          hero.targetX = null; hero.targetY = null;
         };
 
+        joyBase.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          joyActive = true; activePointerId = e.pointerId;
+          joyBase.setPointerCapture(e.pointerId);
+          updateJoystick(e.clientX, e.clientY);
+        });
+        joyBase.addEventListener('pointermove', (e) => {
+          if (!joyActive || e.pointerId !== activePointerId) return;
+          e.preventDefault();
+          updateJoystick(e.clientX, e.clientY);
+        });
+        const releaseJoy = () => {
+          joyActive = false; activePointerId = null;
+          joyDx = 0; joyDy = 0;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+        };
+        joyBase.addEventListener('pointerup', releaseJoy);
+        joyBase.addEventListener('pointercancel', releaseJoy);
+
+        // Tap anywhere on the Camp Plaza to auto-walk Hero there (also works great alongside Joystick!)
+        canvas.addEventListener('pointerdown', (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const tx = ((e.clientX - rect.left) / rect.width) * W;
+          const ty = ((e.clientY - rect.top) / rect.height) * H;
+          hero.targetX = Math.max(40, Math.min(W - 40, tx));
+          hero.targetY = Math.max(150, Math.min(H - 35, ty));
+          AudioEngine.tap();
+        });
+
+        // Keyboard WASD / Arrow support for iPad keyboard / desktop
+        const onKeyDown = (e) => { keys[e.key] = true; };
+        const onKeyUp = (e) => { keys[e.key] = false; };
+        window.addEventListener('keydown', onKeyDown);
+        window.addEventListener('keyup', onKeyUp);
+
+        talkBtn.onclick = () => {
+          if (nearMerchant) openMerchantStall(nearMerchant.key);
+        };
+
+        let tick = 0;
+        function frame() {
+          if (!document.getElementById('camp-canvas')) {
+            window.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('keyup', onKeyUp);
+            stopCampLoop();
+            return;
+          }
+          tick++;
+
+          // Compute movement vector
+          let mx = joyDx, my = joyDy;
+          if (keys['ArrowLeft'] || keys['a'] || keys['A']) mx = -1;
+          if (keys['ArrowRight'] || keys['d'] || keys['D']) mx = 1;
+          if (keys['ArrowUp'] || keys['w'] || keys['W']) my = -1;
+          if (keys['ArrowDown'] || keys['s'] || keys['S']) my = 1;
+
+          if (Math.hypot(mx, my) > 0.12) {
+            hero.targetX = null; hero.targetY = null;
+          } else if (hero.targetX !== null) {
+            const dx = hero.targetX - hero.x, dy = hero.targetY - hero.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 8) { mx = dx / d; my = dy / d; }
+            else { hero.targetX = null; hero.targetY = null; }
+          }
+
+          const speed = 4.2;
+          const mag = Math.hypot(mx, my);
+          if (mag > 0.12) {
+            const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag);
+            hero.x = Math.max(36, Math.min(W - 36, hero.x + nx * speed));
+            hero.y = Math.max(145, Math.min(H - 34, hero.y + ny * speed));
+            hero.walkPhase += 0.28;
+            if (Math.abs(nx) > 0.1) hero.facing = nx > 0 ? 1 : -1;
+            if (tick % 6 === 0) dusts.push({ x: hero.x, y: hero.y + 18, r: 5, a: 0.7 });
+          }
+
+          // Check proximity to Merchant Stalls
+          nearMerchant = null;
+          for (const st of stalls) {
+            if (Math.hypot(hero.x - st.x, hero.y - (st.y + 42)) < 82) {
+              nearMerchant = st;
+              break;
+            }
+          }
+          if (nearMerchant !== prevNear) {
+            prevNear = nearMerchant;
+            if (nearMerchant) {
+              AudioEngine.tap();
+              Juice.vibrate(15);
+              talkBtn.disabled = false;
+              talkBtn.className = `btn-3d ${nearMerchant.key === 'ST' ? 'btn-blue' : 'btn-green'} loot-pulse px-5 py-3 font-black text-sm flex items-center gap-1.5`;
+              talkBtn.innerHTML = `<span>${nearMerchant.emoji}</span><span>${activeLang() === 'en' ? 'TRADE!' : '點擊交易!'}</span>`;
+            } else {
+              talkBtn.disabled = true;
+              talkBtn.className = 'btn-3d btn-white px-4 py-3 font-black text-xs opacity-60';
+              talkBtn.textContent = activeLang() === 'en' ? 'Walk to Merchant' : '走近商人交易';
+            }
+          }
+
+          // === DRAW MINECRAFT DUNGEONS CAMP COURTYARD ===
+          // Grass border
+          ctx.fillStyle = '#4B9A32';
+          ctx.fillRect(0, 0, W, H);
+          // Warm stone plaza tiles
+          ctx.fillStyle = '#D9CBB5';
+          ctx.fillRect(22, 22, W - 44, H - 44);
+          ctx.strokeStyle = 'rgba(120, 98, 72, 0.18)';
+          ctx.lineWidth = 2;
+          for (let gx = 22; gx < W - 22; gx += 46) {
+            ctx.beginPath(); ctx.moveTo(gx, 22); ctx.lineTo(gx, H - 22); ctx.stroke();
+          }
+          for (let gy = 22; gy < H - 22; gy += 46) {
+            ctx.beginPath(); ctx.moveTo(22, gy); ctx.lineTo(W - 22, gy); ctx.stroke();
+          }
+          // Glowing Campfire in the center-top
+          const fireGlow = 26 + Math.sin(tick * 0.14) * 5;
+          const grad = ctx.createRadialGradient(300, 125, 4, 300, 125, fireGlow * 1.8);
+          grad.addColorStop(0, 'rgba(255, 196, 0, 0.55)');
+          grad.addColorStop(1, 'rgba(255, 140, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.arc(300, 125, fireGlow * 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🔥', 300, 125 + Math.sin(tick * 0.2) * 2);
+
+          // Draw Merchant Stalls
+          for (const st of stalls) {
+            const isNear = nearMerchant && nearMerchant.key === st.key;
+            // Interaction glow ring on floor
+            ctx.beginPath();
+            ctx.ellipse(st.x, st.y + 48, isNear ? 56 + Math.sin(tick * 0.15) * 4 : 46, isNear ? 24 : 18, 0, 0, Math.PI * 2);
+            ctx.fillStyle = isNear ? 'rgba(255, 200, 0, 0.36)' : 'rgba(0, 0, 0, 0.08)';
+            ctx.fill();
+            if (isNear) {
+              ctx.strokeStyle = '#FFC800'; ctx.lineWidth = 3; ctx.stroke();
+            }
+
+            // Wooden counter
+            ctx.fillStyle = '#8B5A2B';
+            ctx.fillRect(st.x - 58, st.y - 4, 116, 44);
+            ctx.strokeStyle = '#5C3A18'; ctx.lineWidth = 3;
+            ctx.strokeRect(st.x - 58, st.y - 4, 116, 44);
+
+            // Merchant NPC behind counter
+            ctx.font = '38px sans-serif';
+            ctx.fillText(st.emoji, st.x, st.y - 16 + Math.sin(tick * 0.08 + st.x) * 2);
+
+            // Striped awning roof
+            ctx.fillStyle = st.awning;
+            ctx.fillRect(st.x - 66, st.y - 54, 132, 26);
+            ctx.fillStyle = st.awningDark;
+            ctx.fillRect(st.x - 66, st.y - 32, 132, 6);
+
+            // Crisp floating stall badge
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText(st.badge, st.x, st.y - 41);
+
+            ctx.fillStyle = '#2B2D42';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.fillText(activeLang() === 'en' ? st.labelEn : st.labelZh, st.x, st.y + 20);
+          }
+
+          // Dust puffs
+          for (let i = dusts.length - 1; i >= 0; i--) {
+            const p = dusts[i];
+            p.r += 0.35; p.a -= 0.04;
+            if (p.a <= 0) { dusts.splice(i, 1); continue; }
+            ctx.fillStyle = `rgba(255,255,255,${p.a})`;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Hero shadow + bouncy Hero avatar!
+          const bob = mag > 0.12 ? Math.abs(Math.sin(hero.walkPhase)) * 7 : Math.sin(tick * 0.07) * 2;
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath(); ctx.ellipse(hero.x, hero.y + 20, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+
+          // Hero Cape + Circle Body
+          ctx.fillStyle = '#FFC800';
+          ctx.beginPath(); ctx.arc(hero.x, hero.y - bob, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 3.5; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+          ctx.fillStyle = '#FF4B4B';
+          ctx.beginPath(); ctx.arc(hero.x, hero.y - 12 - bob, 14, Math.PI, 0); ctx.fill();
+          ctx.font = '26px sans-serif';
+          ctx.fillText('🦸', hero.x, hero.y + 2 - bob);
+
+          // Tiny arrow cue above hero when idle
+          if (!nearMerchant && tick % 90 < 60 && hero.y > 240) {
+            ctx.fillStyle = 'rgba(43,45,66,0.75)';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText(activeLang() === 'en' ? '⬆ Walk to a Merchant!' : '⬆ 操控搖桿走向商人！', hero.x, hero.y - 34);
+          }
+
+          campRafId = requestAnimationFrame(frame);
+        }
+        campRafId = requestAnimationFrame(frame);
+      }
+
+      function renderChildShop(container) {
+        stopCampLoop();
+        const lang = activeLang(), pts = state.profile.currentPoints;
+        const themeList = Object.values(THEMES);
+
         container.innerHTML = `
-          <div class="flex gap-2 mb-4">
-            <button type="button" data-shop-tab="themes" class="btn-3d flex-1 py-2.5 font-black text-sm ${state.shopSubTab === 'themes' ? 'btn-gold' : 'btn-white'}">${t.shopThemesTab}</button>
-            <button type="button" data-shop-tab="st_pm" class="btn-3d flex-1 py-2.5 font-black text-sm ${state.shopSubTab === 'st_pm' ? 'btn-blue' : 'btn-white'}">${t.shopStPmTab}</button>
+          <!-- Shop Sub-Tabs -->
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <button type="button" data-shop-tab="st_pm" class="btn-3d py-2.5 font-black text-sm flex items-center justify-center gap-1.5 ${state.shopSubTab === 'st_pm' ? 'btn-blue' : 'btn-white'}">🏕️ ${lang === 'en' ? 'Merchant Camp' : '商人營地'}</button>
+            <button type="button" data-shop-tab="themes" class="btn-3d py-2.5 font-black text-sm flex items-center justify-center gap-1.5 ${state.shopSubTab === 'themes' ? 'btn-gold' : 'btn-white'}">🎨 ${lang === 'en' ? 'Themes (500★)' : '主題商店 (500★)'}</button>
           </div>
+
           ${state.shopSubTab === 'themes' ? `
-            <div class="pop-card p-3 mb-3.5 flex items-center gap-3">
-              <img src="data:image/jpeg;base64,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" alt="Shop" class="w-14 h-14 rounded-2xl object-cover border-2 shrink-0 float-bob" style="border-color:var(--gold-border);">
-              <div>
-                <p class="text-sm font-black">${lang === 'en' ? 'Unlock Themes = New Look + New SFX!' : '解鎖主題 = 全新畫風 + 專屬音效！'}</p>
-                <p class="text-[11px] font-bold text-muted">500 ★ · ${lang === 'en' ? 'Switch anytime once unlocked' : '買一次永久免費自由切換'}</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="grid grid-cols-2 gap-3">
               ${themeList.map(th => {
                 const owned = state.profile.unlockedThemes.includes(th.id), equipped = state.profile.activeTheme === th.id, canBuy = pts >= th.cost;
                 return `
-                  <div class="${equipped ? 'pop-card-gold' : 'pop-card'} p-4 flex flex-col justify-between gap-3">
-                    <div>
-                      <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="text-3xl">${th.emoji}</span>
-                        <div class="flex items-center gap-1">${th.swatches.map(c => `<span class="w-4 h-4 rounded-full border border-black/20" style="background:${c}"></span>`).join('')}</div>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <h4 class="font-black text-base">${th.name}</h4>
-                        ${equipped ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#16A34A] text-white">${t.equipped}</span>` : (owned ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${t.owned}</span>` : `<span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">🔒 ${th.cost}</span>`)}
-                      </div>
-                      <p class="text-xs font-bold text-muted mt-1">${lang === 'en' ? th.taglineEn : th.taglineZh}</p>
+                  <div class="${equipped ? 'pop-card-gold' : 'pop-card'} p-3 flex flex-col items-center text-center gap-2.5">
+                    <div class="w-full h-24 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden border-2" style="background:linear-gradient(135deg,${th.swatches[0]},${th.swatches[1]});border-color:${th.swatches[2]};">
+                      <span class="text-5xl drop-shadow-md ${equipped ? 'float-bob' : ''}">${th.emoji}</span>
+                      <div class="absolute bottom-1.5 flex gap-1">${th.swatches.map(c => `<span class="w-3 h-3 rounded-full border border-white/80" style="background:${c}"></span>`).join('')}</div>
                     </div>
-                    <div>
-                      ${owned
-                        ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2.5 font-black text-sm">${equipped ? t.activeThemeBtn : t.useTheme}</button>`
-                        : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d btn-gold w-full py-2.5 font-black text-sm">${canBuy ? t.unlockTheme(th.cost) : t.needMore(th.cost - pts)}</button>`
-                      }
-                    </div>
+                    <h4 class="font-black text-sm leading-tight truncate w-full">${th.name}</h4>
+                    ${owned
+                      ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-black text-xs">${equipped ? '✓ ON' : (lang === 'en' ? '▶ USE' : '▶ 套用')}</button>`
+                      : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-black text-sm">🔒 ★ ${th.cost}</button>`
+                    }
                   </div>
                 `;
               }).join('')}
             </div>
           ` : `
-            <div class="space-y-5">
-              <div><h3 class="text-lg font-black mb-2.5">🎮 Screen Time (200 = 20 min)</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${stItems.map(renderRewardCard).join('')}</div></div>
-              <div><h3 class="text-lg font-black mb-2.5">💵 Pocket Money (200 = $2 AUD)</h3><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${pmItems.map(renderRewardCard).join('')}</div></div>
+            <!-- MINECRAFT DUNGEONS STYLE MERCHANT CAMP + VIRTUAL JOYSTICK -->
+            <div class="pop-card p-3 space-y-3">
+              <div class="relative rounded-2xl overflow-hidden border-2 border-[var(--border)] bg-[#4B9A32]">
+                <canvas id="camp-canvas" class="w-full h-auto block cursor-pointer" style="touch-action:none;"></canvas>
+              </div>
+
+              <!-- Virtual Thumb Joystick + Action Trade Button -->
+              <div class="flex items-center justify-between gap-4 px-2 pb-1">
+                <div class="flex items-center gap-3">
+                  <div id="camp-joy-base" class="w-24 h-24 rounded-full surface-alt border-[3px] flex items-center justify-center relative shadow-inner" style="touch-action:none;border-color:var(--border-bottom);">
+                    <div id="camp-joy-knob" class="w-11 h-11 rounded-full shadow-lg border-2 border-white transition-transform duration-75" style="background:linear-gradient(135deg,var(--accent-2),var(--accent-2-dark));"></div>
+                  </div>
+                  <div class="text-xs font-black text-muted leading-snug">
+                    <span class="block text-sm" style="color:var(--ink);">🕹️ ${lang === 'en' ? 'Move Hero' : '拖曳搖桿'}</span>
+                    <span>${lang === 'en' ? 'Walk to a stall!' : '走近商人開買！'}</span>
+                  </div>
+                </div>
+                <button id="camp-talk-btn" type="button" disabled class="btn-3d btn-white px-4 py-3 font-black text-xs opacity-60">
+                  ${lang === 'en' ? 'Walk to Merchant' : '走近商人交易'}
+                </button>
+              </div>
             </div>
           `}
         `;
+
+        if (state.shopSubTab === 'st_pm') {
+          setTimeout(initCampPlaza, 20);
+        }
       }
 
       function renderChildHistory(container) {
@@ -2517,8 +2821,12 @@
           state.profile.currentPoints -= cost;
           state.redemptions.unshift({ id: 'RDM-' + Date.now(), type, pointsSpent: cost, rewardAmount: reward, status: 'pending_fulfill', createdAt: new Date().toISOString() });
           state.ledger.unshift({ id: 'L-RDM-' + Date.now(), type: 'spend', title: `Redeemed: ${reward}`, points: -cost, note: 'Notified parents', time: new Date().toISOString() });
-          saveState(); AudioEngine.redeem(); Juice.vibrate([25, 40, 60]); Juice.confettiBurst(); Juice.floatingScore(`${reward}!`);
-          showToast(`Redeemed ${reward}! Parents notified.`, 'gold');
+          const emoji = redeemBtn.getAttribute('data-redeem-emoji') || (type === 'ST' ? '🎮' : '💵');
+          saveState(); AudioEngine.redeem(); Juice.vibrate([30, 40, 80]); Juice.shake(); Juice.confettiBurst();
+          document.getElementById('shop-buy-emoji').textContent = emoji;
+          document.getElementById('shop-buy-title').textContent = reward;
+          document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸媽媽！給他們看這張憑證！';
+          document.getElementById('merchant-dialog')?.close(); document.getElementById('shop-buy-dialog').showModal();
           sendPushNotification('🎟️ Caasi Redemption!', `Kid redeemed ${reward} (-${cost} pts)`);
           renderShell(); return;
         }
