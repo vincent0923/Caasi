@@ -1,12 +1,9 @@
 {
-  "id": "/Caasi/",
   "name": "Caasi",
   "short_name": "Caasi",
-  "description": "Caasi Family Quest & Reward Adventure",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#FFFDF7",
   "theme_color": "#FF4B4B",
   "icons": [
