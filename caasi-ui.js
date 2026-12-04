@@ -1,0 +1,977 @@
+'use strict';
+
+function renderParentApprovals(container) {
+  const t = T(), lang = activeLang();
+  const me = state.activeParent || 'dad';
+  const other = me === 'dad' ? 'mum' : 'dad';
+  const meLabel = me === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 妈妈');
+  const otherLabel = other === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 妈妈');
+
+  // Sort: items diverted specifically to ME float to the top!
+  const pending = state.submissions
+    .filter(s => s.status === 'pending')
+    .sort((a, b) => ((b.assignedParent === me ? 1 : 0) - (a.assignedParent === me ? 1 : 0)));
+
+  const myHighlightedCount = pending.filter(s => s.assignedParent === me).length;
+
+  container.innerHTML = `
+    <!-- Dad / Mum Identity Bar -->
+    <div class="pop-card p-3.5 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-black text-muted">${lang === 'en' ? 'Acting as:' : '谁在掌印：'}</span>
+        <div class="flex gap-1.5">
+          <button type="button" data-set-parent="dad" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'dad' ? 'btn-blue' : 'btn-white'}">👨 ${lang === 'en' ? 'Dad' : '爸爸'}</button>
+          <button type="button" data-set-parent="mum" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'mum' ? 'btn-red' : 'btn-white'}">👩 ${lang === 'en' ? 'Mum' : '妈妈'}</button>
+        </div>
+      </div>
+      ${myHighlightedCount > 0 ? `<span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white text-xs font-black animate-pulse">🔔 ${myHighlightedCount} ${lang === 'en' ? 'Ball Passed to You!' : '颗皮球踢给你啦！'}</span>` : ''}
+    </div>
+
+    <div class="pop-card p-4 sm:p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div><h2 class="text-xl font-black">${t.tabsParent.approvals}</h2><p class="text-xs font-bold text-muted">${lang === 'en' ? 'Out of town or busy? Kick the ball to the other parent!' : '出差看不到证据？一键「踢皮球」给另一半接招！'}</p></div>
+        <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-black text-xs">${pending.length}</span>
+      </div>
+      ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-black text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          ${pending.map(sub => {
+            const meta = getRarityMeta(sub.rarity || 'rare');
+            const isMine = sub.assignedParent === me;
+            const isDivertedToOther = sub.assignedParent === other;
+            return `
+              <div class="p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 ${isMine ? 'pop-card-gold ring-2 ring-[#FF4B4B]' : 'surface-alt'}">
+                <div>
+                  ${isMine ? `<div class="mb-2 px-2.5 py-1 rounded-xl bg-[#FF4B4B] text-white text-[11px] font-black flex items-center gap-1.5">🔔 ${lang === 'en' ? `${other === 'dad' ? 'Dad' : 'Mum'} kicked the ball to you — Your catch!` : `${other === 'dad' ? '爸爸' : '妈妈'}把皮球踢给你啦！快接招审批！`}</div>` : ''}
+                  ${isDivertedToOther ? `<div class="mb-2 px-2.5 py-1 rounded-xl surface-alt border text-[11px] font-black text-muted">⚽ ${lang === 'en' ? `Kicked to ${otherLabel}` : `已把皮球踢给 ${otherLabel}`}</div>` : ''}
+                  <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
+                    <span class="text-[11px] font-bold text-muted">${formatTime(sub.createdAt)}</span>
+                  </div>
+                  <h3 class="font-black text-base">${sub.taskTitle}</h3>
+                  ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-full surface-alt border text-[10px] font-black">✓ ${z}</span>`).join('')}</div>` : ''}
+                  ${sub.childNote ? `<p class="text-xs font-bold text-muted mt-1">“${sub.childNote}”</p>` : ''}
+                  ${(sub.beforePhoto || sub.afterPhoto) ? `<p class="text-[11px] font-black mt-1" style="color:var(--accent-2);">📸 Photo attached</p>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                  <span class="font-black text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
+                  <div class="flex items-center gap-1.5">
+                    ${!isDivertedToOther ? `<button type="button" data-divert-sub="${sub.id}" data-divert-to="${other}" class="btn-3d btn-white px-2.5 py-2 font-black text-[11px]">⚽ ${lang === 'en' ? `Pass to ${other === 'dad' ? 'Dad' : 'Mum'}!` : `踢皮球给${other === 'dad' ? '爸爸' : '妈妈'}`}</button>` : ''}
+                    <button type="button" data-open-approve="${sub.id}" class="btn-3d ${isMine ? 'btn-red' : 'btn-purple'} px-3.5 py-2 font-black text-xs">${t.reviewBtn}</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderParentAdhocAndAward(container) {
+  const t = T(), lang = activeLang();
+  const upkeepTasks = state.tasks.filter(x => x.enabled && (x.rarity === 'legendary' || x.id.startsWith('UPK-')));
+  const quickChips = lang === 'en'
+    ? ['Swept the garden for Mum', 'Brought in parcels', 'Cleared & wiped dinner table', 'Helped organize garage']
+    : ['帮妈妈打扫花园', '帮忙搬快递与收包裹', '帮忙洗碗与擦餐桌', '帮忙整理车库'];
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="pop-card-gold p-5">
+        <h2 class="text-xl font-black mb-1">${t.adhocCardTitle}</h2>
+        <p class="text-xs font-bold text-muted mb-3">${t.adhocCardSub}</p>
+        <form id="parent-adhoc-form" class="space-y-3">
+          <div>
+            <label for="adhoc-title-input" class="block text-xs font-black text-muted mb-1">${t.adhocInputLabel}</label>
+            <input id="adhoc-title-input" type="text" required placeholder="${t.adhocInputPh}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              ${quickChips.map(c => `<button type="button" data-padhoc-fill="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">⚡ ${c}</button>`).join('')}
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl surface-alt border flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-black text-muted block">${lang === 'en' ? 'Reward Points (Step: 100)' : '奖励积分（100 分步长）'}</span>
+              <span id="padhoc-equiv" class="text-xs font-extrabold" style="color:var(--accent-3);">= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="padhoc-minus" type="button" class="btn-3d btn-red px-3 py-2 font-black text-xs">-100</button>
+              <span id="padhoc-pts-display" class="text-2xl font-black min-w-[72px] text-center tabular-nums" style="color:var(--accent-gold-dark);">${parentAdhocPoints}</span>
+              <button id="padhoc-plus" type="button" class="btn-3d btn-green px-3 py-2 font-black text-xs">+100</button>
+            </div>
+          </div>
+          <input id="adhoc-note-input" type="text" placeholder="${t.adhocNotePh}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <button type="submit" class="btn-3d btn-green w-full py-3 font-black text-sm flex items-center justify-center gap-1.5"><i data-lucide="zap" class="w-4 h-4"></i> ${t.adhocSubmitBtn}</button>
+        </form>
+      </div>
+
+      <div class="pop-card p-5">
+        <h3 class="text-lg font-black mb-1">${t.upkeepAwardTitle}</h3>
+        <p class="text-xs font-bold text-muted mb-3">${t.upkeepAwardSub}</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${upkeepTasks.map(q => `
+            <div class="p-3.5 rounded-2xl surface-alt border-2 flex items-center justify-between gap-3" style="border-color:var(--gold-border);">
+              <div>
+                <h4 class="font-black text-sm">${taskTitle(q)}</h4>
+                <p class="text-xs font-extrabold" style="color:var(--accent-gold-dark);">+${q.basePoints} ${t.ptsUnit}</p>
+              </div>
+              <button type="button" data-quick-award="${q.id}" class="btn-3d btn-gold shrink-0 px-3.5 py-2 font-black text-xs">${t.quickAwardBtn}</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderParentTasks(container) {
+  const t = T();
+  container.innerHTML = `
+    <div class="pop-card p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div><h2 class="text-xl font-black">${t.taskMgrTitle}</h2><p class="text-xs font-bold text-muted">${t.taskMgrSub}</p></div>
+        <button id="add-new-task-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> ${t.addQuestBtn}</button>
+      </div>
+      <div class="space-y-2.5">
+        ${state.tasks.map(q => {
+          const rMeta = getRarityMeta(q.rarity), dMeta = getDomainMeta(q.domain);
+          const photoText = q.photoPolicy === 'required' ? t.photoReq : (q.photoPolicy === 'optional' ? t.photoOpt : t.photoNone);
+          return `
+            <div class="p-3.5 rounded-2xl border-2 surface-alt ${q.enabled ? '' : 'opacity-55'} flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${rMeta.color};">${rMeta.label}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${getZoneMeta(q.zone).label}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${photoText}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${q.basePoints} ${t.ptsUnit}</span>
+                </div>
+                <h4 class="font-black text-sm">${taskTitle(q)}</h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-edit-task="${q.id}" class="btn-3d btn-white px-3 py-1.5 text-xs font-black">${t.editBtn}</button>
+                <button type="button" data-toggle-task="${q.id}" class="btn-3d ${q.enabled ? 'btn-green' : 'btn-white'} px-3 py-1.5 text-xs font-black">${q.enabled ? t.enabledBtn : t.disabledBtn}</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderParentRedemptions(container) {
+  const t = T();
+  container.innerHTML = `
+    <div class="pop-card p-4 sm:p-5">
+      <h2 class="text-xl font-black mb-1">${t.redeemMgrTitle}</h2>
+      <p class="text-xs font-bold text-muted mb-4">${t.redeemMgrSub}</p>
+      ${state.redemptions.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed text-sm font-bold text-muted">${t.noRedeem}</div>` : `
+        <div class="space-y-2.5">
+          ${state.redemptions.map(r => `
+            <div class="p-3.5 rounded-2xl surface-alt border-2 flex items-center justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border">${r.type === 'ST' ? '🎮 ST' : '💵 PM'}</span>
+                <h4 class="font-black text-base mt-1">${r.rewardAmount} <span class="text-xs text-muted">(-${r.pointsSpent})</span></h4>
+                <p class="text-[11px] font-bold text-muted">${formatTime(r.createdAt)}</p>
+              </div>
+              ${r.status === 'fulfilled'
+                ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black" style="color:var(--accent-3);">${t.fulfilledTag}</span>`
+                : `<button type="button" data-fulfill-redemption="${r.id}" class="btn-3d btn-green px-4 py-2 text-xs font-black">${t.fulfillBtn}</button>`
+              }
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderParentSettings(container) {
+  const isEn = activeLang() === 'en';
+  const lv = getLevelInfo();
+  container.innerHTML = `
+    <div class="space-y-4">
+      <!-- Parent Hero Calibration Panel (Level 0-99, Points Balance, Completed Quests) -->
+      <div class="pop-card-gold p-5">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h3 class="text-lg font-black">🎮 ${isEn ? 'Hero Calibration (Starting Level, Points & Quests)' : '英雄档案校准（起始等级 / 积分 / 已完成任务）'}</h3>
+          <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFC800] text-[#3B2000]">LV.${lv.level}</span>
+        </div>
+        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Level (0–99) is decoupled from Star Points — it grows only by completed quests & habit quality (Common +10, Rare +25, Epic +60, Legendary +100 XP; 100 XP/level). Evo II at LV.5, Evo III at LV.15.' : '等级（0–99级）与积分完全独立，仅随完成任务数量和品质提升（补救 +10 / 日常 +25 / 史诗 +60 / 传说 +100，满 100 升 1 级；5 级二阶进化，15 级终极形态）。'}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+          <div class="surface-alt rounded-2xl p-3 border">
+            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Hero Level (0–99)' : '当前/起始等级 (0–99)'}</label>
+            <input id="cal-level-input" type="number" min="0" max="99" value="${lv.level}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" data-cal-step="level" data-delta="-5" class="btn-3d btn-white py-1 text-[11px] font-black">-5</button>
+              <button type="button" data-cal-step="level" data-delta="-1" class="btn-3d btn-white py-1 text-[11px] font-black">-1</button>
+              <button type="button" data-cal-step="level" data-delta="1" class="btn-3d btn-white py-1 text-[11px] font-black">+1</button>
+              <button type="button" data-cal-step="level" data-delta="5" class="btn-3d btn-white py-1 text-[11px] font-black">+5</button>
+            </div>
+          </div>
+          <div class="surface-alt rounded-2xl p-3 border">
+            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Star Points (★)' : '当前积分余额 (★)'}</label>
+            <input id="cal-points-input" type="number" min="0" step="100" value="${state.profile.currentPoints}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" data-cal-step="points" data-delta="-100" class="btn-3d btn-white py-1 text-[11px] font-black">-100</button>
+              <button type="button" data-cal-step="points" data-delta="100" class="btn-3d btn-white py-1 text-[11px] font-black">+100</button>
+              <button type="button" data-cal-step="points" data-delta="500" class="btn-3d btn-white py-1 text-[11px] font-black">+500</button>
+              <button type="button" data-cal-set-zero="points" class="btn-3d btn-white py-1 text-[11px] font-black">0</button>
+            </div>
+          </div>
+          <div class="surface-alt rounded-2xl p-3 border">
+            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Completed Quests' : '已完成任务数量'}</label>
+            <input id="cal-quests-input" type="number" min="0" value="${lv.completedQuests}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
+            <div class="grid grid-cols-4 gap-1">
+              <button type="button" data-cal-step="quests" data-delta="-1" class="btn-3d btn-white py-1 text-[11px] font-black">-1</button>
+              <button type="button" data-cal-step="quests" data-delta="1" class="btn-3d btn-white py-1 text-[11px] font-black">+1</button>
+              <button type="button" data-cal-step="quests" data-delta="5" class="btn-3d btn-white py-1 text-[11px] font-black">+5</button>
+              <button type="button" data-cal-set-zero="quests" class="btn-3d btn-white py-1 text-[11px] font-black">0</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="text-[11px] font-black text-muted">${isEn ? 'Quick Level:' : '快捷等级：'}</span>
+          <button type="button" data-cal-preset-lv="0" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.0 ${isEn ? 'Starter' : '新手村'}</button>
+          <button type="button" data-cal-preset-lv="5" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.5 ⚡II</button>
+          <button type="button" data-cal-preset-lv="15" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.15 👑III</button>
+          <button type="button" data-cal-preset-lv="99" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.99 MAX</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="save-calibration-btn" type="button" class="btn-3d btn-green px-5 py-2.5 font-black text-xs">✓ ${isEn ? 'Save Calibration' : '保存英雄校准'}</button>
+          <button id="reset-starter-village-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs text-[#FF4B4B]">🌱 ${isEn ? 'Reset to LV.0 Starter Village' : '一键归零回新手村 (LV.0)'}</button>
+        </div>
+      </div>
+
+      <!-- Cloud Sync (Firebase Realtime Database) -->
+      <div class="pop-card-gold p-5">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h3 class="text-lg font-black">☁️ ${isEn ? 'Cross-Device Cloud Sync (Firebase)' : '联机存档（全家手机 & iPad 实时同步）'}</h3>
+          <span class="text-xs font-black px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已连接云端') : (isEn ? 'Local Only' : '目前仅本机存储')}</span>
+        </div>
+        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台设备共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步！'}</p>
+        <div class="space-y-2.5 max-w-lg">
+          <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭专属代码（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <div class="flex gap-2">
+            <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连接'}</button>
+            <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Digit PIN -->
+      <div class="pop-card p-5">
+        <h3 class="text-lg font-black mb-3">🔐 ${isEn ? 'Change 6-Digit Parent PIN' : '修改 6 位数家长密码'}</h3>
+        <form id="change-pin-form" class="space-y-3 max-w-md">
+          <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="${isEn ? 'New 6-digit PIN' : '输入新的 6 位数字密码'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-black tracking-widest">
+          <input id="recovery-q-input" type="text" value="${state.security.recoveryQuestion}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <input id="recovery-a-input" type="text" value="${state.security.recoveryAnswer}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <button type="submit" class="btn-3d btn-purple px-5 py-2.5 font-black text-sm">${isEn ? 'Update PIN & Recovery' : '保存新暗号'}</button>
+        </form>
+      </div>
+
+      <!-- Instant Push Notification -->
+      <div class="pop-card p-5">
+        <h3 class="text-lg font-black mb-1">🔔 ${isEn ? 'Instant Push Notifications (ntfy.sh / Webhook)' : '营地飞鸽传书（秒收提醒）'}</h3>
+        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家长手机安装免费 ntfy App 订阅专属主题，小孩在任何设备一按提交，你 1 秒内收到锁屏推送！'}</p>
+        <div class="space-y-3 max-w-md">
+          <div class="flex items-center justify-between p-3 rounded-xl surface-alt border">
+            <span class="text-xs font-black">${isEn ? 'Browser / PWA Notifications' : '本机浏览器 / PWA 系统通知'}</span>
+            <button id="enable-browser-notif-btn" type="button" class="btn-3d ${state.notifications.browserEnabled ? 'btn-green' : 'btn-blue'} px-3.5 py-1.5 text-xs font-black">${state.notifications.browserEnabled ? 'ON ✓' : 'Enable'}</button>
+          </div>
+          <input id="ntfy-topic-input" type="text" value="${state.notifications.ntfyTopic}" placeholder="${isEn ? 'Shared Family ntfy topic (both get alerts)' : '家庭共用 ntfy 主题（爸妈同时收到）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <div class="grid grid-cols-2 gap-2">
+            <input id="ntfy-dad-input" type="text" value="${state.notifications.dadTopic || ''}" placeholder="${isEn ? '👨 Dad private topic (optional)' : '👨 爸爸专属主题（转交高亮用）'}" class="theme-input w-full px-3 py-2 text-xs font-bold">
+            <input id="ntfy-mum-input" type="text" value="${state.notifications.mumTopic || ''}" placeholder="${isEn ? '👩 Mum private topic (optional)' : '👩 妈妈专属主题（转交高亮用）'}" class="theme-input w-full px-3 py-2 text-xs font-bold">
+          </div>
+          <input id="webhook-url-input" type="url" value="${state.notifications.webhookUrl}" placeholder="Optional HTTPS Webhook URL" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <div class="flex gap-2">
+            <button id="save-notif-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save Push Config' : '保存飞鸽频道'}</button>
+            <button id="test-notif-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Send Test Push' : '放一只测试信鸽'}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pop-card p-5">
+        <h3 class="text-base font-black mb-2">${isEn ? 'Weekly Reset & Data' : '新赛季 & 存档管理'}</h3>
+        <div class="flex flex-wrap gap-2">
+          <button id="reset-week-btn" type="button" class="btn-3d btn-gold px-4 py-2.5 font-black text-xs">🔄 ${isEn ? 'Start New Week' : '开启新赛季（重置本周宝箱）'}</button>
+          <button id="factory-reset-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs text-[#FF4B4B]">${isEn ? 'Reset Demo Data' : '删档重来'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 6. MODALS & INTERACTIONS
+// ==========================================
+let activeSubmitTaskId = null, isAdhocSubmit = false, tempBeforePhoto = null, tempAfterPhoto = null, selectedHwDay = 4;
+
+function openSubmitModal(taskId, adhoc = false) {
+  const t = T(), lang = activeLang();
+  isAdhocSubmit = adhoc; activeSubmitTaskId = taskId; tempBeforePhoto = null; tempAfterPhoto = null;
+
+  document.getElementById('submit-adhoc-wrap').classList.toggle('hidden', !adhoc);
+  document.getElementById('submit-adhoc-title').value = '';
+  document.getElementById('submit-child-note').value = '';
+  document.getElementById('submit-adhoc-label').textContent = lang === 'en' ? 'What extra help did you do?' : '你帮忙做了什么临时任务？';
+  document.getElementById('submit-adhoc-title').placeholder = lang === 'en' ? 'e.g. Swept the garden for Mum' : '例如：帮妈妈扫了花园...';
+  document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Check off what you completed:' : '请勾选已完成的项目：';
+  document.getElementById('submit-photos-label').textContent = lang === 'en' ? 'Before / After Photos' : 'Before / After 照片证据';
+  document.getElementById('submit-note-label').textContent = lang === 'en' ? 'Note for Mum & Dad (Optional)' : '想对爸爸妈妈说的话（可选）';
+  document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部扫得干干净净啦！';
+  document.getElementById('submit-base-label').textContent = lang === 'en' ? 'Reward:' : '预计奖励：';
+  document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Needs Mum or Dad\'s stamp' : '由爸爸妈妈审核后发奖';
+  document.getElementById('confirm-submit-text').textContent = t.sendToParents;
+
+  const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['帮妈妈打扫花园', '帮忙拿快递', '帮忙摆碗筷'];
+  document.getElementById('submit-adhoc-chips').innerHTML = chips.map(c => `<button type="button" data-adhoc-fill="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">⚡ ${c}</button>`).join('');
+
+  if (adhoc) {
+    document.getElementById('submit-task-badge').textContent = t.domains.adhoc;
+    document.getElementById('submit-dialog-title').textContent = lang === 'en' ? 'Submit Extra Quest' : '申报临时帮忙任务';
+    document.getElementById('submit-base-pts').textContent = lang === 'en' ? 'Parent decides (100+)' : '家长定价 (100分起)';
+    document.getElementById('submit-anti-gaming-tip').classList.add('hidden');
+    document.getElementById('submit-hw-wrap').classList.add('hidden');
+    document.getElementById('submit-subitems-wrap').classList.add('hidden');
+    document.getElementById('submit-photos-wrap').classList.remove('hidden');
+    document.getElementById('submit-photo-policy-badge').textContent = t.photoOpt;
+  } else {
+    const q = state.tasks.find(x => x.id === taskId); if (!q) return;
+    document.getElementById('submit-task-badge').textContent = `${getRarityMeta(q.rarity).label} · ${getDomainMeta(q.domain).label}`;
+    document.getElementById('submit-dialog-title').textContent = taskTitle(q);
+    const hwWrap = document.getElementById('submit-hw-wrap');
+    if (q.isHomeworkLadder) {
+      const today = new Date().getDay();
+      selectedHwDay = (today >= 1 && today <= 4) ? today : 4;
+      hwWrap.classList.remove('hidden');
+      document.getElementById('submit-hw-label').textContent = lang === 'en' ? 'Select finish evening (+300 each day early!):' : '选择完成晚上（每早 1 天多 +300 分！）：';
+      const tiers = [1, 2, 3, 4].map(getHomeworkTier);
+      document.getElementById('submit-hw-options').innerHTML = tiers.map(tr => `
+        <button type="button" data-hw-day="${tr.day}" class="btn-3d p-2.5 text-left text-xs font-black ${selectedHwDay === tr.day ? 'btn-gold' : 'btn-white'}">
+          <span class="block">${lang === 'en' ? tr.labelEn.split(' ')[0] + ' ' + tr.labelEn.split(' ')[1] : tr.labelZh.split('（')[0]}</span>
+          <span class="text-sm font-black">+${tr.pts} ★</span>
+        </button>
+      `).join('');
+      document.getElementById('submit-base-pts').textContent = `${getHomeworkTier(selectedHwDay).pts} ${t.ptsUnit}`;
+    } else {
+      hwWrap.classList.add('hidden');
+      document.getElementById('submit-base-pts').textContent = `${q.basePoints} ${t.ptsUnit}`;
+    }
+    const tipEl = document.getElementById('submit-anti-gaming-tip');
+    tipEl.textContent = t.commonTip;
+    tipEl.classList.toggle('hidden', q.rarity !== 'common');
+
+    const subs = taskSubs(q);
+    const subWrap = document.getElementById('submit-subitems-wrap'), subList = document.getElementById('submit-subitems-list');
+    if (subs.length) {
+      subWrap.classList.remove('hidden');
+      if (q.subSingleHint) {
+        document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Tap the zone you completely cleared (ALL socks & trash):' : '点选你已彻底清空（所有袜子与垃圾）的区域：';
+      }
+      subList.innerHTML = subs.map(item => `<label class="flex items-center gap-2 p-2.5 rounded-xl surface-alt border-2 cursor-pointer font-bold text-xs"><input type="checkbox" value="${item}" class="subitem-check w-4 h-4 accent-[#58CC02]" ${q.subSingleHint ? '' : 'checked'}><span>${item}</span></label>`).join('');
+    } else { subWrap.classList.add('hidden'); subList.innerHTML = ''; }
+
+    document.getElementById('submit-photos-wrap').classList.toggle('hidden', q.photoPolicy === 'none');
+    document.getElementById('submit-photo-policy-badge').textContent = q.photoPolicy === 'required' ? t.photoReq : t.photoOpt;
+  }
+
+  document.getElementById('photo-before-preview').innerHTML = `<i data-lucide="camera" class="w-6 h-6" style="color:var(--accent-2)"></i><span>Before</span>`;
+  document.getElementById('photo-after-preview').innerHTML = `<i data-lucide="sparkles" class="w-6 h-6" style="color:var(--accent-3)"></i><span>After</span>`;
+  if (window.lucide) lucide.createIcons();
+  document.getElementById('submit-dialog').showModal();
+}
+
+document.getElementById('photo-before-input').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; tempBeforePhoto = await compressImageFile(f); document.getElementById('photo-before-preview').innerHTML = `<img src="${tempBeforePhoto}" alt="Before" class="w-full h-full object-cover">`; });
+document.getElementById('photo-after-input').addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (!f) return; tempAfterPhoto = await compressImageFile(f); document.getElementById('photo-after-preview').innerHTML = `<img src="${tempAfterPhoto}" alt="After" class="w-full h-full object-cover">`; });
+
+document.getElementById('confirm-submit-btn').addEventListener('click', () => {
+  const childNote = document.getElementById('submit-child-note').value.trim();
+  if (isAdhocSubmit) {
+    const customTitle = document.getElementById('submit-adhoc-title').value.trim();
+    if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '请填写你做了什么事哦！', 'warn'); return; }
+    state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: 'ADHOC', taskTitle: `⚡ ${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
+    saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
+    showToast(activeLang() === 'en' ? `Sent "${customTitle}" to parents!` : `已提交「${customTitle}」给爸爸妈妈！`, 'success');
+    sendPushNotification('Caasi Ad-hoc Quest!', `Kid submitted: ${customTitle}`);
+    renderShell(); return;
+  }
+  const q = state.tasks.find(x => x.id === activeSubmitTaskId); if (!q) return;
+  if (q.photoPolicy === 'required' && !tempBeforePhoto && !tempAfterPhoto) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Photo proof required!' : '此任务需要上传照片哦！', 'warn'); return; }
+  const checkedSubs = Array.from(document.querySelectorAll('.subitem-check:checked')).map(cb => cb.value);
+  if (q.subSingleHint && checkedSubs.length === 0) {
+    AudioEngine.error();
+    showToast(activeLang() === 'en' ? 'Please select which room zone you cleared!' : '请勾选你清空了哪一个区域哦！', 'warn');
+    return;
+  }
+  const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
+  const subPts = hwTier ? hwTier.pts : q.basePoints;
+  const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
+  state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
+  saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
+  showToast(activeLang() === 'en' ? `Sent "${taskTitle(q)}" for approval!` : `已提交「${taskTitle(q)}」给爸爸妈妈审核！`, 'success');
+  sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${q.basePoints} pts)`);
+  renderShell();
+});
+
+// Loot Claim
+let activeLootId = null;
+function openNextLootModal() {
+  const loot = state.submissions.find(s => s.status === 'approved_unclaimed'); if (!loot) return;
+  const lang = activeLang(), th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
+  activeLootId = loot.id;
+  document.getElementById('loot-emoji').textContent = loot.initiatedBy === 'parent' ? th.emoji : '🏆';
+  document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸妈妈主动发奖！') : (lang === 'en' ? 'PARENT APPROVED!' : '家长已批准通过！');
+  document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
+  document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : (lang === 'en' ? '“Awesome job! Keep it up!”' : '「做得太棒了，继续保持！」');
+  document.getElementById('loot-pts-value').textContent = `+${loot.finalPoints}`;
+  document.getElementById('claim-loot-confirm-btn').textContent = T().claimCoins;
+  const adj = loot.parentAdjustment || 0;
+  document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `Includes +${adj} Parent Bonus!` : `含家长额外加分 +${adj} 分！`) : (adj < 0 ? `Adjusted ${adj}` : '');
+  document.getElementById('loot-dialog').showModal();
+}
+document.getElementById('open-loot-btn').addEventListener('click', () => { AudioEngine.tap(); openNextLootModal(); });
+document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
+  const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
+  loot.status = 'claimed';
+  if ((loot.taskId.startsWith('UPK-') || loot.taskId === 'DDL-HW') && !state.profile.weeklyClaimedIds.includes(loot.taskId)) {
+    state.profile.weeklyClaimedIds.push(loot.taskId);
+  }
+  const prevLevel = getLevelInfo().level;
+  const masteryGain = getMasteryGainForTask(loot.taskId, loot.rarity);
+  state.profile.currentPoints += loot.finalPoints;
+  state.profile.totalXP = (state.profile.totalXP || 0) + loot.finalPoints;
+  state.profile.weeklyPoints += loot.finalPoints;
+  state.profile.completedQuests = (state.profile.completedQuests || 0) + 1;
+  state.profile.masteryXP = (state.profile.masteryXP || 0) + masteryGain;
+  if (loot.taskId === 'DDL-03') {
+    state.profile.bedtimeStreak += 1;
+    if (state.profile.bedtimeStreak === 5) {
+      state.profile.currentPoints += 100; state.profile.totalXP += 100; state.profile.weeklyPoints += 100;
+      state.ledger.unshift({ id: 'L-STR5-' + Date.now(), type: 'earn', title: '🔥 5-Night Bedtime Streak Bonus!', points: 100, note: '5 nights in a row on time', time: new Date().toISOString() });
+      if (!state.profile.badges.includes('🔥 5-Night Streak')) state.profile.badges.push('🔥 5-Night Streak');
+    }
+  }
+  if ((loot.taskId.startsWith('UPK-') || loot.taskId.startsWith('LEG-')) && !state.profile.badges.includes('👑 Habit Legend')) state.profile.badges.push('👑 Habit Legend');
+  state.ledger.unshift({ id: 'L-' + Date.now(), type: 'earn', title: loot.taskTitle, points: loot.finalPoints, note: loot.parentNote || 'Approved', time: new Date().toISOString() });
+  saveState(); document.getElementById('loot-dialog').close();
+  AudioEngine.coin(); setTimeout(() => AudioEngine.fanfare(), 210);
+  Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.coinFountain(16); Juice.floatingScore(`+${loot.finalPoints} PTS!`);
+  renderShell();
+  checkEvolutionUnlock(prevLevel);
+});
+
+function claimWeeklyChest(tier) {
+  if (tier === 'silver' && !state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) {
+    const prevLevel = getLevelInfo().level; state.profile.silverClaimed = true; state.profile.currentPoints += 100; state.profile.totalXP += 100;
+    if (!state.profile.badges.includes('🥈 Silver Chest')) state.profile.badges.push('🥈 Silver Chest');
+    state.ledger.unshift({ id: 'L-SC-' + Date.now(), type: 'earn', title: '🥈 Weekly Silver Chest!', points: 100, note: '1,500 weekly points reached', time: new Date().toISOString() });
+    saveState(); AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.coinFountain(14); Juice.floatingScore('+100 SILVER!'); renderShell(); checkEvolutionUnlock(prevLevel);
+  } else if (tier === 'gold' && !state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) {
+    const prevLevel = getLevelInfo().level; state.profile.goldClaimed = true; state.profile.currentPoints += 200; state.profile.totalXP += 200;
+    if (!state.profile.badges.includes('👑 Gold Chest')) state.profile.badges.push('👑 Gold Chest');
+    state.ledger.unshift({ id: 'L-GC-' + Date.now(), type: 'earn', title: '👑 Weekly Gold Chest!', points: 200, note: '2,400 weekly points reached', time: new Date().toISOString() });
+    saveState(); AudioEngine.fanfare(); Juice.vibrate([40, 40, 40, 40, 110]); Juice.shake(); Juice.confettiBurst(); Juice.coinFountain(20); Juice.floatingScore('+200 GOLD!'); renderShell(); checkEvolutionUnlock(prevLevel);
+  }
+}
+document.getElementById('silver-chest-btn').addEventListener('click', () => claimWeeklyChest('silver'));
+document.getElementById('gold-chest-btn').addEventListener('click', () => claimWeeklyChest('gold'));
+
+// 6-Digit PIN Gate
+let pinBuffer = '';
+document.getElementById('pin-keypad').innerHTML = ['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k => `<button type="button" data-pin-key="${k}" class="btn-3d btn-white h-12 font-black text-lg flex items-center justify-center">${k}</button>`).join('');
+function updatePinDots() { document.querySelectorAll('#pin-dots > div').forEach((d, i) => { d.textContent = i < pinBuffer.length ? '●' : ''; d.style.borderColor = i < pinBuffer.length ? 'var(--accent-purple)' : 'var(--border)'; }); }
+function openPinGate() {
+  if (state.mode === 'parent') { state.mode = 'child'; saveState(false); AudioEngine.tap(); renderShell(); return; }
+  pinBuffer = ''; updatePinDots();
+  document.getElementById('pin-entry-view').classList.remove('hidden');
+  document.getElementById('pin-reset-view').classList.add('hidden');
+  document.getElementById('pin-error-msg').textContent = '';
+  document.getElementById('pin-dialog').showModal();
+}
+document.getElementById('pin-keypad').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const btn = e.target.closest('[data-pin-key]'); if (!btn) return;
+  const now = Date.now();
+  if (state.security.lockoutUntil > now) { document.getElementById('pin-error-msg').textContent = `Locked for ${Math.ceil((state.security.lockoutUntil - now) / 1000)}s`; AudioEngine.error(); return; }
+  const k = btn.getAttribute('data-pin-key'); AudioEngine.tap();
+  if (k === 'C') pinBuffer = ''; else if (k === '⌫') pinBuffer = pinBuffer.slice(0, -1); else if (pinBuffer.length < 6) pinBuffer += k;
+  updatePinDots();
+  if (pinBuffer.length === 6) {
+    if (pinBuffer === state.security.pin) {
+      state.security.failedAttempts = 0; state.mode = 'parent'; saveState(false);
+      document.getElementById('pin-dialog').close(); AudioEngine.submit(); renderShell();
+    } else {
+      state.security.failedAttempts += 1; AudioEngine.error(); Juice.vibrate([40, 40, 40]);
+      if (state.security.failedAttempts >= 5) { state.security.lockoutUntil = Date.now() + 30000; state.security.failedAttempts = 0; document.getElementById('pin-error-msg').textContent = '5 wrong attempts — Locked 30s!'; }
+      else document.getElementById('pin-error-msg').textContent = `Wrong PIN (${5 - state.security.failedAttempts} tries left)`;
+      saveState(false); pinBuffer = ''; setTimeout(updatePinDots, 180);
+    }
+  }
+});
+document.getElementById('show-pin-reset-btn').addEventListener('click', () => { document.getElementById('pin-entry-view').classList.add('hidden'); document.getElementById('pin-reset-view').classList.remove('hidden'); document.getElementById('reset-question-text').textContent = state.security.recoveryQuestion; document.getElementById('reset-error-msg').textContent = ''; });
+document.getElementById('back-to-pin-btn').addEventListener('click', () => { document.getElementById('pin-reset-view').classList.add('hidden'); document.getElementById('pin-entry-view').classList.remove('hidden'); });
+document.getElementById('confirm-reset-pin-btn').addEventListener('click', () => {
+  const ans = document.getElementById('reset-answer-input').value.trim().toUpperCase(), newPin = document.getElementById('reset-new-pin-input').value.trim();
+  if (ans !== state.security.recoveryAnswer.trim().toUpperCase()) { document.getElementById('reset-error-msg').textContent = 'Incorrect answer'; AudioEngine.error(); return; }
+  if (!/^\d{6}$/.test(newPin)) { document.getElementById('reset-error-msg').textContent = 'PIN must be 6 digits'; AudioEngine.error(); return; }
+  state.security.pin = newPin; state.security.failedAttempts = 0; state.security.lockoutUntil = 0; state.mode = 'parent';
+  saveState(); document.getElementById('pin-dialog').close(); AudioEngine.submit(); showToast('PIN Reset Success!', 'success'); renderShell();
+});
+
+// Parent Approve / Surprise Award
+let activeApproveContext = null;
+function syncApprovePointsUI() {
+  if (!activeApproveContext) return;
+  const pts = activeApproveContext.currentPoints, delta = pts - activeApproveContext.basePoints;
+  document.getElementById('approve-final-pts').textContent = pts;
+  document.getElementById('approve-equiv-preview').textContent = `= ${pts / 10} min ST / $${pts / 100} AUD`;
+  document.getElementById('approve-delta-label').textContent = delta === 0 ? 'Base' : (delta > 0 ? `+${delta} Bonus` : `${delta}`);
+}
+function populatePraiseChips() {
+  const chips = activeLang() === 'en'
+    ? ['Awesome initiative without being asked!', 'Super clean and tidy!', 'Amazing habit streak — proud of you!']
+    : ['太棒了，完全不用催就自己完成！', '收得超级干净！', '这周好习惯守得太好了，给你大奖！'];
+  document.getElementById('approve-praise-chips').innerHTML = chips.map(c => `<button type="button" data-praise="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">✨ ${c}</button>`).join('');
+}
+function openApproveModalForSubmission(subId) {
+  const sub = state.submissions.find(s => s.id === subId); if (!sub) return;
+  activeApproveContext = { mode: 'submission', submissionId: subId, basePoints: sub.basePoints, currentPoints: sub.basePoints };
+  document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? 'Stamp & Reward' : '家长审批任务';
+  document.getElementById('approve-dialog-title').textContent = sub.taskTitle;
+  document.getElementById('approve-parent-note').value = '';
+  document.getElementById('confirm-approve-text').textContent = T().approveBtn;
+  document.getElementById('reject-submission-btn').textContent = T().rejectBtn;
+  document.getElementById('reject-submission-btn').classList.remove('hidden');
+  populatePraiseChips();
+  const evBox = document.getElementById('approve-evidence-box');
+  const hasEv = sub.childNote || (sub.checkedSubItems && sub.checkedSubItems.length) || sub.beforePhoto || sub.afterPhoto;
+  evBox.classList.toggle('hidden', !hasEv);
+  document.getElementById('approve-child-note').textContent = sub.childNote ? `“${sub.childNote}”` : '';
+  document.getElementById('approve-subitems').innerHTML = (sub.checkedSubItems || []).map(x => `<span class="px-2 py-0.5 rounded-full surface-alt border text-[11px] font-black">✓ ${x}</span>`).join('');
+  document.getElementById('approve-photos').innerHTML = [
+    sub.beforePhoto ? `<div><span class="text-[10px] font-black text-muted">Before</span><img src="${sub.beforePhoto}" alt="Before" class="w-full h-28 object-cover rounded-xl border"></div>` : '',
+    sub.afterPhoto ? `<div><span class="text-[10px] font-black" style="color:var(--accent-3);">After</span><img src="${sub.afterPhoto}" alt="After" class="w-full h-28 object-cover rounded-xl border"></div>` : ''
+  ].join('');
+  syncApprovePointsUI();
+  document.getElementById('approve-dialog').showModal();
+}
+function openQuickAwardModal(taskId) {
+  const q = state.tasks.find(x => x.id === taskId); if (!q) return;
+  activeApproveContext = { mode: 'award', taskId: q.id, taskTitle: `🎁 ${q.titleEn || q.title}`, basePoints: q.basePoints, currentPoints: q.basePoints };
+  document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? '🎁 Surprise Parent Award' : '🎁 家长主动惊喜发奖';
+  document.getElementById('approve-dialog-title').textContent = taskTitle(q);
+  document.getElementById('approve-parent-note').value = 'Mum & Dad noticed your awesome habit all week!';
+  document.getElementById('confirm-approve-text').textContent = T().approveBtn;
+  document.getElementById('approve-evidence-box').classList.add('hidden');
+  document.getElementById('reject-submission-btn').classList.add('hidden');
+  populatePraiseChips();
+  syncApprovePointsUI();
+  document.getElementById('approve-dialog').showModal();
+}
+
+document.getElementById('adj-minus-100').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints = Math.max(100, activeApproveContext.currentPoints - 100); AudioEngine.tap(); syncApprovePointsUI(); });
+document.getElementById('adj-plus-100').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints += 100; AudioEngine.tap(); syncApprovePointsUI(); });
+document.querySelectorAll('.quick-adj-btn').forEach(btn => btn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints = Math.max(100, activeApproveContext.basePoints + parseInt(btn.getAttribute('data-quick-adj'), 10)); AudioEngine.tap(); syncApprovePointsUI(); }));
+document.getElementById('reject-submission-btn').addEventListener('click', () => {
+  if (!activeApproveContext || activeApproveContext.mode !== 'submission') return;
+  const sub = state.submissions.find(s => s.id === activeApproveContext.submissionId);
+  if (sub) { sub.status = 'rejected'; sub.parentNote = document.getElementById('approve-parent-note').value.trim(); }
+  saveState(); document.getElementById('approve-dialog').close(); renderShell();
+});
+document.getElementById('confirm-approve-btn').addEventListener('click', () => {
+  if (!activeApproveContext) return;
+  const note = document.getElementById('approve-parent-note').value.trim(), finalPts = activeApproveContext.currentPoints, adj = finalPts - activeApproveContext.basePoints;
+  if (activeApproveContext.mode === 'submission') {
+    const sub = state.submissions.find(s => s.id === activeApproveContext.submissionId);
+    if (sub) { sub.status = 'approved_unclaimed'; sub.parentAdjustment = adj; sub.finalPoints = finalPts; const signer = (state.activeParent === 'mum' ? '👩 Mum' : '👨 Dad'); sub.parentNote = note ? `${note} (${signer})` : `Approved by ${signer}`; sub.approvedAt = new Date().toISOString(); }
+  } else {
+    state.submissions.unshift({ id: 'AWD-' + Date.now(), taskId: activeApproveContext.taskId, taskTitle: activeApproveContext.taskTitle, initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: activeApproveContext.basePoints, parentAdjustment: adj, finalPoints: finalPts, parentNote: note, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
+  }
+  saveState(); document.getElementById('approve-dialog').close(); AudioEngine.submit();
+  showToast(`+${finalPts} PTS Loot Box sent!`, 'gold');
+  sendPushNotification('🎁 Caasi Reward Ready!', `You earned +${finalPts} PTS! Open Caasi to claim!`);
+  renderShell();
+});
+
+// Task Editor
+function openTaskEditor(taskId = null) {
+  const q = taskId ? state.tasks.find(x => x.id === taskId) : null;
+  document.getElementById('edit-task-id').value = q ? q.id : '';
+  document.getElementById('edit-task-title-en').value = q ? (q.titleEn || q.title) : '';
+  document.getElementById('edit-task-title').value = q ? (q.title || '') : '';
+  document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';
+  document.getElementById('edit-task-rarity').value = q ? (q.rarity || 'rare') : 'rare';
+  const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone || 'kid_room') : 'kid_room';
+  document.getElementById('edit-task-points').value = q ? q.basePoints : 200;
+  document.getElementById('edit-task-dl').value = q ? q.deadlineType : 'none';
+  document.getElementById('edit-task-photo').value = q ? q.photoPolicy : 'optional';
+  document.getElementById('task-editor-dialog').showModal();
+}
+document.getElementById('task-editor-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const id = document.getElementById('edit-task-id').value;
+  const titleEn = document.getElementById('edit-task-title-en').value.trim();
+  const title = document.getElementById('edit-task-title').value.trim() || titleEn;
+  const domain = document.getElementById('edit-task-domain').value;
+  const rarity = document.getElementById('edit-task-rarity').value;
+  const stars = RARITY_TO_STARS[rarity] || 2;
+  const zone = document.getElementById('edit-task-zone')?.value || 'kid_room';
+  const basePoints = Math.max(100, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 200) / 100) * 100);
+  const deadlineType = document.getElementById('edit-task-dl').value;
+  const photoPolicy = document.getElementById('edit-task-photo').value;
+  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
+  else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
+  saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
+});
+
+// ==========================================
+// 7. GLOBAL DELEGATED EVENTS
+// ==========================================
+
+// Ultra-responsive pointerdown for rapid-tap stepper buttons (#padhoc-minus / #padhoc-plus)
+document.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('#padhoc-minus')) {
+    e.preventDefault();
+    parentAdhocPoints = Math.max(100, parentAdhocPoints - 100);
+    AudioEngine.tap();
+    const d = document.getElementById('padhoc-pts-display');
+    const eq = document.getElementById('padhoc-equiv');
+    if (d) d.textContent = parentAdhocPoints;
+    if (eq) eq.textContent = `= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD`;
+    return;
+  }
+  if (e.target.closest('#padhoc-plus')) {
+    e.preventDefault();
+    parentAdhocPoints += 100;
+    AudioEngine.tap();
+    const d = document.getElementById('padhoc-pts-display');
+    const eq = document.getElementById('padhoc-equiv');
+    if (d) d.textContent = parentAdhocPoints;
+    if (eq) eq.textContent = `= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD`;
+    return;
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const hwDayAttr = e.target.closest('[data-hw-day]')?.getAttribute('data-hw-day');
+  if (hwDayAttr) {
+    selectedHwDay = parseInt(hwDayAttr, 10);
+    AudioEngine.tap();
+    const tr = getHomeworkTier(selectedHwDay);
+    document.getElementById('submit-base-pts').textContent = `${tr.pts} ${T().ptsUnit}`;
+    document.querySelectorAll('[data-hw-day]').forEach(b => {
+      const active = parseInt(b.getAttribute('data-hw-day'), 10) === selectedHwDay;
+      b.className = `btn-3d p-2.5 text-left text-xs font-black ${active ? 'btn-gold' : 'btn-white'}`;
+    });
+    return;
+  }
+  const closeId = e.target.closest('[data-close-dialog]')?.getAttribute('data-close-dialog');
+  if (closeId) { document.getElementById(closeId)?.close(); AudioEngine.tap(); return; }
+
+  const navTab = e.target.closest('[data-nav-tab]')?.getAttribute('data-nav-tab');
+  if (navTab) { AudioEngine.tap(); if (state.mode === 'child') state.childTab = navTab; else state.parentTab = navTab; saveState(false); renderShell(); return; }
+
+  const walkTarget = e.target.closest('[data-walk-merchant]')?.getAttribute('data-walk-merchant');
+  if (walkTarget && typeof walkToMerchantFn === 'function') { walkToMerchantFn(walkTarget); return; }
+  const shopTab = e.target.closest('[data-shop-tab]')?.getAttribute('data-shop-tab');
+  if (shopTab) { AudioEngine.tap(); state.shopSubTab = shopTab; state.childTab = (shopTab === 'themes' ? 'themes' : 'shop'); renderShell(); return; }
+  if (e.target.closest('[data-goto-theme-shop]')) { AudioEngine.tap(); state.childTab = 'shop'; state.shopSubTab = 'themes'; renderShell(); return; }
+
+  const toggleMenu = e.target.closest('[data-toggle-filter-menu]')?.getAttribute('data-toggle-filter-menu');
+  if (toggleMenu) { AudioEngine.tap(); state.openFilterMenu = (state.openFilterMenu === toggleMenu ? null : toggleMenu); renderShell(); return; }
+  const sFilter = e.target.closest('[data-star-filter]')?.getAttribute('data-star-filter');
+  if (sFilter) { AudioEngine.tap(); state.starFilter = sFilter; state.openFilterMenu = null; renderShell(); return; }
+  const dFilter = e.target.closest('[data-domain-filter]')?.getAttribute('data-domain-filter');
+  if (dFilter) { AudioEngine.tap(); state.domainFilter = dFilter; state.openFilterMenu = null; renderShell(); return; }
+  const zFilter = e.target.closest('[data-zone-filter]')?.getAttribute('data-zone-filter');
+  if (zFilter) { AudioEngine.tap(); state.zoneFilter = zFilter; state.openFilterMenu = null; renderShell(); return; }
+  if (e.target.closest('[data-reset-all-filters]')) { AudioEngine.tap(); state.starFilter = 'all'; state.domainFilter = 'all'; state.zoneFilter = 'all'; state.openFilterMenu = null; renderShell(); return; }
+  const rFilter = e.target.closest('[data-rarity-filter]')?.getAttribute('data-rarity-filter');
+  if (rFilter) { AudioEngine.tap(); state.rarityFilter = rFilter; renderShell(); return; }
+
+  const praise = e.target.closest('[data-praise]')?.getAttribute('data-praise');
+  if (praise) { document.getElementById('approve-parent-note').value = praise; AudioEngine.tap(); return; }
+
+  if (e.target.closest('#child-open-adhoc-btn')) { AudioEngine.tap(); Juice.vibrate(15); openSubmitModal(null, true); return; }
+  const adhocFill = e.target.closest('[data-adhoc-fill]')?.getAttribute('data-adhoc-fill');
+  if (adhocFill) { document.getElementById('submit-adhoc-title').value = adhocFill; AudioEngine.tap(); return; }
+  const pAdhocFill = e.target.closest('[data-padhoc-fill]')?.getAttribute('data-padhoc-fill');
+  if (pAdhocFill) { document.getElementById('adhoc-title-input').value = pAdhocFill; AudioEngine.tap(); return; }
+
+  const equipTheme = e.target.closest('[data-equip-theme]')?.getAttribute('data-equip-theme');
+  if (equipTheme && state.profile.unlockedThemes.includes(equipTheme)) {
+    state.profile.activeTheme = equipTheme; saveState(); applyTheme(equipTheme); AudioEngine.coin(); Juice.vibrate(20);
+    showToast(`${THEMES[equipTheme].emoji} ${THEMES[equipTheme].name}!`, 'gold'); renderShell(); return;
+  }
+  const buyTheme = e.target.closest('[data-buy-theme]')?.getAttribute('data-buy-theme');
+  if (buyTheme && THEMES[buyTheme]) {
+    const th = THEMES[buyTheme];
+    if (state.profile.unlockedThemes.includes(buyTheme) || state.profile.currentPoints < th.cost) return;
+    state.profile.currentPoints -= th.cost; state.profile.unlockedThemes.push(buyTheme); state.profile.activeTheme = buyTheme;
+    if (!state.profile.badges.includes(`${th.emoji} ${th.shortEn}`)) state.profile.badges.push(`${th.emoji} ${th.shortEn}`);
+    state.ledger.unshift({ id: 'L-THM-' + Date.now(), type: 'spend', title: `🎨 Unlocked Theme: ${th.name}`, points: -th.cost, note: 'Switch anytime!', time: new Date().toISOString() });
+    saveState(); applyTheme(buyTheme); AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.floatingScore(`${th.emoji} UNLOCKED!`);
+    showToast(`Unlocked ${th.name}!`, 'gold'); renderShell(); return;
+  }
+
+  const submitTaskId = e.target.closest('[data-open-submit]')?.getAttribute('data-open-submit');
+  if (submitTaskId) { AudioEngine.tap(); Juice.vibrate(15); openSubmitModal(submitTaskId, false); return; }
+
+  const redeemBtn = e.target.closest('[data-redeem-type]');
+  if (redeemBtn && !redeemBtn.disabled) {
+    const type = redeemBtn.getAttribute('data-redeem-type'), cost = parseInt(redeemBtn.getAttribute('data-redeem-cost'), 10), reward = redeemBtn.getAttribute('data-redeem-reward');
+    if (state.profile.currentPoints < cost) return;
+    state.profile.currentPoints -= cost;
+    state.redemptions.unshift({ id: 'RDM-' + Date.now(), type, pointsSpent: cost, rewardAmount: reward, status: 'pending_fulfill', createdAt: new Date().toISOString() });
+    state.ledger.unshift({ id: 'L-RDM-' + Date.now(), type: 'spend', title: `Redeemed: ${reward}`, points: -cost, note: 'Notified parents', time: new Date().toISOString() });
+    const emoji = redeemBtn.getAttribute('data-redeem-emoji') || (type === 'ST' ? '🎮' : '💵');
+    saveState(); AudioEngine.redeem(); Juice.vibrate([30, 40, 80]); Juice.shake(); Juice.confettiBurst();
+    document.getElementById('shop-buy-emoji').textContent = emoji;
+    document.getElementById('shop-buy-title').textContent = reward;
+    document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸妈妈！给他们看这张凭证！';
+    document.getElementById('merchant-dialog')?.close(); document.getElementById('shop-buy-dialog').showModal();
+    sendPushNotification('🎟️ Caasi Redemption!', `Kid redeemed ${reward} (-${cost} pts)`);
+    renderShell(); return;
+  }
+
+  const setParentRole = e.target.closest('[data-set-parent]')?.getAttribute('data-set-parent');
+  if (setParentRole) {
+    state.activeParent = setParentRole;
+    saveState(false);
+    AudioEngine.tap();
+    showToast(setParentRole === 'dad' ? '👨 Switched to Dad / 已切换为爸爸' : '👩 Switched to Mum / 已切换为妈妈', 'info');
+    renderShell();
+    return;
+  }
+  const divertSubId = e.target.closest('[data-divert-sub]')?.getAttribute('data-divert-sub');
+  if (divertSubId) {
+    const targetP = e.target.closest('[data-divert-sub]').getAttribute('data-divert-to');
+    const sub = state.submissions.find(s => s.id === divertSubId);
+    if (sub) {
+      sub.assignedParent = targetP;
+      sub.divertedBy = state.activeParent || 'dad';
+      saveState(true);
+      AudioEngine.kick();
+      Juice.vibrate([25, 35, 50]);
+      const targetShort = targetP === 'mum' ? (activeLang() === 'en' ? 'Mum' : '妈妈') : (activeLang() === 'en' ? 'Dad' : '爸爸');
+      Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢给${targetShort}接招！`);
+      showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢给${targetShort}！已发送高亮提醒！`, 'gold');
+      sendPushNotification(`⚽ 踢皮球来了！(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '妈妈'}把「${sub.taskTitle}」踢给你接招审批啦！`, targetP);
+      renderShell();
+    }
+    return;
+  }
+  const approveSubId = e.target.closest('[data-open-approve]')?.getAttribute('data-open-approve');
+  if (approveSubId) { AudioEngine.tap(); openApproveModalForSubmission(approveSubId); return; }
+  const awardTaskId = e.target.closest('[data-quick-award]')?.getAttribute('data-quick-award');
+  if (awardTaskId) { AudioEngine.tap(); openQuickAwardModal(awardTaskId); return; }
+
+  if (e.target.closest('#add-new-task-btn')) { AudioEngine.tap(); openTaskEditor(null); return; }
+  const editTaskId = e.target.closest('[data-edit-task]')?.getAttribute('data-edit-task');
+  if (editTaskId) { AudioEngine.tap(); openTaskEditor(editTaskId); return; }
+  const toggleTaskId = e.target.closest('[data-toggle-task]')?.getAttribute('data-toggle-task');
+  if (toggleTaskId) { const q = state.tasks.find(x => x.id === toggleTaskId); if (q) { q.enabled = !q.enabled; saveState(); AudioEngine.tap(); renderShell(); } return; }
+  const fulfillId = e.target.closest('[data-fulfill-redemption]')?.getAttribute('data-fulfill-redemption');
+  if (fulfillId) { const r = state.redemptions.find(x => x.id === fulfillId); if (r) { r.status = 'fulfilled'; saveState(); AudioEngine.submit(); renderShell(); } return; }
+
+  if (e.target.closest('#save-cloud-btn')) {
+    state.cloudSync.dbUrl = document.getElementById('cloud-db-url').value.trim();
+    state.cloudSync.familyCode = document.getElementById('cloud-family-code').value.trim();
+    saveState(true); AudioEngine.submit();
+    showToast(getCloudEndpoint() ? 'Cloud Sync Connected!' : 'Switched to Local Storage', 'success');
+    renderShell(); return;
+  }
+  if (e.target.closest('#pull-cloud-btn')) { pullFromCloud(false); return; }
+  if (e.target.closest('#enable-browser-notif-btn')) {
+    if (!('Notification' in window)) { showToast('Install to Home Screen to enable push', 'warn'); return; }
+    Notification.requestPermission().then(perm => { state.notifications.browserEnabled = (perm === 'granted'); saveState(false); renderShell(); });
+    return;
+  }
+  if (e.target.closest('#save-notif-btn')) { state.notifications.ntfyTopic = document.getElementById('ntfy-topic-input').value.trim(); state.notifications.dadTopic = (document.getElementById('ntfy-dad-input')?.value || '').trim(); state.notifications.mumTopic = (document.getElementById('ntfy-mum-input')?.value || '').trim(); state.notifications.webhookUrl = document.getElementById('webhook-url-input').value.trim(); saveState(false); AudioEngine.submit(); showToast('Push settings saved!', 'success'); return; }
+  if (e.target.closest('#test-notif-btn')) { state.notifications.ntfyTopic = document.getElementById('ntfy-topic-input').value.trim(); state.notifications.dadTopic = (document.getElementById('ntfy-dad-input')?.value || '').trim(); state.notifications.mumTopic = (document.getElementById('ntfy-mum-input')?.value || '').trim(); state.notifications.webhookUrl = document.getElementById('webhook-url-input').value.trim(); saveState(false); sendPushNotification('Caasi Test Push', 'Push notifications are working!'); AudioEngine.coin(); showToast('Test Push Sent!', 'gold'); return; }
+  const calStep = e.target.closest('[data-cal-step]');
+  if (calStep) {
+    const kind = calStep.getAttribute('data-cal-step'), delta = Number(calStep.getAttribute('data-delta')) || 0;
+    const map = { level: ['cal-level-input', 0, 99], points: ['cal-points-input', 0, 999999], quests: ['cal-quests-input', 0, 99999] };
+    const [id, mn, mx] = map[kind] || [];
+    const inp = id && document.getElementById(id);
+    if (inp) { inp.value = Math.max(mn, Math.min(mx, (Number(inp.value) || 0) + delta)); AudioEngine.tap(); }
+    return;
+  }
+  const calZero = e.target.closest('[data-cal-set-zero]');
+  if (calZero) {
+    const kind = calZero.getAttribute('data-cal-set-zero');
+    const inp = document.getElementById(kind === 'points' ? 'cal-points-input' : 'cal-quests-input');
+    if (inp) { inp.value = 0; AudioEngine.tap(); }
+    return;
+  }
+  const calPreset = e.target.closest('[data-cal-preset-lv]');
+  if (calPreset) {
+    const inp = document.getElementById('cal-level-input');
+    if (inp) { inp.value = Number(calPreset.getAttribute('data-cal-preset-lv')) || 0; AudioEngine.tap(); }
+    return;
+  }
+  if (e.target.closest('#save-calibration-btn')) {
+    const newLv = Math.max(0, Math.min(99, Math.round(Number(document.getElementById('cal-level-input')?.value) || 0)));
+    const newPts = Math.max(0, Math.round(Number(document.getElementById('cal-points-input')?.value) || 0));
+    const newQuests = Math.max(0, Math.round(Number(document.getElementById('cal-quests-input')?.value) || 0));
+    const remXP = (state.profile.masteryXP || 0) % 100;
+    state.profile.baseLevel = newLv;
+    state.profile.masteryXP = remXP;
+    state.profile.currentPoints = newPts;
+    state.profile.completedQuests = newQuests;
+    state.profile.selectedFormTier = getEvolutionInfo(newLv).tier;
+    lastRenderedPoints = newPts;
+    saveState();
+    AudioEngine.coin();
+    showToast(activeLang() === 'en' ? `Calibrated: LV.${newLv} · ★${newPts} · ${newQuests} Quests` : `已校准：LV.${newLv} · ★${newPts} · ${newQuests} 个任务`, 'success');
+    renderShell();
+    return;
+  }
+  if (e.target.closest('#reset-starter-village-btn')) {
+    state.profile.baseLevel = 0;
+    state.profile.masteryXP = 0;
+    state.profile.currentPoints = 0;
+    state.profile.weeklyPoints = 0;
+    state.profile.completedQuests = 0;
+    state.profile.bedtimeStreak = 0;
+    state.profile.selectedFormTier = 1;
+    state.profile.silverClaimed = false;
+    state.profile.goldClaimed = false;
+    state.profile.weeklyClaimedIds = [];
+    lastRenderedPoints = 0;
+    saveState();
+    AudioEngine.submit();
+    showToast(activeLang() === 'en' ? 'Reset to LV.0 Starter Village!' : '已归零回到 LV.0 新手村！', 'gold');
+    renderShell();
+    return;
+  }
+  if (e.target.closest('#reset-week-btn')) { state.profile.weeklyPoints = 0; state.profile.silverClaimed = false; state.profile.goldClaimed = false; state.profile.weeklyClaimedIds = []; saveState(); AudioEngine.submit(); renderShell(); return; }
+  if (e.target.closest('#factory-reset-btn')) { state = getDefaultState(); state.mode = 'parent'; saveState(); lastRenderedPoints = state.profile.currentPoints; renderShell(); return; }
+});
+
+document.addEventListener('submit', (e) => {
+  if (e.target && e.target.id === 'parent-adhoc-form') {
+    e.preventDefault();
+    const title = document.getElementById('adhoc-title-input').value.trim(), note = document.getElementById('adhoc-note-input').value.trim();
+    if (!title) return;
+    state.submissions.unshift({ id: 'ADHOC-' + Date.now(), taskId: 'ADHOC', taskTitle: `⚡ ${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `Great job helping with "${title}"!`, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
+    saveState(); AudioEngine.submit(); showToast(`Sent +${parentAdhocPoints} PTS for "${title}"!`, 'gold');
+    sendPushNotification('⚡ Surprise Ad-hoc Reward!', `You earned +${parentAdhocPoints} PTS for "${title}"!`);
+    document.getElementById('adhoc-title-input').value = ''; document.getElementById('adhoc-note-input').value = '';
+    renderShell(); return;
+  }
+  if (e.target && e.target.id === 'change-pin-form') {
+    e.preventDefault();
+    const newPin = document.getElementById('new-pin-input').value.trim(), q = document.getElementById('recovery-q-input').value.trim(), a = document.getElementById('recovery-a-input').value.trim();
+    if (newPin && !/^\d{6}$/.test(newPin)) { AudioEngine.error(); showToast('PIN must be 6 digits', 'warn'); return; }
+    if (newPin) state.security.pin = newPin; if (q) state.security.recoveryQuestion = q; if (a) state.security.recoveryAnswer = a;
+    saveState(); AudioEngine.submit(); document.getElementById('new-pin-input').value = ''; showToast('PIN updated!', 'success');
+  }
+});
+
+// Independent Per-Role Language Switcher!
+function toggleRoleLanguage() {
+  if (state.mode === 'parent') state.lang.parent = state.lang.parent === 'en' ? 'zh' : 'en';
+  else state.lang.child = state.lang.child === 'en' ? 'zh' : 'en';
+  saveState(false);
+  AudioEngine.tap();
+  renderShell();
+}
+document.getElementById('sidebar-lang-btn').addEventListener('click', toggleRoleLanguage);
+document.getElementById('mobile-lang-btn').addEventListener('click', toggleRoleLanguage);
+document.getElementById('sidebar-mode-btn').addEventListener('click', openPinGate);
+document.getElementById('mobile-mode-btn').addEventListener('click', openPinGate);
+function toggleSound() { AudioEngine.muted = !AudioEngine.muted; if (!AudioEngine.muted) AudioEngine.tap(); renderShell(); }
+document.getElementById('sidebar-sound-btn').addEventListener('click', toggleSound);
+document.getElementById('mobile-sound-btn').addEventListener('click', toggleSound);
+
+// Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
+const heroPhrasesEn = ['✨ Let\'s go!', '🚀 Awesome!', '⭐ Ready!', '🔥 Keep it up!'];
+const heroPhrasesZh = ['✨ 出发冒险！', '🚀 超棒！', '⭐ 准备好了！', '🔥 继续连胜！'];
+document.getElementById('stage-hero-btn').addEventListener('click', () => {
+  const av = document.getElementById('stage-hero-avatar');
+  const bubble = document.getElementById('hero-speech-bubble');
+  av.classList.remove('hero-jump');
+  void av.offsetWidth;
+  av.classList.add('hero-jump');
+  AudioEngine.coin();
+  Juice.vibrate(15);
+  const list = activeLang() === 'en' ? heroPhrasesEn : heroPhrasesZh;
+  bubble.textContent = list[Math.floor(Math.random() * list.length)];
+  bubble.classList.remove('hidden');
+  setTimeout(() => { av.classList.remove('hero-jump'); }, 500);
+  setTimeout(() => { bubble.classList.add('hidden'); }, 1500);
+});
+
+document.getElementById('stage-chest-btn').addEventListener('click', () => {
+  AudioEngine.tap();
+  const hasLoot = state.submissions.some(s => s.status === 'approved_unclaimed');
+  if (hasLoot) { openNextLootModal(); return; }
+  if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
+  if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }
+  showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦！', 'gold');
+});
+
+// Finch ☰ Menu Drawer
+function openMenuDrawer() {
+  const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
+  const lang = activeLang();
+  document.getElementById('drawer-theme-icon').textContent = th.emoji;
+  document.getElementById('drawer-theme-name').textContent = th.name;
+  document.getElementById('drawer-lang-text').textContent = lang === 'en' ? '切换中文' : 'English';
+  document.getElementById('drawer-sound-text').textContent = AudioEngine.muted ? T().sfxOff : T().sfxOn;
+  document.getElementById('drawer-themes-list').innerHTML = state.profile.unlockedThemes.map(tid => {
+    const item = THEMES[tid]; if (!item) return '';
+    const act = state.profile.activeTheme === tid;
+    return `<button type="button" data-equip-theme="${tid}" class="btn-3d px-3 py-1.5 text-xs font-black flex items-center gap-1 ${act ? 'btn-gold' : 'btn-white'}"><span>${item.emoji}</span><span>${lang === 'en' ? item.shortEn : item.shortZh}</span></button>`;
+  }).join('');
+  document.getElementById('menu-drawer-dialog').showModal();
+}
+document.getElementById('open-menu-drawer-btn').addEventListener('click', () => { AudioEngine.tap(); openMenuDrawer(); });
+document.getElementById('drawer-lang-btn').addEventListener('click', () => { toggleRoleLanguage(); openMenuDrawer(); });
+document.getElementById('drawer-sound-btn').addEventListener('click', () => { toggleSound(); openMenuDrawer(); });
+document.getElementById('drawer-parent-btn').addEventListener('click', () => { document.getElementById('menu-drawer-dialog').close(); openPinGate(); });
+document.getElementById('coin-target-anchor').addEventListener('click', () => { AudioEngine.tap(); state.childTab = 'shop'; renderShell(); });
+
+document.getElementById('open-evo-armory-btn')?.addEventListener('click', () => { AudioEngine.tap(); openEvoArmoryModal(); });
+document.getElementById('close-evo-armory-btn')?.addEventListener('click', () => { AudioEngine.tap(); document.getElementById('evo-armory-dialog').close(); });
+document.getElementById('close-evo-reveal-btn')?.addEventListener('click', () => { AudioEngine.coin(); document.getElementById('evo-reveal-dialog').close(); });
+document.getElementById('evo-forms-grid')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-select-evo]'); if (!btn) return;
+  const tier = Number(btn.getAttribute('data-select-evo'));
+  if (tier >= 1 && tier <= getEvolutionInfo().tier) {
+    state.profile.selectedFormTier = tier;
+    saveState();
+    AudioEngine.coin();
+    Juice.vibrate(20);
+    renderShell();
+    openEvoArmoryModal();
+  }
+});
+
+if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); }); }
+try {
+  renderShell();
+} catch (err) {
+  console.error('Auto-recovering state:', err);
+  state = getDefaultState();
+  saveState(false);
+  renderShell();
+}
+
+// URL role shortcut (?role=parent for Parent phone bookmark, ?role=kid for Kid iPad)
+try {
+  const params = new URLSearchParams(window.location.search);
+  const roleParam = params.get('role');
+  if (roleParam === 'kid' && state.mode !== 'child') {
+    state.mode = 'child';
+    saveState(false);
+    renderShell();
+  } else if (roleParam === 'parent' && state.mode !== 'parent') {
+    setTimeout(() => openPinGate(), 260);
+  }
+} catch (e) {}
