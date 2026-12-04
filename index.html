@@ -17,35 +17,112 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
     :root, [data-theme="nintendo"] {
-      --bg-page: #FFFDF7;
-      --bg-pattern: radial-gradient(#E8E2D0 1.4px, transparent 1.4px);
-      --bg-size: 22px 22px;
-      --surface: #FFFFFF;
-      --surface-alt: #FAF7EE;
-      --surface-gold: linear-gradient(180deg, #FFFDF0 0%, #FFF7D6 100%);
-      --border: #EBE5D5;
-      --border-bottom: #DDD5C0;
-      --gold-border: #F5D25B;
-      --gold-bottom: #E0B224;
-      --ink: #2B2D42;
-      --ink-muted: #6E7288;
-      --accent-1: #FF4B4B;
-      --accent-1-dark: #D92B2B;
-      --accent-2: #1CB0F6;
-      --accent-2-dark: #1184C7;
-      --accent-3: #58CC02;
-      --accent-3-dark: #43A000;
-      --accent-gold: #FFC800;
-      --accent-gold-dark: #D99B00;
-      --accent-gold-ink: #4A2800;
-      --accent-purple: #CE82FF;
-      --accent-purple-dark: #9B4DCA;
-      --radius-card: 22px;
-      --radius-btn: 16px;
-      --card-shadow: 0 4px 14px rgba(43, 45, 66, 0.05);
-      --font-main: "Inter", "SF Pro Rounded", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+      --bg-page: #151821;
+      --bg-pattern: repeating-linear-gradient(-32deg, rgba(255,255,255,0.032) 0px, rgba(255,255,255,0.032) 14px, transparent 14px, transparent 28px);
+      --bg-size: 40px 40px;
+      --surface: #1F2433;
+      --surface-alt: #131722;
+      --surface-gold: linear-gradient(135deg, #3A2A06 0%, #241C0A 100%);
+      --border: #090B10;
+      --border-bottom: #050608;
+      --gold-border: #FFD100;
+      --gold-bottom: #B37E00;
+      --ink: #FFFFFF;
+      --ink-muted: #A9B4C9;
+      --accent-1: #E60012;
+      --accent-1-dark: #9B000C;
+      --accent-2: #0099FF;
+      --accent-2-dark: #005FA3;
+      --accent-3: #00D26A;
+      --accent-3-dark: #008A45;
+      --accent-gold: #FFD100;
+      --accent-gold-dark: #FFB000;
+      --accent-gold-ink: #121212;
+      --accent-purple: #FF2E7E;
+      --accent-purple-dark: #B0124F;
+      --radius-card: 8px;
+      --radius-btn: 5px;
+      --card-shadow: 4px 4px 0 #07080D;
+      --font-main: "Inter", "SF Pro Display", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* Super Smash Bros. Ultimate Angular Arcade Menu Overhaul */
+    [data-theme="nintendo"] .pop-card,
+    [data-theme="nintendo"] .finch-row {
+      border: 2.5px solid #080A0F !important;
+      border-bottom: 5px solid #050608 !important;
+      box-shadow: 4px 4px 0 #050608 !important;
+      border-radius: 6px !important;
+      position: relative;
+    }
+    [data-theme="nintendo"] .pop-card-gold,
+    [data-theme="nintendo"] .finch-row-gold {
+      border: 2.5px solid #FFD100 !important;
+      border-bottom: 5px solid #B88600 !important;
+      box-shadow: 4px 4px 0 #050608 !important;
+      border-radius: 6px !important;
+    }
+    [data-theme="nintendo"] .finch-stage {
+      border: 3px solid #E60012 !important;
+      border-bottom: 6px solid #8F000B !important;
+      box-shadow: 0 8px 0 #07080D !important;
+      border-radius: 10px !important;
+    }
+    [data-theme="nintendo"] .btn-3d {
+      border: 2px solid #080A0F !important;
+      border-bottom-width: 4px !important;
+      border-radius: 4px !important;
+      transform: skewX(-7deg);
+      box-shadow: 3px 3px 0 #080A0F;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    [data-theme="nintendo"] .btn-3d:active:not(:disabled) {
+      transform: skewX(-7deg) translateY(2px);
+      box-shadow: 1px 1px 0 #080A0F;
+    }
+    [data-theme="nintendo"] .btn-white {
+      background: #272E42 !important;
+      color: #F8FAFC !important;
+      border-color: #080A0F !important;
+    }
+    [data-theme="nintendo"] .btn-blue {
+      background: linear-gradient(135deg, #0099FF 0%, #0066CC 100%) !important;
+      color: #FFFFFF !important;
+    }
+    [data-theme="nintendo"] .btn-green {
+      background: linear-gradient(135deg, #00DC6E 0%, #009E4F 100%) !important;
+      color: #07190E !important;
+    }
+    [data-theme="nintendo"] .btn-gold {
+      background: linear-gradient(135deg, #FFE033 0%, #FFAE00 100%) !important;
+      color: #141000 !important;
+    }
+    [data-theme="nintendo"] .btn-purple {
+      background: linear-gradient(135deg, #E60012 0%, #B8000E 100%) !important;
+      color: #FFFFFF !important;
+    }
+    [data-theme="nintendo"] .stage-pill {
+      background: rgba(15, 18, 28, 0.88) !important;
+      color: #FFFFFF !important;
+      border: 2px solid #FFD100 !important;
+      border-radius: 6px !important;
+      transform: skewX(-6deg);
+      box-shadow: 3px 3px 0 #050608;
+    }
+    [data-theme="nintendo"] #hud-points {
+      color: #FFD100 !important;
+    }
+    [data-theme="nintendo"] .finch-check-btn {
+      border-radius: 6px !important;
+      transform: skewX(-7deg);
+    }
+    [data-theme="nintendo"] nav[aria-label],
+    [data-theme="nintendo"] .mobile-dock {
+      background: #0D1018 !important;
+      border-top: 3px solid #E60012 !important;
     }
 
     [data-theme="minecraft"] {
@@ -954,22 +1031,36 @@
             <input id="edit-task-title" type="text" placeholder="例如：帮忙摆放餐具" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label for="edit-task-domain" class="block text-xs font-black text-muted mb-1">Domain / 功能性质</label>
-            <select id="edit-task-domain" class="theme-input w-full px-3 py-2.5 text-sm font-bold">
-              <option value="housekeeping">🏠 Housekeeping / 家务整理</option>
-              <option value="study">📚 Study / 学习课业</option>
-              <option value="health">💤 Health / 健康作息</option>
+            <label for="edit-task-rarity" class="block text-xs font-black text-muted mb-1">⭐ 星级 / Stars</label>
+            <select id="edit-task-rarity" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
+              <option value="common">★ 1星 (Common)</option>
+              <option value="rare">★★ 2星 (Rare)</option>
+              <option value="epic">★★★ 3星 (Epic)</option>
+              <option value="legendary">★★★★ 4星 (Legendary)</option>
             </select>
           </div>
           <div>
-            <label for="edit-task-rarity" class="block text-xs font-black text-muted mb-1">Habit Rarity / 珍贵度</label>
-            <select id="edit-task-rarity" class="theme-input w-full px-3 py-2.5 text-sm font-bold">
-              <option value="legendary">👑 Legendary (Prosocial / 主动利他)</option>
-              <option value="epic">🟪 Epic (Upkeep / 维持帮手)</option>
-              <option value="rare">🟦 Rare (Self-Care / 自主习惯)</option>
-              <option value="common">⬜ Common (Fix-it / 事后修复)</option>
+            <label for="edit-task-domain" class="block text-xs font-black text-muted mb-1">🏷️ 类型 / Type</label>
+            <select id="edit-task-domain" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
+              <option value="study">📚 学习 / Study</option>
+              <option value="housekeeping">🏠 家务 / Chores</option>
+              <option value="health">💚 健康 / Health</option>
+              <option value="extra">🎹 课外活动 / Activities</option>
+            </select>
+          </div>
+          <div>
+            <label for="edit-task-zone" class="block text-xs font-black text-muted mb-1">📍 区域 / Zone</label>
+            <select id="edit-task-zone" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
+              <option value="car">🚗 车子里 / Car</option>
+              <option value="tv_room">🛋️ 电视厅 / TV Room</option>
+              <option value="dining_kitchen">🍽️ 餐厅厨房 / Dining & Kitchen</option>
+              <option value="kid_room">🛏️ 自己房间 / My Room</option>
+              <option value="hallway">🚪 楼上走廊 / Hallway</option>
+              <option value="office">💻 书房 / Office</option>
+              <option value="garden">🌿 花园 / Garden</option>
+              <option value="school">🏫 学校 / School</option>
             </select>
           </div>
         </div>
@@ -1421,25 +1512,51 @@
       // ==========================================
       const STORAGE_KEY = 'starquest_pwa_state_v11';
 
+      const QUEST_ZONES = [
+        { id: 'car', icon: '🚗', labelZh: '车子里', labelEn: 'Car' },
+        { id: 'tv_room', icon: '🛋️', labelZh: '电视厅', labelEn: 'TV Room' },
+        { id: 'dining_kitchen', icon: '🍽️', labelZh: '餐厅厨房', labelEn: 'Dining & Kitchen' },
+        { id: 'kid_room', icon: '🛏️', labelZh: '自己房间', labelEn: 'My Room' },
+        { id: 'hallway', icon: '🚪', labelZh: '楼上走廊', labelEn: 'Hallway' },
+        { id: 'office', icon: '💻', labelZh: '书房', labelEn: 'Office' },
+        { id: 'garden', icon: '🌿', labelZh: '花园', labelEn: 'Garden' },
+        { id: 'school', icon: '🏫', labelZh: '学校', labelEn: 'School' }
+      ];
+      const QUEST_DOMAINS = [
+        { id: 'study', icon: '📚', labelZh: '学习', labelEn: 'Study', color: '#7C3AED' },
+        { id: 'housekeeping', icon: '🏠', labelZh: '家务', labelEn: 'Chores', color: '#0284C7' },
+        { id: 'health', icon: '💚', labelZh: '健康', labelEn: 'Health', color: '#059669' },
+        { id: 'extra', icon: '🎹', labelZh: '课外活动', labelEn: 'Activities', color: '#EA580C' }
+      ];
+      const RARITY_TO_STARS = { common: 1, rare: 2, epic: 3, legendary: 4 };
+      function getTaskStars(q) { return Number(q.stars) || RARITY_TO_STARS[q.rarity] || 2; }
+      function getZoneMeta(zId) {
+        const z = QUEST_ZONES.find(x => x.id === zId) || QUEST_ZONES[3];
+        return { id: z.id, icon: z.icon, label: activeLang() === 'en' ? `${z.icon} ${z.labelEn}` : `${z.icon} ${z.labelZh}` };
+      }
+
       const DEFAULT_TASKS = [
-        { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣挂进衣橱', domain: 'housekeeping', rarity: 'legendary', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一周不乱丢零食包装', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
-        { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一周不乱丢袜子衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
-        { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一周保持房间整洁', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: true },
-        { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遗留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
-        { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一周学校不弄丢餐盒/水壶/衣物/帽子', domain: 'study', rarity: 'epic', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壶 Water Bottle', '🧥 学校衣服外套', '🧢 学校帽子'] },
-        { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服挂衣橱', domain: 'housekeeping', rarity: 'rare', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '帮忙晾全家衣服', domain: 'housekeeping', rarity: 'epic', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
-        { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丢回收垃圾', domain: 'housekeeping', rarity: 'epic', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每周作业（每早1天 +300分）', domain: 'study', rarity: 'legendary', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
-        { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时睡觉', domain: 'health', rarity: 'rare', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
-        { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Practice Piano', title: '练钢琴', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Play Tennis', title: '打网球', domain: 'health', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '上悟空网课', domain: 'study', rarity: 'rare', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-        { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', rarity: 'common', basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
-        { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
-        { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '彻底整理小孩房', domain: 'housekeeping', rarity: 'common', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
+        { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣挂进衣橱', domain: 'housekeeping', rarity: 'legendary', stars: 4, zone: 'hallway', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每周作业（每早1天 +300分）', domain: 'study', rarity: 'legendary', stars: 4, zone: 'office', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
+        { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一周不乱丢零食包装', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'tv_room', zones: ['tv_room', 'dining_kitchen', 'kid_room'], basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一周不乱丢袜子衣服', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'hallway', zones: ['hallway', 'kid_room', 'tv_room'], basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一周保持房间整洁', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'kid_room', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: true },
+        { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遗留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'car', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true },
+        { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一周学校不弄丢餐盒/水壶/衣物/帽子', domain: 'study', rarity: 'epic', stars: 3, zone: 'school', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壶 Water Bottle', '🧥 学校衣服外套', '🧢 学校帽子'] },
+        { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '帮忙晾全家衣服', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'garden', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'HLP-GARDEN', icon: '🌿', titleEn: 'Help Sweep the Garden', title: '帮忙打扫花园落叶', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'garden', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丢回收垃圾', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'garden', zones: ['garden', 'dining_kitchen'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服挂衣橱', domain: 'housekeeping', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', rarity: 'rare', stars: 2, zone: 'dining_kitchen', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
+        { id: 'HLT-MILK', icon: '🥛', titleEn: 'Finish Daily Bottle of Milk', title: '每天喝完一瓶奶', domain: 'health', rarity: 'rare', stars: 2, zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true },
+        { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时上床睡觉', domain: 'health', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
+        { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '悟空课', domain: 'extra', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'EXT-WUKONG-HW', icon: '📝', titleEn: 'WuKong After-Class Homework', title: '悟空课后作业', domain: 'extra', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Piano Lesson & Practice', title: '钢琴课 & 课后练习', domain: 'extra', rarity: 'rare', stars: 2, zone: 'tv_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Focused Tennis Practice', title: '认真打网球', domain: 'extra', rarity: 'rare', stars: 2, zone: 'school', zones: ['school', 'garden'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+        { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
+        { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
+        { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '彻底整理小孩房', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'kid_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
       ];
 
       function getDefaultState() {
@@ -1452,6 +1569,9 @@
           activeParent: 'dad',
           domainFilter: 'all',
           rarityFilter: 'all',
+          starFilter: 'all',
+          zoneFilter: 'all',
+          openFilterMenu: null,
           updatedAt: Date.now(),
           profile: {
             currentPoints: 0, totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
@@ -1485,7 +1605,12 @@
           if (Array.isArray(merged.tasks)) {
             const defMap = {};
             DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
-            merged.tasks = merged.tasks.map(t => defMap[t.id] ? Object.assign({}, t, { title: defMap[t.id].title, titleEn: defMap[t.id].titleEn, subItems: defMap[t.id].subItems, subItemsEn: defMap[t.id].subItemsEn }) : t);
+            merged.tasks = merged.tasks.map(t => defMap[t.id]
+              ? Object.assign({}, t, { title: defMap[t.id].title, titleEn: defMap[t.id].titleEn, domain: defMap[t.id].domain, stars: defMap[t.id].stars, zone: defMap[t.id].zone, zones: defMap[t.id].zones, subItems: defMap[t.id].subItems, subItemsEn: defMap[t.id].subItemsEn })
+              : Object.assign({ stars: getTaskStars(t), zone: t.zone || 'kid_room' }, t));
+            // Auto-add newly introduced preset tasks (e.g. Milk, WuKong HW, Garden) if not present
+            const existingIds = new Set(merged.tasks.map(x => x.id));
+            DEFAULT_TASKS.forEach(d => { if (!existingIds.has(d.id)) merged.tasks.push(JSON.parse(JSON.stringify(d))); });
           }
           return merged;
         } catch (e) { return getDefaultState(); }
@@ -1765,8 +1890,10 @@
       }
 
       function getDomainMeta(domain) {
-        const colors = { housekeeping: '#0284C7', study: '#7C3AED', health: '#059669', adhoc: '#EA580C' };
-        return { label: T().domains[domain] || T().domains.housekeeping, color: colors[domain] || '#0284C7' };
+        const d = QUEST_DOMAINS.find(x => x.id === domain);
+        if (d) return { label: activeLang() === 'en' ? `${d.icon} ${d.labelEn}` : `${d.icon} ${d.labelZh}`, color: d.color };
+        const colors = { housekeeping: '#0284C7', study: '#7C3AED', health: '#059669', extra: '#EA580C', adhoc: '#EA580C' };
+        return { label: (T().domains && T().domains[domain]) || '⚡ Extra', color: colors[domain] || '#0284C7' };
       }
       function getRarityMeta(rarity) {
         const colors = { legendary: '#D97706', epic: '#9333EA', rare: '#0284C7', common: '#64748B' };
@@ -1962,58 +2089,135 @@
         }
       }
 
+      function taskMatchesZone(q, zFilter) {
+        if (!zFilter || zFilter === 'all') return true;
+        if (Array.isArray(q.zones) && q.zones.includes(zFilter)) return true;
+        return (q.zone || 'kid_room') === zFilter;
+      }
+
       function renderChildQuests(container) {
         const lang = activeLang();
-        const domainPills = [
-          { id: 'all', label: lang === 'en' ? 'All' : '全部' },
-          { id: 'housekeeping', label: '🏠' },
-          { id: 'study', label: '📚' },
-          { id: 'health', label: '💤' }
-        ];
-        const starMap = { legendary: '★★★★', epic: '★★★', rare: '★★', common: '★' };
+        const starF = state.starFilter || 'all';
+        const domF = state.domainFilter || 'all';
+        const zoneF = state.zoneFilter || 'all';
+        const openMenu = state.openFilterMenu || null;
+
         const enabledTasks = state.tasks.filter(x => x.enabled);
-        const filtered = enabledTasks.filter(x => (state.domainFilter === 'all' || x.domain === state.domainFilter));
+        const filtered = enabledTasks.filter(x => {
+          if (starF !== 'all' && String(getTaskStars(x)) !== String(starF)) return false;
+          if (domF !== 'all' && x.domain !== domF) return false;
+          if (!taskMatchesZone(x, zoneF)) return false;
+          return true;
+        });
+
+        const hasActiveFilter = (starF !== 'all' || domF !== 'all' || zoneF !== 'all');
+        const starLabel = starF === 'all' ? (lang === 'en' ? '⭐ Stars' : '⭐ 星级') : `${'★'.repeat(Number(starF))} ${starF}${lang === 'en' ? '★' : '星'}`;
+        const domObj = QUEST_DOMAINS.find(d => d.id === domF);
+        const domLabel = domF === 'all' ? (lang === 'en' ? '🏷️ Type' : '🏷️ 类型') : (lang === 'en' ? `${domObj.icon} ${domObj.labelEn}` : `${domObj.icon} ${domObj.labelZh}`);
+        const zoneObj = QUEST_ZONES.find(z => z.id === zoneF);
+        const zoneLabel = zoneF === 'all' ? (lang === 'en' ? '📍 Zone' : '📍 区域') : (lang === 'en' ? `${zoneObj.icon} ${zoneObj.labelEn}` : `${zoneObj.icon} ${zoneObj.labelZh}`);
+
+        // Compute live Excel-style dropdown counts for the currently open column
+        let dropdownHtml = '';
+        if (openMenu === 'stars') {
+          const opts = [
+            { val: 'all', text: lang === 'en' ? 'All Stars' : '全部星级', cnt: enabledTasks.filter(x => (domF === 'all' || x.domain === domF) && taskMatchesZone(x, zoneF)).length },
+            ...[1, 2, 3, 4].map(n => ({
+              val: String(n),
+              text: `${'★'.repeat(n)} ${n}${lang === 'en' ? '-Star' : '星'}`,
+              cnt: enabledTasks.filter(x => getTaskStars(x) === n && (domF === 'all' || x.domain === domF) && taskMatchesZone(x, zoneF)).length
+            }))
+          ];
+          dropdownHtml = `
+            <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
+              ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${String(starF) === o.val ? 'btn-gold' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+            </div>`;
+        } else if (openMenu === 'domain') {
+          const opts = [
+            { val: 'all', text: lang === 'en' ? 'All Types' : '全部类型', cnt: enabledTasks.filter(x => (starF === 'all' || String(getTaskStars(x)) === String(starF)) && taskMatchesZone(x, zoneF)).length },
+            ...QUEST_DOMAINS.map(d => ({
+              val: d.id,
+              text: lang === 'en' ? `${d.icon} ${d.labelEn}` : `${d.icon} ${d.labelZh}`,
+              cnt: enabledTasks.filter(x => x.domain === d.id && (starF === 'all' || String(getTaskStars(x)) === String(starF)) && taskMatchesZone(x, zoneF)).length
+            }))
+          ];
+          dropdownHtml = `
+            <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
+              ${opts.map(o => `<button type="button" data-domain-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${domF === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+            </div>`;
+        } else if (openMenu === 'zone') {
+          const opts = [
+            { val: 'all', text: lang === 'en' ? 'All Zones' : '全部区域', cnt: enabledTasks.filter(x => (starF === 'all' || String(getTaskStars(x)) === String(starF)) && (domF === 'all' || x.domain === domF)).length },
+            ...QUEST_ZONES.map(z => ({
+              val: z.id,
+              text: lang === 'en' ? `${z.icon} ${z.labelEn}` : `${z.icon} ${z.labelZh}`,
+              cnt: enabledTasks.filter(x => taskMatchesZone(x, z.id) && (starF === 'all' || String(getTaskStars(x)) === String(starF)) && (domF === 'all' || x.domain === domF)).length
+            }))
+          ];
+          dropdownHtml = `
+            <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
+              ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${zoneF === o.val ? 'btn-green' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+            </div>`;
+        }
+
         const pendingMap = {}; state.submissions.filter(s => s.status === 'pending').forEach(s => { pendingMap[s.taskId] = true; });
 
         container.innerHTML = `
-          <!-- Single-Row Zero-Scroll Filter Bar (Finch Clean!) -->
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-1.5">
-              ${domainPills.map(p => `<button type="button" data-domain-filter="${p.id}" class="btn-3d px-3 h-9 text-xs font-black flex items-center justify-center ${state.domainFilter === p.id ? 'btn-blue' : 'btn-white'}">${p.label}</button>`).join('')}
+          <!-- Excel-Style 3-Attribute Filter Header Bar (Stars × Type × Zone) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-toggle-filter-menu="stars" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-gold' : 'btn-white'}">${starLabel} <span class="text-[10px]">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
+              <button type="button" data-toggle-filter-menu="domain" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-[10px]">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
+              <button type="button" data-toggle-filter-menu="zone" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-green' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
+              ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
             </div>
-            <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
+            <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
           </div>
+          ${dropdownHtml}
 
-          <!-- Finch-Style Single-Tap Quest Rows -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            ${filtered.map(q => {
-              const rMeta = getRarityMeta(q.rarity);
-              const isPending = !!pendingMap[q.id];
-              const isLeg = q.rarity === 'legendary';
-              const isEpic = q.rarity === 'epic';
-              return `
-                <div class="${isLeg ? 'finch-row-gold' : 'finch-row'} px-3.5 py-3 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-12 h-12 rounded-2xl surface-alt border-2 flex items-center justify-center text-2xl shrink-0" style="border-color:${rMeta.color};">${q.icon || '⭐'}</div>
-                    <div class="min-w-0">
-                      <h3 class="text-sm sm:text-base font-black leading-tight truncate">${taskTitle(q)}</h3>
-                      <div class="flex items-center gap-2 mt-1 whitespace-nowrap">
-                        <span class="text-[11px] font-black" style="color:${rMeta.color};">${starMap[q.rarity] || '★★'}</span>
-                        <span class="text-xs font-black tabular-nums" style="color:${isLeg || isEpic ? 'var(--accent-gold-dark)' : 'var(--accent-2)'};">+${getLiveTaskPoints(q)} ★</span>
-                        ${q.deadlineType !== 'none' ? `<span class="text-[10px] font-extrabold text-muted">⏰ ${getCountdownText(q.deadlineType)}</span>` : ''}
+          <!-- Quest Cards with 3-Attribute Badges (Stars · Type · Zone) -->
+          ${filtered.length === 0 ? `
+            <div class="pop-card p-6 text-center">
+              <div class="text-3xl mb-2">🔍</div>
+              <p class="font-black text-sm mb-2">${lang === 'en' ? 'No quests match these filters' : '当前筛选条件下没有任务'}</p>
+              <button type="button" data-reset-all-filters="1" class="btn-3d btn-blue px-4 py-2 text-xs font-black">${lang === 'en' ? 'Show All Quests' : '显示全部任务'}</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${filtered.map(q => {
+                const rMeta = getRarityMeta(q.rarity);
+                const dMeta = getDomainMeta(q.domain);
+                const zMeta = getZoneMeta(q.zone);
+                const stars = getTaskStars(q);
+                const isPending = !!pendingMap[q.id];
+                const isLeg = stars >= 4;
+                const isEpic = stars === 3;
+                return `
+                  <div class="${isLeg ? 'finch-row-gold' : 'finch-row'} px-3.5 py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-12 h-12 rounded-xl surface-alt border-2 flex items-center justify-center text-2xl shrink-0" style="border-color:${rMeta.color};">${q.icon || '⭐'}</div>
+                      <div class="min-w-0">
+                        <h3 class="text-sm sm:text-base font-black leading-tight truncate">${taskTitle(q)}</h3>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                          <span class="text-[11px] font-black" style="color:${rMeta.color};">${'★'.repeat(stars)}</span>
+                          <span class="text-xs font-black tabular-nums" style="color:${isLeg || isEpic ? 'var(--accent-gold-dark)' : 'var(--accent-2)'};">+${getLiveTaskPoints(q)} ★</span>
+                          <span class="text-[10px] font-black px-1.5 py-0.5 rounded surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border text-muted">${zMeta.label}</span>
+                          ${q.deadlineType !== 'none' ? `<span class="text-[10px] font-extrabold text-muted">⏰ ${getCountdownText(q.deadlineType)}</span>` : ''}
+                        </div>
                       </div>
                     </div>
+                    ${(state.profile.weeklyClaimedIds || []).includes(q.id)
+                      ? `<div class="px-2.5 py-1.5 rounded-xl surface-alt border text-[11px] font-black text-muted shrink-0">✓ ${lang === 'en' ? 'Done/Wk' : '本周通关'}</div>`
+                      : (isPending
+                        ? `<div class="finch-check-btn surface-alt border-2 shrink-0" style="border-color:var(--gold-border);" title="Pending">⏳</div>`
+                        : `<button type="button" data-open-submit="${q.id}" aria-label="Complete" class="btn-3d finch-check-btn shrink-0 ${isLeg ? 'btn-gold' : (isEpic ? 'btn-purple' : 'btn-green')}">✓</button>`)
+                    }
                   </div>
-                  ${(state.profile.weeklyClaimedIds || []).includes(q.id)
-                    ? `<div class="px-2.5 py-1.5 rounded-xl surface-alt border text-[11px] font-black text-muted shrink-0">✓ ${lang === 'en' ? 'Done/Wk' : '本周通关'}</div>`
-                    : (isPending
-                      ? `<div class="finch-check-btn surface-alt border-2 shrink-0" style="border-color:var(--gold-border);" title="Pending">⏳</div>`
-                      : `<button type="button" data-open-submit="${q.id}" aria-label="Complete" class="btn-3d finch-check-btn shrink-0 ${isLeg ? 'btn-gold' : (isEpic ? 'btn-purple' : 'btn-green')}">✓</button>`)
-                  }
-                </div>
-              `;
-            }).join('')}
-          </div>
+                `;
+              }).join('')}
+            </div>
+          `}
         `;
       }
 
@@ -2432,6 +2636,7 @@
                       <div class="flex flex-wrap items-center gap-1.5 mb-1">
                         <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${rMeta.color};">${rMeta.label}</span>
                         <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${getZoneMeta(q.zone).label}</span>
                         <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${photoText}</span>
                         <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${q.basePoints} ${t.ptsUnit}</span>
                       </div>
@@ -2894,6 +3099,7 @@
         document.getElementById('edit-task-title').value = q ? (q.title || '') : '';
         document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';
         document.getElementById('edit-task-rarity').value = q ? (q.rarity || 'rare') : 'rare';
+        const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone || 'kid_room') : 'kid_room';
         document.getElementById('edit-task-points').value = q ? q.basePoints : 200;
         document.getElementById('edit-task-dl').value = q ? q.deadlineType : 'none';
         document.getElementById('edit-task-photo').value = q ? q.photoPolicy : 'optional';
@@ -2906,11 +3112,13 @@
         const title = document.getElementById('edit-task-title').value.trim() || titleEn;
         const domain = document.getElementById('edit-task-domain').value;
         const rarity = document.getElementById('edit-task-rarity').value;
+        const stars = RARITY_TO_STARS[rarity] || 2;
+        const zone = document.getElementById('edit-task-zone')?.value || 'kid_room';
         const basePoints = Math.max(100, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 200) / 100) * 100);
         const deadlineType = document.getElementById('edit-task-dl').value;
         const photoPolicy = document.getElementById('edit-task-photo').value;
-        if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy }); }
-        else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
+        if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
+        else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
         saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
       });
 
@@ -2967,8 +3175,15 @@
         if (shopTab) { AudioEngine.tap(); state.shopSubTab = shopTab; state.childTab = (shopTab === 'themes' ? 'themes' : 'shop'); renderShell(); return; }
         if (e.target.closest('[data-goto-theme-shop]')) { AudioEngine.tap(); state.childTab = 'shop'; state.shopSubTab = 'themes'; renderShell(); return; }
 
+        const toggleMenu = e.target.closest('[data-toggle-filter-menu]')?.getAttribute('data-toggle-filter-menu');
+        if (toggleMenu) { AudioEngine.tap(); state.openFilterMenu = (state.openFilterMenu === toggleMenu ? null : toggleMenu); renderShell(); return; }
+        const sFilter = e.target.closest('[data-star-filter]')?.getAttribute('data-star-filter');
+        if (sFilter) { AudioEngine.tap(); state.starFilter = sFilter; state.openFilterMenu = null; renderShell(); return; }
         const dFilter = e.target.closest('[data-domain-filter]')?.getAttribute('data-domain-filter');
-        if (dFilter) { AudioEngine.tap(); state.domainFilter = dFilter; renderShell(); return; }
+        if (dFilter) { AudioEngine.tap(); state.domainFilter = dFilter; state.openFilterMenu = null; renderShell(); return; }
+        const zFilter = e.target.closest('[data-zone-filter]')?.getAttribute('data-zone-filter');
+        if (zFilter) { AudioEngine.tap(); state.zoneFilter = zFilter; state.openFilterMenu = null; renderShell(); return; }
+        if (e.target.closest('[data-reset-all-filters]')) { AudioEngine.tap(); state.starFilter = 'all'; state.domainFilter = 'all'; state.zoneFilter = 'all'; state.openFilterMenu = null; renderShell(); return; }
         const rFilter = e.target.closest('[data-rarity-filter]')?.getAttribute('data-rarity-filter');
         if (rFilter) { AudioEngine.tap(); state.rarityFilter = rFilter; renderShell(); return; }
 
