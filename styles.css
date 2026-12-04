@@ -94,13 +94,8 @@
   transform: skewX(-6deg);
   box-shadow: 3px 3px 0 #050608;
 }
-[data-theme="nintendo"] #hud-points {
-  color: #FFD100 !important;
-}
-[data-theme="nintendo"] .finch-check-btn {
-  border-radius: 6px !important;
-  transform: skewX(-7deg);
-}
+[data-theme="nintendo"] #hud-points { color: #FFD100 !important; }
+[data-theme="nintendo"] .finch-check-btn { border-radius: 6px !important; transform: skewX(-7deg); }
 [data-theme="nintendo"] nav[aria-label],
 [data-theme="nintendo"] .mobile-dock {
   background: #0D1018 !important;
@@ -131,10 +126,10 @@
   --accent-gold-ink: #2B2400;
   --accent-purple: #A855F7;
   --accent-purple-dark: #6D28D9;
-  --radius-card: 4px;
-  --radius-btn: 4px;
+  --radius-card: 0px;
+  --radius-btn: 0px;
   --card-shadow: inset 0 2px 0 rgba(255,255,255,0.1), 0 6px 0 rgba(0,0,0,0.35);
-  --font-main: ui-monospace, "Cascadia Mono", "SF Mono", "PingFang TC", "Noto Sans TC", monospace;
+  --font-main: ui-monospace, "Cascadia Mono", "SF Mono", "PingFang SC", "Noto Sans SC", monospace;
 }
 
 [data-theme="rivals"] {
@@ -161,8 +156,8 @@
   --accent-gold-ink: #1B1100;
   --accent-purple: #A855F7;
   --accent-purple-dark: #7E22CE;
-  --radius-card: 12px;
-  --radius-btn: 10px;
+  --radius-card: 4px;
+  --radius-btn: 0px;
   --card-shadow: 0 0 22px rgba(0, 229, 255, 0.08);
 }
 
@@ -190,8 +185,8 @@
   --accent-gold-ink: #241200;
   --accent-purple: #38BDF8;
   --accent-purple-dark: #0284C7;
-  --radius-card: 10px;
-  --radius-btn: 8px;
+  --radius-card: 4px;
+  --radius-btn: 0px;
   --card-shadow: 0 0 24px rgba(255, 122, 0, 0.12);
 }
 
@@ -219,8 +214,8 @@
   --accent-gold-ink: #031526;
   --accent-purple: #8B5CF6;
   --accent-purple-dark: #6D28D9;
-  --radius-card: 14px;
-  --radius-btn: 12px;
+  --radius-card: 10px;
+  --radius-btn: 8px;
   --card-shadow: 0 0 24px rgba(0, 180, 255, 0.16);
 }
 
@@ -248,8 +243,8 @@
   --accent-gold-ink: #291400;
   --accent-purple: #C084FC;
   --accent-purple-dark: #9333EA;
-  --radius-card: 16px;
-  --radius-btn: 12px;
+  --radius-card: 14px;
+  --radius-btn: 10px;
   --card-shadow: 0 0 22px rgba(255, 85, 34, 0.14);
 }
 
@@ -277,8 +272,8 @@
   --accent-gold-ink: #3B2700;
   --accent-purple: #2563EB;
   --accent-purple-dark: #1E40AF;
-  --radius-card: 8px;
-  --radius-btn: 6px;
+  --radius-card: 4px;
+  --radius-btn: 0px;
   --card-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
 }
 
@@ -418,7 +413,6 @@ dialog[open]::backdrop { opacity: 1; }
 .quest-tile:hover { transform: translateY(-3px); }
 .quest-tile:active { transform: scale(0.985); }
 
-/* Finch-style Living Stage Backdrops per Theme */
 .finch-stage {
   position: relative;
   border-radius: var(--radius-card);
@@ -473,7 +467,416 @@ dialog[open]::backdrop { opacity: 1; }
   flex-shrink: 0;
 }
 
-/* Device-specific tuning: iPhone 17 Pro (Dynamic Island), Vivo X100 Ultra (20:9), iPad (Portrait + Landscape) */
+/* ==========================================
+   BESPOKE THEME UI OVERHAULS (v21)
+   ========================================== */
+
+/* 1. MINECRAFT — Pixel Stone / Block Bevel GUI (Zero Toy Roundness) */
+[data-theme="minecraft"] .pop-card,
+[data-theme="minecraft"] .finch-row {
+  border-radius: 0 !important;
+  border: 3px solid #17120D !important;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.16), inset -2px -2px 0 rgba(0,0,0,0.45), 4px 4px 0 rgba(0,0,0,0.5) !important;
+}
+[data-theme="minecraft"] .pop-card-gold,
+[data-theme="minecraft"] .finch-row-gold {
+  border-radius: 0 !important;
+  border: 3px solid #FCEE4B !important;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.28), inset -2px -2px 0 rgba(120,90,0,0.6), 4px 4px 0 rgba(0,0,0,0.55) !important;
+}
+[data-theme="minecraft"] .finch-stage {
+  border-radius: 0 !important;
+  border: 4px solid #17120D !important;
+  box-shadow: inset 0 0 0 2px #7D7D7D, 0 6px 0 rgba(0,0,0,0.5) !important;
+}
+[data-theme="minecraft"] .btn-3d {
+  border-radius: 0 !important;
+  border: 2.5px solid #17120D !important;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.34), inset -2px -3px 0 rgba(0,0,0,0.42), 2px 2px 0 rgba(0,0,0,0.5) !important;
+  text-shadow: 1.5px 1.5px 0 rgba(0,0,0,0.65);
+  letter-spacing: 0.03em;
+}
+[data-theme="minecraft"] .btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.45), inset -2px -2px 0 rgba(255,255,255,0.18) !important;
+}
+[data-theme="minecraft"] .btn-white {
+  background: linear-gradient(180deg, #8A8A8A 0%, #6F6F6F 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-green {
+  background: linear-gradient(180deg, #5EB83A 0%, #3E8823 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-blue {
+  background: linear-gradient(180deg, #43D9DD 0%, #1F9A9E 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-gold {
+  background: linear-gradient(180deg, #FCEE4B 0%, #CCA819 100%) !important;
+  color: #241C00 !important;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.45);
+}
+[data-theme="minecraft"] .btn-purple {
+  background: linear-gradient(180deg, #9B51E0 0%, #5B21B6 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-red {
+  background: linear-gradient(180deg, #E03E36 0%, #9E1F19 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .stage-pill {
+  border-radius: 0 !important;
+  background: rgba(34, 27, 21, 0.92) !important;
+  color: #F5F5F0 !important;
+  border: 2.5px solid #8B8B8B !important;
+  box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #B5B5B5, 3px 3px 0 rgba(0,0,0,0.5) !important;
+}
+[data-theme="minecraft"] #hud-points { color: #FCEE4B !important; }
+[data-theme="minecraft"] .finch-check-btn { border-radius: 0 !important; }
+[data-theme="minecraft"] nav[aria-label],
+[data-theme="minecraft"] #mobile-bottom-nav {
+  background: #231B14 !important;
+  border-top: 3px solid #635342 !important;
+}
+
+/* 2. ROBLOX RIVALS — Competitive FPS Tactical Chamfered Esports HUD */
+[data-theme="rivals"] .pop-card,
+[data-theme="rivals"] .finch-row {
+  border-radius: 4px !important;
+  border: 1.5px solid rgba(0, 229, 255, 0.35) !important;
+  border-bottom: 3px solid #00E5FF !important;
+  background: linear-gradient(180deg, #161F34 0%, #101727 100%) !important;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.06) !important;
+}
+[data-theme="rivals"] .pop-card-gold,
+[data-theme="rivals"] .finch-row-gold {
+  border-radius: 4px !important;
+  border: 1.5px solid rgba(255, 184, 0, 0.6) !important;
+  border-bottom: 3px solid #FFB800 !important;
+  box-shadow: 0 0 20px rgba(255, 184, 0, 0.14) !important;
+}
+[data-theme="rivals"] .finch-stage {
+  border-radius: 6px !important;
+  border: 2px solid #00E5FF !important;
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.18) !important;
+}
+[data-theme="rivals"] .btn-3d {
+  border-radius: 0 !important;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  border: none !important;
+  border-bottom: 3px solid rgba(0,0,0,0.45) !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-style: italic;
+}
+[data-theme="rivals"] .btn-white {
+  background: linear-gradient(135deg, #1E2942 0%, #141D30 100%) !important;
+  color: #E2F8FF !important;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 229, 255, 0.45) !important;
+}
+[data-theme="rivals"] .btn-blue {
+  background: linear-gradient(135deg, #00E5FF 0%, #0088CC 100%) !important;
+  color: #03131E !important;
+}
+[data-theme="rivals"] .btn-green {
+  background: linear-gradient(135deg, #00F59B 0%, #00A368 100%) !important;
+  color: #031A11 !important;
+}
+[data-theme="rivals"] .btn-gold {
+  background: linear-gradient(135deg, #FFD000 0%, #FF8800 100%) !important;
+  color: #1A0F00 !important;
+}
+[data-theme="rivals"] .btn-purple {
+  background: linear-gradient(135deg, #FF2A5F 0%, #B80F3C 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="rivals"] .stage-pill {
+  border-radius: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background: rgba(11, 15, 25, 0.9) !important;
+  color: #00E5FF !important;
+  border: 1.5px solid #00E5FF !important;
+}
+[data-theme="rivals"] #hud-points { color: #FFB800 !important; }
+[data-theme="rivals"] .finch-check-btn {
+  border-radius: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-theme="rivals"] #mobile-bottom-nav {
+  background: #080C15 !important;
+  border-top: 2px solid #00E5FF !important;
+}
+
+/* 3. PACIFIC RIM — PPDC Jaeger Mecha Cockpit Armor Plates */
+[data-theme="pacific"] .pop-card,
+[data-theme="pacific"] .finch-row {
+  border-radius: 4px !important;
+  border: 2px solid #1E496E !important;
+  border-top: 2px solid #18C3E2 !important;
+  border-bottom: 4px solid #FF7A00 !important;
+  background: linear-gradient(180deg, #0F263B 0%, #091826 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(24, 195, 226, 0.25), 0 6px 18px rgba(0, 0, 0, 0.4) !important;
+}
+[data-theme="pacific"] .pop-card-gold,
+[data-theme="pacific"] .finch-row-gold {
+  border-radius: 4px !important;
+  border: 2px solid #FF9500 !important;
+  border-bottom: 4px solid #B85200 !important;
+  box-shadow: 0 0 20px rgba(255, 122, 0, 0.2) !important;
+}
+[data-theme="pacific"] .finch-stage {
+  border-radius: 6px !important;
+  border: 2.5px solid #18C3E2 !important;
+  border-bottom: 5px solid #FF7A00 !important;
+}
+[data-theme="pacific"] .btn-3d {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  border: none !important;
+  border-bottom: 3px solid rgba(0, 0, 0, 0.5) !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+[data-theme="pacific"] .btn-white {
+  background: linear-gradient(180deg, #153450 0%, #0D2236 100%) !important;
+  color: #D9F2FF !important;
+  box-shadow: inset 0 0 0 1.5px #18C3E2 !important;
+}
+[data-theme="pacific"] .btn-blue {
+  background: linear-gradient(180deg, #1ED4F5 0%, #0B7B94 100%) !important;
+  color: #031521 !important;
+}
+[data-theme="pacific"] .btn-green {
+  background: linear-gradient(180deg, #22D3A6 0%, #0F7F64 100%) !important;
+  color: #021A14 !important;
+}
+[data-theme="pacific"] .btn-gold {
+  background: linear-gradient(180deg, #FFB020 0%, #D96500 100%) !important;
+  color: #1F0D00 !important;
+}
+[data-theme="pacific"] .btn-purple {
+  background: linear-gradient(180deg, #FF7A00 0%, #B84B00 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="pacific"] .stage-pill {
+  border-radius: 3px !important;
+  background: rgba(7, 19, 30, 0.9) !important;
+  color: #E6F4FF !important;
+  border: 1.5px solid #18C3E2 !important;
+}
+[data-theme="pacific"] #hud-points { color: #FFB020 !important; }
+[data-theme="pacific"] .finch-check-btn {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+[data-theme="pacific"] #mobile-bottom-nav {
+  background: #06101A !important;
+  border-top: 2.5px solid #FF7A00 !important;
+}
+
+/* 4. GODZILLA — Monarch Obsidian Shard & Atomic Plasma Glow */
+[data-theme="godzilla"] .pop-card,
+[data-theme="godzilla"] .finch-row {
+  border-radius: 3px 14px 3px 14px !important;
+  border: 1.5px solid #26406E !important;
+  border-bottom: 4px solid #00B4FF !important;
+  background: linear-gradient(145deg, #131929 0%, #0B0E17 100%) !important;
+  box-shadow: 0 0 20px rgba(0, 180, 255, 0.14) !important;
+}
+[data-theme="godzilla"] .pop-card-gold,
+[data-theme="godzilla"] .finch-row-gold {
+  border-radius: 3px 14px 3px 14px !important;
+  border: 2px solid #38D6FF !important;
+  border-bottom: 4px solid #8B5CF6 !important;
+  box-shadow: 0 0 24px rgba(56, 214, 255, 0.24) !important;
+}
+[data-theme="godzilla"] .finch-stage {
+  border-radius: 6px 18px 6px 18px !important;
+  border: 2px solid #00B4FF !important;
+  box-shadow: 0 0 28px rgba(0, 180, 255, 0.28) !important;
+}
+[data-theme="godzilla"] .btn-3d {
+  border-radius: 3px 12px 3px 12px !important;
+  border: 1.5px solid rgba(56, 214, 255, 0.55) !important;
+  border-bottom: 3.5px solid #005C99 !important;
+  box-shadow: 0 0 12px rgba(0, 180, 255, 0.2) !important;
+  letter-spacing: 0.04em;
+}
+[data-theme="godzilla"] .btn-white {
+  background: linear-gradient(135deg, #182238 0%, #0F1524 100%) !important;
+  color: #E0F2FE !important;
+  border-color: #2A4B7C !important;
+}
+[data-theme="godzilla"] .btn-blue {
+  background: linear-gradient(135deg, #00C6FF 0%, #0066CC 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 16px rgba(0, 180, 255, 0.42) !important;
+}
+[data-theme="godzilla"] .btn-green {
+  background: linear-gradient(135deg, #2DD4BF 0%, #0F766E 100%) !important;
+  color: #031B1A !important;
+}
+[data-theme="godzilla"] .btn-gold {
+  background: linear-gradient(135deg, #38D6FF 0%, #7C3AED 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom-color: #4C1D95 !important;
+  box-shadow: 0 0 18px rgba(124, 58, 237, 0.4) !important;
+}
+[data-theme="godzilla"] .btn-purple {
+  background: linear-gradient(135deg, #8B5CF6 0%, #4C1D95 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="godzilla"] .stage-pill {
+  border-radius: 3px 12px 3px 12px !important;
+  background: rgba(9, 12, 20, 0.9) !important;
+  color: #E0F7FF !important;
+  border: 1.5px solid #38D6FF !important;
+  box-shadow: 0 0 12px rgba(0, 180, 255, 0.25) !important;
+}
+[data-theme="godzilla"] #hud-points { color: #38D6FF !important; }
+[data-theme="godzilla"] .finch-check-btn { border-radius: 3px 12px 3px 12px !important; }
+[data-theme="godzilla"] #mobile-bottom-nav {
+  background: #07090F !important;
+  border-top: 2px solid #00B4FF !important;
+}
+
+/* 5. METROID — Samus Chozo Scan-Visor Bioluminescent Holo UI */
+[data-theme="metroid"] .pop-card,
+[data-theme="metroid"] .finch-row {
+  border-radius: 16px 4px 16px 4px !important;
+  border: 1.5px solid rgba(34, 229, 138, 0.42) !important;
+  border-bottom: 3.5px solid #FF5522 !important;
+  background: linear-gradient(160deg, rgba(35, 19, 56, 0.96) 0%, rgba(20, 10, 34, 0.98) 100%) !important;
+  box-shadow: inset 0 0 14px rgba(34, 229, 138, 0.08), 0 0 16px rgba(255, 85, 34, 0.12) !important;
+}
+[data-theme="metroid"] .pop-card-gold,
+[data-theme="metroid"] .finch-row-gold {
+  border-radius: 16px 4px 16px 4px !important;
+  border: 2px solid #FF8C1A !important;
+  border-bottom: 4px solid #C2410C !important;
+  box-shadow: 0 0 20px rgba(255, 140, 26, 0.22) !important;
+}
+[data-theme="metroid"] .finch-stage {
+  border-radius: 18px 6px 18px 6px !important;
+  border: 2px solid #22E58A !important;
+  box-shadow: 0 0 22px rgba(34, 229, 138, 0.22) !important;
+}
+[data-theme="metroid"] .btn-3d {
+  border-radius: 14px 3px 14px 3px !important;
+  border: 1.5px solid rgba(34, 229, 138, 0.5) !important;
+  border-bottom: 3.5px solid rgba(0, 0, 0, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 10px rgba(34, 229, 138, 0.16) !important;
+  letter-spacing: 0.03em;
+}
+[data-theme="metroid"] .btn-white {
+  background: linear-gradient(135deg, #2B1745 0%, #1B0E2E 100%) !important;
+  color: #D8FFE8 !important;
+  border-color: rgba(34, 229, 138, 0.45) !important;
+}
+[data-theme="metroid"] .btn-green {
+  background: linear-gradient(135deg, #22E58A 0%, #0D9658 100%) !important;
+  color: #041F12 !important;
+}
+[data-theme="metroid"] .btn-blue {
+  background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%) !important;
+  color: #031524 !important;
+}
+[data-theme="metroid"] .btn-gold {
+  background: linear-gradient(135deg, #FFAE1A 0%, #EA580C 100%) !important;
+  color: #210B00 !important;
+}
+[data-theme="metroid"] .btn-purple {
+  background: linear-gradient(135deg, #FF5522 0%, #B91C1C 100%) !important;
+  color: #FFFFFF !important;
+  border-color: #FFAE1A !important;
+}
+[data-theme="metroid"] .stage-pill {
+  border-radius: 14px 3px 14px 3px !important;
+  background: rgba(18, 9, 28, 0.9) !important;
+  color: #D8FFE8 !important;
+  border: 1.5px solid #22E58A !important;
+  box-shadow: 0 0 12px rgba(34, 229, 138, 0.25) !important;
+}
+[data-theme="metroid"] #hud-points { color: #FFAE1A !important; }
+[data-theme="metroid"] .finch-check-btn { border-radius: 14px 3px 14px 3px !important; }
+[data-theme="metroid"] #mobile-bottom-nav {
+  background: #10071A !important;
+  border-top: 2px solid #22E58A !important;
+}
+
+/* 6. GUNDAM — EFSF RX-78 White Base Mechanical Armor Plate UI */
+[data-theme="gundam"] .pop-card,
+[data-theme="gundam"] .finch-row {
+  border-radius: 3px !important;
+  border: 2px solid #94A3B8 !important;
+  border-left: 5px solid #1D4ED8 !important;
+  border-bottom: 4px solid #1E3A8A !important;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%) !important;
+  box-shadow: 3px 3px 0 rgba(30, 58, 138, 0.22) !important;
+}
+[data-theme="gundam"] .pop-card-gold,
+[data-theme="gundam"] .finch-row-gold {
+  border-radius: 3px !important;
+  border: 2px solid #EAB308 !important;
+  border-left: 5px solid #DC2626 !important;
+  border-bottom: 4px solid #CA8A04 !important;
+  box-shadow: 3px 3px 0 rgba(202, 138, 4, 0.25) !important;
+}
+[data-theme="gundam"] .finch-stage {
+  border-radius: 4px !important;
+  border: 2.5px solid #1D4ED8 !important;
+  border-bottom: 5px solid #DC2626 !important;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.16) !important;
+}
+[data-theme="gundam"] .btn-3d {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  border: none !important;
+  border-bottom: 3.5px solid rgba(15, 23, 42, 0.35) !important;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+[data-theme="gundam"] .btn-white {
+  background: linear-gradient(180deg, #FFFFFF 0%, #E2E8F0 100%) !important;
+  color: #0F172A !important;
+  box-shadow: inset 0 0 0 1.5px #1D4ED8 !important;
+}
+[data-theme="gundam"] .btn-blue {
+  background: linear-gradient(180deg, #2563EB 0%, #1E3A8A 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="gundam"] .btn-red,
+[data-theme="gundam"] .btn-purple {
+  background: linear-gradient(180deg, #EF4444 0%, #991B1B 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="gundam"] .btn-gold {
+  background: linear-gradient(180deg, #FDE047 0%, #CA8A04 100%) !important;
+  color: #1E1500 !important;
+}
+[data-theme="gundam"] .btn-green {
+  background: linear-gradient(180deg, #10B981 0%, #047857 100%) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="gundam"] .stage-pill {
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #0F172A !important;
+  border: 2px solid #1D4ED8 !important;
+  box-shadow: 3px 3px 0 #1E3A8A !important;
+}
+[data-theme="gundam"] #hud-points { color: #DC2626 !important; }
+[data-theme="gundam"] .finch-check-btn {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+[data-theme="gundam"] #mobile-bottom-nav {
+  background: #FFFFFF !important;
+  border-top: 3px solid #1D4ED8 !important;
+}
+
+/* Device-specific tuning */
 :root {
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -484,32 +887,17 @@ body {
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
 }
-button, a, label {
-  touch-action: manipulation;
-}
-/* Prevent iPhone Safari auto-zoom when focusing inputs */
+button, a, label { touch-action: manipulation; }
 @media (max-width: 767px) {
-  input, select, textarea {
-    font-size: 16px !important;
-  }
-  .finch-check-btn {
-    width: 46px;
-    height: 46px;
-  }
+  input, select, textarea { font-size: 16px !important; }
+  .finch-check-btn { width: 46px; height: 46px; }
 }
-/* iPad Portrait (768px - 1023px) centered spacious layout */
 @media (min-width: 768px) and (max-width: 1023px) {
-  main {
-    max-width: 820px;
-    margin-left: auto;
-    margin-right: auto;
-  }
+  main { max-width: 820px; margin-left: auto; margin-right: auto; }
 }
-/* Smooth scroll strips without ugly scrollbars on Android/iOS */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Native App / Capacitor-Ready De-Webification */
 html, body {
   touch-action: manipulation;
   overscroll-behavior: none;
@@ -519,9 +907,7 @@ html, body {
   -webkit-tap-highlight-color: transparent;
   scrollbar-width: none;
 }
-html::-webkit-scrollbar, body::-webkit-scrollbar {
-  display: none;
-}
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 img {
   -webkit-user-drag: none;
   user-drag: none;
@@ -533,7 +919,6 @@ input, textarea, select {
   user-select: text;
   touch-action: manipulation;
 }
-/* Explicit Safe Area Zones for iPhone 17 Pro Dynamic Island, Vivo X100 Ultra Punch-Hole & Capacitor Edge-to-Edge */
 body {
   padding-top: max(10px, env(safe-area-inset-top));
   padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
@@ -541,10 +926,7 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
 }
 @media (min-width: 1024px) {
-  body {
-    padding-top: 0;
-    padding-bottom: 32px;
-  }
+  body { padding-top: 0; padding-bottom: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

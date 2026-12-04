@@ -62,12 +62,10 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchmove', (e) => {
   if (e.touches && e.touches.length > 1) e.preventDefault();
 }, { passive: false });
-// Double-tap zoom is disabled cleanly via CSS touch-action: manipulation (never swallow fast taps!)
 document.addEventListener('contextmenu', (e) => {
   const tag = e.target && e.target.tagName;
   if (tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault();
 });
-
 
 // ==========================================
 // 1. BILINGUAL I18N DICTIONARY (INDEPENDENT PER ROLE!)
@@ -186,8 +184,8 @@ const I18N = {
 const THEMES = {
   nintendo: {
     id: 'nintendo', heroImg: ASSET_URI('hero_nintendo'), stageImg: ASSET_URI('watermarked_img_11975706977692050119'), campImg: ASSET_URI('watermarked_img_13632528048477812072'), name: 'Super Nintendo Bros.', shortEn: 'Nintendo', shortZh: '任天堂兄弟', emoji: '🍄', cost: 0,
-    taglineEn: 'Tactile Mario 3D pop buttons + classic 8-bit coin SFX',
-    taglineZh: '经典马里奥微 3D 活力卡通 + 8-bit 金币音效',
+    taglineEn: 'Super Smash Bros. Ultimate angular arcade HUD + 8-bit coin SFX',
+    taglineZh: '大乱斗斜切街机高对比 UI + 经典 8-bit 金币音效',
     swatches: ['#FF4B4B', '#FFC800', '#58CC02', '#1CB0F6'],
     confetti: ['#FF4B4B', '#FFC800', '#1CB0F6', '#58CC02', '#CE82FF'], coinChar: '★',
     forms: [
@@ -270,8 +268,6 @@ const THEMES = {
   }
 };
 
-// Static manifest.webmanifest linked in <head>
-
 // ==========================================
 // 2. AUDIO & JUICE ENGINE
 // ==========================================
@@ -330,16 +326,34 @@ const AudioEngine = {
     const wave = (p === 'pacific' || p === 'godzilla') ? 'sawtooth' : (p === 'metroid' ? 'sine' : 'triangle');
     notes.forEach((f, i) => this.tone(f, i * 0.075, i === notes.length - 1 ? 0.45 : 0.15, wave, 0.14));
   },
-  redeem() { [587.33, 739.99, 880, 1174.66].forEach((f, i) => this.tone(f, i * 0.08, 0.22, 'sine', 0.15)); },
+  redeem() {
+    const p = this.profile();
+    if (p === 'minecraft') { [440, 587, 880].forEach((f, i) => this.tone(f, i * 0.07, 0.16, 'square', 0.1)); }
+    else if (p === 'rivals') { [620, 1240, 1860].forEach((f, i) => this.tone(f, i * 0.055, 0.14, 'sawtooth', 0.1)); }
+    else if (p === 'pacific') { this.tone(180, 0, 0.25, 'sawtooth', 0.14, 720); this.tone(720, 0.22, 0.18, 'triangle', 0.13); }
+    else if (p === 'godzilla') { this.tone(130, 0, 0.28, 'sawtooth', 0.15, 65); this.tone(660, 0.12, 0.24, 'sine', 0.12, 1320); }
+    else if (p === 'metroid') { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, i * 0.07, 0.22, 'sine', 0.14)); }
+    else if (p === 'gundam') { [660, 990, 1320].forEach((f, i) => this.tone(f, i * 0.065, 0.18, 'triangle', 0.13)); }
+    else { [587.33, 739.99, 880, 1174.66].forEach((f, i) => this.tone(f, i * 0.08, 0.22, 'sine', 0.15)); }
+  },
   kick() {
     this.tone(160, 0, 0.08, 'triangle', 0.2, 420);
     this.tone(440, 0.07, 0.14, 'sine', 0.15, 760);
     this.tone(520, 0.22, 0.09, 'triangle', 0.12, 260);
   },
-  error() { this.tone(210, 0, 0.12, 'sawtooth', 0.1); this.tone(170, 0.12, 0.18, 'sawtooth', 0.1); },
+  error() {
+    const p = this.profile();
+    if (p === 'minecraft') { this.tone(150, 0, 0.12, 'square', 0.12, 95); }
+    else if (p === 'godzilla') { this.tone(85, 0, 0.22, 'sawtooth', 0.15, 45); }
+    else if (p === 'metroid') { this.tone(260, 0, 0.14, 'triangle', 0.12, 180); }
+    else if (p === 'gundam') { this.tone(310, 0, 0.1, 'square', 0.1); this.tone(220, 0.11, 0.16, 'square', 0.1); }
+    else { this.tone(210, 0, 0.12, 'sawtooth', 0.1); this.tone(170, 0.12, 0.18, 'sawtooth', 0.1); }
+  },
   evolve() {
-    const notes = [392, 494, 587, 784, 988, 1175];
-    notes.forEach((f, i) => this.tone(f, i * 0.085, 0.28, i >= 4 ? 'triangle' : 'square', 0.12));
+    const p = this.profile();
+    const notes = (p === 'pacific' || p === 'godzilla') ? [146, 220, 293, 440, 587, 880] : [392, 494, 587, 784, 988, 1175];
+    const wave = (p === 'metroid') ? 'sine' : ((p === 'pacific' || p === 'godzilla') ? 'sawtooth' : 'square');
+    notes.forEach((f, i) => this.tone(f, i * 0.085, 0.28, i >= 4 ? 'triangle' : wave, 0.12));
   }
 };
 

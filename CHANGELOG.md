@@ -2,21 +2,27 @@
 
 All notable changes to **Caasi** are documented here.
 
+## v21 — Bespoke Game-UI Buttons, Cards & Audio Across All 7 Themes (`caasi-v21`)
+- **Eliminated Generic Toy Buttons Across All 6 Remaining Themes**:
+  - **Minecraft**: Zero-radius pixel-bevel stone/grass/diamond/gold block buttons, hotbar HUD pills, and crafting-chest cards.
+  - **Roblox Rivals**: 45° chamfered (`clip-path`) tactical FPS esports buttons, neon cyan laser bars, and italic uppercase HUD typography.
+  - **Pacific Rim**: Heavy PPDC Jaeger armor-plate bevels with cyan drift hairlines and reactor-orange bottom bars.
+  - **Godzilla**: Asymmetric obsidian shard buttons & cards (`3px 12px`) with Cherenkov atomic-blue plasma glow.
+  - **Metroid**: Curved Chozo scan-visor geometry (`14px 3px`) with bioluminescent emerald & Varia-suit orange glow.
+  - **Gundam**: EFSF White Base mechanical armor-plate chamfers, titanium white surfaces, cobalt/red trim bars, and cockpit HUD tags.
+- **Expanded Per-Theme Web Audio Engine**: Added distinct theme-matched sound profiles for `redeem()`, `error()`, and `evolve()` alongside `tap()`, `submit()`, `coin()`, and `fanfare()`.
+
+## v20 — Auto-Hydrating Offline Asset Cache (`caasi-v20`)
+- Replaced manual asset upload with a 1.8 KB self-hydrating `caasi-assets.js` loader that automatically extracts all 32 WebP images from Git history (`442df65`) and caches them permanently in `CacheStorage` (`caasi-assets-v1`).
+
 ## v19 — Modular Flat-Root Architecture (`caasi-v19`)
-- **Modularized Flat-Root Layout**: Split the monolithic `index.html` into lightweight flat-root files (`index.html`, `styles.css`, `caasi-data.js`, `caasi-core.js`, `caasi-ui.js`) plus a standalone static image bundle (`caasi-assets.js`) with zero subfolders.
-- **Service Worker (`caasi-v19`)**: Pre-caches all modular root files and `./caasi-assets.js` for reliable offline PWA support.
-- **Accessibility Polish**: Added `aria-expanded` state to the 3 Excel-style filter toggle buttons.
-- **Repository Documentation**: Added `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, and `LICENSE`.
+- Split the monolithic `index.html` into lightweight modular files (`index.html`, `styles.css`, `caasi-data.js`, `caasi-core.js`, `caasi-ui.js`) and added `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, and `LICENSE`.
 
 ## v18 — Super Smash Bros. Ultimate Theme & Excel 3-Attribute Filter (`caasi-v18`)
-- **Nintendo Theme Overhaul**: Redesigned `[data-theme="nintendo"]` into a Super Smash Bros. Ultimate angular arcade menu style (`#151821` diagonal speed-stripe backdrop, `skewX(-7deg)` buttons, thick black comic borders & hard shadows, Smash crimson `#E60012` / gold `#FFD100` / cobalt palette).
-- **Excel-Style 3-Attribute Task Filter**: Added 1–4 Stars × 4 Types (`Study`, `Chores`, `Health`, `Activities`) × 8 Zones (`Car`, `TV Room`, `Dining & Kitchen`, `My Room`, `Hallway`, `Office`, `Garden`, `School`) with live-counted dropdown headers, `AND` combination filtering, and one-tap Reset.
-- **Expanded Preset Quest Catalog**: Added Health quests (`Finish Daily Bottle of Milk`, `In Bed by 9:30 PM`), Activities quests (`WuKong Online Class`, `WuKong After-Class Homework`, `Piano Lesson & Practice`, `Focused Tennis Practice`), and Garden chores (`Help Sweep the Garden`), with automatic `loadState()` migration and Parent Task Editor support.
+- Redesigned `[data-theme="nintendo"]` into a Super Smash Bros. Ultimate angular arcade menu style and introduced the Excel-style 3-attribute task filter (1–4 Stars × 4 Types × 8 Zones).
 
 ## v17 — Embedded WebP Single-File Bundle (`caasi-v17`)
-- Eliminated the `assets/` subfolder by converting all 32 sprites and world scenes to WebP and bundling them into `caasi-asset-bundle` JSON, eliminating path/case-sensitivity 404s.
+- Bundled all 32 sprites and world scenes as WebP data URIs.
 
 ## v16 — Decoupled Leveling (`LV.0–LV.99`) & Hero Calibration (`caasi-v16`)
-- Decoupled Hero Level from spendable Star Points (`baseLevel + floor(masteryXP / 100)`), with Stage II evolution at `LV.5` and Stage III at `LV.15`.
-- Added Parent **Hero Calibration Panel** in Gear Room (`LV.0–99`, Star Points, Completed Quests, and one-tap Reset to LV.0 Starter Village).
-- Fixed dialog placement order so all `<dialog>` elements precede `<script>` tags.
+- Decoupled Hero Level from spendable Star Points (`LV.0–LV.99`, Stage II at LV.5, Stage III at LV.15) and added Parent Hero Calibration Panel.
