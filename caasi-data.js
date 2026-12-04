@@ -1,22 +1,53 @@
 'use strict';
 
-const __ASSETS__ = (window.__CAASI_ASSETS__ && typeof window.__CAASI_ASSETS__ === 'object')
-  ? window.__CAASI_ASSETS__
-  : (() => {
-      try { return JSON.parse(document.getElementById('caasi-asset-bundle')?.textContent || '{}'); }
-      catch (e) { return {}; }
-    })();
-function ASSET_URI(k) { return __ASSETS__[k] || ''; }
+window.__CAASI_ASSETS__ = window.__CAASI_ASSETS__ || {};
+function ASSET_URI(k) { return (window.__CAASI_ASSETS__ && window.__CAASI_ASSETS__[k]) || ''; }
 function hydrateStaticAssets() {
+  const a = window.__CAASI_ASSETS__ || {};
   document.querySelectorAll('[data-asset]').forEach(el => {
     const k = el.getAttribute('data-asset');
-    if (k && __ASSETS__[k]) el.src = __ASSETS__[k];
+    if (k && a[k]) el.src = a[k];
   });
   document.querySelectorAll('[data-bg-asset]').forEach(el => {
     const k = el.getAttribute('data-bg-asset');
-    if (k && __ASSETS__[k]) el.style.backgroundImage = `url('${__ASSETS__[k]}')`;
+    if (k && a[k]) el.style.backgroundImage = `url('${a[k]}')`;
   });
 }
+function refreshThemeAssetURIs() {
+  const map = {
+    nintendo: ['hero_nintendo', 'hero_nintendo_t2', 'hero_nintendo_t3', 'watermarked_img_11975706977692050119', 'watermarked_img_13632528048477812072'],
+    minecraft: ['hero_minecraft', 'hero_minecraft_t2', 'hero_minecraft_t3', 'watermarked_img_15007204196660630055', 'watermarked_img_15007204196660630055'],
+    rivals: ['hero_rivals', 'hero_rivals_t2', 'hero_rivals_t3', 'watermarked_img_7042628645862419273', 'watermarked_img_7042628645862419273'],
+    pacific: ['hero_pacific', 'hero_pacific_t2', 'hero_pacific_t3', 'watermarked_img_7481759137936318208', 'watermarked_img_7481759137936318208'],
+    godzilla: ['hero_godzilla', 'hero_godzilla_t2', 'hero_godzilla_t3', 'watermarked_img_4270185984016572734', 'watermarked_img_4270185984016572734'],
+    metroid: ['hero_metroid', 'hero_metroid_t2', 'hero_metroid_t3', 'watermarked_img_10858636635555935544', 'watermarked_img_10858636635555935544'],
+    gundam: ['hero_gundam', 'hero_gundam_t2', 'hero_gundam_t3', 'watermarked_img_11440343442033198700', 'watermarked_img_11440343442033198700']
+  };
+  if (typeof THEMES !== 'undefined') {
+    Object.keys(map).forEach(id => {
+      const th = THEMES[id];
+      if (!th) return;
+      const [h1, h2, h3, st, cp] = map[id];
+      th.heroImg = ASSET_URI(h1);
+      th.stageImg = ASSET_URI(st);
+      th.campImg = ASSET_URI(cp);
+      if (th.forms && th.forms[0]) th.forms[0].img = ASSET_URI(h1);
+      if (th.forms && th.forms[1]) th.forms[1].img = ASSET_URI(h2);
+      if (th.forms && th.forms[2]) th.forms[2].img = ASSET_URI(h3);
+    });
+  }
+  if (typeof MERCHANT_CATALOG !== 'undefined') {
+    if (MERCHANT_CATALOG.ST) MERCHANT_CATALOG.ST.portrait = ASSET_URI('npc_wizard');
+    if (MERCHANT_CATALOG.PM) MERCHANT_CATALOG.PM.portrait = ASSET_URI('npc_gold');
+  }
+}
+window.__onCaasiAssetsReady = function () {
+  refreshThemeAssetURIs();
+  hydrateStaticAssets();
+  if (typeof renderShell === 'function') {
+    try { renderShell(); } catch (e) {}
+  }
+};
 hydrateStaticAssets();
 
 // ==========================================
