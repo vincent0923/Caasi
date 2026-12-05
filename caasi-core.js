@@ -1,4 +1,5 @@
 'use strict';
+const cCoinImg = (cls = 'w-4 h-4') => `<img src="./c-coin.svg" alt="C" class="inline-block align-[-3px] shrink-0 ${cls}">`;
 
 function getDefaultState() {
   return {
@@ -158,6 +159,9 @@ function applyTheme(themeId) {
 // ==========================================
 function showToast(msg, type = 'info') {
   const container = document.getElementById('toast-container'); if (!container) return;
+  // Prevent toast stacking spam on rapid taps: dedupe same message & cap at 2 visible
+  Array.from(container.children).forEach(ch => { if (ch.textContent === msg) ch.remove(); });
+  while (container.children.length >= 2) container.firstElementChild.remove();
   const colors = { info: 'bg-[#1E293B] text-white border-[#38BDF8]', success: 'bg-[#16A34A] text-white border-[#15803D]', gold: 'bg-[#FFC800] text-[#3B2000] border-[#CA8A04]', warn: 'bg-[#DC2626] text-white border-[#991B1B]' };
   const el = document.createElement('div');
   el.className = `pointer-events-auto px-4 py-3 rounded-2xl border-b-4 shadow-lg font-extrabold text-sm flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
@@ -652,7 +656,7 @@ function renderChildQuests(container) {
                   <h3 class="text-sm sm:text-base font-black leading-tight truncate">${taskTitle(q)}</h3>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1 text-muted">
                     <span class="text-[11px] font-black tracking-tight" style="color:var(--ink);">${'★'.repeat(stars)}</span>
-                    <span class="text-xs font-black tabular-nums" style="color:var(--ink);">+${getLiveTaskPoints(q)} ★</span>
+                    <span class="text-xs font-black tabular-nums inline-flex items-center gap-1" style="color:var(--ink);">+${getLiveTaskPoints(q)} ${cCoinImg('w-3.5 h-3.5')}</span>
                     <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border">${dMeta.label}</span>
                     <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border">${zMeta.label}</span>
                     ${q.deadlineType !== 'none' ? `<span class="text-[10px] font-bold">⏰ ${getCountdownText(q.deadlineType)}</span>` : ''}
@@ -784,7 +788,7 @@ function openMerchantStall(merchantKey) {
         </div>
         <div class="text-sm font-black leading-none">+${gainText}</div>
         <button type="button" data-quick-swap-from="points" data-quick-swap-to="${targetKey}" data-quick-swap-units="${units}" ${canConvert ? '' : 'disabled'} class="btn-3d ${canConvert ? (item.type === 'ST' ? 'btn-blue' : 'btn-green') : 'btn-white'} w-full py-1.5 font-black text-xs flex items-center justify-center gap-1">
-          <span>⇄ ★ ${item.cost}</span>
+          <span class="inline-flex items-center gap-1">⇄ ${cCoinImg('w-3.5 h-3.5')} ${item.cost}</span>
         </button>
       </div>
     `;
@@ -965,7 +969,7 @@ function renderChildShop(container) {
               <h4 class="font-black text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
               ${owned
                 ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-black text-xs">${equipped ? '✓ ON' : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
-                : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-black text-xs">🔒 ★ ${th.cost}</button>`
+                : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-black text-xs">🔒 ${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
               }
             </div>
           `;
@@ -987,7 +991,7 @@ function renderChildShop(container) {
     const swapGain = sUnits * ASSET_RATES[sTo];
     const canSwap = getAvailableAsset(sFrom) >= swapCost;
     const assetOpts = [
-      { k: 'points', labelEn: '★ Points', labelZh: '★ 积分' },
+      { k: 'points', labelEn: `${cCoinImg('w-3.5 h-3.5')} Points`, labelZh: `${cCoinImg('w-3.5 h-3.5')} 积分` },
       { k: 'st', labelEn: '🎮 Screen Time', labelZh: '🎮 屏幕时间' },
       { k: 'pm', labelEn: '💵 Pocket Money', labelZh: '💵 零花钱' }
     ];
@@ -998,7 +1002,7 @@ function renderChildShop(container) {
         <!-- 1. Three-Asset Wealth Vault -->
         <div class="grid grid-cols-3 gap-2.5">
           <div class="pop-card-gold p-3 text-center flex flex-col justify-between gap-1">
-            <div class="text-xs font-black text-muted">${lang === 'en' ? '★ Points' : '★ 积分'}</div>
+            <div class="text-xs font-black text-muted">${cCoinImg('w-4 h-4')} ${lang === 'en' ? 'Points' : '积分'}</div>
             <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-gold-dark);">${pts.toLocaleString()}</div>
             <div class="text-[10px] font-bold text-muted">${lang === 'en' ? '100★ = 10m = $1' : '100★ = 10分 = $1'}</div>
           </div>
@@ -1020,7 +1024,7 @@ function renderChildShop(container) {
         <div class="pop-card p-4">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <h3 class="text-sm sm:text-base font-black">⇄ ${lang === 'en' ? 'Free 3-Asset Exchange' : '三资产自由互换'}</h3>
-            <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border text-muted">100★ ⇄ 10m ⇄ $1</span>
+            <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border text-muted">100 ${cCoinImg('w-3.5 h-3.5')} ⇄ 10m ⇄ $1</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
             <div>
