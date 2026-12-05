@@ -4,8 +4,10 @@ function renderParentApprovals(container) {
   const t = T(), lang = activeLang();
   const me = state.activeParent || 'dad';
   const other = me === 'dad' ? 'mum' : 'dad';
+  const meLabel = me === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 妈妈');
   const otherLabel = other === 'dad' ? (lang === 'en' ? '👨 Dad' : '👨 爸爸') : (lang === 'en' ? '👩 Mum' : '👩 妈妈');
 
+  // Sort: items diverted specifically to ME float to the top!
   const pending = state.submissions
     .filter(s => s.status === 'pending')
     .sort((a, b) => ((b.assignedParent === me ? 1 : 0) - (a.assignedParent === me ? 1 : 0)));
@@ -13,6 +15,7 @@ function renderParentApprovals(container) {
   const myHighlightedCount = pending.filter(s => s.assignedParent === me).length;
 
   container.innerHTML = `
+    <!-- Dad / Mum Identity Bar -->
     <div class="pop-card p-3.5 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-2">
         <span class="text-xs font-black text-muted">${lang === 'en' ? 'Acting as:' : '谁在掌印：'}</span>
@@ -136,7 +139,7 @@ function renderParentTasks(container) {
             <div class="p-3.5 rounded-2xl border-2 surface-alt ${q.enabled ? '' : 'opacity-55'} flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${'★'.repeat(getTaskStars(q))}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${rMeta.color};">${rMeta.label}</span>
                   <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
                   <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${getZoneMeta(q.zone).label}</span>
                   <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${photoText}</span>
@@ -205,10 +208,10 @@ function renderParentSettings(container) {
   const lv = getLevelInfo();
   container.innerHTML = `
     <div class="space-y-4">
-      <!-- Parent Hero Calibration Panel (Level 0-99, 3 Assets & Completed Quests) -->
+      <!-- Parent Hero Calibration Panel (Level 0-99, Points Balance, Completed Quests) -->
       <div class="pop-card-gold p-5">
         <div class="flex items-center justify-between gap-2 mb-1">
-          <h3 class="text-lg font-black">🎮 ${isEn ? 'Hero Calibration (Level, 3 Assets & Quests)' : '英雄档案校准（等级 / 三大资产 / 已完成任务）'}</h3>
+          <h3 class="text-lg font-black">🎮 ${isEn ? 'Hero Calibration (Starting Level, Points & Quests)' : '英雄档案校准（起始等级 / 积分 / 已完成任务）'}</h3>
           <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFC800] text-[#3B2000]">LV.${lv.level}</span>
         </div>
         <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Level (0–99) is decoupled from Star Points — it grows only by completed quests & habit quality (Common +10, Rare +25, Epic +60, Legendary +100 XP; 100 XP/level). Evo II at LV.5, Evo III at LV.15.' : '等级（0–99级）与积分完全独立，仅随完成任务数量和品质提升（补救 +10 / 日常 +25 / 史诗 +60 / 传说 +100，满 100 升 1 级；5 级二阶进化，15 级终极形态）。'}</p>
@@ -275,9 +278,17 @@ function renderParentSettings(container) {
         <div class="space-y-2.5 max-w-lg">
           <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭专属代码（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连接'}</button>
             <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
+          </div>
+          <div class="pt-2 border-t border-[var(--border)] space-y-2">
+            <p class="text-[11px] font-extrabold text-muted">${isEn ? 'One-Tap Family Pairing Link (auto-fills Firebase & role on another device):' : '一键家庭配对链接（发给妈妈手机或孩子 iPad，点开自动配好云端同步）：'}</p>
+            <div class="flex flex-wrap gap-2">
+              <button id="copy-pair-kid-btn" type="button" class="btn-3d btn-green px-3.5 py-2 font-black text-xs">${isEn ? '📱 Copy Kid iPad Link' : '📱 复制孩子 iPad 配对链接'}</button>
+              <button id="copy-pair-parent-btn" type="button" class="btn-3d btn-purple px-3.5 py-2 font-black text-xs">${isEn ? '🔐 Copy Parent Phone Link' : '🔐 复制家长手机配对链接'}</button>
+            </div>
+            <input id="pair-link-preview" type="text" readonly value="" placeholder="${isEn ? 'Tap a button above to generate & copy pairing link' : '点击上方按钮生成并复制配对链接'}" class="hidden theme-input w-full px-3 py-2 text-[11px] font-mono select-all">
           </div>
         </div>
       </div>
@@ -649,6 +660,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
 });
 
+
 // Spend Asset Request Modal (Screen Time / Pocket Money -> Parent Approval)
 let activeSpendType = 'ST';
 function openSpendAssetModal(type) {
@@ -726,6 +738,8 @@ document.getElementById('confirm-spend-request-btn')?.addEventListener('click', 
 // ==========================================
 // 7. GLOBAL DELEGATED EVENTS
 // ==========================================
+
+// Ultra-responsive pointerdown for rapid-tap stepper buttons (#padhoc-minus / #padhoc-plus)
 document.addEventListener('pointerdown', (e) => {
   if (e.target.closest('#padhoc-minus')) {
     e.preventDefault();
@@ -814,6 +828,61 @@ document.addEventListener('click', (e) => {
   const submitTaskId = e.target.closest('[data-open-submit]')?.getAttribute('data-open-submit');
   if (submitTaskId) { AudioEngine.tap(); Juice.vibrate(15); openSubmitModal(submitTaskId, false); return; }
 
+  const redeemBtn = e.target.closest('[data-redeem-type]');
+  if (redeemBtn && !redeemBtn.disabled) {
+    const type = redeemBtn.getAttribute('data-redeem-type'), cost = parseInt(redeemBtn.getAttribute('data-redeem-cost'), 10), reward = redeemBtn.getAttribute('data-redeem-reward');
+    if (state.profile.currentPoints < cost) return;
+    state.profile.currentPoints -= cost;
+    state.redemptions.unshift({ id: 'RDM-' + Date.now(), type, pointsSpent: cost, rewardAmount: reward, status: 'pending_fulfill', createdAt: new Date().toISOString() });
+    state.ledger.unshift({ id: 'L-RDM-' + Date.now(), type: 'spend', title: `Redeemed: ${reward}`, points: -cost, note: 'Notified parents', time: new Date().toISOString() });
+    const emoji = redeemBtn.getAttribute('data-redeem-emoji') || (type === 'ST' ? '🎮' : '💵');
+    saveState(); AudioEngine.redeem(); Juice.vibrate([30, 40, 80]); Juice.shake(); Juice.confettiBurst();
+    document.getElementById('shop-buy-emoji').textContent = emoji;
+    document.getElementById('shop-buy-title').textContent = reward;
+    document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸妈妈！给他们看这张凭证！';
+    document.getElementById('merchant-dialog')?.close(); document.getElementById('shop-buy-dialog').showModal();
+    sendPushNotification('🎟️ Caasi Redemption!', `Kid redeemed ${reward} (-${cost} pts)`);
+    renderShell(); return;
+  }
+
+
+  const setParentRole = e.target.closest('[data-set-parent]')?.getAttribute('data-set-parent');
+  if (setParentRole) {
+    state.activeParent = setParentRole;
+    saveState(false);
+    AudioEngine.tap();
+    showToast(setParentRole === 'dad' ? '👨 Switched to Dad / 已切换为爸爸' : '👩 Switched to Mum / 已切换为妈妈', 'info');
+    renderShell();
+    return;
+  }
+  const divertSubId = e.target.closest('[data-divert-sub]')?.getAttribute('data-divert-sub');
+  if (divertSubId) {
+    const targetP = e.target.closest('[data-divert-sub]').getAttribute('data-divert-to');
+    const sub = state.submissions.find(s => s.id === divertSubId);
+    if (sub) {
+      sub.assignedParent = targetP;
+      sub.divertedBy = state.activeParent || 'dad';
+      saveState(true);
+      AudioEngine.kick();
+      Juice.vibrate([25, 35, 50]);
+      const targetShort = targetP === 'mum' ? (activeLang() === 'en' ? 'Mum' : '妈妈') : (activeLang() === 'en' ? 'Dad' : '爸爸');
+      Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢给${targetShort}接招！`);
+      showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢给${targetShort}！已发送高亮提醒！`, 'gold');
+      sendPushNotification(`⚽ 踢皮球来了！(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '妈妈'}把「${sub.taskTitle}」踢给你接招审批啦！`, targetP);
+      renderShell();
+    }
+    return;
+  }
+  const approveSubId = e.target.closest('[data-open-approve]')?.getAttribute('data-open-approve');
+  if (approveSubId) { AudioEngine.tap(); openApproveModalForSubmission(approveSubId); return; }
+  const awardTaskId = e.target.closest('[data-quick-award]')?.getAttribute('data-quick-award');
+  if (awardTaskId) { AudioEngine.tap(); openQuickAwardModal(awardTaskId); return; }
+
+  if (e.target.closest('#add-new-task-btn')) { AudioEngine.tap(); openTaskEditor(null); return; }
+  const editTaskId = e.target.closest('[data-edit-task]')?.getAttribute('data-edit-task');
+  if (editTaskId) { AudioEngine.tap(); openTaskEditor(editTaskId); return; }
+  const toggleTaskId = e.target.closest('[data-toggle-task]')?.getAttribute('data-toggle-task');
+  if (toggleTaskId) { const q = state.tasks.find(x => x.id === toggleTaskId); if (q) { q.enabled = !q.enabled; saveState(); AudioEngine.tap(); renderShell(); } return; }
   const swapFromBtn = e.target.closest('[data-swap-from]')?.getAttribute('data-swap-from');
   if (swapFromBtn) { AudioEngine.tap(); state.swapFrom = swapFromBtn; if (state.swapTo === swapFromBtn) state.swapTo = (swapFromBtn === 'points' ? 'st' : 'points'); renderShell(); return; }
   const swapToBtn = e.target.closest('[data-swap-to]')?.getAttribute('data-swap-to');
@@ -876,43 +945,6 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  const setParentRole = e.target.closest('[data-set-parent]')?.getAttribute('data-set-parent');
-  if (setParentRole) {
-    state.activeParent = setParentRole;
-    saveState(false);
-    AudioEngine.tap();
-    showToast(setParentRole === 'dad' ? '👨 Switched to Dad / 已切换为爸爸' : '👩 Switched to Mum / 已切换为妈妈', 'info');
-    renderShell();
-    return;
-  }
-  const divertSubId = e.target.closest('[data-divert-sub]')?.getAttribute('data-divert-sub');
-  if (divertSubId) {
-    const targetP = e.target.closest('[data-divert-sub]').getAttribute('data-divert-to');
-    const sub = state.submissions.find(s => s.id === divertSubId);
-    if (sub) {
-      sub.assignedParent = targetP;
-      sub.divertedBy = state.activeParent || 'dad';
-      saveState(true);
-      AudioEngine.kick();
-      Juice.vibrate([25, 35, 50]);
-      const targetShort = targetP === 'mum' ? (activeLang() === 'en' ? 'Mum' : '妈妈') : (activeLang() === 'en' ? 'Dad' : '爸爸');
-      Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢给${targetShort}接招！`);
-      showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢给${targetShort}！已发送高亮提醒！`, 'gold');
-      sendPushNotification(`⚽ 踢皮球来了！(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '妈妈'}把「${sub.taskTitle}」踢给你接招审批啦！`, targetP);
-      renderShell();
-    }
-    return;
-  }
-  const approveSubId = e.target.closest('[data-open-approve]')?.getAttribute('data-open-approve');
-  if (approveSubId) { AudioEngine.tap(); openApproveModalForSubmission(approveSubId); return; }
-  const awardTaskId = e.target.closest('[data-quick-award]')?.getAttribute('data-quick-award');
-  if (awardTaskId) { AudioEngine.tap(); openQuickAwardModal(awardTaskId); return; }
-
-  if (e.target.closest('#add-new-task-btn')) { AudioEngine.tap(); openTaskEditor(null); return; }
-  const editTaskId = e.target.closest('[data-edit-task]')?.getAttribute('data-edit-task');
-  if (editTaskId) { AudioEngine.tap(); openTaskEditor(editTaskId); return; }
-  const toggleTaskId = e.target.closest('[data-toggle-task]')?.getAttribute('data-toggle-task');
-  if (toggleTaskId) { const q = state.tasks.find(x => x.id === toggleTaskId); if (q) { q.enabled = !q.enabled; saveState(); AudioEngine.tap(); renderShell(); } return; }
   const fulfillId = e.target.closest('[data-fulfill-redemption]')?.getAttribute('data-fulfill-redemption');
   if (fulfillId) { const r = state.redemptions.find(x => x.id === fulfillId); if (r) { r.status = 'fulfilled'; saveState(); AudioEngine.submit(); renderShell(); } return; }
 
@@ -924,6 +956,45 @@ document.addEventListener('click', (e) => {
     renderShell(); return;
   }
   if (e.target.closest('#pull-cloud-btn')) { pullFromCloud(false); return; }
+  if (e.target.closest('#copy-pair-kid-btn') || e.target.closest('#copy-pair-parent-btn')) {
+    const targetRole = e.target.closest('#copy-pair-kid-btn') ? 'kid' : 'parent';
+    const dbInput = (document.getElementById('cloud-db-url')?.value || state.cloudSync.dbUrl || '').trim();
+    const codeInput = (document.getElementById('cloud-family-code')?.value || state.cloudSync.familyCode || '').trim();
+    if (!dbInput.startsWith('https://') || !codeInput) {
+      AudioEngine.error();
+      showToast(activeLang() === 'en' ? 'Enter Firebase URL and Family Code first' : '请先填好 Firebase 网址和家庭代码', 'warn');
+      return;
+    }
+    state.cloudSync.dbUrl = dbInput;
+    state.cloudSync.familyCode = codeInput;
+    saveState(true);
+    const payloadObj = { d: dbInput, c: codeInput };
+    if (state.notifications?.ntfyTopic) payloadObj.n = state.notifications.ntfyTopic;
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const pairUrl = `${window.location.origin}${window.location.pathname}?role=${targetRole}#pair=${b64}`;
+    const previewEl = document.getElementById('pair-link-preview');
+    if (previewEl) {
+      previewEl.value = pairUrl;
+      previewEl.classList.remove('hidden');
+      previewEl.focus();
+      previewEl.select();
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(pairUrl).then(() => {
+        AudioEngine.coin();
+        showToast(activeLang() === 'en'
+          ? (targetRole === 'kid' ? 'Kid iPad pairing link copied!' : 'Parent phone pairing link copied!')
+          : (targetRole === 'kid' ? '已复制孩子 iPad 配对链接！发到 iPad 点开即可联机' : '已复制家长手机配对链接！发到手机点开即可联机'), 'gold');
+      }).catch(() => {
+        AudioEngine.submit();
+        showToast(activeLang() === 'en' ? 'Pairing link generated — tap box to copy' : '配对链接已生成，长按下方输入框复制', 'info');
+      });
+    } else {
+      AudioEngine.submit();
+      showToast(activeLang() === 'en' ? 'Pairing link generated — tap box to copy' : '配对链接已生成，长按下方输入框复制', 'info');
+    }
+    return;
+  }
   if (e.target.closest('#enable-browser-notif-btn')) {
     if (!('Notification' in window)) { showToast('Install to Home Screen to enable push', 'warn'); return; }
     Notification.requestPermission().then(perm => { state.notifications.browserEnabled = (perm === 'granted'); saveState(false); renderShell(); });
@@ -956,12 +1027,12 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#save-calibration-btn')) {
     const newLv = Math.max(0, Math.min(99, Math.round(Number(document.getElementById('cal-level-input')?.value) || 0)));
     const newPts = Math.max(0, Math.round(Number(document.getElementById('cal-points-input')?.value) || 0));
-    const newSt = Math.max(0, Math.round(Number(document.getElementById('cal-st-input')?.value) || 0));
-    const newPm = Math.max(0, Math.round(Number(document.getElementById('cal-pm-input')?.value) || 0));
     const newQuests = Math.max(0, Math.round(Number(document.getElementById('cal-quests-input')?.value) || 0));
     const remXP = (state.profile.masteryXP || 0) % 100;
     state.profile.baseLevel = newLv;
     state.profile.masteryXP = remXP;
+    const newSt = Math.max(0, Math.round(Number(document.getElementById('cal-st-input')?.value) || 0));
+    const newPm = Math.max(0, Math.round(Number(document.getElementById('cal-pm-input')?.value) || 0));
     state.profile.currentPoints = newPts;
     state.profile.screenTimeMins = newSt;
     state.profile.pocketMoneyAud = newPm;
@@ -970,7 +1041,7 @@ document.addEventListener('click', (e) => {
     lastRenderedPoints = newPts;
     saveState();
     AudioEngine.coin();
-    showToast(activeLang() === 'en' ? `Calibrated: LV.${newLv} · ★${newPts} · ${newSt}m · $${newPm}` : `已校准：LV.${newLv} · ★${newPts} · ${newSt}分 · $${newPm}`, 'success');
+    showToast(activeLang() === 'en' ? `Calibrated: LV.${newLv} · ★${newPts} · ${newQuests} Quests` : `已校准：LV.${newLv} · ★${newPts} · ${newQuests} 个任务`, 'success');
     renderShell();
     return;
   }
@@ -978,8 +1049,6 @@ document.addEventListener('click', (e) => {
     state.profile.baseLevel = 0;
     state.profile.masteryXP = 0;
     state.profile.currentPoints = 0;
-    state.profile.screenTimeMins = 0;
-    state.profile.pocketMoneyAud = 0;
     state.profile.weeklyPoints = 0;
     state.profile.completedQuests = 0;
     state.profile.bedtimeStreak = 0;
@@ -1018,6 +1087,7 @@ document.addEventListener('submit', (e) => {
   }
 });
 
+// Independent Per-Role Language Switcher!
 function toggleRoleLanguage() {
   if (state.mode === 'parent') state.lang.parent = state.lang.parent === 'en' ? 'zh' : 'en';
   else state.lang.child = state.lang.child === 'en' ? 'zh' : 'en';
@@ -1033,6 +1103,7 @@ function toggleSound() { AudioEngine.muted = !AudioEngine.muted; if (!AudioEngin
 document.getElementById('sidebar-sound-btn').addEventListener('click', toggleSound);
 document.getElementById('mobile-sound-btn').addEventListener('click', toggleSound);
 
+// Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
 const heroPhrasesEn = ['✨ Let\'s go!', '🚀 Awesome!', '⭐ Ready!', '🔥 Keep it up!'];
 const heroPhrasesZh = ['✨ 出发冒险！', '🚀 超棒！', '⭐ 准备好了！', '🔥 继续连胜！'];
 document.getElementById('stage-hero-btn').addEventListener('click', () => {
@@ -1059,6 +1130,8 @@ document.getElementById('stage-chest-btn').addEventListener('click', () => {
   showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦！', 'gold');
 });
 
+
+// Finch ☰ Menu Drawer
 function openMenuDrawer() {
   const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
   const lang = activeLang();
@@ -1095,6 +1168,7 @@ document.getElementById('evo-forms-grid')?.addEventListener('click', (e) => {
   }
 });
 
+
 if ('serviceWorker' in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -1120,6 +1194,33 @@ try {
   renderShell();
 }
 
+// One-Tap Family Pairing Link (?role=kid|parent#pair=<base64url>)
+try {
+  const hashStr = (window.location.hash || '').replace(/^#/, '');
+  const hashParams = new URLSearchParams(hashStr);
+  const queryParams = new URLSearchParams(window.location.search);
+  const pairToken = hashParams.get('pair') || queryParams.get('pair');
+  if (pairToken) {
+    const padded = pairToken.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((pairToken.length + 3) % 4);
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(padded))));
+    if (decoded && typeof decoded.d === 'string' && decoded.d.startsWith('https://') && typeof decoded.c === 'string' && decoded.c.trim()) {
+      state.cloudSync.dbUrl = decoded.d.trim();
+      state.cloudSync.familyCode = decoded.c.trim();
+      if (typeof decoded.n === 'string' && decoded.n.trim()) state.notifications.ntfyTopic = decoded.n.trim();
+      saveState(false);
+      // Clean sensitive pairing token from address bar while keeping ?role=
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('pair');
+      cleanUrl.hash = '';
+      if (window.history?.replaceState) window.history.replaceState(null, '', cleanUrl.toString());
+      renderShell();
+      pullFromCloud(false);
+      showToast(activeLang() === 'en' ? 'Family Cloud Sync paired!' : '已自动配对家庭云端同步！', 'gold');
+    }
+  }
+} catch (e) {}
+
+// URL role shortcut (?role=parent for Parent phone bookmark, ?role=kid for Kid iPad)
 try {
   const params = new URLSearchParams(window.location.search);
   const roleParam = params.get('role');
