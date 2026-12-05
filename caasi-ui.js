@@ -276,7 +276,7 @@ function renderParentSettings(container) {
         </div>
         <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台设备共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步！'}</p>
         <div class="space-y-2.5 max-w-lg">
-          <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+          <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl || 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app'}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭专属代码（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <div class="flex flex-wrap gap-2">
             <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连接'}</button>
