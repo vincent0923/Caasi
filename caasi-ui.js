@@ -362,6 +362,8 @@ function openSubmitModal(taskId, adhoc = false) {
   if (adhoc) {
     document.getElementById('submit-task-badge').textContent = t.domains.adhoc;
     document.getElementById('submit-dialog-title').textContent = lang === 'en' ? 'Submit Extra Quest' : '申报临时帮忙任务';
+    const descElA = document.getElementById('submit-task-desc');
+    if (descElA) { descElA.classList.add('hidden'); descElA.textContent = ''; }
     document.getElementById('submit-base-pts').textContent = lang === 'en' ? 'Parent decides (100+)' : '家长定价 (100分起)';
     document.getElementById('submit-anti-gaming-tip').classList.add('hidden');
     document.getElementById('submit-hw-wrap').classList.add('hidden');
@@ -370,8 +372,21 @@ function openSubmitModal(taskId, adhoc = false) {
     document.getElementById('submit-photo-policy-badge').textContent = t.photoOpt;
   } else {
     const q = state.tasks.find(x => x.id === taskId); if (!q) return;
-    document.getElementById('submit-task-badge').textContent = `${getRarityMeta(q.rarity).label} · ${getDomainMeta(q.domain).label}`;
-    document.getElementById('submit-dialog-title').textContent = taskTitle(q);
+    const zMeta = getZoneMeta(q.zone);
+    const dlText = q.deadlineType !== 'none' ? ` · ⏰ ${getCountdownText(q.deadlineType)}` : '';
+    document.getElementById('submit-task-badge').textContent = `${getDomainMeta(q.domain).label} · ${zMeta.label}${dlText}`;
+    document.getElementById('submit-dialog-title').textContent = `${q.icon ? q.icon + ' ' : ''}${taskTitle(q)}`;
+    const descEl = document.getElementById('submit-task-desc');
+    const descText = (lang === 'en' ? (q.descEn || q.desc) : (q.desc || q.descEn)) || '';
+    if (descEl) {
+      if (descText) {
+        descEl.textContent = descText;
+        descEl.classList.remove('hidden');
+      } else {
+        descEl.classList.add('hidden');
+        descEl.textContent = '';
+      }
+    }
     const hwWrap = document.getElementById('submit-hw-wrap');
     if (q.isHomeworkLadder) {
       const today = new Date().getDay();
