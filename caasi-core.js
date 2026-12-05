@@ -3,7 +3,7 @@
 function getDefaultState() {
   return {
     mode: 'child',
-    lang: { child: 'en', parent: 'zh' }, // INDEPENDENT PER-ROLE LANGUAGE!
+    lang: { child: 'en', parent: 'zh' },
     childTab: 'quests',
     shopSubTab: 'themes',
     parentTab: 'approvals',
@@ -14,8 +14,12 @@ function getDefaultState() {
     zoneFilter: 'all',
     openFilterMenu: null,
     updatedAt: Date.now(),
+    swapFrom: 'points',
+    swapTo: 'st',
+    swapUnits: 1,
     profile: {
-      currentPoints: 0, totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
+      currentPoints: 0, screenTimeMins: 0, pocketMoneyAud: 0,
+      totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
       bedtimeStreak: 0, weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
       activeTheme: 'nintendo', unlockedThemes: ['nintendo'],
@@ -40,16 +44,16 @@ function loadState() {
     const parsed = JSON.parse(raw);
     const merged = Object.assign(getDefaultState(), parsed);
     merged.profile = Object.assign(getDefaultState().profile, parsed.profile || {});
+    merged.profile.screenTimeMins = Math.max(0, Number(merged.profile.screenTimeMins) || 0);
+    merged.profile.pocketMoneyAud = Math.max(0, Number(merged.profile.pocketMoneyAud) || 0);
     merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
     merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
-    // Refresh preset task Simplified Chinese titles & subItems without losing user progress
     if (Array.isArray(merged.tasks)) {
       const defMap = {};
       DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
       merged.tasks = merged.tasks.map(t => defMap[t.id]
         ? Object.assign({}, t, { title: defMap[t.id].title, titleEn: defMap[t.id].titleEn, domain: defMap[t.id].domain, stars: defMap[t.id].stars, zone: defMap[t.id].zone, zones: defMap[t.id].zones, subItems: defMap[t.id].subItems, subItemsEn: defMap[t.id].subItemsEn })
         : Object.assign({ stars: getTaskStars(t), zone: t.zone || 'kid_room' }, t));
-      // Auto-add newly introduced preset tasks (e.g. Milk, WuKong HW, Garden) if not present
       const existingIds = new Set(merged.tasks.map(x => x.id));
       DEFAULT_TASKS.forEach(d => { if (!existingIds.has(d.id)) merged.tasks.push(JSON.parse(JSON.stringify(d))); });
     }
@@ -86,7 +90,7 @@ async function pushToCloud() {
       security: state.security
     };
     await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  } catch (e) { /* Fail gracefully when offline */ }
+  } catch (e) {}
 }
 
 async function pullFromCloud(silent = true) {
@@ -118,7 +122,6 @@ function saveState(syncCloud = true) {
   if (syncCloud) pushToCloud();
 }
 
-// Auto-poll cloud every 6s when Firebase Realtime DB is configured
 let cloudPollTimer = null;
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
@@ -133,7 +136,6 @@ function applyTheme(themeId) {
   document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-CN';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', th.swatches[0]);
-  // Swap Home Stage backdrop & Home Hero character to match the active theme's full art style!
   const stageBgEl = document.querySelector('.finch-stage-bg');
   if (stageBgEl && th.stageImg) stageBgEl.style.backgroundImage = `url('${th.stageImg}')`;
   const heroImgEl = document.querySelector('#stage-hero-avatar img');
@@ -180,9 +182,7 @@ async function sendPushNotification(title, body, targetRole = 'all') {
   if (hook && hook.startsWith('https://')) { try { await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body, targetRole, timestamp: new Date().toISOString() }) }); } catch (e) {} }
 }
 
-
 function getHomeworkTier(dayIndex) {
-  // 1=Mon (1100), 2=Tue (800), 3=Wed (500), 4=Thu (200)
   if (dayIndex === 1) return { day: 1, pts: 1100, labelEn: 'Mon Night (+900 Early!)', labelZh: '周一晚完成（早3天 +900!）' };
   if (dayIndex === 2) return { day: 2, pts: 800, labelEn: 'Tue Night (+600 Early!)', labelZh: '周二晚完成（早2天 +600!）' };
   if (dayIndex === 3) return { day: 3, pts: 500, labelEn: 'Wed Night (+300 Early!)', labelZh: '周三晚完成（早1天 +300!）' };
@@ -195,7 +195,6 @@ function getLiveTaskPoints(q) {
 }
 
 const RARITY_MASTERY_XP = { common: 10, rare: 25, epic: 60, legendary: 100 };
-
 function getMasteryGainForTask(taskId, rarity) {
   if (rarity && RARITY_MASTERY_XP[rarity]) return RARITY_MASTERY_XP[rarity];
   const found = (state && state.tasks || []).find(t => t.id === taskId);
@@ -369,11 +368,10 @@ function renderShell() {
   const t = T();
   const lang = activeLang();
   const activeThemeObj = THEMES[state.profile.activeTheme] || THEMES.nintendo;
-  const pendingCount = state.submissions.filter(s => s.status === 'pending').length + state.redemptions.filter(r => r.status === 'pending_fulfill').length;
+  const pendingCount = state.submissions.filter(s => s.status === 'pending').length + state.redemptions.filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill').length;
   const unclaimed = state.submissions.filter(s => s.status === 'approved_unclaimed');
   const isParent = state.mode === 'parent';
 
-  // Sidebar & Mobile Header
   document.getElementById('sidebar-theme-icon').textContent = activeThemeObj.emoji;
   document.getElementById('sidebar-theme-name').textContent = activeThemeObj.name;
   document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;
@@ -429,6 +427,10 @@ function renderShell() {
     const mins = Math.floor(state.profile.currentPoints / 10);
     const aud = (state.profile.currentPoints / 100).toFixed(0);
     document.getElementById('hud-equiv').textContent = lang === 'en' ? `= ${mins} min ST or $${aud} AUD` : `可换 ${mins} 分钟 ST 或 $${aud} AUD`;
+    const hudSt = document.getElementById('hud-st-mins');
+    const hudPm = document.getElementById('hud-pm-aud');
+    if (hudSt) hudSt.textContent = `${state.profile.screenTimeMins || 0}m`;
+    if (hudPm) hudPm.textContent = `$${state.profile.pocketMoneyAud || 0}`;
 
     document.getElementById('hud-themes-label').textContent = t.myThemes;
     document.getElementById('hud-theme-switcher').innerHTML = state.profile.unlockedThemes.map(tid => {
@@ -472,14 +474,14 @@ function renderShell() {
   const childTabs = [
     { id: 'quests', label: lang === 'en' ? 'Home' : '大本营', emoji: '🏠', icon: 'home' },
     { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
-    { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
+    { id: 'shop', label: lang === 'en' ? 'Wealth' : '财富营地', emoji: '💎', icon: 'shopping-bag' },
     { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
   ];
   const parentTabs = [
     { id: 'approvals', label: t.tabsParent.approvals, icon: 'check-square', badge: state.submissions.filter(s => s.status === 'pending').length },
     { id: 'adhoc', label: t.tabsParent.adhoc, icon: 'zap' },
     { id: 'tasks', label: t.tabsParent.tasks, icon: 'sliders' },
-    { id: 'redeem', label: t.tabsParent.redeem, icon: 'ticket', badge: state.redemptions.filter(r => r.status === 'pending_fulfill').length },
+    { id: 'redeem', label: t.tabsParent.redeem, icon: 'ticket', badge: state.redemptions.filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill').length },
     { id: 'settings', label: t.tabsParent.settings, icon: 'settings' }
   ];
   const activeTabs = isParent ? parentTabs : childTabs;
@@ -554,7 +556,6 @@ function renderChildQuests(container) {
   const zoneObj = QUEST_ZONES.find(z => z.id === zoneF);
   const zoneLabel = zoneF === 'all' ? (lang === 'en' ? '📍 Zone' : '📍 区域') : (lang === 'en' ? `${zoneObj.icon} ${zoneObj.labelEn}` : `${zoneObj.icon} ${zoneObj.labelZh}`);
 
-  // Compute live Excel-style dropdown counts for the currently open column
   let dropdownHtml = '';
   if (openMenu === 'stars') {
     const opts = [
@@ -567,7 +568,7 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${String(starF) === o.val ? 'btn-gold' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${String(starF) === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   } else if (openMenu === 'domain') {
     const opts = [
@@ -593,26 +594,26 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${zoneF === o.val ? 'btn-green' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${zoneF === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   }
 
   const pendingMap = {}; state.submissions.filter(s => s.status === 'pending').forEach(s => { pendingMap[s.taskId] = true; });
 
   container.innerHTML = `
-    <!-- Excel-Style 3-Attribute Filter Header Bar (Stars × Type × Zone) -->
+    <!-- Excel-Style 3-Attribute Filter Header Bar (Restrained Unified Highlight) -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" data-toggle-filter-menu="stars" aria-expanded="${openMenu === 'stars'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-gold' : 'btn-white'}">${starLabel} <span class="text-[10px]">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
+        <button type="button" data-toggle-filter-menu="stars" aria-expanded="${openMenu === 'stars'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-blue' : 'btn-white'}">${starLabel} <span class="text-[10px]">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
         <button type="button" data-toggle-filter-menu="domain" aria-expanded="${openMenu === 'domain'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-[10px]">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="zone" aria-expanded="${openMenu === 'zone'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-green' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
-        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
+        <button type="button" data-toggle-filter-menu="zone" aria-expanded="${openMenu === 'zone'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
+        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
       </div>
-      <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
+      <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-white px-3 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
     </div>
     ${dropdownHtml}
 
-    <!-- Quest Cards with 3-Attribute Badges (Stars · Type · Zone) -->
+    <!-- Clean Quest Cards: Single Subtle Left Accent Bar + Unified Check Button -->
     ${filtered.length === 0 ? `
       <div class="pop-card p-6 text-center">
         <div class="text-3xl mb-2">🔍</div>
@@ -622,33 +623,31 @@ function renderChildQuests(container) {
     ` : `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         ${filtered.map(q => {
-          const rMeta = getRarityMeta(q.rarity);
           const dMeta = getDomainMeta(q.domain);
           const zMeta = getZoneMeta(q.zone);
           const stars = getTaskStars(q);
           const isPending = !!pendingMap[q.id];
-          const isLeg = stars >= 4;
-          const isEpic = stars === 3;
           return `
-            <div class="${isLeg ? 'finch-row-gold' : 'finch-row'} px-3.5 py-3 flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-12 h-12 rounded-xl surface-alt border-2 flex items-center justify-center text-2xl shrink-0" style="border-color:${rMeta.color};">${q.icon || '⭐'}</div>
+            <div class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden">
+              <span aria-hidden="true" class="absolute left-0 top-0 bottom-0 w-1" style="background:${dMeta.color};"></span>
+              <div class="flex items-center gap-3 min-w-0 pl-1">
+                <div class="w-11 h-11 rounded-xl surface-alt border flex items-center justify-center text-xl shrink-0">${q.icon || '⭐'}</div>
                 <div class="min-w-0">
                   <h3 class="text-sm sm:text-base font-black leading-tight truncate">${taskTitle(q)}</h3>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span class="text-[11px] font-black" style="color:${rMeta.color};">${'★'.repeat(stars)}</span>
-                    <span class="text-xs font-black tabular-nums" style="color:${isLeg || isEpic ? 'var(--accent-gold-dark)' : 'var(--accent-2)'};">+${getLiveTaskPoints(q)} ★</span>
-                    <span class="text-[10px] font-black px-1.5 py-0.5 rounded surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border text-muted">${zMeta.label}</span>
-                    ${q.deadlineType !== 'none' ? `<span class="text-[10px] font-extrabold text-muted">⏰ ${getCountdownText(q.deadlineType)}</span>` : ''}
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1 text-muted">
+                    <span class="text-[11px] font-black tracking-tight" style="color:var(--ink);">${'★'.repeat(stars)}</span>
+                    <span class="text-xs font-black tabular-nums" style="color:var(--ink);">+${getLiveTaskPoints(q)} ★</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border">${dMeta.label}</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border">${zMeta.label}</span>
+                    ${q.deadlineType !== 'none' ? `<span class="text-[10px] font-bold">⏰ ${getCountdownText(q.deadlineType)}</span>` : ''}
                   </div>
                 </div>
               </div>
               ${(state.profile.weeklyClaimedIds || []).includes(q.id)
                 ? `<div class="px-2.5 py-1.5 rounded-xl surface-alt border text-[11px] font-black text-muted shrink-0">✓ ${lang === 'en' ? 'Done/Wk' : '本周通关'}</div>`
                 : (isPending
-                  ? `<div class="finch-check-btn surface-alt border-2 shrink-0" style="border-color:var(--gold-border);" title="Pending">⏳</div>`
-                  : `<button type="button" data-open-submit="${q.id}" aria-label="Complete" class="btn-3d finch-check-btn shrink-0 ${isLeg ? 'btn-gold' : (isEpic ? 'btn-purple' : 'btn-green')}">✓</button>`)
+                  ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Pending">⏳</div>`
+                  : `<button type="button" data-open-submit="${q.id}" aria-label="Complete" class="btn-3d finch-check-btn shrink-0 btn-green">✓</button>`)
               }
             </div>
           `;
@@ -670,10 +669,10 @@ const MERCHANT_CATALOG = {
     quoteEn: '"Walked all the way here! Pick your Screen Time!"',
     quoteZh: '「欢迎光临！想换多少屏幕时间呢？」',
     items: [
-      { type: 'ST', badge: '15 min', cost: 150, reward: '15 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
+      { type: 'ST', badge: '10 min', cost: 100, reward: '10 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
       { type: 'ST', badge: '30 min', cost: 300, reward: '30 min ST', emoji: '🎮', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
       { type: 'ST', badge: '60 min', cost: 600, reward: '60 min ST', emoji: '🕹️', bg: 'from-[#E0E7FF] to-[#A5B4FC]', border: '#4F46E5' },
-      { type: 'ST', badge: 'Whole Day!', cost: 1200, reward: 'Whole Day ST ($12)', emoji: '👑', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
+      { type: 'ST', badge: '120 min', cost: 1200, reward: '120 min ST', emoji: '👑', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
     ]
   },
   PM: {
@@ -690,30 +689,95 @@ const MERCHANT_CATALOG = {
   }
 };
 
+// 3-Asset Wealth & Exchange Helpers (100 ★ = 10 min ST = $1 AUD)
+const ASSET_RATES = { points: 100, st: 10, pm: 1 };
+function getAssetBalance(assetKey) {
+  if (assetKey === 'points') return Number(state.profile.currentPoints) || 0;
+  if (assetKey === 'st') return Number(state.profile.screenTimeMins) || 0;
+  if (assetKey === 'pm') return Number(state.profile.pocketMoneyAud) || 0;
+  return 0;
+}
+function getPendingReserved(type) {
+  return (state.redemptions || [])
+    .filter(r => r.status === 'pending_approval' && r.type === type)
+    .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+}
+function getAvailableAsset(assetKey) {
+  const raw = getAssetBalance(assetKey);
+  if (assetKey === 'st') return Math.max(0, raw - getPendingReserved('ST'));
+  if (assetKey === 'pm') return Math.max(0, raw - getPendingReserved('PM'));
+  return raw;
+}
+function formatAssetVal(assetKey, val) {
+  if (assetKey === 'points') return `${val} ★`;
+  if (assetKey === 'st') return `${val} min`;
+  return `$${val} AUD`;
+}
+function executeAssetSwap(fromKey, toKey, units) {
+  const lang = activeLang();
+  if (!fromKey || !toKey || fromKey === toKey) return false;
+  const u = Math.max(1, Math.floor(Number(units) || 0));
+  const cost = u * ASSET_RATES[fromKey];
+  const gain = u * ASSET_RATES[toKey];
+  const avail = getAvailableAsset(fromKey);
+  if (avail < cost) {
+    AudioEngine.error();
+    showToast(lang === 'en' ? `Not enough available balance (need ${formatAssetVal(fromKey, cost)})` : `可用余额不足（需要 ${formatAssetVal(fromKey, cost)}）`, 'warn');
+    return false;
+  }
+  if (fromKey === 'points') state.profile.currentPoints -= cost;
+  else if (fromKey === 'st') state.profile.screenTimeMins -= cost;
+  else if (fromKey === 'pm') state.profile.pocketMoneyAud -= cost;
+
+  if (toKey === 'points') state.profile.currentPoints += gain;
+  else if (toKey === 'st') state.profile.screenTimeMins += gain;
+  else if (toKey === 'pm') state.profile.pocketMoneyAud += gain;
+
+  const title = lang === 'en'
+    ? `⇄ Swapped ${formatAssetVal(fromKey, cost)} → ${formatAssetVal(toKey, gain)}`
+    : `⇄ 资产互换：${formatAssetVal(fromKey, cost)} → ${formatAssetVal(toKey, gain)}`;
+  state.ledger.unshift({ id: 'L-SWP-' + Date.now(), type: 'swap', title, points: toKey === 'points' ? gain : (fromKey === 'points' ? -cost : 0), note: lang === 'en' ? 'Free 3-Asset Exchange' : '自由三资产互换', time: new Date().toISOString() });
+  saveState();
+  AudioEngine.coin();
+  Juice.vibrate(20);
+  Juice.floatingScore(`⇄ +${formatAssetVal(toKey, gain)}`);
+  showToast(title, 'gold');
+  renderShell();
+  return true;
+}
+
 function openMerchantStall(merchantKey) {
   const m = MERCHANT_CATALOG[merchantKey];
   if (!m) return;
   const lang = activeLang(), pts = state.profile.currentPoints;
+  const targetKey = merchantKey === 'ST' ? 'st' : 'pm';
+  const availTarget = getAvailableAsset(targetKey);
   document.getElementById('merchant-avatar').innerHTML = `<img src="${m.portrait}" alt="Merchant" class="w-full h-full object-contain" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,0.25));">`;
   document.getElementById('merchant-dialog-title').textContent = lang === 'en' ? m.nameEn : m.nameZh;
-  document.getElementById('merchant-dialog-quote').textContent = lang === 'en' ? m.quoteEn : m.quoteZh;
+  document.getElementById('merchant-dialog-quote').textContent = lang === 'en'
+    ? `Convert ★ into ${merchantKey === 'ST' ? 'Screen Time' : '$AUD'} or request to spend!`
+    : `可把 ★ 自由换成${merchantKey === 'ST' ? '屏幕时间' : '零花钱'}，或向爸妈申请消费！`;
   document.getElementById('merchant-items-grid').innerHTML = m.items.map(item => {
-    const canBuy = pts >= item.cost;
-    const pct = Math.min(100, Math.round((pts / item.cost) * 100));
+    const canConvert = pts >= item.cost;
+    const units = item.cost / 100;
+    const gainText = merchantKey === 'ST' ? `${units * 10} min` : `$${units} AUD`;
     return `
-      <div class="pop-card p-3 flex flex-col items-center text-center gap-2 ${canBuy ? 'quest-tile' : 'opacity-80'}">
-        <div class="w-full h-20 rounded-2xl bg-gradient-to-b ${item.bg} border-2 flex items-center justify-center relative" style="border-color:${item.border};">
-          <span class="text-4xl leading-none ${canBuy ? 'float-bob' : ''}">${item.emoji}</span>
-          ${!canBuy ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/35 text-white text-[10px] flex items-center justify-center">🔒</span>` : `<span class="absolute top-1 right-1 px-1.5 py-0.5 rounded-full bg-white/95 text-[9px] font-black text-[#16A34A]">BUY</span>`}
+      <div class="pop-card p-3 flex flex-col items-center text-center gap-2 ${canConvert ? 'quest-tile' : 'opacity-80'}">
+        <div class="w-full h-16 rounded-2xl bg-gradient-to-b ${item.bg} border-2 flex items-center justify-center relative" style="border-color:${item.border};">
+          <span class="text-3xl leading-none ${canConvert ? 'float-bob' : ''}">${item.emoji}</span>
         </div>
-        <div class="text-base font-black leading-none">${item.badge}</div>
-        ${!canBuy ? `<div class="w-full h-1.5 rounded-full surface-alt overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:var(--accent-gold);"></div></div>` : ''}
-        <button type="button" data-redeem-type="${item.type}" data-redeem-cost="${item.cost}" data-redeem-reward="${item.reward}" data-redeem-emoji="${item.emoji}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? (item.type === 'ST' ? 'btn-blue' : 'btn-green') : 'btn-white'} w-full py-2 font-black text-sm flex items-center justify-center gap-1">
-          <span>★</span><span>${item.cost}</span>
+        <div class="text-sm font-black leading-none">+${gainText}</div>
+        <button type="button" data-quick-swap-from="points" data-quick-swap-to="${targetKey}" data-quick-swap-units="${units}" ${canConvert ? '' : 'disabled'} class="btn-3d ${canConvert ? (item.type === 'ST' ? 'btn-blue' : 'btn-green') : 'btn-white'} w-full py-1.5 font-black text-xs flex items-center justify-center gap-1">
+          <span>⇄ ★ ${item.cost}</span>
         </button>
       </div>
     `;
-  }).join('');
+  }).join('') + `
+    <div class="col-span-2 pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
+      <span class="text-xs font-black text-muted">${lang === 'en' ? 'Your balance:' : '当前余额：'} ${formatAssetVal(targetKey, availTarget)}</span>
+      <button type="button" data-open-spend="${merchantKey}" ${availTarget > 0 ? '' : 'disabled'} class="btn-3d btn-gold px-4 py-2 text-xs font-black">${merchantKey === 'ST' ? (lang === 'en' ? '🎮 Spend ST' : '🎮 申请用屏幕时间') : (lang === 'en' ? '💵 Spend $AUD' : '💵 申请花零花钱')}</button>
+    </div>
+  `;
   AudioEngine.coin();
   document.getElementById('merchant-dialog').showModal();
 }
@@ -769,19 +833,14 @@ function initCampPlaza() {
     AudioEngine.tap();
   });
 
-  // Draw FULL-BODY TRANSPARENT PNG SPRITE standing directly on (x, footY) with ZERO circle!
   function drawStandingSprite(img, x, footY, targetH, facing = 1, tilt = 0, bobY = 0) {
-    // Soft contact shadow directly under character's feet
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
     ctx.ellipse(x, footY + 2, targetH * 0.28, targetH * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
-
     if (!img.complete || img.naturalWidth === 0) return;
     const ratio = img.naturalWidth / img.naturalHeight;
-    const drawH = targetH;
-    const drawW = drawH * ratio;
-
+    const drawH = targetH, drawW = drawH * ratio;
     ctx.save();
     ctx.translate(x, footY - bobY);
     ctx.rotate(tilt);
@@ -794,7 +853,6 @@ function initCampPlaza() {
   function frame() {
     if (!document.getElementById('camp-canvas')) { stopCampLoop(); return; }
     tick++;
-
     let moving = false;
     if (hero.targetX !== null) {
       const dx = hero.targetX - hero.x, dy = hero.targetY - hero.y;
@@ -815,11 +873,9 @@ function initCampPlaza() {
       }
     }
 
-    // 1. High-Res 3D Camp World Backdrop
     if (imgBg.complete && imgBg.naturalWidth > 0) ctx.drawImage(imgBg, 0, 0, W, H);
     else { ctx.fillStyle = '#2B2D42'; ctx.fillRect(0, 0, W, H); }
 
-    // 2. Tap Ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i]; rp.r += 2.4; rp.a -= 0.05;
       if (rp.a <= 0) { ripples.splice(i, 1); continue; }
@@ -827,7 +883,6 @@ function initCampPlaza() {
       ctx.strokeStyle = rp.color; ctx.globalAlpha = rp.a; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
     }
 
-    // 3. Full-Body Transparent Merchants Standing Directly at Stalls!
     for (const st of stalls) {
       const isTarget = hero.targetMerchant === st.key;
       const ringR = isTarget ? 46 + Math.sin(tick * 0.2) * 5 : 36;
@@ -838,7 +893,6 @@ function initCampPlaza() {
       const bobM = Math.sin(tick * 0.07 + st.x) * 2.5;
       drawStandingSprite(st.sprite, st.x, st.y + 2, 102, st.key === 'ST' ? 1 : -1, 0, bobM);
 
-      // Compact floating game sign above merchant
       ctx.fillStyle = st.color;
       const pillW = 82, pillH = 24, px = st.x - pillW / 2, py = st.y - 122 + bobM;
       ctx.beginPath(); ctx.roundRect(px, py, pillW, pillH, 12); ctx.fill();
@@ -847,7 +901,6 @@ function initCampPlaza() {
       ctx.fillText(st.badge, st.x, py + 12.5);
     }
 
-    // 4. Footstep Dust
     for (let i = dusts.length - 1; i >= 0; i--) {
       const p = dusts[i]; p.r += 0.4; p.a -= 0.05;
       if (p.a <= 0) { dusts.splice(i, 1); continue; }
@@ -855,7 +908,6 @@ function initCampPlaza() {
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 5. Full-Body Transparent Hero Walking Directly on the Ground!
     const bob = moving ? Math.abs(Math.sin(hero.walkPhase)) * 12 : Math.sin(tick * 0.07) * 2;
     const tilt = moving ? Math.sin(hero.walkPhase) * 0.08 : 0;
     drawStandingSprite(imgHero, hero.x, hero.y, 114, hero.facing, tilt, bob);
@@ -870,7 +922,6 @@ function renderChildShop(container) {
   const lang = activeLang(), pts = state.profile.currentPoints;
   const themeList = Object.values(THEMES);
 
-  // ZERO duplicate top toggle tabs! Bottom Dock / Sidebar already separates Camp (Shop) and Themes cleanly!
   if (state.shopSubTab === 'themes') {
     container.innerHTML = `
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -893,10 +944,106 @@ function renderChildShop(container) {
       </div>
     `;
   } else {
+    const stMins = state.profile.screenTimeMins || 0;
+    const pmAud = state.profile.pocketMoneyAud || 0;
+    const pendST = getPendingReserved('ST');
+    const pendPM = getPendingReserved('PM');
+    const availST = Math.max(0, stMins - pendST);
+    const availPM = Math.max(0, pmAud - pendPM);
+    const sFrom = state.swapFrom || 'points';
+    let sTo = state.swapTo || 'st';
+    if (sTo === sFrom) sTo = (sFrom === 'points' ? 'st' : 'points');
+    const sUnits = Math.max(1, Number(state.swapUnits) || 1);
+    const swapCost = sUnits * ASSET_RATES[sFrom];
+    const swapGain = sUnits * ASSET_RATES[sTo];
+    const canSwap = getAvailableAsset(sFrom) >= swapCost;
+    const assetOpts = [
+      { k: 'points', labelEn: '★ Points', labelZh: '★ 积分' },
+      { k: 'st', labelEn: '🎮 Screen Time', labelZh: '🎮 屏幕时间' },
+      { k: 'pm', labelEn: '💵 Pocket Money', labelZh: '💵 零花钱' }
+    ];
+    const pendingReqs = (state.redemptions || []).filter(r => r.status === 'pending_approval');
+
     container.innerHTML = `
-      <div class="pop-card p-2 overflow-hidden">
-        <div class="relative rounded-2xl overflow-hidden bg-[#1A202C]">
-          <canvas id="camp-canvas" class="w-full h-auto block cursor-pointer" style="touch-action:manipulation;"></canvas>
+      <div class="space-y-3.5">
+        <!-- 1. Three-Asset Wealth Vault -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="pop-card-gold p-3 text-center flex flex-col justify-between gap-1">
+            <div class="text-xs font-black text-muted">${lang === 'en' ? '★ Points' : '★ 积分'}</div>
+            <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-gold-dark);">${pts.toLocaleString()}</div>
+            <div class="text-[10px] font-bold text-muted">${lang === 'en' ? '100★ = 10m = $1' : '100★ = 10分 = $1'}</div>
+          </div>
+          <div class="pop-card p-3 text-center flex flex-col justify-between gap-1.5">
+            <div class="text-xs font-black text-muted">${lang === 'en' ? '🎮 Screen Time' : '🎮 屏幕时间'}</div>
+            <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-2);">${stMins}m</div>
+            ${pendST > 0 ? `<div class="text-[10px] font-black text-[#FF4B4B]">⏳ ${pendST}m ${lang === 'en' ? 'pending' : '待审批'}</div>` : ''}
+            <button type="button" data-open-spend="ST" ${availST > 0 ? '' : 'disabled'} class="btn-3d ${availST > 0 ? 'btn-blue' : 'btn-white'} w-full py-1.5 text-[11px] font-black">${lang === 'en' ? 'Use ST' : '申请使用'}</button>
+          </div>
+          <div class="pop-card p-3 text-center flex flex-col justify-between gap-1.5">
+            <div class="text-xs font-black text-muted">${lang === 'en' ? '💵 Pocket Money' : '💵 零花钱'}</div>
+            <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-3);">$${pmAud}</div>
+            ${pendPM > 0 ? `<div class="text-[10px] font-black text-[#FF4B4B]">⏳ $${pendPM} ${lang === 'en' ? 'pending' : '待审批'}</div>` : ''}
+            <button type="button" data-open-spend="PM" ${availPM > 0 ? '' : 'disabled'} class="btn-3d ${availPM > 0 ? 'btn-green' : 'btn-white'} w-full py-1.5 text-[11px] font-black">${lang === 'en' ? 'Spend $' : '申请消费'}</button>
+          </div>
+        </div>
+
+        <!-- 2. Free 3-Way Asset Exchange -->
+        <div class="pop-card p-4">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h3 class="text-sm sm:text-base font-black">⇄ ${lang === 'en' ? 'Free 3-Asset Exchange' : '三资产自由互换'}</h3>
+            <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border text-muted">100★ ⇄ 10m ⇄ $1</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+            <div>
+              <span class="block text-[11px] font-black text-muted mb-1">${lang === 'en' ? 'From' : '转出资产'}</span>
+              <div class="grid grid-cols-3 gap-1">
+                ${assetOpts.map(o => `<button type="button" data-swap-from="${o.k}" class="btn-3d py-1.5 px-1 text-[11px] font-black ${sFrom === o.k ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? o.labelEn : o.labelZh}</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <span class="block text-[11px] font-black text-muted mb-1">${lang === 'en' ? 'To' : '换入资产'}</span>
+              <div class="grid grid-cols-3 gap-1">
+                ${assetOpts.map(o => `<button type="button" data-swap-to="${o.k}" ${o.k === sFrom ? 'disabled' : ''} class="btn-3d py-1.5 px-1 text-[11px] font-black ${sTo === o.k ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? o.labelEn : o.labelZh}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl surface-alt border mb-3">
+            <div class="flex items-center gap-1.5">
+              ${[1, 2, 5, 10].map(u => `<button type="button" data-swap-units="${u}" class="btn-3d px-2.5 py-1 text-xs font-black ${sUnits === u ? 'btn-blue' : 'btn-white'}">×${u}</button>`).join('')}
+            </div>
+            <div class="text-xs sm:text-sm font-black tabular-nums">
+              <span>${formatAssetVal(sFrom, swapCost)}</span>
+              <span class="mx-1.5 opacity-60">➔</span>
+              <span style="color:var(--accent-3);">+${formatAssetVal(sTo, swapGain)}</span>
+            </div>
+          </div>
+          <button id="confirm-swap-btn" type="button" ${canSwap ? '' : 'disabled'} class="btn-3d ${canSwap ? 'btn-green' : 'btn-white'} w-full py-2.5 font-black text-sm">
+            ${canSwap
+              ? (lang === 'en' ? `⇄ Swap ${formatAssetVal(sFrom, swapCost)} → ${formatAssetVal(sTo, swapGain)}` : `⇄ 立刻互换：${formatAssetVal(sFrom, swapCost)} → ${formatAssetVal(sTo, swapGain)}`)
+              : (lang === 'en' ? `Need ${formatAssetVal(sFrom, swapCost)} available` : `可用余额不足（需 ${formatAssetVal(sFrom, swapCost)}）`)}
+          </button>
+        </div>
+
+        <!-- 3. Pending Spend Requests Waiting for Parents -->
+        ${pendingReqs.length ? `
+          <div class="pop-card p-3.5">
+            <h4 class="text-xs font-black text-muted mb-2">⏳ ${lang === 'en' ? 'Spend Requests Waiting for Mum & Dad' : '等待爸妈批准的消费申请'} (${pendingReqs.length})</h4>
+            <div class="space-y-1.5">
+              ${pendingReqs.map(r => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-alt border text-xs font-bold">
+                  <span>${r.type === 'ST' ? '🎮' : '💵'} <strong>${r.rewardAmount}</strong>${r.note ? ` · ${r.note}` : ''}</span>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FF4B4B]/15 text-[#FF4B4B]">${lang === 'en' ? 'Pending' : '待审批'}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        <!-- 4. Interactive Camp Plaza -->
+        <div class="pop-card p-2 overflow-hidden">
+          <div class="relative rounded-2xl overflow-hidden bg-[#1A202C]">
+            <canvas id="camp-canvas" class="w-full h-auto block cursor-pointer" style="touch-action:manipulation;"></canvas>
+          </div>
         </div>
       </div>
     `;
