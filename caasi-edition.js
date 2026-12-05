@@ -1,4 +1,4 @@
-/* Caasi v37: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
+/* Caasi v38: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
    App-Icon Version Refresh (PWA + Firebase), Bilingual Ledger Localization,
    Parent Task Claim Cap Manager (Daily / Every-N-Days / Weekly),
    Weekday 9:30 / Weekend 10:30 Bedtime, AM/PM Brush Teeth (50 pts),
@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v37';
+  const APP_VER = 'v38';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -229,9 +229,9 @@
   }
 
   function injectLayoutStyles() {
-    if (document.getElementById('caasi-v37-layout-fixes')) return;
+    if (document.getElementById('caasi-v38-layout-fixes')) return;
     const style = document.createElement('style');
-    style.id = 'caasi-v37-layout-fixes';
+    style.id = 'caasi-v38-layout-fixes';
     style.textContent = `
       #pwa-version-refresh-btn { display: none !important; }
       body::before {
@@ -266,6 +266,7 @@
         display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
         font-size: 10px; font-weight: 900; border: 1.5px solid var(--border);
         background: var(--surface-alt, rgba(255,255,255,0.08));
+        white-space: nowrap; flex-shrink: 0; line-height: 1.2;
       }
       .caasi-cap-pill.cap-done {
         background: rgba(100,116,139,0.22); color: #94A3B8; border-color: rgba(148,163,184,0.45);
@@ -385,13 +386,12 @@
     const container = document.getElementById('view-container');
     if (!container) return;
     const lang = activeLang();
-    container.querySelectorAll('[data-open-submit]').forEach((el) => {
-      const taskId = el.getAttribute('data-open-submit');
+    container.querySelectorAll('.finch-row[data-open-submit]').forEach((card) => {
+      const taskId = card.getAttribute('data-open-submit');
       if (!taskId) return;
       const usage = getTaskClaimUsage(taskId);
       if (usage.cap.period === 'none' || usage.cap.max <= 0) return;
 
-      const card = el.closest('.quest-card, .pop-card, [data-open-submit]') || el;
       let periodTxt = '';
       if (usage.cap.period === 'day') periodTxt = lang === 'en' ? 'today' : '今日';
       else if (usage.cap.period === 'days') periodTxt = lang === 'en' ? `${usage.cap.intervalDays}d` : `${usage.cap.intervalDays}天`;
@@ -409,18 +409,20 @@
       }
 
       if (!card.querySelector('.caasi-cap-pill')) {
-        const metaRow = card.querySelector('.flex.items-center.gap-1\\.5, .flex.items-center.gap-2, .text-xs') || card;
-        const pill = document.createElement('span');
-        pill.className = `caasi-cap-pill ${usage.reached ? 'cap-done' : ''}`;
-        pill.textContent = badgeText;
-        metaRow.appendChild(pill);
+        const metaRow = card.querySelector('.flex.items-center.gap-1\\.5, .flex.items-center.gap-2, .text-xs');
+        if (metaRow) {
+          const pill = document.createElement('span');
+          pill.className = `caasi-cap-pill ${usage.reached ? 'cap-done' : ''}`;
+          pill.textContent = badgeText;
+          metaRow.appendChild(pill);
+        }
       }
 
       if (usage.reached) {
         card.style.opacity = '0.58';
         card.setAttribute('data-cap-reached', '1');
-        const checkBtn = card.querySelector('button[data-open-submit], .btn-green');
-        if (checkBtn && checkBtn !== card) {
+        const checkBtn = card.querySelector('.finch-check-btn');
+        if (checkBtn) {
           checkBtn.classList.remove('btn-green');
           checkBtn.classList.add('btn-white');
           checkBtn.textContent = '🔒';
