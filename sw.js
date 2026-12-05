@@ -1,13 +1,13 @@
-const CACHE_NAME = 'caasi-v27';
+const CACHE_NAME = 'caasi-v28';
 const ASSET_CACHE = 'caasi-assets-v1';
 const CORE = [
   './',
   './index.html',
-  './styles.css',
-  './caasi-assets.js',
-  './caasi-data.js',
-  './caasi-core.js',
-  './caasi-ui.js',
+  './styles.css?v=28',
+  './caasi-assets.js?v=28',
+  './caasi-data.js?v=28',
+  './caasi-core.js?v=28',
+  './caasi-ui.js?v=28',
   './manifest.webmanifest',
   './icon-c-coin.svg',
   './c-coin.svg'
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(e.request).then((res) => {
+    fetch(e.request, { cache: 'no-cache' }).then((res) => {
       const copy = res.clone();
       caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
       return res;
