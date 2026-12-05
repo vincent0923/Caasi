@@ -1,15 +1,18 @@
-const CACHE_NAME = 'caasi-v31';
+const CACHE_NAME = 'caasi-v32';
 const ASSET_CACHE = 'caasi-assets-v1';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=31',
-  './caasi-assets.js?v=31',
-  './caasi-data.js?v=31',
-  './caasi-core.js?v=31',
-  './caasi-ui.js?v=31',
+  './parent.html',
+  './styles.css?v=32',
+  './caasi-assets.js?v=32',
+  './caasi-data.js?v=32',
+  './caasi-core.js?v=32',
+  './caasi-ui.js?v=32',
   './manifest.webmanifest',
+  './manifest-parent.webmanifest',
   './icon-c-coin.svg',
+  './icon-c-coin-parent.svg',
   './c-coin.svg'
 ];
 self.addEventListener('install', (e) => {
