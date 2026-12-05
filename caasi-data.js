@@ -62,10 +62,12 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchmove', (e) => {
   if (e.touches && e.touches.length > 1) e.preventDefault();
 }, { passive: false });
+// Double-tap zoom is disabled cleanly via CSS touch-action: manipulation (never swallow fast taps!)
 document.addEventListener('contextmenu', (e) => {
   const tag = e.target && e.target.tagName;
   if (tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault();
 });
+
 
 // ==========================================
 // 1. BILINGUAL I18N DICTIONARY (INDEPENDENT PER ROLE!)
@@ -268,6 +270,8 @@ const THEMES = {
   }
 };
 
+// Static manifest.webmanifest linked in <head>
+
 // ==========================================
 // 2. AUDIO & JUICE ENGINE
 // ==========================================
@@ -390,7 +394,7 @@ const Juice = {
     const r = anchor ? anchor.getBoundingClientRect() : { left: window.innerWidth * 0.75, top: 40, width: 60, height: 40 };
     const endX = r.left + r.width / 2, endY = r.top + r.height / 2, startX = window.innerWidth / 2, startY = window.innerHeight * 0.52;
     for (let i = 0; i < count; i++) {
-      const coin = document.createElement('div'); coin.className = 'flying-coin'; coin.textContent = t.coinChar;
+      const coin = document.createElement('div'); coin.className = 'flying-coin'; coin.innerHTML = '<img src="./c-coin.svg" alt="C" style="width:28px;height:28px;display:block;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.35));">';
       coin.style.left = startX + 'px'; coin.style.top = startY + 'px'; document.body.appendChild(coin);
       const sx = (Math.random() - 0.5) * 180, sy = (Math.random() - 0.5) * 120, delay = i * 36;
       coin.animate([{ transform: 'translate(-50%,-50%) scale(0.5)', opacity: 1 }, { transform: `translate(calc(-50% + ${sx}px),calc(-50% + ${sy}px)) scale(1.18)`, opacity: 1, offset: 0.35 }, { transform: `translate(calc(${endX - startX}px - 50%),calc(${endY - startY}px - 50%)) scale(0.6)`, opacity: 0.15 }], { duration: 720, delay, easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'forwards' });

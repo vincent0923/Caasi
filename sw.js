@@ -1,4 +1,4 @@
-const CACHE_NAME = 'caasi-v24';
+const CACHE_NAME = 'caasi-v25';
 const ASSET_CACHE = 'caasi-assets-v1';
 const CORE = [
   './',
@@ -9,8 +9,8 @@ const CORE = [
   './caasi-core.js',
   './caasi-ui.js',
   './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
+  './icon-c-coin.svg',
+  './c-coin.svg'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

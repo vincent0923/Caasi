@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="35%" r="72%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="55%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#070B14"/>
+    </radialGradient>
+    <radialGradient id="goldAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFC800" stop-opacity="0.34"/>
+      <stop offset="65%" stop-color="#F59E0B" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="110" y1="80" x2="402" y2="432" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2A6"/>
+      <stop offset="32%" stop-color="#FFC800"/>
+      <stop offset="72%" stop-color="#E59200"/>
+      <stop offset="100%" stop-color="#A65E00"/>
+    </linearGradient>
+    <linearGradient id="faceGrad" x1="138" y1="110" x2="374" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE46B"/>
+      <stop offset="45%" stop-color="#FFB800"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="glossGrad" x1="256" y1="96" x2="256" y2="262" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.56"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="letterGrad" x1="256" y1="150" x2="256" y2="352" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFBEB"/>
+      <stop offset="58%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="228" fill="url(#goldAura)"/>
+  <rect x="20" y="20" width="472" height="472" rx="104" stroke="#FFC800" stroke-opacity="0.18" stroke-width="4"/>
+  <ellipse cx="256" cy="416" rx="132" ry="26" fill="#000000" fill-opacity="0.48"/>
+  <circle cx="256" cy="268" r="172" fill="#8A4B00"/>
+  <circle cx="256" cy="250" r="172" fill="url(#rimGrad)" stroke="#78350F" stroke-width="10"/>
+  <circle cx="256" cy="250" r="138" fill="url(#faceGrad)" stroke="#B45309" stroke-width="8"/>
+  <circle cx="256" cy="250" r="120" fill="none" stroke="#FFF7C2" stroke-opacity="0.58" stroke-width="5" stroke-dasharray="14 11"/>
+  <ellipse cx="256" cy="172" rx="102" ry="54" fill="url(#glossGrad)"/>
+  <rect x="244" y="148" width="24" height="32" rx="9" fill="#92400E"/>
+  <rect x="244" y="324" width="24" height="32" rx="9" fill="#92400E"/>
+  <rect x="244" y="141" width="24" height="32" rx="9" fill="url(#letterGrad)"/>
+  <rect x="244" y="317" width="24" height="32" rx="9" fill="url(#letterGrad)"/>
+  <path d="M318 208C305.5 186.5 283.5 174 257.5 174C213.8 174 181.5 207 181.5 250C181.5 293 213.8 326 257.5 326C284 326 306 313.2 318.5 291" stroke="#92400E" stroke-width="44" stroke-linecap="round" transform="translate(0, 9)"/>
+  <path d="M318 208C305.5 186.5 283.5 174 257.5 174C213.8 174 181.5 207 181.5 250C181.5 293 213.8 326 257.5 326C284 326 306 313.2 318.5 291" stroke="url(#letterGrad)" stroke-width="42" stroke-linecap="round"/>
+  <path d="M162 138L169 157L188 164L169 171L162 190L155 171L136 164L155 157Z" fill="#FFFFFF" fill-opacity="0.92"/>
+  <path d="M372 132L376 142L386 146L376 150L372 160L368 150L358 146L368 142Z" fill="#FEF08A" fill-opacity="0.8"/>
+</svg>
