@@ -387,32 +387,39 @@ function renderShell() {
   const unclaimed = state.submissions.filter(s => s.status === 'approved_unclaimed');
   const isParent = state.mode === 'parent';
 
-  // Sidebar & Mobile Header
-  document.getElementById('sidebar-theme-icon').textContent = activeThemeObj.emoji;
-  document.getElementById('sidebar-theme-name').textContent = activeThemeObj.name;
+  // Sidebar Icon Rail & Mobile Header
+  const sbIcon = document.getElementById('sidebar-theme-icon');
+  if (sbIcon) {
+    sbIcon.innerHTML = `<img src="./c-coin.svg" alt="Caasi" class="w-8 h-8">`;
+    sbIcon.title = `Caasi · ${activeThemeObj.name}`;
+  }
+  const sbName = document.getElementById('sidebar-theme-name');
+  if (sbName) sbName.textContent = activeThemeObj.name;
   document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;
   document.getElementById('mobile-theme-name').textContent = activeThemeObj.name;
-  document.getElementById('sidebar-sound-text').textContent = AudioEngine.muted ? t.sfxOff : t.sfxOn;
-  document.getElementById('sidebar-lang-text').textContent = lang === 'en' ? '切换中文' : 'English';
+  const sbSoundIcon = document.getElementById('sidebar-sound-icon');
+  if (sbSoundIcon) sbSoundIcon.textContent = AudioEngine.muted ? '🔇' : '🔊';
+  const sbSoundText = document.getElementById('sidebar-sound-text');
+  if (sbSoundText) sbSoundText.textContent = AudioEngine.muted ? t.sfxOff : t.sfxOn;
+  const sbLangText = document.getElementById('sidebar-lang-text');
+  if (sbLangText) sbLangText.textContent = lang === 'en' ? '中' : 'EN';
   document.getElementById('mobile-lang-btn').textContent = t.langToggle;
 
   document.getElementById('child-hud').classList.toggle('hidden', isParent);
   document.getElementById('mobile-mode-tag').textContent = isParent ? t.parentTag : t.kidTag;
   document.getElementById('mobile-mode-btn-text').textContent = isParent ? t.kidTag : t.parentTag;
-  document.getElementById('sidebar-mode-btn-text').textContent = isParent ? t.backToKidBtn : t.openParentBtn;
-
-  document.getElementById('sidebar-mode-badge').innerHTML = isParent
-    ? `<span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> ${t.parentMode}</span>${pendingCount ? `<span class="px-2 py-0.5 rounded-full bg-[#FF4B4B] text-white text-[11px]">${pendingCount}</span>` : ''}`
-    : `<span class="flex items-center gap-1.5"><i data-lucide="gamepad-2" class="w-4 h-4"></i> ${t.kidMode}</span>${pendingCount ? `<span class="px-2 py-0.5 rounded-full bg-[#FF4B4B] text-white text-[11px]">${pendingCount}</span>` : ''}`;
-
-  document.getElementById('sidebar-econ-title').textContent = t.econTitle;
-  document.getElementById('sync-status-pill').textContent = getCloudEndpoint() ? t.syncCloud : t.syncLocal;
-  document.getElementById('sidebar-econ-body').innerHTML = `
-    <div class="flex justify-between"><span>${t.stRate}</span><span>${t.stVal}</span></div>
-    <div class="flex justify-between"><span>${t.pmRate}</span><span>${t.pmVal}</span></div>
-    <div class="flex justify-between"><span>${t.themeRate}</span><span>${t.themeVal}</span></div>
-    <div class="flex justify-between pt-1.5 border-t border-[var(--border)]" style="color:var(--accent-gold-dark)"><span>${t.upkeepRate}</span><span class="font-black">${t.upkeepVal}</span></div>
-  `;
+  const sbModeBtn = document.getElementById('sidebar-mode-btn');
+  if (sbModeBtn) {
+    sbModeBtn.title = isParent ? t.backToKidBtn : t.openParentBtn;
+    sbModeBtn.setAttribute('aria-label', sbModeBtn.title);
+    sbModeBtn.className = `btn-3d ${isParent ? 'btn-blue' : 'btn-purple'} w-12 h-12 flex items-center justify-center relative`;
+    sbModeBtn.innerHTML = `<i data-lucide="${isParent ? 'gamepad-2' : 'shield-check'}" class="w-5 h-5"></i><span id="sidebar-pending-dot" class="${pendingCount > 0 && !isParent ? '' : 'hidden '}absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center border-2 border-white">${pendingCount}</span>`;
+  }
+  const syncPill = document.getElementById('sync-status-pill');
+  if (syncPill) {
+    syncPill.textContent = getCloudEndpoint() ? '☁️' : '💾';
+    syncPill.title = getCloudEndpoint() ? t.syncCloud : t.syncLocal;
+  }
 
   const mobDot = document.getElementById('mobile-pending-dot');
   mobDot.classList.toggle('hidden', !(pendingCount > 0 && !isParent));
@@ -463,14 +470,14 @@ function renderShell() {
     document.getElementById('gold-chest-label').textContent = '👑 2,400';
 
     const sBtn = document.getElementById('silver-chest-btn'), sStat = document.getElementById('silver-chest-status');
-    if (state.profile.silverClaimed) { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-60'; sStat.textContent = t.claimed; sBtn.disabled = true; }
-    else if (state.profile.weeklyPoints >= 1500) { sBtn.className = 'btn-3d btn-blue loot-pulse flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = `${t.openChest} +100!`; sBtn.disabled = false; }
-    else { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = lang === 'en' ? `${1500 - state.profile.weeklyPoints} ${t.ptsLeft}` : `${t.ptsLeft} ${1500 - state.profile.weeklyPoints} 分`; sBtn.disabled = true; }
+    if (state.profile.silverClaimed) { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-55'; sStat.textContent = '✓'; sBtn.disabled = true; }
+    else if (state.profile.weeklyPoints >= 1500) { sBtn.className = 'btn-3d btn-blue loot-pulse flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = '+100!'; sBtn.disabled = false; }
+    else { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = '🔒'; sBtn.disabled = true; }
 
     const gBtn = document.getElementById('gold-chest-btn'), gStat = document.getElementById('gold-chest-status');
-    if (state.profile.goldClaimed) { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-60'; gStat.textContent = t.claimed; gBtn.disabled = true; }
-    else if (state.profile.weeklyPoints >= 2400) { gBtn.className = 'btn-3d btn-gold loot-pulse flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = `${t.openChest} +200!`; gBtn.disabled = false; }
-    else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = lang === 'en' ? `${2400 - state.profile.weeklyPoints} ${t.ptsLeft}` : `${t.ptsLeft} ${2400 - state.profile.weeklyPoints} 分`; gBtn.disabled = true; }
+    if (state.profile.goldClaimed) { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-55'; gStat.textContent = '✓'; gBtn.disabled = true; }
+    else if (state.profile.weeklyPoints >= 2400) { gBtn.className = 'btn-3d btn-gold loot-pulse flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = '+200!'; gBtn.disabled = false; }
+    else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = '🔒'; gBtn.disabled = true; }
 
     const lootBanner = document.getElementById('loot-banner');
     lootBanner.classList.toggle('hidden', unclaimed.length === 0);
@@ -505,9 +512,9 @@ function renderShell() {
   const currentTab = isParent ? state.parentTab : state.childTab;
 
   document.getElementById('sidebar-nav').innerHTML = activeTabs.map(tab => `
-    <button type="button" data-nav-tab="${tab.id}" class="btn-3d w-full px-3.5 py-2.5 font-extrabold text-sm flex items-center justify-between ${tab.id === currentTab ? (isParent ? 'btn-purple' : 'btn-blue') : 'btn-white'}">
-      <span class="flex items-center gap-2.5"><i data-lucide="${tab.icon}" class="w-4 h-4"></i> ${tab.label}</span>
-      ${tab.badge ? `<span class="px-2 py-0.5 rounded-full bg-[#FF4B4B] text-white text-[11px] font-black">${tab.badge}</span>` : ''}
+    <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="btn-3d w-12 h-12 flex items-center justify-center relative ${tab.id === currentTab ? (isParent ? 'btn-purple' : 'btn-blue') : 'btn-white'}">
+      ${tab.emoji ? `<span class="text-xl leading-none">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
+      ${tab.badge ? `<span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center border-2 border-white">${tab.badge}</span>` : ''}
     </button>
   `).join('');
 
@@ -516,10 +523,10 @@ function renderShell() {
   mobNav.innerHTML = activeTabs.map(tab => {
     const active = tab.id === currentTab;
     return `
-      <button type="button" data-nav-tab="${tab.id}" class="relative py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 font-black transition-transform active:scale-95 ${active ? '' : 'opacity-65'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
-        ${tab.emoji ? `<span class="text-xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
-        <span class="text-[10px] leading-tight truncate max-w-full">${tab.label}</span>
-        ${active ? `<span class="w-4 h-1 rounded-full mt-0.5" style="background:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'};"></span>` : ''}
+      <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-black transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
+        ${tab.emoji ? `<span class="text-2xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
+        ${isParent ? `<span class="text-[10px] leading-tight truncate max-w-full">${tab.label}</span>` : ''}
+        ${active ? `<span class="w-5 h-1 rounded-full" style="background:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'};"></span>` : ''}
         ${tab.badge ? `<span class="absolute top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center">${tab.badge}</span>` : ''}
       </button>
     `;
@@ -567,11 +574,11 @@ function renderChildQuests(container) {
   });
 
   const hasActiveFilter = (starF !== 'all' || domF !== 'all' || zoneF !== 'all');
-  const starLabel = starF === 'all' ? (lang === 'en' ? '⭐ Stars' : '⭐ 星级') : `${'★'.repeat(Number(starF))} ${starF}${lang === 'en' ? '★' : '星'}`;
+  const starLabel = starF === 'all' ? '⭐' : '★'.repeat(Number(starF));
   const domObj = QUEST_DOMAINS.find(d => d.id === domF);
-  const domLabel = domF === 'all' ? (lang === 'en' ? '🏷️ Type' : '🏷️ 类型') : (lang === 'en' ? `${domObj.icon} ${domObj.labelEn}` : `${domObj.icon} ${domObj.labelZh}`);
+  const domLabel = domF === 'all' ? '🏷️' : domObj.icon;
   const zoneObj = QUEST_ZONES.find(z => z.id === zoneF);
-  const zoneLabel = zoneF === 'all' ? (lang === 'en' ? '📍 Zone' : '📍 区域') : (lang === 'en' ? `${zoneObj.icon} ${zoneObj.labelEn}` : `${zoneObj.icon} ${zoneObj.labelZh}`);
+  const zoneLabel = zoneF === 'all' ? '📍' : zoneObj.icon;
 
   // Compute live Excel-style dropdown counts for the currently open column
   let dropdownHtml = '';
@@ -627,7 +634,7 @@ function renderChildQuests(container) {
         <button type="button" data-toggle-filter-menu="zone" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
         ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
       </div>
-      <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
+      <button id="child-open-adhoc-btn" type="button" title="${lang === 'en' ? 'Extra Quest' : '临时加餐'}" aria-label="Extra Quest" class="btn-3d btn-purple px-3.5 h-9 text-sm font-black flex items-center gap-1 whitespace-nowrap">⚡+</button>
     </div>
     ${dropdownHtml}
 
@@ -648,27 +655,28 @@ function renderChildQuests(container) {
           const isPending = !!pendingMap[q.id];
           const isLeg = stars >= 4;
           const isEpic = stars === 3;
+          const isDoneWk = (state.profile.weeklyClaimedIds || []).includes(q.id);
+          const canTap = !isDoneWk && !isPending;
           return `
-            <div class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden">
-              <span aria-hidden="true" class="absolute left-0 top-0 bottom-0 w-1" style="background:${dMeta.color};"></span>
+            <div ${canTap ? `data-open-submit="${q.id}" role="button" tabindex="0"` : ''} class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden ${canTap ? 'cursor-pointer active:scale-[0.99] transition-transform' : 'opacity-75'}">
+              <span aria-hidden="true" class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${dMeta.color};"></span>
               <div class="flex items-center gap-3 min-w-0 pl-1">
-                <div class="w-11 h-11 rounded-xl surface-alt border flex items-center justify-center text-xl shrink-0">${q.icon || '⭐'}</div>
+                <div class="w-12 h-12 rounded-2xl surface-alt border flex items-center justify-center text-2xl shrink-0">${q.icon || '⭐'}</div>
                 <div class="min-w-0">
-                  <h3 class="text-sm sm:text-base font-black leading-tight truncate">${taskTitle(q)}</h3>
-                  <div class="flex flex-wrap items-center gap-1.5 mt-1 text-muted">
-                    <span class="text-[11px] font-black tracking-tight" style="color:var(--ink);">${'★'.repeat(stars)}</span>
-                    <span class="text-xs font-black tabular-nums inline-flex items-center gap-1" style="color:var(--ink);">+${getLiveTaskPoints(q)} ${cCoinImg('w-3.5 h-3.5')}</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border">${dMeta.label}</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded surface-alt border">${zMeta.label}</span>
-                    ${q.deadlineType !== 'none' ? `<span class="text-[10px] font-bold">⏰ ${getCountdownText(q.deadlineType)}</span>` : ''}
+                  <h3 class="text-sm sm:text-base font-black leading-snug truncate">${taskTitle(q)}</h3>
+                  <div class="flex items-center gap-2 mt-1">
+                    <span class="text-xs font-black tabular-nums inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} +${getLiveTaskPoints(q)}</span>
+                    <span class="text-[11px] font-black tracking-tight opacity-80">${'★'.repeat(stars)}</span>
+                    ${q.photoPolicy === 'required' ? `<span class="text-xs" title="Photo required">📸</span>` : ''}
+                    ${q.deadlineType !== 'none' ? `<span class="text-xs opacity-75" title="${getCountdownText(q.deadlineType)}">⏰</span>` : ''}
                   </div>
                 </div>
               </div>
-              ${(state.profile.weeklyClaimedIds || []).includes(q.id)
-                ? `<div class="px-2.5 py-1.5 rounded-xl surface-alt border text-[11px] font-black text-muted shrink-0">✓ ${lang === 'en' ? 'Done/Wk' : '本周通关'}</div>`
+              ${isDoneWk
+                ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Done">✓</div>`
                 : (isPending
                   ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Pending">⏳</div>`
-                  : `<button type="button" data-open-submit="${q.id}" aria-label="Complete" class="btn-3d finch-check-btn shrink-0 btn-green">✓</button>`)
+                  : `<button type="button" data-open-submit="${q.id}" aria-label="Open Quest" class="btn-3d finch-check-btn shrink-0 btn-green">✓</button>`)
               }
             </div>
           `;
