@@ -50,4 +50,19 @@
   }
 
   window.__caasiAssetsPromise = hydrateFromCacheOrRemote();
+
+  // Auto-load Dual-Edition Controller & Auto-Version-Refresh module on Kid Edition (parent.html loads it sequentially)
+  if (window.CAASI_APP_EDITION !== 'parent') {
+    function loadEditionController() {
+      if (window.__CAASI_EDITION_LOADED__ || document.querySelector('script[src*="caasi-edition.js"]')) return;
+      const s = document.createElement('script');
+      s.src = './caasi-edition.js?v=33';
+      document.body.appendChild(s);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', loadEditionController);
+    } else {
+      loadEditionController();
+    }
+  }
 })();
