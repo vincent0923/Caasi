@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
-  <button id="pwa-version-refresh-btn" type="button" title="Tap to force refresh" class="fixed right-2.5 z-50 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-tight opacity-45 hover:opacity-95 active:scale-95 transition-opacity" style="top:max(4px,env(safe-area-inset-top));color:var(--ink-muted);background:var(--surface-alt);border:1px solid var(--border);">v22</button>
+  <button id="pwa-version-refresh-btn" type="button" title="Tap to force refresh" class="fixed right-2.5 z-50 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-tight opacity-45 hover:opacity-95 active:scale-95 transition-opacity" style="top:max(4px,env(safe-area-inset-top));color:var(--ink-muted);background:var(--surface-alt);border:1px solid var(--border);">v23</button>
   <div id="toast-container" class="fixed top-4 right-4 left-4 lg:left-auto lg:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <div class="max-w-7xl mx-auto lg:flex lg:gap-6 lg:px-6 lg:py-6">
@@ -86,10 +86,10 @@
         </div>
       </header>
 
-      <!-- Finch-Style Living Interactive Hero Stage + Compact Energy Bar -->
+      <!-- Finch-Style Living Interactive Hero Stage + Dedicated 3-Asset Wealth Bar + Compact Energy Bar -->
       <section id="child-hud" class="mb-3.5">
         <div class="finch-stage">
-          <div class="finch-stage-bg stage-bg-nintendo relative h-56 sm:h-64 lg:h-72 w-full flex flex-col justify-between p-3 sm:p-4" data-bg-asset="watermarked_img_11975706977692050119">
+          <div class="finch-stage-bg stage-bg-nintendo relative h-52 sm:h-60 lg:h-68 w-full flex flex-col justify-between p-3 sm:p-4" data-bg-asset="watermarked_img_11975706977692050119">
             <div class="flex items-center justify-between gap-2 z-10">
               <div class="flex items-center gap-2">
                 <button id="open-menu-drawer-btn" type="button" aria-label="Menu" class="lg:hidden stage-pill w-10 h-10 rounded-2xl flex items-center justify-center font-black text-base active:scale-95 transition-transform">☰</button>
@@ -108,17 +108,6 @@
                   <span id="hud-level-prog-label" class="hidden"></span>
                 </button>
               </div>
-
-              <!-- Compact 3-Asset Wealth Pill (Points ★ | Screen Time 🎮 | Pocket Money 💵) -->
-              <button id="coin-target-anchor" type="button" data-goto-shop-st="1" class="stage-pill rounded-2xl px-2.5 h-10 flex items-center gap-2 whitespace-nowrap active:scale-95 transition-transform">
-                <span class="flex items-center gap-1"><span class="w-5 h-5 rounded-full flex items-center justify-center font-black text-[11px] shadow-sm" style="background:var(--accent-gold);color:var(--accent-gold-ink);">★</span><span id="hud-points" class="text-sm sm:text-base font-black tabular-nums text-[#9E5E00]">0</span></span>
-                <span class="opacity-35 text-xs">|</span>
-                <span class="flex items-center gap-0.5 text-xs sm:text-sm font-black tabular-nums"><span>🎮</span><span id="hud-st-mins">0m</span></span>
-                <span class="opacity-35 text-xs">|</span>
-                <span class="flex items-center gap-0.5 text-xs sm:text-sm font-black tabular-nums"><span>💵</span><span id="hud-pm-aud">$0</span></span>
-                <span id="hud-pts-unit" class="hidden"></span>
-                <span id="hud-equiv" class="hidden"></span>
-              </button>
             </div>
 
             <div class="flex items-end justify-center gap-6 sm:gap-10 z-10 pb-0.5">
@@ -140,6 +129,24 @@
             </div>
           </div>
 
+          <!-- Dedicated Full-Width 3-Asset Wealth Bar (Never overflows on mobile!) -->
+          <button id="coin-target-anchor" type="button" data-goto-shop-st="1" class="w-full grid grid-cols-3 divide-x border-b text-center py-2 px-2 cursor-pointer active:opacity-85 transition-opacity" style="background:var(--surface-alt);border-color:var(--border);">
+            <div class="flex items-center justify-center gap-1.5 min-w-0 px-1">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center font-black text-[11px] shrink-0" style="background:var(--accent-gold);color:var(--accent-gold-ink);">★</span>
+              <span id="hud-points" class="text-sm sm:text-base font-black tabular-nums truncate">0</span>
+            </div>
+            <div class="flex items-center justify-center gap-1 min-w-0 px-1">
+              <span class="text-sm shrink-0">🎮</span>
+              <span id="hud-st-mins" class="text-sm sm:text-base font-black tabular-nums truncate">0m</span>
+            </div>
+            <div class="flex items-center justify-center gap-1 min-w-0 px-1">
+              <span class="text-sm shrink-0">💵</span>
+              <span id="hud-pm-aud" class="text-sm sm:text-base font-black tabular-nums truncate">$0</span>
+            </div>
+            <span id="hud-pts-unit" class="hidden"></span>
+            <span id="hud-equiv" class="hidden"></span>
+          </button>
+
           <div class="px-3.5 py-2.5" style="background:var(--surface);">
             <div class="flex items-center justify-between gap-2 mb-1.5 text-xs font-black whitespace-nowrap">
               <span id="weekly-chest-title" class="flex items-center gap-1">⚡ <span id="weekly-pts-label" class="tabular-nums">600 / 2,400</span></span>
@@ -150,10 +157,10 @@
               <div class="absolute top-0 bottom-0 w-0.5 bg-white/90" style="left:62.5%"></div>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <button id="silver-chest-btn" type="button" class="btn-3d btn-white flex-1 py-1.5 px-2 text-[11px] font-black flex items-center justify-center gap-1 whitespace-nowrap">
+              <button id="silver-chest-btn" type="button" class="btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] font-black flex items-center justify-center gap-1 whitespace-nowrap">
                 <span id="silver-chest-label">🥈 1,500</span><span id="silver-chest-status" class="text-muted"></span>
               </button>
-              <button id="gold-chest-btn" type="button" class="btn-3d btn-white flex-1 py-1.5 px-2 text-[11px] font-black flex items-center justify-center gap-1 whitespace-nowrap">
+              <button id="gold-chest-btn" type="button" class="btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] font-black flex items-center justify-center gap-1 whitespace-nowrap">
                 <span id="gold-chest-label">👑 2,400</span><span id="gold-chest-status" class="text-muted"></span>
               </button>
             </div>
