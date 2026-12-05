@@ -169,7 +169,7 @@ function renderParentRedemptions(container) {
           <p class="text-xs font-bold text-muted">${lang === 'en' ? 'Approve spend requests to deduct Kid Screen Time / Pocket Money & fulfill offline' : '批准小勇者的屏幕时间/零花钱消费申请，同意后自动扣除对应资产并线下兑现'}</p>
         </div>
         <div class="flex items-center gap-2 text-xs font-black px-3 py-1.5 rounded-xl surface-alt border">
-          <span>★ ${state.profile.currentPoints}</span>
+          <span class="inline-flex items-center gap-1">${cCoinImg('w-3.5 h-3.5')} ${state.profile.currentPoints}</span>
           <span>🎮 ${state.profile.screenTimeMins || 0}m</span>
           <span>💵 $${state.profile.pocketMoneyAud || 0}</span>
         </div>
@@ -283,12 +283,9 @@ function renderParentSettings(container) {
             <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
           </div>
           <div class="pt-2 border-t border-[var(--border)] space-y-2">
-            <p class="text-[11px] font-extrabold text-muted">${isEn ? 'One-Tap Family Pairing Link (auto-fills Firebase & role on another device):' : '一键家庭配对链接（发给妈妈手机或孩子 iPad，点开自动配好云端同步）：'}</p>
-            <div class="flex flex-wrap gap-2">
-              <button id="copy-pair-kid-btn" type="button" class="btn-3d btn-green px-3.5 py-2 font-black text-xs">${isEn ? '📱 Copy Kid iPad Link' : '📱 复制孩子 iPad 配对链接'}</button>
-              <button id="copy-pair-parent-btn" type="button" class="btn-3d btn-purple px-3.5 py-2 font-black text-xs">${isEn ? '🔐 Copy Parent Phone Link' : '🔐 复制家长手机配对链接'}</button>
-            </div>
-            <input id="pair-link-preview" type="text" readonly value="" placeholder="${isEn ? 'Tap a button above to generate & copy pairing link' : '点击上方按钮生成并复制配对链接'}" class="hidden theme-input w-full px-3 py-2 text-[11px] font-mono select-all">
+            <p class="text-[11px] font-extrabold text-muted">${isEn ? 'One-Tap Family Pairing Link (open on another phone or iPad to auto-sync):' : '一键家庭配对链接（发到另一台手机或 iPad，点开自动配好云端同步）：'}</p>
+            <button id="copy-pair-link-btn" type="button" class="btn-3d btn-green px-4 py-2 font-black text-xs">${isEn ? '🔗 Copy Family Pairing Link' : '🔗 复制家庭配对链接'}</button>
+            <input id="pair-link-preview" type="text" readonly value="" placeholder="${isEn ? 'Tap above to generate & copy pairing link' : '点击上方按钮生成并复制配对链接'}" class="hidden theme-input w-full px-3 py-2 text-[11px] font-mono select-all">
           </div>
         </div>
       </div>
@@ -956,8 +953,7 @@ document.addEventListener('click', (e) => {
     renderShell(); return;
   }
   if (e.target.closest('#pull-cloud-btn')) { pullFromCloud(false); return; }
-  if (e.target.closest('#copy-pair-kid-btn') || e.target.closest('#copy-pair-parent-btn')) {
-    const targetRole = e.target.closest('#copy-pair-kid-btn') ? 'kid' : 'parent';
+  if (e.target.closest('#copy-pair-link-btn')) {
     const dbInput = (document.getElementById('cloud-db-url')?.value || state.cloudSync.dbUrl || '').trim();
     const codeInput = (document.getElementById('cloud-family-code')?.value || state.cloudSync.familyCode || '').trim();
     if (!dbInput.startsWith('https://') || !codeInput) {
@@ -971,7 +967,7 @@ document.addEventListener('click', (e) => {
     const payloadObj = { d: dbInput, c: codeInput };
     if (state.notifications?.ntfyTopic) payloadObj.n = state.notifications.ntfyTopic;
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    const pairUrl = `${window.location.origin}${window.location.pathname}?role=${targetRole}#pair=${b64}`;
+    const pairUrl = `${window.location.origin}${window.location.pathname}#pair=${b64}`;
     const previewEl = document.getElementById('pair-link-preview');
     if (previewEl) {
       previewEl.value = pairUrl;
@@ -982,9 +978,7 @@ document.addEventListener('click', (e) => {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(pairUrl).then(() => {
         AudioEngine.coin();
-        showToast(activeLang() === 'en'
-          ? (targetRole === 'kid' ? 'Kid iPad pairing link copied!' : 'Parent phone pairing link copied!')
-          : (targetRole === 'kid' ? '已复制孩子 iPad 配对链接！发到 iPad 点开即可联机' : '已复制家长手机配对链接！发到手机点开即可联机'), 'gold');
+        showToast(activeLang() === 'en' ? 'Family pairing link copied!' : '已复制家庭配对链接！发到另一台设备点开即可联机', 'gold');
       }).catch(() => {
         AudioEngine.submit();
         showToast(activeLang() === 'en' ? 'Pairing link generated — tap box to copy' : '配对链接已生成，长按下方输入框复制', 'info');
