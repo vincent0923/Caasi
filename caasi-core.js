@@ -29,7 +29,7 @@ function getDefaultState() {
     },
     security: { pin: '202688', recoveryQuestion: '我们家的复原密语 / Family Secret Word?', recoveryAnswer: 'FAMILY', failedAttempts: 0, lockoutUntil: 0 },
     notifications: { ntfyTopic: '', dadTopic: '', mumTopic: '', webhookUrl: '', browserEnabled: false },
-    cloudSync: { dbUrl: '', familyCode: '' },
+    cloudSync: { dbUrl: 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app', familyCode: '' },
     tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
     submissions: [],
     redemptions: [],
@@ -49,6 +49,7 @@ function loadState() {
     merged.profile.pocketMoneyAud = Math.max(0, Number(merged.profile.pocketMoneyAud) || 0);
     merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
     merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
+    if (!merged.cloudSync.dbUrl) merged.cloudSync.dbUrl = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
     // Refresh preset task Simplified Chinese titles & subItems without losing user progress
     if (Array.isArray(merged.tasks)) {
       const defMap = {};
