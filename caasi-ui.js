@@ -91,7 +91,7 @@ function renderParentAdhocAndAward(container) {
           <div class="p-3.5 rounded-2xl surface-alt border flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="text-xs font-black text-muted block">${lang === 'en' ? 'Reward Points (Step: 100)' : '奖励积分（100 分步长）'}</span>
-              <span id="padhoc-equiv" class="text-xs font-extrabold" style="color:var(--accent-3);">= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD</span>
+              <span id="padhoc-equiv" class="text-xs font-extrabold" style="color:var(--accent-3);">= $${parentAdhocPoints / 100} AUD</span>
             </div>
             <div class="flex items-center gap-2">
               <button id="padhoc-minus" type="button" class="btn-3d btn-red px-3 py-2 font-black text-xs">-100</button>
@@ -166,12 +166,10 @@ function renderParentRedemptions(container) {
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
           <h2 class="text-xl font-black mb-1">${t.redeemMgrTitle}</h2>
-          <p class="text-xs font-bold text-muted">${lang === 'en' ? 'Approve spend requests to deduct Kid Screen Time / Pocket Money & fulfill offline' : '批准小勇者的屏幕时间/零花钱消费申请，同意后自动扣除对应资产并线下兑现'}</p>
+          <p class="text-xs font-bold text-muted">${lang === 'en' ? 'C Coins are deducted on request. Approve to fulfill, or Reject to refund C Coins!' : '小孩申请时已预扣积分；点「同意」即核销兑现，点「不同意」自动全额退还积分！'}</p>
         </div>
-        <div class="flex items-center gap-2 text-xs font-black px-3 py-1.5 rounded-xl surface-alt border">
-          <span class="inline-flex items-center gap-1">${cCoinImg('w-3.5 h-3.5')} ${state.profile.currentPoints}</span>
-          <span>🎮 ${state.profile.screenTimeMins || 0}m</span>
-          <span>💵 $${state.profile.pocketMoneyAud || 0}</span>
+        <div class="flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-xl surface-alt border">
+          ${cCoinImg('w-4 h-4')} ${state.profile.currentPoints.toLocaleString()}
         </div>
       </div>
       ${state.redemptions.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed text-sm font-bold text-muted">${t.noRedeem}</div>` : `
@@ -180,20 +178,20 @@ function renderParentRedemptions(container) {
             <div class="p-3.5 rounded-2xl surface-alt border-2 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border">${r.type === 'ST' ? (lang === 'en' ? '🎮 Screen Time' : '🎮 屏幕时间') : (lang === 'en' ? '💵 Pocket Money' : '💵 零花钱')}</span>
-                <h4 class="font-black text-base mt-1">${r.rewardAmount}</h4>
+                <h4 class="font-black text-base mt-1">${r.rewardAmount} ${r.pointsSpent ? `<span class="text-xs font-black ml-1 inline-flex items-center gap-0.5" style="color:var(--accent-gold-dark);">(-${cCoinImg('w-3.5 h-3.5')} ${r.pointsSpent.toLocaleString()})</span>` : ''}</h4>
                 ${r.note ? `<p class="text-xs font-bold text-muted mt-0.5">“${r.note}”</p>` : ''}
                 <p class="text-[11px] font-bold text-muted mt-0.5">${formatTime(r.createdAt)}</p>
               </div>
               ${r.status === 'fulfilled'
                 ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black" style="color:var(--accent-3);">${t.fulfilledTag}</span>`
                 : (r.status === 'rejected'
-                  ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black text-muted">${lang === 'en' ? 'Rejected' : '已拒绝'}</span>`
-                  : (r.status === 'pending_approval'
-                    ? `<div class="flex items-center gap-1.5">
-                        <button type="button" data-reject-spend="${r.id}" class="btn-3d btn-white px-3 py-2 text-xs font-black text-[#FF4B4B]">${lang === 'en' ? 'Reject' : '拒绝'}</button>
-                        <button type="button" data-approve-spend="${r.id}" class="btn-3d btn-green px-3.5 py-2 text-xs font-black">${lang === 'en' ? '✓ Approve & Deduct' : '✓ 同意并扣除'}</button>
-                      </div>`
-                    : `<button type="button" data-fulfill-redemption="${r.id}" class="btn-3d btn-green px-4 py-2 text-xs font-black">${t.fulfillBtn}</button>`))
+                  ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black text-muted">${lang === 'en' ? 'Rejected (Refunded)' : '不同意（已退分）'}</span>`
+                  : (r.status === 'cancelled'
+                    ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black text-muted">${lang === 'en' ? 'Cancelled by Kid' : '小孩已收回'}</span>`
+                    : `<div class="flex items-center gap-1.5">
+                        <button type="button" data-reject-spend="${r.id}" class="btn-3d btn-white px-3 py-2 text-xs font-black text-[#FF4B4B]">${lang === 'en' ? '✕ Reject & Refund' : '✕ 不同意并退分'}</button>
+                        <button type="button" data-approve-spend="${r.id}" class="btn-3d btn-green px-3.5 py-2 text-xs font-black">${lang === 'en' ? '✓ Approve' : '✓ 同意兑现'}</button>
+                      </div>`))
               }
             </div>
           `).join('')}
@@ -227,7 +225,7 @@ function renderParentSettings(container) {
             </div>
           </div>
           <div class="surface-alt rounded-2xl p-3 border">
-            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Star Points (★)' : '当前积分余额 (★)'}</label>
+            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'C Coin Points' : '当前积分余额'}</label>
             <input id="cal-points-input" type="number" min="0" step="100" value="${state.profile.currentPoints}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
             <div class="grid grid-cols-4 gap-1">
               <button type="button" data-cal-step="points" data-delta="-100" class="btn-3d btn-white py-1 text-[11px] font-black">-100</button>
@@ -235,14 +233,6 @@ function renderParentSettings(container) {
               <button type="button" data-cal-step="points" data-delta="500" class="btn-3d btn-white py-1 text-[11px] font-black">+500</button>
               <button type="button" data-cal-set-zero="points" class="btn-3d btn-white py-1 text-[11px] font-black">0</button>
             </div>
-          </div>
-          <div class="surface-alt rounded-2xl p-3 border">
-            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Screen Time (min)' : '屏幕时间余额 (分钟)'}</label>
-            <input id="cal-st-input" type="number" min="0" step="5" value="${state.profile.screenTimeMins || 0}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
-          </div>
-          <div class="surface-alt rounded-2xl p-3 border">
-            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Pocket Money ($AUD)' : '零花钱余额 ($AUD)'}</label>
-            <input id="cal-pm-input" type="number" min="0" step="1" value="${state.profile.pocketMoneyAud || 0}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
           </div>
           <div class="surface-alt rounded-2xl p-3 border">
             <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Completed Quests' : '已完成任务数量'}</label>
@@ -572,7 +562,7 @@ function syncApprovePointsUI() {
   if (!activeApproveContext) return;
   const pts = activeApproveContext.currentPoints, delta = pts - activeApproveContext.basePoints;
   document.getElementById('approve-final-pts').textContent = pts;
-  document.getElementById('approve-equiv-preview').textContent = `= ${pts / 10} min ST / $${pts / 100} AUD`;
+  document.getElementById('approve-equiv-preview').textContent = `= $${pts / 100} AUD`;
   document.getElementById('approve-delta-label').textContent = delta === 0 ? 'Base' : (delta > 0 ? `+${delta} Bonus` : `${delta}`);
 }
 function populatePraiseChips() {
@@ -672,80 +662,46 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
 });
 
-
-// Spend Asset Request Modal (Screen Time / Pocket Money -> Parent Approval)
-let activeSpendType = 'ST';
-function openSpendAssetModal(type) {
+// Direct C-Coin Spend Request (Deducts immediately; Refundable on Kid Cancel or Parent Reject)
+function createDirectSpendRequest(type, cost, rewardAmount, emoji) {
   const lang = activeLang();
-  activeSpendType = (type === 'PM') ? 'PM' : 'ST';
-  const assetKey = activeSpendType === 'ST' ? 'st' : 'pm';
-  const avail = getAvailableAsset(assetKey);
-  if (avail <= 0) {
+  const pts = Number(state.profile.currentPoints) || 0;
+  if (cost <= 0 || pts < cost) {
     AudioEngine.error();
-    showToast(lang === 'en' ? 'No available balance — swap ★ Points first!' : '当前余额为 0，先用积分互换一下吧！', 'warn');
+    showToast(lang === 'en' ? `Need ${cost.toLocaleString()} C Coins!` : `积分不够哦（需要 ${cost.toLocaleString()} 分）`, 'warn');
     return;
   }
-  const isST = activeSpendType === 'ST';
-  document.getElementById('spend-asset-badge').textContent = isST ? (lang === 'en' ? '🎮 Screen Time' : '🎮 屏幕时间') : (lang === 'en' ? '💵 Pocket Money' : '💵 零花钱');
-  document.getElementById('spend-asset-title').textContent = isST ? (lang === 'en' ? 'Request Screen Time' : '申请使用屏幕时间') : (lang === 'en' ? 'Request Pocket Money' : '申请消费零花钱');
-  document.getElementById('spend-asset-avail').textContent = lang === 'en'
-    ? `Available: ${formatAssetVal(assetKey, avail)} (deducted only after parent approves)`
-    : `当前可用：${formatAssetVal(assetKey, avail)}（爸妈同意后才会扣除）`;
-  document.getElementById('spend-amount-label').textContent = isST ? (lang === 'en' ? 'Minutes to use' : '申请使用分钟数') : (lang === 'en' ? 'Amount ($AUD)' : '申请消费金额 ($AUD)');
-  document.getElementById('spend-note-label').textContent = lang === 'en' ? 'What will you use it for? (Optional)' : '打算用来做什么？（可选）';
-  document.getElementById('spend-note-input').value = '';
-  document.getElementById('spend-note-input').placeholder = isST ? (lang === 'en' ? 'e.g. Play Nintendo Switch' : '例如：玩 Switch 大乱斗') : (lang === 'en' ? 'e.g. Buy Pokémon cards' : '例如：买乐高或卡牌');
-  document.getElementById('spend-rule-hint').textContent = lang === 'en'
-    ? 'Request goes to Mum & Dad. Once approved, Caasi deducts the asset and parents fulfill offline!'
-    : '提交后发给爸妈审批；爸妈点击同意后系统扣除对应资产，并在线下兑现给你！';
-  document.getElementById('confirm-spend-request-btn').textContent = lang === 'en' ? 'Send Request' : '发送消费申请';
-
-  const inp = document.getElementById('spend-amount-input');
-  inp.max = avail;
-  inp.min = 1;
-  inp.step = isST ? 5 : 1;
-  inp.value = isST ? Math.min(avail, 15) : Math.min(avail, 2);
-
-  const presets = isST ? [10, 15, 30, 60] : [1, 2, 5, 10];
-  document.getElementById('spend-quick-amounts').innerHTML = presets.map(v => `
-    <button type="button" data-spend-preset="${v}" ${v > avail ? 'disabled' : ''} class="btn-3d ${v <= avail ? 'btn-white' : 'btn-white opacity-40'} py-1.5 text-xs font-black">${isST ? v + 'm' : '$' + v}</button>
-  `).join('');
-
-  document.getElementById('merchant-dialog')?.close();
-  document.getElementById('spend-asset-dialog').showModal();
-}
-
-document.getElementById('confirm-spend-request-btn')?.addEventListener('click', () => {
-  const lang = activeLang();
-  const isST = activeSpendType === 'ST';
-  const assetKey = isST ? 'st' : 'pm';
-  const avail = getAvailableAsset(assetKey);
-  const amount = Math.floor(Number(document.getElementById('spend-amount-input')?.value) || 0);
-  const note = (document.getElementById('spend-note-input')?.value || '').trim();
-  if (amount <= 0 || amount > avail) {
-    AudioEngine.error();
-    showToast(lang === 'en' ? `Enter an amount between 1 and ${avail}` : `请输入 1 到 ${avail} 之间的数量`, 'warn');
-    return;
-  }
-  const rewardAmount = isST ? `${amount} min ST` : `$${amount} AUD`;
+  state.profile.currentPoints = pts - cost;
   state.redemptions.unshift({
     id: 'RDM-' + Date.now(),
-    type: activeSpendType,
-    amount,
-    pointsSpent: 0,
+    type,
+    pointsSpent: cost,
     rewardAmount,
-    note,
+    note: '',
     status: 'pending_approval',
     createdAt: new Date().toISOString()
   });
-  saveState();
-  document.getElementById('spend-asset-dialog').close();
-  AudioEngine.submit();
-  Juice.vibrate([20, 30, 20]);
-  showToast(lang === 'en' ? `Sent spend request (${rewardAmount}) to Mum & Dad!` : `已向爸妈发送消费申请（${rewardAmount}）！`, 'gold');
-  sendPushNotification('🎟️ Caasi Spend Request!', `Kid wants to use ${rewardAmount}${note ? ' — ' + note : ''}`);
+  state.ledger.unshift({
+    id: 'L-RDM-' + Date.now(),
+    type: 'spend',
+    title: `${emoji} ${lang === 'en' ? 'Requested:' : '申请兑换：'} ${rewardAmount}`,
+    points: -cost,
+    note: lang === 'en' ? 'Waiting for parent approval' : '等待爸妈批准（可收回）',
+    time: new Date().toISOString()
+  });
+  saveState(true);
+  AudioEngine.redeem();
+  Juice.vibrate([25, 35, 50]);
+  Juice.confettiBurst();
+  document.getElementById('shop-buy-emoji').textContent = emoji;
+  document.getElementById('shop-buy-title').textContent = rewardAmount;
+  document.getElementById('shop-buy-sub').textContent = lang === 'en'
+    ? `-${cost.toLocaleString()} C Coins deducted! Waiting for Mum & Dad.`
+    : `已扣除 ${cost.toLocaleString()} 积分，已发给爸妈审批（批准前可收回）！`;
+  document.getElementById('shop-buy-dialog')?.showModal();
+  sendPushNotification('🎟️ Caasi 兑换申请', `小孩申请 ${rewardAmount}（已扣 ${cost} 分），请审批！`);
   renderShell();
-});
+}
 
 // ==========================================
 // 7. GLOBAL DELEGATED EVENTS
@@ -760,7 +716,7 @@ document.addEventListener('pointerdown', (e) => {
     const d = document.getElementById('padhoc-pts-display');
     const eq = document.getElementById('padhoc-equiv');
     if (d) d.textContent = parentAdhocPoints;
-    if (eq) eq.textContent = `= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD`;
+    if (eq) eq.textContent = `= $${parentAdhocPoints / 100} AUD`;
     return;
   }
   if (e.target.closest('#padhoc-plus')) {
@@ -770,7 +726,7 @@ document.addEventListener('pointerdown', (e) => {
     const d = document.getElementById('padhoc-pts-display');
     const eq = document.getElementById('padhoc-equiv');
     if (d) d.textContent = parentAdhocPoints;
-    if (eq) eq.textContent = `= ${parentAdhocPoints / 10} min ST / $${parentAdhocPoints / 100} AUD`;
+    if (eq) eq.textContent = `= $${parentAdhocPoints / 100} AUD`;
     return;
   }
 });
@@ -794,8 +750,6 @@ document.addEventListener('click', (e) => {
   const navTab = e.target.closest('[data-nav-tab]')?.getAttribute('data-nav-tab');
   if (navTab) { AudioEngine.tap(); if (state.mode === 'child') state.childTab = navTab; else state.parentTab = navTab; saveState(false); renderShell(); return; }
 
-  const walkTarget = e.target.closest('[data-walk-merchant]')?.getAttribute('data-walk-merchant');
-  if (walkTarget && typeof walkToMerchantFn === 'function') { walkToMerchantFn(walkTarget); return; }
   const shopTab = e.target.closest('[data-shop-tab]')?.getAttribute('data-shop-tab');
   if (shopTab) { AudioEngine.tap(); state.shopSubTab = shopTab; state.childTab = (shopTab === 'themes' ? 'themes' : 'shop'); renderShell(); return; }
   if (e.target.closest('[data-goto-theme-shop]')) { AudioEngine.tap(); state.childTab = 'shop'; state.shopSubTab = 'themes'; renderShell(); return; }
@@ -840,24 +794,6 @@ document.addEventListener('click', (e) => {
   const submitTaskId = e.target.closest('[data-open-submit]')?.getAttribute('data-open-submit');
   if (submitTaskId) { AudioEngine.tap(); Juice.vibrate(15); openSubmitModal(submitTaskId, false); return; }
 
-  const redeemBtn = e.target.closest('[data-redeem-type]');
-  if (redeemBtn && !redeemBtn.disabled) {
-    const type = redeemBtn.getAttribute('data-redeem-type'), cost = parseInt(redeemBtn.getAttribute('data-redeem-cost'), 10), reward = redeemBtn.getAttribute('data-redeem-reward');
-    if (state.profile.currentPoints < cost) return;
-    state.profile.currentPoints -= cost;
-    state.redemptions.unshift({ id: 'RDM-' + Date.now(), type, pointsSpent: cost, rewardAmount: reward, status: 'pending_fulfill', createdAt: new Date().toISOString() });
-    state.ledger.unshift({ id: 'L-RDM-' + Date.now(), type: 'spend', title: `Redeemed: ${reward}`, points: -cost, note: 'Notified parents', time: new Date().toISOString() });
-    const emoji = redeemBtn.getAttribute('data-redeem-emoji') || (type === 'ST' ? '🎮' : '💵');
-    saveState(); AudioEngine.redeem(); Juice.vibrate([30, 40, 80]); Juice.shake(); Juice.confettiBurst();
-    document.getElementById('shop-buy-emoji').textContent = emoji;
-    document.getElementById('shop-buy-title').textContent = reward;
-    document.getElementById('shop-buy-sub').textContent = activeLang() === 'en' ? 'Parents notified! Show this to claim!' : '已通知爸爸妈妈！给他们看这张凭证！';
-    document.getElementById('merchant-dialog')?.close(); document.getElementById('shop-buy-dialog').showModal();
-    sendPushNotification('🎟️ Caasi Redemption!', `Kid redeemed ${reward} (-${cost} pts)`);
-    renderShell(); return;
-  }
-
-
   const setParentRole = e.target.closest('[data-set-parent]')?.getAttribute('data-set-parent');
   if (setParentRole) {
     state.activeParent = setParentRole;
@@ -895,79 +831,106 @@ document.addEventListener('click', (e) => {
   if (editTaskId) { AudioEngine.tap(); openTaskEditor(editTaskId); return; }
   const toggleTaskId = e.target.closest('[data-toggle-task]')?.getAttribute('data-toggle-task');
   if (toggleTaskId) { const q = state.tasks.find(x => x.id === toggleTaskId); if (q) { q.enabled = !q.enabled; saveState(); AudioEngine.tap(); renderShell(); } return; }
-  const swapFromBtn = e.target.closest('[data-swap-from]')?.getAttribute('data-swap-from');
-  if (swapFromBtn) { AudioEngine.tap(); state.swapFrom = swapFromBtn; if (state.swapTo === swapFromBtn) state.swapTo = (swapFromBtn === 'points' ? 'st' : 'points'); renderShell(); return; }
-  const swapToBtn = e.target.closest('[data-swap-to]')?.getAttribute('data-swap-to');
-  if (swapToBtn && swapToBtn !== state.swapFrom) { AudioEngine.tap(); state.swapTo = swapToBtn; renderShell(); return; }
-  const swapUnitsBtn = e.target.closest('[data-swap-units]')?.getAttribute('data-swap-units');
-  if (swapUnitsBtn) { AudioEngine.tap(); state.swapUnits = Number(swapUnitsBtn) || 1; renderShell(); return; }
-  if (e.target.closest('#confirm-swap-btn')) { executeAssetSwap(state.swapFrom || 'points', state.swapTo || 'st', state.swapUnits || 1); return; }
-  const quickSwapBtn = e.target.closest('[data-quick-swap-from]');
-  if (quickSwapBtn && !quickSwapBtn.disabled) {
-    const fKey = quickSwapBtn.getAttribute('data-quick-swap-from');
-    const tKey = quickSwapBtn.getAttribute('data-quick-swap-to');
-    const uVal = Number(quickSwapBtn.getAttribute('data-quick-swap-units')) || 1;
-    if (executeAssetSwap(fKey, tKey, uVal)) document.getElementById('merchant-dialog')?.close();
+
+  const directStId = e.target.closest('[data-direct-st]')?.getAttribute('data-direct-st');
+  if (directStId) {
+    const item = DIRECT_ST_CATALOG.find(x => x.id === directStId);
+    if (item) createDirectSpendRequest('ST', item.cost, activeLang() === 'en' ? item.rewardEn : item.rewardZh, item.emoji);
     return;
   }
-  const openSpendType = e.target.closest('[data-open-spend]')?.getAttribute('data-open-spend');
-  if (openSpendType) { AudioEngine.tap(); openSpendAssetModal(openSpendType); return; }
-  const spendPreset = e.target.closest('[data-spend-preset]')?.getAttribute('data-spend-preset');
-  if (spendPreset) { const inp = document.getElementById('spend-amount-input'); if (inp) { inp.value = spendPreset; AudioEngine.tap(); } return; }
+  const directPmAud = e.target.closest('[data-direct-pm]')?.getAttribute('data-direct-pm');
+  if (directPmAud) {
+    const aud = Math.floor(Number(directPmAud) || 0);
+    if (aud > 0) createDirectSpendRequest('PM', aud * 100, `$${aud} AUD`, '💵');
+    return;
+  }
+  if (e.target.closest('#custom-pm-submit-btn')) {
+    const aud = Math.floor(Number(document.getElementById('custom-pm-aud-input')?.value) || 0);
+    if (aud <= 0) {
+      AudioEngine.error();
+      showToast(activeLang() === 'en' ? 'Enter a $AUD amount (1+)' : '请输入大于 0 的澳元金额', 'warn');
+      return;
+    }
+    createDirectSpendRequest('PM', aud * 100, `$${aud} AUD`, '💵');
+    return;
+  }
+  const cancelReqId = e.target.closest('[data-cancel-request]')?.getAttribute('data-cancel-request');
+  if (cancelReqId) {
+    const r = state.redemptions.find(x => x.id === cancelReqId && (x.status === 'pending_approval' || x.status === 'pending_fulfill'));
+    if (r) {
+      const refund = Number(r.pointsSpent) || 0;
+      r.status = 'cancelled';
+      if (refund > 0) {
+        state.profile.currentPoints = (Number(state.profile.currentPoints) || 0) + refund;
+        state.ledger.unshift({
+          id: 'L-CXL-' + Date.now(),
+          type: 'earn',
+          title: `↩ ${activeLang() === 'en' ? 'Cancelled:' : '已收回申请：'} ${r.rewardAmount}`,
+          points: refund,
+          note: activeLang() === 'en' ? 'C Coins refunded' : '积分已全额退还',
+          time: new Date().toISOString()
+        });
+      }
+      saveState(true);
+      AudioEngine.coin();
+      showToast(activeLang() === 'en' ? `Cancelled! +${refund.toLocaleString()} C Coins refunded` : `已收回申请，退还 ${refund.toLocaleString()} 积分！`, 'gold');
+      renderShell();
+    }
+    return;
+  }
 
   const approveSpendId = e.target.closest('[data-approve-spend]')?.getAttribute('data-approve-spend');
   if (approveSpendId) {
-    const r = state.redemptions.find(x => x.id === approveSpendId && x.status === 'pending_approval');
+    const r = state.redemptions.find(x => x.id === approveSpendId && (x.status === 'pending_approval' || x.status === 'pending_fulfill'));
     if (r) {
-      const amt = Number(r.amount) || 0;
-      const cur = r.type === 'ST' ? (state.profile.screenTimeMins || 0) : (state.profile.pocketMoneyAud || 0);
-      if (cur < amt) {
-        AudioEngine.error();
-        showToast(activeLang() === 'en' ? 'Insufficient asset balance!' : '孩子当前对应资产余额不足！', 'warn');
-        return;
-      }
-      if (r.type === 'ST') state.profile.screenTimeMins -= amt;
-      else state.profile.pocketMoneyAud -= amt;
       r.status = 'fulfilled';
       r.approvedAt = new Date().toISOString();
-      state.ledger.unshift({
-        id: 'L-SPD-' + Date.now(),
-        type: 'spend',
-        title: `${r.type === 'ST' ? '🎮' : '💵'} ${activeLang() === 'en' ? 'Approved Spend:' : '已批准消费：'} ${r.rewardAmount}`,
-        points: 0,
-        note: r.note || (activeLang() === 'en' ? 'Fulfilled offline by parents' : '爸妈已同意扣除并线下兑现'),
-        time: new Date().toISOString()
-      });
-      saveState(); AudioEngine.redeem(); Juice.confettiBurst();
-      showToast(activeLang() === 'en' ? `Approved & deducted ${r.rewardAmount}!` : `已同意并扣除 ${r.rewardAmount}，请线下兑现！`, 'success');
-      sendPushNotification('✅ Caasi Spend Approved!', `Parents approved your ${r.rewardAmount}!`);
+      saveState(true); AudioEngine.redeem(); Juice.confettiBurst();
+      showToast(activeLang() === 'en' ? `Approved ${r.rewardAmount}!` : `已同意兑现 ${r.rewardAmount}（积分已扣除）！`, 'success');
+      sendPushNotification('✅ Caasi 申请已同意！', `爸妈已同意你的 ${r.rewardAmount}！`);
       renderShell();
     }
     return;
   }
   const rejectSpendId = e.target.closest('[data-reject-spend]')?.getAttribute('data-reject-spend');
   if (rejectSpendId) {
-    const r = state.redemptions.find(x => x.id === rejectSpendId && x.status === 'pending_approval');
+    const r = state.redemptions.find(x => x.id === rejectSpendId && (x.status === 'pending_approval' || x.status === 'pending_fulfill'));
     if (r) {
+      const refund = Number(r.pointsSpent) || 0;
       r.status = 'rejected';
-      saveState(); AudioEngine.tap();
-      showToast(activeLang() === 'en' ? 'Spend request rejected (balance unchanged)' : '已拒绝申请（孩子资产未扣除）', 'info');
+      if (refund > 0) {
+        state.profile.currentPoints = (Number(state.profile.currentPoints) || 0) + refund;
+        state.ledger.unshift({
+          id: 'L-REJ-' + Date.now(),
+          type: 'earn',
+          title: `↩ ${activeLang() === 'en' ? 'Refunded:' : '申请未通过退分：'} ${r.rewardAmount}`,
+          points: refund,
+          note: activeLang() === 'en' ? 'Returned by parents' : '爸妈不同意，积分已退还',
+          time: new Date().toISOString()
+        });
+      }
+      saveState(true); AudioEngine.tap();
+      showToast(activeLang() === 'en' ? `Rejected & refunded +${refund.toLocaleString()} C Coins` : `已拒绝并退还 ${refund.toLocaleString()} 积分`, 'info');
       renderShell();
     }
     return;
   }
 
-  const fulfillId = e.target.closest('[data-fulfill-redemption]')?.getAttribute('data-fulfill-redemption');
-  if (fulfillId) { const r = state.redemptions.find(x => x.id === fulfillId); if (r) { r.status = 'fulfilled'; saveState(); AudioEngine.submit(); renderShell(); } return; }
-
   if (e.target.closest('#save-cloud-btn')) {
     state.cloudSync.dbUrl = document.getElementById('cloud-db-url').value.trim();
     state.cloudSync.familyCode = document.getElementById('cloud-family-code').value.trim();
-    saveState(true); AudioEngine.submit();
-    showToast(getCloudEndpoint() ? 'Cloud Sync Connected!' : 'Switched to Local Storage', 'success');
-    renderShell(); return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    AudioEngine.submit();
+    connectAndSyncCloud();
+    return;
   }
-  if (e.target.closest('#pull-cloud-btn')) { pullFromCloud(false); return; }
+  if (e.target.closest('#pull-cloud-btn')) { AudioEngine.tap(); pullFromCloud(false, true); return; }
+  if (e.target.closest('#sync-status-pill')) {
+    AudioEngine.tap();
+    if (getCloudEndpoint()) pullFromCloud(false, true);
+    else showToast(activeLang() === 'en' ? 'Not paired yet — enter Family Code in Parent Settings' : '本设备尚未联机，请在家长设置填入家庭代码', 'warn');
+    return;
+  }
   if (e.target.closest('#copy-pair-link-btn')) {
     const dbInput = (document.getElementById('cloud-db-url')?.value || state.cloudSync.dbUrl || '').trim();
     const codeInput = (document.getElementById('cloud-family-code')?.value || state.cloudSync.familyCode || '').trim();
@@ -1040,17 +1003,13 @@ document.addEventListener('click', (e) => {
     const remXP = (state.profile.masteryXP || 0) % 100;
     state.profile.baseLevel = newLv;
     state.profile.masteryXP = remXP;
-    const newSt = Math.max(0, Math.round(Number(document.getElementById('cal-st-input')?.value) || 0));
-    const newPm = Math.max(0, Math.round(Number(document.getElementById('cal-pm-input')?.value) || 0));
     state.profile.currentPoints = newPts;
-    state.profile.screenTimeMins = newSt;
-    state.profile.pocketMoneyAud = newPm;
     state.profile.completedQuests = newQuests;
     state.profile.selectedFormTier = getEvolutionInfo(newLv).tier;
     lastRenderedPoints = newPts;
     saveState();
     AudioEngine.coin();
-    showToast(activeLang() === 'en' ? `Calibrated: LV.${newLv} · ★${newPts} · ${newQuests} Quests` : `已校准：LV.${newLv} · ★${newPts} · ${newQuests} 个任务`, 'success');
+    showToast(activeLang() === 'en' ? `Calibrated: LV.${newLv} · ${newPts} C Coins · ${newQuests} Quests` : `已校准：LV.${newLv} · ${newPts} 积分 · ${newQuests} 个任务`, 'success');
     renderShell();
     return;
   }
@@ -1196,6 +1155,7 @@ if ('serviceWorker' in navigator) {
 }
 try {
   renderShell();
+  if (getCloudEndpoint()) pullFromCloud(true, false);
 } catch (err) {
   console.error('Auto-recovering state:', err);
   state = getDefaultState();
@@ -1223,7 +1183,7 @@ try {
       cleanUrl.hash = '';
       if (window.history?.replaceState) window.history.replaceState(null, '', cleanUrl.toString());
       renderShell();
-      pullFromCloud(false);
+      pullFromCloud(false, true);
       showToast(activeLang() === 'en' ? 'Family Cloud Sync paired!' : '已自动配对家庭云端同步！', 'gold');
     }
   }
