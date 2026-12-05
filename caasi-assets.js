@@ -56,7 +56,7 @@
     function loadEditionController() {
       if (window.__CAASI_EDITION_LOADED__ || document.querySelector('script[src*="caasi-edition.js"]')) return;
       const s = document.createElement('script');
-      s.src = './caasi-edition.js?v=34';
+      s.src = './caasi-edition.js?v=35';
       document.body.appendChild(s);
     }
     if (document.readyState === 'loading') {

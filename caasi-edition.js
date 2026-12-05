@@ -1,97 +1,153 @@
-/* Caasi Dual-Edition Controller (Parent Full Edition vs Kid Managed Edition),
-   iPad Portrait & iOS Safe-Area Fixes, App-Icon Version Refresh (PWA + Firebase),
-   Bilingual Ledger Localization & Auto Version Refresh */
+/* Caasi v35: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
+   App-Icon Version Refresh (PWA + Firebase), Bilingual Ledger Localization,
+   Parent Task Claim Cap Manager & Kid Cap Enforcement, Auto Version Refresh */
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v34';
+  const APP_VER = 'v35';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
   const DEFAULT_FIREBASE_URL = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-  // Inject iOS/iPadOS translucent status bar fix, iPad portrait layout adaptation, and App Icon version badge styles
-  function injectLayoutStyles() {
-    if (document.getElementById('caasi-v34-layout-fixes')) return;
-    const style = document.createElement('style');
-    style.id = 'caasi-v34-layout-fixes';
-    style.textContent = `
-      /* Hide old top-right floating badge that collided with iOS status bar battery/Wi-Fi */
-      #pwa-version-refresh-btn { display: none !important; }
+  // Default claim caps for preset tasks (can be edited anytime in Parent Task Cap Panel)
+  const DEFAULT_TASK_CAPS = {
+    'HLT-MILK': { period: 'day', max: 1 },       // 喝奶 once a day
+    'DDL-03': { period: 'day', max: 1 },         // 9:30 早睡 once a day
+    'RAR-02': { period: 'day', max: 1 },         // 饭后收碗/好好吃饭 once a day
+    'DDL-HW': { period: 'week', max: 1 },        // 每周作业 once a week
+    'RAR-TENNIS': { period: 'week', max: 2 },    // 网球训练 twice a week
+    'RAR-WUKONG': { period: 'week', max: 1 },    // 悟空课 once a week
+    'EXT-WUKONG-HW': { period: 'week', max: 1 }, // 悟空作业 once a week
+    'UPK-01': { period: 'week', max: 1 },
+    'UPK-02': { period: 'week', max: 1 },
+    'UPK-03': { period: 'week', max: 1 },
+    'UPK-04': { period: 'week', max: 1 },
+    'UPK-05': { period: 'week', max: 1 }
+  };
 
-      /* Opaque status-bar shield so translucent iOS/iPadOS status bar never overlaps scrolling content */
+  function getTaskCap(q) {
+    if (!q) return { period: 'none', max: 0 };
+    if (q.cap && typeof q.cap === 'object' && (q.cap.period === 'day' || q.cap.period === 'week' || q.cap.period === 'none')) {
+      return { period: q.cap.period, max: Math.max(0, Number(q.cap.max) || 0) };
+    }
+    if (DEFAULT_TASK_CAPS[q.id]) return Object.assign({}, DEFAULT_TASK_CAPS[q.id]);
+    const txt = `${q.title || ''} ${q.titleEn || ''}`.toLowerCase();
+    if (/刷牙|brush.*teeth|teeth/.test(txt)) return { period: 'day', max: 2 };
+    if (/meal|吃饭|喝奶|milk|bed|睡/.test(txt)) return { period: 'day', max: 1 };
+    return { period: 'none', max: 0 };
+  }
+
+  function ensureDefaultTaskCaps() {
+    if (!Array.isArray(state.tasks)) return;
+    let changed = false;
+    state.tasks.forEach(q => {
+      if (!q.cap) {
+        q.cap = getTaskCap(q);
+        changed = true;
+      }
+    });
+    if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function getStartOfLocalDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+  }
+
+  function getStartOfLocalWeek(d) {
+    const day = d.getDay();
+    const diffToMon = (day === 0 ? -6 : 1 - day);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + diffToMon, 0, 0, 0, 0).getTime();
+  }
+
+  function getTaskClaimUsage(taskId) {
+    const q = (state.tasks || []).find(x => x.id === taskId);
+    const cap = getTaskCap(q);
+    if (!q || cap.period === 'none' || cap.max <= 0) {
+      return { cap, used: 0, remaining: Infinity, reached: false };
+    }
+    const now = new Date();
+    const windowStart = cap.period === 'day' ? getStartOfLocalDay(now) : getStartOfLocalWeek(now);
+    const used = (state.submissions || []).filter(s => {
+      if (s.taskId !== taskId) return false;
+      if (s.status === 'rejected' || s.status === 'cancelled') return false;
+      const ts = new Date(s.createdAt || s.submittedAt || s.time || 0).getTime();
+      return ts >= windowStart;
+    }).length;
+    return {
+      cap,
+      used,
+      remaining: Math.max(0, cap.max - used),
+      reached: used >= cap.max
+    };
+  }
+
+  function formatCapLabel(cap, lang) {
+    if (!cap || cap.period === 'none' || cap.max <= 0) {
+      return lang === 'en' ? '∞ Unlimited' : '∞ 不限次数';
+    }
+    if (cap.period === 'day') {
+      return lang === 'en' ? `${cap.max}x / day` : `每天 ${cap.max} 次`;
+    }
+    return lang === 'en' ? `${cap.max}x / week` : `每周 ${cap.max} 次`;
+  }
+
+  function injectLayoutStyles() {
+    if (document.getElementById('caasi-v35-layout-fixes')) return;
+    const style = document.createElement('style');
+    style.id = 'caasi-v35-layout-fixes';
+    style.textContent = `
+      #pwa-version-refresh-btn { display: none !important; }
       body::before {
         content: "";
         position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
+        top: 0; left: 0; right: 0;
         height: env(safe-area-inset-top, 0px);
         background: var(--bg-base, #111827);
         z-index: 60;
         pointer-events: none;
       }
-
-      /* Safe top breathing room on iPhone & iPad (especially standalone PWA with black-translucent bar) */
-      body {
-        padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
-      }
+      body { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
       @media (display-mode: standalone) {
-        body {
-          padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
-        }
+        body { padding-top: max(30px, calc(env(safe-area-inset-top, 0px) + 10px)) !important; }
       }
-
-      /* iPad Portrait (700px - 1023px) clean responsive adaptation */
       @media (min-width: 700px) and (max-width: 1023px) {
-        main {
-          max-width: 820px;
-          margin-left: auto;
-          margin-right: auto;
-          padding-left: 20px !important;
-          padding-right: 20px !important;
-        }
-        .finch-stage {
-          min-height: 236px !important;
-        }
-        #view-container .grid.grid-cols-1 {
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        }
+        main { max-width: 820px; margin-left: auto; margin-right: auto; padding-left: 20px !important; padding-right: 20px !important; }
+        .finch-stage { min-height: 236px !important; }
+        #view-container .grid.grid-cols-1 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
       }
-
-      /* App Icon Version Badge (bottom-right corner of C Coin icon) */
       .caasi-icon-ver-wrap {
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
+        position: relative; display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
       }
       .caasi-icon-ver-badge {
-        position: absolute;
-        right: -5px;
-        bottom: -4px;
-        padding: 1px 4px;
-        border-radius: 6px;
-        background: #0F172A;
-        color: #FFFFFF;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 9px;
-        font-weight: 900;
-        line-height: 1.15;
-        letter-spacing: -0.02em;
-        border: 1.5px solid #FFFFFF;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
-        pointer-events: none;
+        position: absolute; right: -5px; bottom: -4px; padding: 1px 4px; border-radius: 6px;
+        background: #0F172A; color: #FFFFFF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 9px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em;
+        border: 1.5px solid #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.35); pointer-events: none;
+      }
+      .caasi-cap-pill {
+        display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
+        font-size: 10px; font-weight: 900; border: 1.5px solid var(--border);
+        background: var(--surface-alt, rgba(255,255,255,0.08));
+      }
+      .caasi-cap-pill.cap-done {
+        background: rgba(100,116,139,0.22); color: #94A3B8; border-color: rgba(148,163,184,0.45);
+      }
+      .caasi-cap-btn {
+        padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 900;
+        border: 1.5px solid var(--border); background: var(--surface); color: var(--ink);
+        transition: transform 0.1s ease; cursor: pointer;
+      }
+      .caasi-cap-btn:active { transform: scale(0.95); }
+      .caasi-cap-btn.active {
+        background: #2563EB; color: #FFFFFF; border-color: #1D4ED8;
       }
     `;
     document.head.appendChild(style);
   }
   injectLayoutStyles();
 
-  // Force refresh BOTH Firebase DB and PWA Cache/SW
   async function forceRefreshPwaAndFirebase(customMsg) {
     const lang = activeLang();
     const msg = customMsg || (lang === 'en' ? 'Syncing Firebase & refreshing PWA...' : '正在刷新 Firebase 数据与最新 PWA 版本…');
@@ -104,9 +160,7 @@
         ]);
       }
     } catch (e) {}
-    try {
-      sessionStorage.removeItem('caasi_auto_reloaded_v');
-    } catch (e) {}
+    try { sessionStorage.removeItem('caasi_auto_reloaded_v'); } catch (e) {}
     try {
       if ('caches' in window) {
         const keys = await caches.keys();
@@ -122,18 +176,15 @@
     window.location.replace(u.toString());
   }
 
-  // Bilingual translator for ledger & system messages so Kid/Parent always see messages in their own app language
   function translateMessageText(text, lang) {
     if (!text || typeof text !== 'string') return text;
     let out = text.trim();
-
     if (Array.isArray(window.DEFAULT_TASKS)) {
       for (const task of window.DEFAULT_TASKS) {
         if (lang === 'en' && task.title && task.titleEn && out === task.title) return task.titleEn;
         if (lang === 'zh' && task.title && task.titleEn && out === task.titleEn) return task.title;
       }
     }
-
     if (lang === 'en') {
       const enRules = [
         [/^↩\s*申请未通过退分[：:]\s*(.+)$/i, '↩ Refunded (Declined): $1'],
@@ -193,6 +244,167 @@
     });
   }
 
+  function enhanceKidQuestsWithCaps() {
+    if (state.mode !== 'child' || state.childTab !== 'quests') return;
+    const container = document.getElementById('view-container');
+    if (!container) return;
+    const lang = activeLang();
+    container.querySelectorAll('[data-open-submit]').forEach((el) => {
+      const taskId = el.getAttribute('data-open-submit');
+      if (!taskId) return;
+      const usage = getTaskClaimUsage(taskId);
+      if (usage.cap.period === 'none' || usage.cap.max <= 0) return;
+
+      const card = el.closest('.quest-card, .pop-card, [data-open-submit]') || el;
+      const periodTxt = usage.cap.period === 'day'
+        ? (lang === 'en' ? 'today' : '今日')
+        : (lang === 'en' ? 'wk' : '本周');
+      const badgeText = usage.reached
+        ? (lang === 'en' ? `🔒 ${usage.used}/${usage.cap.max} ${periodTxt}` : `🔒 已满 ${usage.used}/${usage.cap.max}`)
+        : `⏱️ ${usage.used}/${usage.cap.max} ${periodTxt}`;
+
+      if (!card.querySelector('.caasi-cap-pill')) {
+        const metaRow = card.querySelector('.flex.items-center.gap-1\\.5, .flex.items-center.gap-2, .text-xs') || card;
+        const pill = document.createElement('span');
+        pill.className = `caasi-cap-pill ${usage.reached ? 'cap-done' : ''}`;
+        pill.textContent = badgeText;
+        metaRow.appendChild(pill);
+      }
+
+      if (usage.reached) {
+        card.style.opacity = '0.58';
+        card.setAttribute('data-cap-reached', '1');
+        const checkBtn = card.querySelector('button[data-open-submit], .btn-green');
+        if (checkBtn && checkBtn !== card) {
+          checkBtn.classList.remove('btn-green');
+          checkBtn.classList.add('btn-white');
+          checkBtn.textContent = '🔒';
+        }
+      }
+    });
+  }
+
+  function enhanceParentTasksWithCapPanel() {
+    if (state.mode !== 'parent' || state.parentTab !== 'tasks') return;
+    const container = document.getElementById('view-container');
+    if (!container) return;
+    const lang = activeLang();
+
+    const cardRoot = container.querySelector('.pop-card');
+    if (cardRoot && !document.getElementById('parent-cap-panel-banner')) {
+      const cappedDay = state.tasks.filter(q => getTaskCap(q).period === 'day').length;
+      const cappedWeek = state.tasks.filter(q => getTaskCap(q).period === 'week').length;
+      const unlimited = state.tasks.length - cappedDay - cappedWeek;
+      const banner = document.createElement('div');
+      banner.id = 'parent-cap-panel-banner';
+      banner.className = 'mb-4 p-3.5 rounded-2xl border-2 surface-alt space-y-1.5';
+      banner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-black text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）管理面板'}</div>
+          <div class="flex items-center gap-1.5 text-[11px] font-black">
+            <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日限制 ${cappedDay}`}</span>
+            <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周限制 ${cappedWeek}`}</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `Unlimited: ${unlimited}` : `不限 ${unlimited}`}</span>
+          </div>
+        </div>
+        <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'Tap any preset below a task to change how often it can be claimed (synced immediately to Kid iPad).' : '直接在下方每个任务卡片点选上限档位（支持自定义次数），实时同步至小孩 iPad；超限后小孩无法重复领取，若家长拒批会自动释放次数。'}</p>
+      `;
+      const headerRow = cardRoot.firstElementChild;
+      if (headerRow && headerRow.nextSibling) cardRoot.insertBefore(banner, headerRow.nextSibling);
+      else cardRoot.appendChild(banner);
+    }
+
+    container.querySelectorAll('[data-edit-task]').forEach((editBtn) => {
+      const taskId = editBtn.getAttribute('data-edit-task');
+      const row = editBtn.closest('.p-3\\.5');
+      if (!row || row.querySelector('.caasi-parent-cap-row')) return;
+      const q = state.tasks.find(x => x.id === taskId);
+      if (!q) return;
+      const cap = getTaskCap(q);
+      const usage = getTaskClaimUsage(taskId);
+      const presets = [
+        { key: 'none:0', label: lang === 'en' ? '∞ None' : '∞ 不限', p: 'none', m: 0 },
+        { key: 'day:1', label: lang === 'en' ? '1/day' : '1次/天', p: 'day', m: 1 },
+        { key: 'day:2', label: lang === 'en' ? '2/day' : '2次/天', p: 'day', m: 2 },
+        { key: 'week:1', label: lang === 'en' ? '1/wk' : '1次/周', p: 'week', m: 1 },
+        { key: 'week:2', label: lang === 'en' ? '2/wk' : '2次/周', p: 'week', m: 2 }
+      ];
+      const curKey = `${cap.period}:${cap.max}`;
+
+      const capRow = document.createElement('div');
+      capRow.className = 'caasi-parent-cap-row w-full pt-2.5 mt-1 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2';
+      capRow.innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-black text-muted mr-0.5">⏱️ ${lang === 'en' ? 'Cap:' : '上限:'}</span>
+          ${presets.map(pr => `<button type="button" data-set-cap-task="${taskId}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
+          <button type="button" data-custom-cap-task="${taskId}" class="caasi-cap-btn ${!presets.some(pr => pr.key === curKey) ? 'active' : ''}">⚙️ ${!presets.some(pr => pr.key === curKey) ? formatCapLabel(cap, lang) : (lang === 'en' ? 'Custom' : '自定义')}</button>
+        </div>
+        <span class="text-[11px] font-black text-muted">${cap.period === 'none' ? '' : (lang === 'en' ? `Used: ${usage.used}/${cap.max}` : `本期已领 ${usage.used}/${cap.max}`)}</span>
+      `;
+      row.appendChild(capRow);
+    });
+  }
+
+  function openCustomCapModal(taskId) {
+    const q = state.tasks.find(x => x.id === taskId);
+    if (!q) return;
+    const cap = getTaskCap(q);
+    const lang = activeLang();
+    let dlg = document.getElementById('custom-cap-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'custom-cap-dialog';
+      dlg.innerHTML = `
+        <div class="pop-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 id="custom-cap-title" class="text-base font-black leading-tight">⏱️ 自定义领取上限</h3>
+            <button type="button" data-close-dialog="custom-cap-dialog" class="w-9 h-9 rounded-xl surface-alt font-black">✕</button>
+          </div>
+          <p id="custom-cap-task-name" class="text-xs font-bold text-muted"></p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="custom-cap-period" class="block text-xs font-black text-muted mb-1">周期 / Period</label>
+              <select id="custom-cap-period" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
+                <option value="day">每天 / Per Day</option>
+                <option value="week">每周 / Per Week</option>
+                <option value="none">不限 / Unlimited</option>
+              </select>
+            </div>
+            <div>
+              <label for="custom-cap-max" class="block text-xs font-black text-muted mb-1">最多次数 / Max</label>
+              <input id="custom-cap-max" type="number" min="1" max="20" value="1" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
+            </div>
+          </div>
+          <button id="save-custom-cap-btn" type="button" class="btn-3d btn-blue w-full py-3 font-black text-sm">💾 保存上限设置</button>
+        </div>`;
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', (e) => {
+        if (e.target.closest('[data-close-dialog="custom-cap-dialog"]') || e.target === dlg) { dlg.close(); return; }
+        if (e.target.closest('#save-custom-cap-btn')) {
+          const tid = dlg.getAttribute('data-task-id');
+          const target = state.tasks.find(x => x.id === tid);
+          if (target) {
+            const p = document.getElementById('custom-cap-period').value;
+            const m = p === 'none' ? 0 : Math.max(1, Math.min(20, parseInt(document.getElementById('custom-cap-max').value, 10) || 1));
+            target.cap = { period: p, max: m };
+            saveState(true);
+            AudioEngine.submit();
+            showToast(activeLang() === 'en' ? `Cap saved: ${formatCapLabel(target.cap, 'en')}` : `已保存上限：${formatCapLabel(target.cap, 'zh')}`, 'success');
+            window.renderShell();
+          }
+          dlg.close();
+        }
+      });
+    }
+    dlg.setAttribute('data-task-id', taskId);
+    document.getElementById('custom-cap-title').textContent = lang === 'en' ? '⏱️ Custom Claim Cap' : '⏱️ 自定义任务领取上限';
+    document.getElementById('custom-cap-task-name').textContent = taskTitle(q);
+    document.getElementById('custom-cap-period').value = cap.period === 'none' ? 'day' : cap.period;
+    document.getElementById('custom-cap-max').value = cap.max > 0 ? cap.max : 3;
+    document.getElementById('save-custom-cap-btn').textContent = lang === 'en' ? '💾 Save Cap' : '💾 保存上限设置';
+    dlg.showModal();
+  }
+
   function openKidSyncModal() {
     let dlg = document.getElementById('kid-sync-dialog');
     if (!dlg) {
@@ -226,10 +438,7 @@
         </div>`;
       document.body.appendChild(dlg);
       dlg.addEventListener('click', (e) => {
-        if (e.target.closest('[data-close-dialog="kid-sync-dialog"]') || e.target === dlg) {
-          dlg.close();
-          return;
-        }
+        if (e.target.closest('[data-close-dialog="kid-sync-dialog"]') || e.target === dlg) { dlg.close(); return; }
         if (e.target.closest('#kid-save-cloud-btn')) {
           state.cloudSync.dbUrl = document.getElementById('kid-cloud-db-url').value.trim();
           state.cloudSync.familyCode = document.getElementById('kid-cloud-family-code').value.trim();
@@ -260,6 +469,7 @@
   }
 
   function applyEditionUI() {
+    ensureDefaultTaskCaps();
     if (IS_KID_APP && state.mode !== 'child') {
       state.mode = 'child';
       saveState(false);
@@ -268,7 +478,6 @@
     const coinSrc = IS_PARENT_APP ? './icon-c-coin-parent.svg' : './c-coin.svg';
     const refreshTip = activeLang() === 'en' ? `${APP_VER} · Tap to refresh PWA & Firebase` : `${APP_VER} · 点一下强制刷新 PWA 与云端数据`;
 
-    // 1. Sidebar App Icon (iPad Landscape / Desktop) with Version Badge on bottom-right corner
     const sbIcon = document.getElementById('sidebar-theme-icon');
     if (sbIcon) {
       sbIcon.classList.add('caasi-icon-ver-wrap');
@@ -277,7 +486,6 @@
       sbIcon.innerHTML = `<img src="${coinSrc}" alt="Caasi" class="w-8 h-8 rounded-lg"><span class="caasi-icon-ver-badge">${APP_VER}</span>`;
     }
 
-    // 2. Mobile / iPad Portrait App Icon with Version Badge on bottom-right corner (Kid Stage + Parent Header)
     const menuBtn = document.getElementById('open-menu-drawer-btn');
     if (menuBtn && menuBtn.parentElement) {
       let mobIconBtn = document.getElementById('mobile-app-icon-refresh-btn');
@@ -301,7 +509,6 @@
       mobParentIcon.innerHTML = `<img src="${coinSrc}" alt="Caasi 家长版" class="w-7 h-7 rounded-lg"><span class="caasi-icon-ver-badge">${APP_VER}</span>`;
     }
 
-    // 3. Mode Switch Buttons
     const sbModeBtn = document.getElementById('sidebar-mode-btn');
     const mobModeBtn = document.getElementById('mobile-mode-btn');
     if (IS_KID_APP) {
@@ -311,7 +518,6 @@
       if (mobModeBtn) mobModeBtn.classList.remove('hidden');
     }
 
-    // 4. Parent Edition quick 1-tap return pill when previewing Kid Mode on phone/iPad portrait
     let quickParentBtn = document.getElementById('parent-quick-return-btn');
     if (IS_PARENT_APP && !isParent) {
       if (!quickParentBtn && menuBtn && menuBtn.parentElement) {
@@ -334,7 +540,6 @@
       quickParentBtn.classList.add('hidden');
     }
 
-    // 5. Update Menu Drawer button (Kid = Firebase Sync only; Parent = Instant Return to Parent)
     const drawerBtn = document.getElementById('drawer-parent-btn');
     if (drawerBtn) {
       const lang = activeLang();
@@ -350,11 +555,11 @@
       }
     }
 
-    // 6. Localize rendered ledger & messages to match active app language
+    enhanceKidQuestsWithCaps();
+    enhanceParentTasksWithCapPanel();
     localizeRenderedLedger();
   }
 
-  // Wrap renderShell so edition constraints & bilingual localization always apply
   if (typeof window.renderShell === 'function') {
     const origRenderShell = window.renderShell;
     window.renderShell = function () {
@@ -364,24 +569,17 @@
     };
   }
 
-  // Override openPinGate globally
   window.openPinGate = function () {
-    if (IS_KID_APP) {
-      openKidSyncModal();
-      return;
-    }
+    if (IS_KID_APP) { openKidSyncModal(); return; }
     if (IS_PARENT_APP) {
       state.mode = (state.mode === 'parent') ? 'child' : 'parent';
       saveState(false);
       AudioEngine.tap();
       window.renderShell();
-      return;
     }
   };
 
-  // Capture-phase click interception
   document.addEventListener('click', (e) => {
-    // 0. Tap App Icon / Version Badge -> Force refresh BOTH Firebase DB & PWA
     if (e.target.closest('[data-caasi-refresh-trigger="1"]')) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -390,7 +588,54 @@
       return;
     }
 
-    // 1. Mode switch buttons (Parent = instant toggle no PIN; Kid = blocked)
+    const capBtn = e.target.closest('[data-set-cap-task]');
+    if (capBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const tid = capBtn.getAttribute('data-set-cap-task');
+      const p = capBtn.getAttribute('data-cap-period');
+      const m = Number(capBtn.getAttribute('data-cap-max')) || 0;
+      const q = state.tasks.find(x => x.id === tid);
+      if (q) {
+        q.cap = { period: p, max: m };
+        saveState(true);
+        AudioEngine.tap();
+        showToast(activeLang() === 'en' ? `Cap updated: ${formatCapLabel(q.cap, 'en')}` : `已更新上限：${formatCapLabel(q.cap, 'zh')}`, 'success');
+        window.renderShell();
+      }
+      return;
+    }
+
+    const customCapBtn = e.target.closest('[data-custom-cap-task]');
+    if (customCapBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      AudioEngine.tap();
+      openCustomCapModal(customCapBtn.getAttribute('data-custom-cap-task'));
+      return;
+    }
+
+    const openSubEl = e.target.closest('[data-open-submit]');
+    if (openSubEl && state.mode === 'child') {
+      const tid = openSubEl.getAttribute('data-open-submit');
+      const usage = getTaskClaimUsage(tid);
+      if (usage.reached) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (typeof AudioEngine !== 'undefined') AudioEngine.error();
+        const q = state.tasks.find(x => x.id === tid);
+        const lang = activeLang();
+        const capStr = formatCapLabel(usage.cap, lang);
+        showToast(
+          lang === 'en'
+            ? `Cap reached! "${taskTitle(q)}" is limited to ${capStr} (${usage.used}/${usage.cap.max})`
+            : `已达领取上限！「${taskTitle(q)}」限制为${capStr}（${usage.used}/${usage.cap.max}）`,
+          'warn'
+        );
+        return;
+      }
+    }
+
     if (e.target.closest('#sidebar-mode-btn') || e.target.closest('#mobile-mode-btn')) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -403,15 +648,13 @@
       return;
     }
 
-    // 2. Menu drawer bottom button
     if (e.target.closest('#drawer-parent-btn')) {
       e.preventDefault();
       e.stopImmediatePropagation();
       const drawer = document.getElementById('menu-drawer-dialog');
       if (drawer && drawer.open) drawer.close();
-      if (IS_KID_APP) {
-        openKidSyncModal();
-      } else if (IS_PARENT_APP) {
+      if (IS_KID_APP) openKidSyncModal();
+      else if (IS_PARENT_APP) {
         state.mode = 'parent';
         saveState(false);
         AudioEngine.tap();
@@ -420,7 +663,6 @@
       return;
     }
 
-    // 3. Sync status pill in sidebar
     if (e.target.closest('#sync-status-pill') && IS_KID_APP) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -429,12 +671,10 @@
       return;
     }
 
-    // 4. Refresh menu drawer button label when opening menu drawer
     if (e.target.closest('#open-menu-drawer-btn')) {
       setTimeout(applyEditionUI, 0);
     }
 
-    // 5. Copy Pairing Link in Parent Edition -> always target Kid Edition root URL
     if (e.target.closest('#copy-pair-link-btn') && IS_PARENT_APP) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -475,9 +715,7 @@
     }
   }, true);
 
-  // Enforce initial boot mode & default landing tab:
-  // - Parent Edition: always boots to Parent Mode (Full Version)
-  // - Kid Edition: always boots to Kid Mode AND lands directly on Quests tab ('quests')!
+  ensureDefaultTaskCaps();
   if (IS_PARENT_APP) {
     state.mode = 'parent';
     saveState(false);
@@ -491,7 +729,6 @@
     if (pinDlg && pinDlg.open) pinDlg.close();
   }
 
-  // Auto Version Refresh on EVERY App Open & Foreground Resume
   let lastVersionCheckAt = 0;
   async function autoCheckAppVersion(forceCheck) {
     const now = Date.now();
