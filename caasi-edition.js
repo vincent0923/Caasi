@@ -1,24 +1,45 @@
-/* Caasi v35: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
+/* Caasi v36: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
    App-Icon Version Refresh (PWA + Firebase), Bilingual Ledger Localization,
-   Parent Task Claim Cap Manager & Kid Cap Enforcement, Auto Version Refresh */
+   Parent Task Claim Cap Manager (Daily / Every-N-Days / Weekly) & Kid Cap Enforcement */
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v35';
+  const APP_VER = 'v36';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
   const DEFAULT_FIREBASE_URL = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-  // Default claim caps for preset tasks (can be edited anytime in Parent Task Cap Panel)
+  // Extra preset tasks auto-merged if missing
+  const EXTRA_PRESET_TASKS = [
+    {
+      id: 'FIX-FLOOR-TIDY',
+      icon: '🧦',
+      title: '收拾地上物品（袜子、玩具等）',
+      titleEn: 'Pick Up Floor Items (Socks, Toys, etc.)',
+      domain: 'housekeeping',
+      rarity: 'common',
+      stars: 1,
+      zone: 'kid_room',
+      zones: ['kid_room', 'tv_room', 'hallway'],
+      basePoints: 100,
+      deadlineType: 'none',
+      photoPolicy: 'optional',
+      enabled: true,
+      cap: { period: 'days', intervalDays: 3, max: 1 }
+    }
+  ];
+
+  // Default claim caps for preset tasks (editable anytime in Parent Task Cap Panel)
   const DEFAULT_TASK_CAPS = {
-    'HLT-MILK': { period: 'day', max: 1 },       // 喝奶 once a day
-    'DDL-03': { period: 'day', max: 1 },         // 9:30 早睡 once a day
-    'RAR-02': { period: 'day', max: 1 },         // 饭后收碗/好好吃饭 once a day
-    'DDL-HW': { period: 'week', max: 1 },        // 每周作业 once a week
-    'RAR-TENNIS': { period: 'week', max: 2 },    // 网球训练 twice a week
-    'RAR-WUKONG': { period: 'week', max: 1 },    // 悟空课 once a week
-    'EXT-WUKONG-HW': { period: 'week', max: 1 }, // 悟空作业 once a week
+    'HLT-MILK': { period: 'day', max: 1 },
+    'DDL-03': { period: 'day', max: 1 },
+    'RAR-02': { period: 'day', max: 1 },
+    'FIX-FLOOR-TIDY': { period: 'days', intervalDays: 3, max: 1 },
+    'DDL-HW': { period: 'week', max: 1 },
+    'RAR-TENNIS': { period: 'week', max: 2 },
+    'RAR-WUKONG': { period: 'week', max: 1 },
+    'EXT-WUKONG-HW': { period: 'week', max: 1 },
     'UPK-01': { period: 'week', max: 1 },
     'UPK-02': { period: 'week', max: 1 },
     'UPK-03': { period: 'week', max: 1 },
@@ -28,8 +49,10 @@
 
   function getTaskCap(q) {
     if (!q) return { period: 'none', max: 0 };
-    if (q.cap && typeof q.cap === 'object' && (q.cap.period === 'day' || q.cap.period === 'week' || q.cap.period === 'none')) {
-      return { period: q.cap.period, max: Math.max(0, Number(q.cap.max) || 0) };
+    if (q.cap && typeof q.cap === 'object' && ['day', 'days', 'week', 'none'].includes(q.cap.period)) {
+      const res = { period: q.cap.period, max: Math.max(0, Number(q.cap.max) || 0) };
+      if (res.period === 'days') res.intervalDays = Math.max(2, Number(q.cap.intervalDays) || 3);
+      return res;
     }
     if (DEFAULT_TASK_CAPS[q.id]) return Object.assign({}, DEFAULT_TASK_CAPS[q.id]);
     const txt = `${q.title || ''} ${q.titleEn || ''}`.toLowerCase();
@@ -38,9 +61,18 @@
     return { period: 'none', max: 0 };
   }
 
-  function ensureDefaultTaskCaps() {
+  function ensureDefaultTasksAndCaps() {
     if (!Array.isArray(state.tasks)) return;
     let changed = false;
+    EXTRA_PRESET_TASKS.forEach(pt => {
+      if (!state.tasks.some(x => x.id === pt.id)) {
+        state.tasks.push(JSON.parse(JSON.stringify(pt)));
+        changed = true;
+      }
+      if (Array.isArray(window.DEFAULT_TASKS) && !window.DEFAULT_TASKS.some(x => x.id === pt.id)) {
+        window.DEFAULT_TASKS.push(JSON.parse(JSON.stringify(pt)));
+      }
+    });
     state.tasks.forEach(q => {
       if (!q.cap) {
         q.cap = getTaskCap(q);
@@ -64,21 +96,39 @@
     const q = (state.tasks || []).find(x => x.id === taskId);
     const cap = getTaskCap(q);
     if (!q || cap.period === 'none' || cap.max <= 0) {
-      return { cap, used: 0, remaining: Infinity, reached: false };
+      return { cap, used: 0, remaining: Infinity, reached: false, daysUntilReset: 0 };
     }
     const now = new Date();
-    const windowStart = cap.period === 'day' ? getStartOfLocalDay(now) : getStartOfLocalWeek(now);
-    const used = (state.submissions || []).filter(s => {
+    const todayStart = getStartOfLocalDay(now);
+    let windowStart = todayStart;
+    if (cap.period === 'week') {
+      windowStart = getStartOfLocalWeek(now);
+    } else if (cap.period === 'days') {
+      const n = Math.max(2, Number(cap.intervalDays) || 3);
+      windowStart = todayStart - (n - 1) * 86400000;
+    }
+
+    const matching = (state.submissions || []).filter(s => {
       if (s.taskId !== taskId) return false;
       if (s.status === 'rejected' || s.status === 'cancelled') return false;
       const ts = new Date(s.createdAt || s.submittedAt || s.time || 0).getTime();
       return ts >= windowStart;
-    }).length;
+    });
+    const used = matching.length;
+    let daysUntilReset = 0;
+    if (used >= cap.max && cap.period === 'days' && matching.length > 0) {
+      const n = Math.max(2, Number(cap.intervalDays) || 3);
+      const oldestTs = Math.min(...matching.map(s => new Date(s.createdAt || s.submittedAt || s.time || 0).getTime()));
+      const oldestDayStart = getStartOfLocalDay(new Date(oldestTs));
+      const unlockDayStart = oldestDayStart + n * 86400000;
+      daysUntilReset = Math.max(1, Math.ceil((unlockDayStart - todayStart) / 86400000));
+    }
     return {
       cap,
       used,
       remaining: Math.max(0, cap.max - used),
-      reached: used >= cap.max
+      reached: used >= cap.max,
+      daysUntilReset
     };
   }
 
@@ -89,13 +139,17 @@
     if (cap.period === 'day') {
       return lang === 'en' ? `${cap.max}x / day` : `每天 ${cap.max} 次`;
     }
+    if (cap.period === 'days') {
+      const n = Math.max(2, Number(cap.intervalDays) || 3);
+      return lang === 'en' ? `${cap.max}x / ${n} days` : `每 ${n} 天 ${cap.max} 次`;
+    }
     return lang === 'en' ? `${cap.max}x / week` : `每周 ${cap.max} 次`;
   }
 
   function injectLayoutStyles() {
-    if (document.getElementById('caasi-v35-layout-fixes')) return;
+    if (document.getElementById('caasi-v36-layout-fixes')) return;
     const style = document.createElement('style');
-    style.id = 'caasi-v35-layout-fixes';
+    style.id = 'caasi-v36-layout-fixes';
     style.textContent = `
       #pwa-version-refresh-btn { display: none !important; }
       body::before {
@@ -256,12 +310,21 @@
       if (usage.cap.period === 'none' || usage.cap.max <= 0) return;
 
       const card = el.closest('.quest-card, .pop-card, [data-open-submit]') || el;
-      const periodTxt = usage.cap.period === 'day'
-        ? (lang === 'en' ? 'today' : '今日')
-        : (lang === 'en' ? 'wk' : '本周');
-      const badgeText = usage.reached
-        ? (lang === 'en' ? `🔒 ${usage.used}/${usage.cap.max} ${periodTxt}` : `🔒 已满 ${usage.used}/${usage.cap.max}`)
-        : `⏱️ ${usage.used}/${usage.cap.max} ${periodTxt}`;
+      let periodTxt = '';
+      if (usage.cap.period === 'day') periodTxt = lang === 'en' ? 'today' : '今日';
+      else if (usage.cap.period === 'days') periodTxt = lang === 'en' ? `${usage.cap.intervalDays}d` : `${usage.cap.intervalDays}天`;
+      else periodTxt = lang === 'en' ? 'wk' : '本周';
+
+      let badgeText = '';
+      if (usage.reached) {
+        if (usage.cap.period === 'days' && usage.daysUntilReset > 0) {
+          badgeText = lang === 'en' ? `🔒 ${usage.daysUntilReset}d left` : `🔒 ${usage.daysUntilReset}天后可领`;
+        } else {
+          badgeText = lang === 'en' ? `🔒 ${usage.used}/${usage.cap.max} ${periodTxt}` : `🔒 已满 ${usage.used}/${usage.cap.max}`;
+        }
+      } else {
+        badgeText = `⏱️ ${usage.used}/${usage.cap.max} ${periodTxt}`;
+      }
 
       if (!card.querySelector('.caasi-cap-pill')) {
         const metaRow = card.querySelector('.flex.items-center.gap-1\\.5, .flex.items-center.gap-2, .text-xs') || card;
@@ -293,21 +356,23 @@
     const cardRoot = container.querySelector('.pop-card');
     if (cardRoot && !document.getElementById('parent-cap-panel-banner')) {
       const cappedDay = state.tasks.filter(q => getTaskCap(q).period === 'day').length;
+      const cappedNDays = state.tasks.filter(q => getTaskCap(q).period === 'days').length;
       const cappedWeek = state.tasks.filter(q => getTaskCap(q).period === 'week').length;
-      const unlimited = state.tasks.length - cappedDay - cappedWeek;
+      const unlimited = state.tasks.length - cappedDay - cappedNDays - cappedWeek;
       const banner = document.createElement('div');
       banner.id = 'parent-cap-panel-banner';
       banner.className = 'mb-4 p-3.5 rounded-2xl border-2 surface-alt space-y-1.5';
       banner.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-black text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）管理面板'}</div>
-          <div class="flex items-center gap-1.5 text-[11px] font-black">
-            <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日限制 ${cappedDay}`}</span>
-            <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周限制 ${cappedWeek}`}</span>
-            <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `Unlimited: ${unlimited}` : `不限 ${unlimited}`}</span>
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
+            <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日 ${cappedDay}`}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600">${lang === 'en' ? `N-Day: ${cappedNDays}` : `隔天 ${cappedNDays}`}</span>
+            <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周 ${cappedWeek}`}</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `∞: ${unlimited}` : `不限 ${unlimited}`}</span>
           </div>
         </div>
-        <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'Tap any preset below a task to change how often it can be claimed (synced immediately to Kid iPad).' : '直接在下方每个任务卡片点选上限档位（支持自定义次数），实时同步至小孩 iPad；超限后小孩无法重复领取，若家长拒批会自动释放次数。'}</p>
+        <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'Tap any preset below a task (supports daily, every N days, or weekly).' : '直接在下方每个任务点选上限档位（支持每天、每N天、每周及自定义），实时同步到小孩 iPad。'}</p>
       `;
       const headerRow = cardRoot.firstElementChild;
       if (headerRow && headerRow.nextSibling) cardRoot.insertBefore(banner, headerRow.nextSibling);
@@ -323,21 +388,23 @@
       const cap = getTaskCap(q);
       const usage = getTaskClaimUsage(taskId);
       const presets = [
-        { key: 'none:0', label: lang === 'en' ? '∞ None' : '∞ 不限', p: 'none', m: 0 },
-        { key: 'day:1', label: lang === 'en' ? '1/day' : '1次/天', p: 'day', m: 1 },
-        { key: 'day:2', label: lang === 'en' ? '2/day' : '2次/天', p: 'day', m: 2 },
-        { key: 'week:1', label: lang === 'en' ? '1/wk' : '1次/周', p: 'week', m: 1 },
-        { key: 'week:2', label: lang === 'en' ? '2/wk' : '2次/周', p: 'week', m: 2 }
+        { key: 'none:0:0', label: lang === 'en' ? '∞ None' : '∞ 不限', p: 'none', m: 0, d: 0 },
+        { key: 'day:1:0', label: lang === 'en' ? '1/day' : '1次/天', p: 'day', m: 1, d: 0 },
+        { key: 'day:2:0', label: lang === 'en' ? '2/day' : '2次/天', p: 'day', m: 2, d: 0 },
+        { key: 'days:1:3', label: lang === 'en' ? '1/3d' : '1次/3天', p: 'days', m: 1, d: 3 },
+        { key: 'week:1:0', label: lang === 'en' ? '1/wk' : '1次/周', p: 'week', m: 1, d: 0 },
+        { key: 'week:2:0', label: lang === 'en' ? '2/wk' : '2次/周', p: 'week', m: 2, d: 0 }
       ];
-      const curKey = `${cap.period}:${cap.max}`;
+      const curKey = `${cap.period}:${cap.max}:${cap.period === 'days' ? (cap.intervalDays || 3) : 0}`;
+      const isPreset = presets.some(pr => pr.key === curKey);
 
       const capRow = document.createElement('div');
       capRow.className = 'caasi-parent-cap-row w-full pt-2.5 mt-1 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2';
       capRow.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="text-[11px] font-black text-muted mr-0.5">⏱️ ${lang === 'en' ? 'Cap:' : '上限:'}</span>
-          ${presets.map(pr => `<button type="button" data-set-cap-task="${taskId}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
-          <button type="button" data-custom-cap-task="${taskId}" class="caasi-cap-btn ${!presets.some(pr => pr.key === curKey) ? 'active' : ''}">⚙️ ${!presets.some(pr => pr.key === curKey) ? formatCapLabel(cap, lang) : (lang === 'en' ? 'Custom' : '自定义')}</button>
+          ${presets.map(pr => `<button type="button" data-set-cap-task="${taskId}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" data-cap-days="${pr.d}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
+          <button type="button" data-custom-cap-task="${taskId}" class="caasi-cap-btn ${!isPreset ? 'active' : ''}">⚙️ ${!isPreset ? formatCapLabel(cap, lang) : (lang === 'en' ? 'Custom' : '自定义')}</button>
         </div>
         <span class="text-[11px] font-black text-muted">${cap.period === 'none' ? '' : (lang === 'en' ? `Used: ${usage.used}/${cap.max}` : `本期已领 ${usage.used}/${cap.max}`)}</span>
       `;
@@ -366,6 +433,7 @@
               <label for="custom-cap-period" class="block text-xs font-black text-muted mb-1">周期 / Period</label>
               <select id="custom-cap-period" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
                 <option value="day">每天 / Per Day</option>
+                <option value="days">每 N 天 / Every N Days</option>
                 <option value="week">每周 / Per Week</option>
                 <option value="none">不限 / Unlimited</option>
               </select>
@@ -375,9 +443,16 @@
               <input id="custom-cap-max" type="number" min="1" max="20" value="1" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
             </div>
           </div>
+          <div id="custom-cap-days-wrap" class="hidden">
+            <label for="custom-cap-days" class="block text-xs font-black text-muted mb-1">间隔天数 (N) / Interval Days</label>
+            <input id="custom-cap-days" type="number" min="2" max="30" value="3" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
+          </div>
           <button id="save-custom-cap-btn" type="button" class="btn-3d btn-blue w-full py-3 font-black text-sm">💾 保存上限设置</button>
         </div>`;
       document.body.appendChild(dlg);
+      dlg.querySelector('#custom-cap-period').addEventListener('change', (ev) => {
+        dlg.querySelector('#custom-cap-days-wrap').classList.toggle('hidden', ev.target.value !== 'days');
+      });
       dlg.addEventListener('click', (e) => {
         if (e.target.closest('[data-close-dialog="custom-cap-dialog"]') || e.target === dlg) { dlg.close(); return; }
         if (e.target.closest('#save-custom-cap-btn')) {
@@ -386,7 +461,11 @@
           if (target) {
             const p = document.getElementById('custom-cap-period').value;
             const m = p === 'none' ? 0 : Math.max(1, Math.min(20, parseInt(document.getElementById('custom-cap-max').value, 10) || 1));
-            target.cap = { period: p, max: m };
+            const newCap = { period: p, max: m };
+            if (p === 'days') {
+              newCap.intervalDays = Math.max(2, Math.min(30, parseInt(document.getElementById('custom-cap-days').value, 10) || 3));
+            }
+            target.cap = newCap;
             saveState(true);
             AudioEngine.submit();
             showToast(activeLang() === 'en' ? `Cap saved: ${formatCapLabel(target.cap, 'en')}` : `已保存上限：${formatCapLabel(target.cap, 'zh')}`, 'success');
@@ -399,8 +478,11 @@
     dlg.setAttribute('data-task-id', taskId);
     document.getElementById('custom-cap-title').textContent = lang === 'en' ? '⏱️ Custom Claim Cap' : '⏱️ 自定义任务领取上限';
     document.getElementById('custom-cap-task-name').textContent = taskTitle(q);
-    document.getElementById('custom-cap-period').value = cap.period === 'none' ? 'day' : cap.period;
-    document.getElementById('custom-cap-max').value = cap.max > 0 ? cap.max : 3;
+    const pVal = cap.period === 'none' ? 'days' : cap.period;
+    document.getElementById('custom-cap-period').value = pVal;
+    document.getElementById('custom-cap-max').value = cap.max > 0 ? cap.max : 1;
+    document.getElementById('custom-cap-days').value = cap.intervalDays || 3;
+    document.getElementById('custom-cap-days-wrap').classList.toggle('hidden', pVal !== 'days');
     document.getElementById('save-custom-cap-btn').textContent = lang === 'en' ? '💾 Save Cap' : '💾 保存上限设置';
     dlg.showModal();
   }
@@ -469,7 +551,7 @@
   }
 
   function applyEditionUI() {
-    ensureDefaultTaskCaps();
+    ensureDefaultTasksAndCaps();
     if (IS_KID_APP && state.mode !== 'child') {
       state.mode = 'child';
       saveState(false);
@@ -595,9 +677,10 @@
       const tid = capBtn.getAttribute('data-set-cap-task');
       const p = capBtn.getAttribute('data-cap-period');
       const m = Number(capBtn.getAttribute('data-cap-max')) || 0;
+      const d = Number(capBtn.getAttribute('data-cap-days')) || 0;
       const q = state.tasks.find(x => x.id === tid);
       if (q) {
-        q.cap = { period: p, max: m };
+        q.cap = p === 'days' ? { period: 'days', intervalDays: d || 3, max: m || 1 } : { period: p, max: m };
         saveState(true);
         AudioEngine.tap();
         showToast(activeLang() === 'en' ? `Cap updated: ${formatCapLabel(q.cap, 'en')}` : `已更新上限：${formatCapLabel(q.cap, 'zh')}`, 'success');
@@ -626,10 +709,13 @@
         const q = state.tasks.find(x => x.id === tid);
         const lang = activeLang();
         const capStr = formatCapLabel(usage.cap, lang);
+        const waitExtra = (usage.cap.period === 'days' && usage.daysUntilReset > 0)
+          ? (lang === 'en' ? ` · unlocks in ${usage.daysUntilReset}d` : ` · ${usage.daysUntilReset} 天后可再领`)
+          : '';
         showToast(
           lang === 'en'
-            ? `Cap reached! "${taskTitle(q)}" is limited to ${capStr} (${usage.used}/${usage.cap.max})`
-            : `已达领取上限！「${taskTitle(q)}」限制为${capStr}（${usage.used}/${usage.cap.max}）`,
+            ? `Cap reached! "${taskTitle(q)}" is limited to ${capStr}${waitExtra}`
+            : `已达领取上限！「${taskTitle(q)}」限制为${capStr}${waitExtra}`,
           'warn'
         );
         return;
@@ -715,7 +801,7 @@
     }
   }, true);
 
-  ensureDefaultTaskCaps();
+  ensureDefaultTasksAndCaps();
   if (IS_PARENT_APP) {
     state.mode = 'parent';
     saveState(false);
