@@ -1,27 +1,26 @@
 # Changelog
 
-All notable changes to **Caasi** are documented here.
+## v34 (2026-12-05)
+- **iPad Portrait & iOS Translucent Status Bar Fix**: Added opaque top safe-area shield (`body::before`) and standalone safe-area top padding so the iOS/iPadOS status bar never overlaps content; added dedicated iPad portrait (`700–1023px`) 2-column quest grid and centered layout.
+- **App Icon Version Badge (PWA + Firebase Refresh)**: Moved version badge (`v34`) to the bottom-right corner of the App Icon (visible on both sidebar and mobile/iPad portrait top bar); tapping force-syncs Firebase DB and refreshes PWA cache/SW.
+- **Kid Default Landing Page**: Kid Edition now always opens directly onto the Quests (`📋`) tab.
+- **Bilingual Ledger Localization**: Dynamically localizes ledger titles & notes (including parent approvals/rejections and preset task names) to match the active app language (`EN` / `中文`).
+- **GitHub Docs & QR Codes**: Added scannable SVG QR codes (`docs/qr-kid.svg`, `docs/qr-parent.svg`) and visual architecture/economy diagrams (`docs/dual-edition-overview.svg`, `docs/ccoin-economy-flow.svg`) to `README.md`.
 
-## v22 — 3-Asset Wealth & Exchange, Restrained Quest UI & Tap-to-Refresh Version Badge (`caasi-v22`)
-- **Three Visible Kid Assets (`★ Points`, `🎮 Screen Time`, `💵 Pocket Money`)**:
-  - Top HUD pill and **Wealth / 财富营地** view display all 3 live balances side by side (`100★ ⇄ 10 min ST ⇄ $1 AUD`).
-  - Free lossless 3-way in-app exchange (`Points ⇄ Screen Time ⇄ Pocket Money`) with instant updates and ledger history.
-  - **Parent-Approved Spend Flow**: Kid submits Screen Time / Pocket Money spend requests to Parents; balance is reserved against double-spending and **only deducted once Parents tap Approve** (and fulfilled offline); Reject leaves balance intact.
-  - Parent **Hero Calibration Panel** now supports calibrating Screen Time (`min`) and Pocket Money (`$AUD`) alongside Points and Level.
-- **Restrained Quest Card Design (Zero Dopamine Rainbow Clutter)**:
-  - Replaced multi-colored competing badges and mixed checkmark colors with **one single subtle left color-code bar** per quest type, calm neutral metadata, and **one unified checkmark button color (`✓`)**.
-- **Subtle Top-Right Version Badge (`v22`) + Auto-Update**:
-  - Added a low-contrast `v22` pill in the top-right corner; tapping it clears code caches (preserving `caasi-assets-v1` images), updates the Service Worker, and forces a cache-busted reload inside standalone PWA mode.
-  - Added `updateViaCache: 'none'`, `visibilitychange` update checks, and automatic `controllerchange` reload so opening the PWA never stays stuck on stale versions.
+## v33 (2026-12-05)
+- **Dual-Edition Split (Same Repo, Two PWAs)**:
+  - **Parent Edition (`parent.html`, Blue Icon)**: Full version, boots directly to Parent Mode with zero-PIN 1-tap switching to/from Kid Mode.
+  - **Kid Edition (`index.html`, Red Icon)**: Managed version locked to Kid Mode with all parent tools removed and only Firebase Cloud Sync accessible.
+- **Auto Version Refresh**: Automatically checks `sw.js` on every app open and foreground resume to refresh to new versions seamlessly.
 
-## v21 — Bespoke Game-UI Buttons, Cards & Audio Across All 7 Themes (`caasi-v21`)
-- Replaced generic toy buttons across Minecraft, Roblox Rivals, Pacific Rim, Godzilla, Metroid, and Gundam with theme-authentic geometry, HUD styling, and expanded per-theme Web Audio sound profiles.
+## v31 (2026-12-05)
+- Replaced Home (`🏠`) tab icon with Quests (`📋`) icon.
+- Restricted Pocket Money redemption to fixed `$1 / $2 / $5 / $10` buttons only (removed custom amount input).
 
-## v20 — Auto-Hydrating Offline Asset Cache (`caasi-v20`)
-- Replaced manual asset upload with a 1.8 KB self-hydrating `caasi-assets.js` loader that automatically extracts all 32 WebP images from Git history (`442df65`) and caches them permanently in `CacheStorage` (`caasi-assets-v1`).
+## v30 (2026-12-05)
+- Simplified to single-currency **C Coin** economy: removed 3-asset in-app swap and 2-merchant canvas plaza.
+- Direct C Coin requests for Screen Time (`15m = 150`, `1h = 400`, `All Day = 2,500`) and Pocket Money (`100 = $1 AUD`) with instant deduction, kid cancel/refund, and parent approve/reject refund.
+- Hardened Firebase multi-device sync (`updatedAt: 0` default, pull-before-push on connect, `cache: 'no-store'`).
 
-## v19 — Modular Flat-Root Architecture (`caasi-v19`)
-- Split the monolithic `index.html` into lightweight modular files (`index.html`, `styles.css`, `caasi-data.js`, `caasi-core.js`, `caasi-ui.js`) and added `README.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, and `LICENSE`.
-
-## v18 — Super Smash Bros. Ultimate Theme & Excel 3-Attribute Filter (`caasi-v18`)
-- Redesigned `[data-theme="nintendo"]` into a Super Smash Bros. Ultimate angular arcade menu style and introduced the Excel-style 3-attribute task filter (1–4 Stars × 4 Types × 8 Zones).
+## v29 (2026-12-04)
+- Slim icon-only left rail (`lg:w-20`), icon-only mobile kid bottom nav, icon-first filter chips, concise quest cards with full instructions inside submit modal.
