@@ -1,17 +1,48 @@
-/* Caasi v36: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
+/* Caasi v37: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
    App-Icon Version Refresh (PWA + Firebase), Bilingual Ledger Localization,
-   Parent Task Claim Cap Manager (Daily / Every-N-Days / Weekly) & Kid Cap Enforcement */
+   Parent Task Claim Cap Manager (Daily / Every-N-Days / Weekly),
+   Weekday 9:30 / Weekend 10:30 Bedtime, AM/PM Brush Teeth (50 pts),
+   and Full Firebase Task Sync */
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v36';
+  const APP_VER = 'v37';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
   const DEFAULT_FIREBASE_URL = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-  // Extra preset tasks auto-merged if missing
   const EXTRA_PRESET_TASKS = [
+    {
+      id: 'HLT-BRUSH-AM',
+      icon: '🪥',
+      title: '早上刷牙',
+      titleEn: 'Morning Brush Teeth',
+      domain: 'health',
+      rarity: 'common',
+      stars: 1,
+      zone: 'kid_room',
+      basePoints: 50,
+      deadlineType: 'none',
+      photoPolicy: 'none',
+      enabled: true,
+      cap: { period: 'day', max: 1 }
+    },
+    {
+      id: 'HLT-BRUSH-PM',
+      icon: '🪥',
+      title: '晚上刷牙',
+      titleEn: 'Night Brush Teeth',
+      domain: 'health',
+      rarity: 'common',
+      stars: 1,
+      zone: 'kid_room',
+      basePoints: 50,
+      deadlineType: 'none',
+      photoPolicy: 'none',
+      enabled: true,
+      cap: { period: 'day', max: 1 }
+    },
     {
       id: 'FIX-FLOOR-TIDY',
       icon: '🧦',
@@ -30,9 +61,10 @@
     }
   ];
 
-  // Default claim caps for preset tasks (editable anytime in Parent Task Cap Panel)
   const DEFAULT_TASK_CAPS = {
     'HLT-MILK': { period: 'day', max: 1 },
+    'HLT-BRUSH-AM': { period: 'day', max: 1 },
+    'HLT-BRUSH-PM': { period: 'day', max: 1 },
     'DDL-03': { period: 'day', max: 1 },
     'RAR-02': { period: 'day', max: 1 },
     'FIX-FLOOR-TIDY': { period: 'days', intervalDays: 3, max: 1 },
@@ -56,14 +88,32 @@
     }
     if (DEFAULT_TASK_CAPS[q.id]) return Object.assign({}, DEFAULT_TASK_CAPS[q.id]);
     const txt = `${q.title || ''} ${q.titleEn || ''}`.toLowerCase();
-    if (/刷牙|brush.*teeth|teeth/.test(txt)) return { period: 'day', max: 2 };
+    if (/刷牙|brush.*teeth|teeth/.test(txt)) return { period: 'day', max: 1 };
     if (/meal|吃饭|喝奶|milk|bed|睡/.test(txt)) return { period: 'day', max: 1 };
     return { period: 'none', max: 0 };
   }
 
-  function ensureDefaultTasksAndCaps() {
+  let didInitialTaskCloudPush = false;
+  function ensureDefaultTasksAndCaps(allowCloudPush) {
     if (!Array.isArray(state.tasks)) return;
     let changed = false;
+
+    const bedtimeTitleZh = '准时上床睡觉（周一至五 9:30 · 周末 10:30）';
+    const bedtimeTitleEn = 'Bedtime On Time (Mon–Fri 9:30 PM · Weekend 10:30 PM)';
+    const ddlTask = state.tasks.find(x => x.id === 'DDL-03');
+    if (ddlTask && (ddlTask.title === '9:30 准时上床睡觉' || ddlTask.titleEn === 'In Bed by 9:30 PM')) {
+      ddlTask.title = bedtimeTitleZh;
+      ddlTask.titleEn = bedtimeTitleEn;
+      changed = true;
+    }
+    if (Array.isArray(window.DEFAULT_TASKS)) {
+      const defDdl = window.DEFAULT_TASKS.find(x => x.id === 'DDL-03');
+      if (defDdl) {
+        defDdl.title = bedtimeTitleZh;
+        defDdl.titleEn = bedtimeTitleEn;
+      }
+    }
+
     EXTRA_PRESET_TASKS.forEach(pt => {
       if (!state.tasks.some(x => x.id === pt.id)) {
         state.tasks.push(JSON.parse(JSON.stringify(pt)));
@@ -73,13 +123,45 @@
         window.DEFAULT_TASKS.push(JSON.parse(JSON.stringify(pt)));
       }
     });
+
     state.tasks.forEach(q => {
       if (!q.cap) {
         q.cap = getTaskCap(q);
         changed = true;
       }
     });
-    if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    if (changed) {
+      if (allowCloudPush && !didInitialTaskCloudPush && typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
+        didInitialTaskCloudPush = true;
+        saveState(true);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+    }
+  }
+
+  if (typeof window.getCountdownText === 'function') {
+    const origGetCountdownText = window.getCountdownText;
+    window.getCountdownText = function (dl) {
+      if (dl === 'daily_2130') {
+        const now = new Date();
+        const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
+        let target = new Date(now);
+        target.setHours(isWeekend(target) ? 22 : 21, 30, 0, 0);
+        if (target <= now) {
+          target.setDate(target.getDate() + 1);
+          target.setHours(isWeekend(target) ? 22 : 21, 30, 0, 0);
+        }
+        const diffMs = Math.max(0, target.getTime() - now.getTime());
+        const hrs = Math.floor(diffMs / 3600000);
+        const mins = Math.floor((diffMs % 3600000) / 60000);
+        const lang = activeLang();
+        const timeStr = isWeekend(target) ? '10:30 PM' : '9:30 PM';
+        return lang === 'en' ? `${timeStr} · ${hrs}h ${mins}m left` : `${isWeekend(target) ? '周末 22:30' : '平日 21:30'} · 剩 ${hrs}小时${mins}分`;
+      }
+      return origGetCountdownText.apply(this, arguments);
+    };
   }
 
   function getStartOfLocalDay(d) {
@@ -147,9 +229,9 @@
   }
 
   function injectLayoutStyles() {
-    if (document.getElementById('caasi-v36-layout-fixes')) return;
+    if (document.getElementById('caasi-v37-layout-fixes')) return;
     const style = document.createElement('style');
-    style.id = 'caasi-v36-layout-fixes';
+    style.id = 'caasi-v37-layout-fixes';
     style.textContent = `
       #pwa-version-refresh-btn { display: none !important; }
       body::before {
@@ -361,18 +443,20 @@
       const unlimited = state.tasks.length - cappedDay - cappedNDays - cappedWeek;
       const banner = document.createElement('div');
       banner.id = 'parent-cap-panel-banner';
-      banner.className = 'mb-4 p-3.5 rounded-2xl border-2 surface-alt space-y-1.5';
+      banner.className = 'mb-4 p-3.5 rounded-2xl border-2 surface-alt space-y-2';
       banner.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-black text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）管理面板'}</div>
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
-            <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日 ${cappedDay}`}</span>
-            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600">${lang === 'en' ? `N-Day: ${cappedNDays}` : `隔天 ${cappedNDays}`}</span>
-            <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周 ${cappedWeek}`}</span>
-            <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `∞: ${unlimited}` : `不限 ${unlimited}`}</span>
-          </div>
+          <div class="font-black text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）与云端任务库'}</div>
+          <button id="sync-tasks-firebase-btn" type="button" class="btn-3d btn-green px-3 py-1.5 text-[11px] font-black">☁️ ${lang === 'en' ? 'Save All Tasks to Firebase' : '把全部任务存到 Firebase'}</button>
         </div>
-        <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'Tap any preset below a task (supports daily, every N days, or weekly).' : '直接在下方每个任务点选上限档位（支持每天、每N天、每周及自定义），实时同步到小孩 iPad。'}</p>
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
+          <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日 ${cappedDay}`}</span>
+          <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600">${lang === 'en' ? `N-Day: ${cappedNDays}` : `隔天 ${cappedNDays}`}</span>
+          <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周 ${cappedWeek}`}</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `∞: ${unlimited}` : `不限 ${unlimited}`}</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">${lang === 'en' ? `Total: ${state.tasks.length}` : `共 ${state.tasks.length} 项任务`}</span>
+        </div>
+        <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'All tasks & caps are saved to Firebase automatically on change.' : '每次修改任务或上限都会自动存入 Firebase 并同步到小孩 iPad；也可点右上角绿色按钮一键推送全量任务。'}</p>
       `;
       const headerRow = cardRoot.firstElementChild;
       if (headerRow && headerRow.nextSibling) cardRoot.insertBefore(banner, headerRow.nextSibling);
@@ -551,7 +635,7 @@
   }
 
   function applyEditionUI() {
-    ensureDefaultTasksAndCaps();
+    ensureDefaultTasksAndCaps(false);
     if (IS_KID_APP && state.mode !== 'child') {
       state.mode = 'child';
       saveState(false);
@@ -667,6 +751,20 @@
       e.stopImmediatePropagation();
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
       forceRefreshPwaAndFirebase();
+      return;
+    }
+
+    if (e.target.closest('#sync-tasks-firebase-btn')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      AudioEngine.submit();
+      ensureDefaultTasksAndCaps(false);
+      if (typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
+        saveState(true);
+        showToast(activeLang() === 'en' ? `Synced all ${state.tasks.length} tasks to Firebase!` : `已将全部 ${state.tasks.length} 项任务存入 Firebase！`, 'gold');
+      } else {
+        showToast(activeLang() === 'en' ? 'Connect Firebase in Settings first' : '请先在「设置」填入家庭代码联机 Firebase', 'warn');
+      }
       return;
     }
 
@@ -801,7 +899,7 @@
     }
   }, true);
 
-  ensureDefaultTasksAndCaps();
+  ensureDefaultTasksAndCaps(true);
   if (IS_PARENT_APP) {
     state.mode = 'parent';
     saveState(false);
