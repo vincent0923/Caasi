@@ -14,7 +14,7 @@ function getDefaultState() {
     starFilter: 'all',
     zoneFilter: 'all',
     openFilterMenu: null,
-    updatedAt: Date.now(),
+    updatedAt: 0,
     swapFrom: 'points',
     swapTo: 'st',
     swapUnits: 1,
@@ -80,12 +80,12 @@ function getCloudEndpoint() {
   return `${base}/starquest_families/${code}.json`;
 }
 
-async function pushToCloud() {
+async function pushToCloud(silent = true) {
   const url = getCloudEndpoint();
-  if (!url) return;
+  if (!url) return false;
   try {
     const payload = {
-      updatedAt: state.updatedAt,
+      updatedAt: state.updatedAt || Date.now(),
       profile: state.profile,
       tasks: state.tasks,
       submissions: state.submissions,
@@ -93,19 +93,36 @@ async function pushToCloud() {
       ledger: state.ledger,
       security: state.security
     };
-    await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  } catch (e) { /* Fail gracefully when offline */ }
+    const res = await fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) {
+      if (!silent) showToast(activeLang() === 'en' ? `Cloud write failed (${res.status}) — check Firebase Rules` : `云端写入失败 (${res.status})，请检查 Firebase 规则`, 'warn');
+      return false;
+    }
+    return true;
+  } catch (e) {
+    if (!silent) showToast(activeLang() === 'en' ? 'Cloud sync offline' : '云端连接失败，请检查网络', 'warn');
+    return false;
+  }
 }
 
-async function pullFromCloud(silent = true) {
+async function pullFromCloud(silent = true, force = false) {
   const url = getCloudEndpoint();
-  if (!url) return;
+  if (!url) return false;
   try {
-    const res = await fetch(url);
-    if (!res.ok) return;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) {
+      if (!silent) showToast(activeLang() === 'en' ? `Cloud read failed (${res.status}) — check Firebase Rules` : `云端读取失败 (${res.status})，请检查 Firebase 规则`, 'warn');
+      return false;
+    }
     const remote = await res.json();
-    if (remote && remote.updatedAt && remote.updatedAt > (state.updatedAt || 0)) {
-      state.updatedAt = remote.updatedAt;
+    if (!remote) {
+      if (!silent) showToast(activeLang() === 'en' ? 'No cloud save found yet for this code' : '云端暂无此家庭代码的存档', 'info');
+      return false;
+    }
+    const remoteTs = Number(remote.updatedAt) || 0;
+    const localTs = Number(state.updatedAt) || 0;
+    if (force || remoteTs > localTs) {
+      state.updatedAt = remoteTs || Date.now();
       if (remote.profile) state.profile = Object.assign(state.profile, remote.profile);
       if (remote.tasks) state.tasks = remote.tasks;
       if (remote.submissions) state.submissions = remote.submissions;
@@ -113,29 +130,75 @@ async function pullFromCloud(silent = true) {
       if (remote.ledger) state.ledger = remote.ledger;
       if (remote.security) state.security = remote.security;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-
-
-
-renderShell();
+      renderShell();
       if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
+      return true;
     }
-  } catch (e) {}
+    if (!silent) showToast(activeLang() === 'en' ? 'Already up to date with cloud!' : '已是云端最新存档！', 'success');
+    return true;
+  } catch (e) {
+    if (!silent) showToast(activeLang() === 'en' ? 'Cloud sync failed — check network' : '同步失败，请检查网络', 'warn');
+    return false;
+  }
+}
+
+async function connectAndSyncCloud() {
+  const url = getCloudEndpoint();
+  if (!url) {
+    saveState(false);
+    showToast(activeLang() === 'en' ? 'Switched to Local Storage' : '已切换为仅本机存储', 'info');
+    renderShell();
+    return;
+  }
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) {
+      showToast(activeLang() === 'en' ? `Firebase error (${res.status}) — check Rules` : `Firebase 连接失败 (${res.status})，请检查数据库规则`, 'warn');
+      return;
+    }
+    const remote = await res.json();
+    if (remote && remote.profile) {
+      // Cloud already has family data -> pull it down instead of overwriting with a blank device!
+      state.updatedAt = Number(remote.updatedAt) || Date.now();
+      state.profile = Object.assign(state.profile, remote.profile);
+      if (remote.tasks) state.tasks = remote.tasks;
+      if (remote.submissions) state.submissions = remote.submissions;
+      if (remote.redemptions) state.redemptions = remote.redemptions;
+      if (remote.ledger) state.ledger = remote.ledger;
+      if (remote.security) state.security = remote.security;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderShell();
+      showToast(activeLang() === 'en' ? 'Connected & pulled family data!' : '已连接云端并同步全家存档！', 'success');
+    } else {
+      // Brand new family code in Firebase -> push current device state to initialize
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const ok = await pushToCloud(false);
+      renderShell();
+      if (ok) showToast(activeLang() === 'en' ? 'Cloud Sync Connected & Initialized!' : '云端存档已创建并连接成功！', 'success');
+    }
+  } catch (e) {
+    showToast(activeLang() === 'en' ? 'Cannot reach Firebase — check URL/network' : '无法连接 Firebase，请检查网址或网络', 'warn');
+  }
 }
 
 function saveState(syncCloud = true) {
-  state.updatedAt = Date.now();
+  if (syncCloud) state.updatedAt = Date.now();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch (e) { showToast('Storage nearly full', 'warn'); }
-  if (syncCloud) pushToCloud();
+  if (syncCloud) pushToCloud(true);
 }
 
-// Auto-poll cloud every 6s when Firebase Realtime DB is configured
+// Auto-poll cloud every 5s + pull immediately on startup and when returning to foreground
 let cloudPollTimer = null;
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
-  cloudPollTimer = setInterval(() => { if (getCloudEndpoint()) pullFromCloud(true); }, 6000);
+  cloudPollTimer = setInterval(() => { if (getCloudEndpoint()) pullFromCloud(true, false); }, 5000);
 }
 startCloudPolling();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && getCloudEndpoint()) pullFromCloud(true, false);
+});
 
 function applyTheme(themeId) {
   const t = THEMES[themeId] ? themeId : 'nintendo';
@@ -686,284 +749,17 @@ function renderChildQuests(container) {
   `;
 }
 
-let campRafId = null;
-function stopCampLoop() {
-  if (campRafId) { cancelAnimationFrame(campRafId); campRafId = null; }
-}
-
-const MERCHANT_CATALOG = {
-  ST: {
-    emoji: '🧙‍♂️', portrait: ASSET_URI('npc_wizard'),
-    nameEn: 'Time Wizard', nameZh: '时光魔法师',
-    quoteEn: '"Walked all the way here! Pick your Screen Time!"',
-    quoteZh: '「欢迎光临！想换多少屏幕时间呢？」',
-    items: [
-      { type: 'ST', badge: '15 min', cost: 150, reward: '15 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
-      { type: 'ST', badge: '30 min', cost: 300, reward: '30 min ST', emoji: '🎮', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
-      { type: 'ST', badge: '60 min', cost: 600, reward: '60 min ST', emoji: '🕹️', bg: 'from-[#E0E7FF] to-[#A5B4FC]', border: '#4F46E5' },
-      { type: 'ST', badge: 'Whole Day!', cost: 1200, reward: 'Whole Day ST ($12)', emoji: '👑', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
-    ]
-  },
-  PM: {
-    emoji: '🧔‍♂️', portrait: ASSET_URI('npc_gold'),
-    nameEn: 'Gold Coin Merchant', nameZh: '金币大掌柜',
-    quoteEn: '"Shiny Aussie dollars ready to trade!"',
-    quoteZh: '「叮当当！真金白银澳元都在这儿！」',
-    items: [
-      { type: 'PM', badge: '$1 AUD', cost: 100, reward: '$1 AUD', emoji: '🪙', bg: 'from-[#DCFCE7] to-[#86EFAC]', border: '#22C55E' },
-      { type: 'PM', badge: '$2 AUD', cost: 200, reward: '$2 AUD', emoji: '💵', bg: 'from-[#D1FAE5] to-[#6EE7B7]', border: '#10B981' },
-      { type: 'PM', badge: '$5 AUD', cost: 500, reward: '$5 AUD', emoji: '💰', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' },
-      { type: 'PM', badge: '$10 AUD', cost: 1000, reward: '$10 AUD', emoji: '💎', bg: 'from-[#FFEDD5] to-[#FDBA74]', border: '#F97316' }
-    ]
-  }
-};
-
-// 3-Asset Wealth & Exchange Helpers (100 ★ = 10 min ST = $1 AUD)
-const ASSET_RATES = { points: 100, st: 10, pm: 1 }; // per 1 base unit
-function getAssetBalance(assetKey) {
-  if (assetKey === 'points') return Number(state.profile.currentPoints) || 0;
-  if (assetKey === 'st') return Number(state.profile.screenTimeMins) || 0;
-  if (assetKey === 'pm') return Number(state.profile.pocketMoneyAud) || 0;
-  return 0;
-}
-function getPendingReserved(type) {
-  return (state.redemptions || [])
-    .filter(r => r.status === 'pending_approval' && r.type === type)
-    .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-}
-function getAvailableAsset(assetKey) {
-  const raw = getAssetBalance(assetKey);
-  if (assetKey === 'st') return Math.max(0, raw - getPendingReserved('ST'));
-  if (assetKey === 'pm') return Math.max(0, raw - getPendingReserved('PM'));
-  return raw;
-}
-function formatAssetVal(assetKey, val) {
-  if (assetKey === 'points') return `${val} ★`;
-  if (assetKey === 'st') return `${val} min`;
-  return `$${val} AUD`;
-}
-function executeAssetSwap(fromKey, toKey, units) {
-  const lang = activeLang();
-  if (!fromKey || !toKey || fromKey === toKey) return false;
-  const u = Math.max(1, Math.floor(Number(units) || 0));
-  const cost = u * ASSET_RATES[fromKey];
-  const gain = u * ASSET_RATES[toKey];
-  const avail = getAvailableAsset(fromKey);
-  if (avail < cost) {
-    AudioEngine.error();
-    showToast(lang === 'en' ? `Not enough available balance (need ${formatAssetVal(fromKey, cost)})` : `可用余额不足（需要 ${formatAssetVal(fromKey, cost)}）`, 'warn');
-    return false;
-  }
-  if (fromKey === 'points') state.profile.currentPoints -= cost;
-  else if (fromKey === 'st') state.profile.screenTimeMins -= cost;
-  else if (fromKey === 'pm') state.profile.pocketMoneyAud -= cost;
-
-  if (toKey === 'points') state.profile.currentPoints += gain;
-  else if (toKey === 'st') state.profile.screenTimeMins += gain;
-  else if (toKey === 'pm') state.profile.pocketMoneyAud += gain;
-
-  const title = lang === 'en'
-    ? `⇄ Swapped ${formatAssetVal(fromKey, cost)} → ${formatAssetVal(toKey, gain)}`
-    : `⇄ 资产互换：${formatAssetVal(fromKey, cost)} → ${formatAssetVal(toKey, gain)}`;
-  state.ledger.unshift({ id: 'L-SWP-' + Date.now(), type: 'swap', title, points: toKey === 'points' ? gain : (fromKey === 'points' ? -cost : 0), note: lang === 'en' ? 'Free 3-Asset Exchange' : '自由三资产互换', time: new Date().toISOString() });
-  saveState();
-  AudioEngine.coin();
-  Juice.vibrate(20);
-  Juice.floatingScore(`⇄ +${formatAssetVal(toKey, gain)}`);
-  showToast(title, 'gold');
-  renderShell();
-  return true;
-}
-
-function openMerchantStall(merchantKey) {
-  const m = MERCHANT_CATALOG[merchantKey];
-  if (!m) return;
-  const lang = activeLang(), pts = state.profile.currentPoints;
-  const targetKey = merchantKey === 'ST' ? 'st' : 'pm';
-  const availTarget = getAvailableAsset(targetKey);
-  document.getElementById('merchant-avatar').innerHTML = `<img src="${m.portrait}" alt="Merchant" class="w-full h-full object-contain" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,0.25));">`;
-  document.getElementById('merchant-dialog-title').textContent = lang === 'en' ? m.nameEn : m.nameZh;
-  document.getElementById('merchant-dialog-quote').textContent = lang === 'en'
-    ? `Convert ★ into ${merchantKey === 'ST' ? 'Screen Time' : '$AUD'} or request to spend!`
-    : `可把 ★ 自由换成${merchantKey === 'ST' ? '屏幕时间' : '零花钱'}，或向爸妈申请消费！`;
-  document.getElementById('merchant-items-grid').innerHTML = m.items.map(item => {
-    const canConvert = pts >= item.cost;
-    const units = item.cost / 100;
-    const gainText = merchantKey === 'ST' ? `${units * 10} min` : `$${units} AUD`;
-    return `
-      <div class="pop-card p-3 flex flex-col items-center text-center gap-2 ${canConvert ? 'quest-tile' : 'opacity-80'}">
-        <div class="w-full h-16 rounded-2xl bg-gradient-to-b ${item.bg} border-2 flex items-center justify-center relative" style="border-color:${item.border};">
-          <span class="text-3xl leading-none ${canConvert ? 'float-bob' : ''}">${item.emoji}</span>
-        </div>
-        <div class="text-sm font-black leading-none">+${gainText}</div>
-        <button type="button" data-quick-swap-from="points" data-quick-swap-to="${targetKey}" data-quick-swap-units="${units}" ${canConvert ? '' : 'disabled'} class="btn-3d ${canConvert ? (item.type === 'ST' ? 'btn-blue' : 'btn-green') : 'btn-white'} w-full py-1.5 font-black text-xs flex items-center justify-center gap-1">
-          <span class="inline-flex items-center gap-1">⇄ ${cCoinImg('w-3.5 h-3.5')} ${item.cost}</span>
-        </button>
-      </div>
-    `;
-  }).join('') + `
-    <div class="col-span-2 pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-      <span class="text-xs font-black text-muted">${lang === 'en' ? 'Your balance:' : '当前余额：'} ${formatAssetVal(targetKey, availTarget)}</span>
-      <button type="button" data-open-spend="${merchantKey}" ${availTarget > 0 ? '' : 'disabled'} class="btn-3d btn-gold px-4 py-2 text-xs font-black">${merchantKey === 'ST' ? (lang === 'en' ? '🎮 Spend ST' : '🎮 申请用屏幕时间') : (lang === 'en' ? '💵 Spend $AUD' : '💵 申请花零花钱')}</button>
-    </div>
-  `;
-  AudioEngine.coin();
-  document.getElementById('merchant-dialog').showModal();
-}
-
-let walkToMerchantFn = null;
-
-function initCampPlaza() {
-  stopCampLoop();
-  const canvas = document.getElementById('camp-canvas');
-  if (!canvas) return;
-
-  const ctx = canvas.getContext('2d');
-  const W = 720, H = 405;
-  canvas.width = W; canvas.height = H;
-
-  const activeTh = THEMES[state.profile.activeTheme] || THEMES.nintendo;
-  const imgBg = new Image(); imgBg.src = activeTh.campImg;
-  const imgHero = new Image(); imgHero.src = getActiveHeroForm(activeTh.id).img;
-  const imgWiz = new Image(); imgWiz.src = ASSET_URI('npc_wizard');
-  const imgGold = new Image(); imgGold.src = ASSET_URI('npc_gold');
-
-  const hero = { x: 360, y: 342, facing: 1, walkPhase: 0, targetX: null, targetY: null, targetMerchant: null };
-  const stalls = [
-    { key: 'ST', x: 185, y: 172, stopX: 215, stopY: 222, sprite: imgWiz, badge: '🎮 ST', color: '#1CB0F6' },
-    { key: 'PM', x: 535, y: 172, stopX: 505, stopY: 222, sprite: imgGold, badge: '💵 $AUD', color: '#58CC02' }
-  ];
-  const dusts = [];
-  const ripples = [];
-
-  walkToMerchantFn = (key) => {
-    const st = stalls.find(s => s.key === key);
-    if (!st) return;
-    hero.targetX = st.stopX; hero.targetY = st.stopY; hero.targetMerchant = st.key;
-    ripples.push({ x: st.x, y: st.y + 12, r: 12, a: 0.9, color: st.color });
-    AudioEngine.tap();
-  };
-
-  canvas.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const tx = ((e.clientX - rect.left) / rect.width) * W;
-    const ty = ((e.clientY - rect.top) / rect.height) * H;
-    for (const st of stalls) {
-      if (Math.hypot(tx - st.x, ty - (st.y - 30)) < 115) {
-        walkToMerchantFn(st.key);
-        return;
-      }
-    }
-    hero.targetX = Math.max(70, Math.min(W - 70, tx));
-    hero.targetY = Math.max(195, Math.min(H - 28, ty));
-    hero.targetMerchant = null;
-    ripples.push({ x: hero.targetX, y: hero.targetY, r: 8, a: 0.85, color: '#FFC800' });
-    AudioEngine.tap();
-  });
-
-  // Draw FULL-BODY TRANSPARENT PNG SPRITE standing directly on (x, footY) with ZERO circle!
-  function drawStandingSprite(img, x, footY, targetH, facing = 1, tilt = 0, bobY = 0) {
-    // Soft contact shadow directly under character's feet
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-    ctx.beginPath();
-    ctx.ellipse(x, footY + 2, targetH * 0.28, targetH * 0.1, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (!img.complete || img.naturalWidth === 0) return;
-    const ratio = img.naturalWidth / img.naturalHeight;
-    const drawH = targetH;
-    const drawW = drawH * ratio;
-
-    ctx.save();
-    ctx.translate(x, footY - bobY);
-    ctx.rotate(tilt);
-    ctx.scale(facing, 1);
-    ctx.drawImage(img, -drawW / 2, -drawH, drawW, drawH);
-    ctx.restore();
-  }
-
-  let tick = 0;
-  function frame() {
-    if (!document.getElementById('camp-canvas')) { stopCampLoop(); return; }
-    tick++;
-
-    let moving = false;
-    if (hero.targetX !== null) {
-      const dx = hero.targetX - hero.x, dy = hero.targetY - hero.y;
-      const d = Math.hypot(dx, dy);
-      if (d > 8) {
-        moving = true;
-        const speed = 6.8;
-        if (Math.abs(dx) > 1.5) hero.facing = dx > 0 ? 1 : -1;
-        hero.x += (dx / d) * speed;
-        hero.y += (dy / d) * speed;
-        hero.walkPhase += 0.34;
-        if (tick % 5 === 0) dusts.push({ x: hero.x, y: hero.y, r: 5, a: 0.72 });
-      } else {
-        hero.x = hero.targetX; hero.y = hero.targetY;
-        const arrived = hero.targetMerchant;
-        hero.targetX = null; hero.targetY = null; hero.targetMerchant = null;
-        if (arrived) { Juice.vibrate(18); openMerchantStall(arrived); }
-      }
-    }
-
-    // 1. High-Res 3D Camp World Backdrop
-    if (imgBg.complete && imgBg.naturalWidth > 0) ctx.drawImage(imgBg, 0, 0, W, H);
-    else { ctx.fillStyle = '#2B2D42'; ctx.fillRect(0, 0, W, H); }
-
-    // 2. Tap Ripples
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const rp = ripples[i]; rp.r += 2.4; rp.a -= 0.05;
-      if (rp.a <= 0) { ripples.splice(i, 1); continue; }
-      ctx.beginPath(); ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.42, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = rp.color; ctx.globalAlpha = rp.a; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
-    }
-
-    // 3. Full-Body Transparent Merchants Standing Directly at Stalls!
-    for (const st of stalls) {
-      const isTarget = hero.targetMerchant === st.key;
-      const ringR = isTarget ? 46 + Math.sin(tick * 0.2) * 5 : 36;
-      ctx.beginPath(); ctx.ellipse(st.x, st.y + 4, ringR, ringR * 0.4, 0, 0, Math.PI * 2);
-      ctx.fillStyle = isTarget ? 'rgba(255, 200, 0, 0.36)' : 'rgba(255, 255, 255, 0.14)'; ctx.fill();
-      ctx.lineWidth = isTarget ? 3 : 1.8; ctx.strokeStyle = isTarget ? '#FFC800' : 'rgba(255,255,255,0.65)'; ctx.stroke();
-
-      const bobM = Math.sin(tick * 0.07 + st.x) * 2.5;
-      drawStandingSprite(st.sprite, st.x, st.y + 2, 102, st.key === 'ST' ? 1 : -1, 0, bobM);
-
-      // Compact floating game sign above merchant
-      ctx.fillStyle = st.color;
-      const pillW = 82, pillH = 24, px = st.x - pillW / 2, py = st.y - 122 + bobM;
-      ctx.beginPath(); ctx.roundRect(px, py, pillW, pillH, 12); ctx.fill();
-      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(st.badge, st.x, py + 12.5);
-    }
-
-    // 4. Footstep Dust
-    for (let i = dusts.length - 1; i >= 0; i--) {
-      const p = dusts[i]; p.r += 0.4; p.a -= 0.05;
-      if (p.a <= 0) { dusts.splice(i, 1); continue; }
-      ctx.fillStyle = `rgba(255,248,225,${p.a})`;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // 5. Full-Body Transparent Hero Walking Directly on the Ground!
-    const bob = moving ? Math.abs(Math.sin(hero.walkPhase)) * 12 : Math.sin(tick * 0.07) * 2;
-    const tilt = moving ? Math.sin(hero.walkPhase) * 0.08 : 0;
-    drawStandingSprite(imgHero, hero.x, hero.y, 114, hero.facing, tilt, bob);
-
-    campRafId = requestAnimationFrame(frame);
-  }
-  campRafId = requestAnimationFrame(frame);
-}
+const DIRECT_ST_CATALOG = [
+  { id: 'ST_15M', mins: 15, cost: 150, emoji: '⏱️', labelEn: '15 min', labelZh: '15 分钟', rewardEn: '15 min ST', rewardZh: '15 分钟屏幕时间', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
+  { id: 'ST_1H', mins: 60, cost: 400, emoji: '🎮', labelEn: '1 Hour', labelZh: '1 小时', rewardEn: '1 Hour ST', rewardZh: '1 小时屏幕时间', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
+  { id: 'ST_DAY', mins: 1440, cost: 2500, emoji: '👑', labelEn: 'All Day', labelZh: '整日', rewardEn: 'All Day ST', rewardZh: '整日屏幕时间', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
+];
+const DIRECT_PM_PRESETS = [1, 2, 5, 10]; // 100 C Coins = $1 AUD
 
 function renderChildShop(container) {
-  stopCampLoop();
-  const lang = activeLang(), pts = state.profile.currentPoints;
+  const lang = activeLang(), pts = Number(state.profile.currentPoints) || 0;
   const themeList = Object.values(THEMES);
 
-  // ZERO duplicate top toggle tabs! Bottom Dock / Sidebar already separates Camp (Shop) and Themes cleanly!
   if (state.shopSubTab === 'themes') {
     container.innerHTML = `
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -985,112 +781,77 @@ function renderChildShop(container) {
         }).join('')}
       </div>
     `;
-  } else {
-    const stMins = state.profile.screenTimeMins || 0;
-    const pmAud = state.profile.pocketMoneyAud || 0;
-    const pendST = getPendingReserved('ST');
-    const pendPM = getPendingReserved('PM');
-    const availST = Math.max(0, stMins - pendST);
-    const availPM = Math.max(0, pmAud - pendPM);
-    const sFrom = state.swapFrom || 'points';
-    let sTo = state.swapTo || 'st';
-    if (sTo === sFrom) sTo = (sFrom === 'points' ? 'st' : 'points');
-    const sUnits = Math.max(1, Number(state.swapUnits) || 1);
-    const swapCost = sUnits * ASSET_RATES[sFrom];
-    const swapGain = sUnits * ASSET_RATES[sTo];
-    const canSwap = getAvailableAsset(sFrom) >= swapCost;
-    const assetOpts = [
-      { k: 'points', labelEn: `${cCoinImg('w-3.5 h-3.5')} Points`, labelZh: `${cCoinImg('w-3.5 h-3.5')} 积分` },
-      { k: 'st', labelEn: '🎮 Screen Time', labelZh: '🎮 屏幕时间' },
-      { k: 'pm', labelEn: '💵 Pocket Money', labelZh: '💵 零花钱' }
-    ];
-    const pendingReqs = (state.redemptions || []).filter(r => r.status === 'pending_approval');
+    return;
+  }
 
-    container.innerHTML = `
-      <div class="space-y-3.5">
-        <!-- 1. Three-Asset Wealth Vault -->
+  const pendingReqs = (state.redemptions || []).filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill');
+  const maxAud = Math.floor(pts / 100);
+
+  container.innerHTML = `
+    <div class="space-y-3.5">
+      <!-- 1. Screen Time (Strict iPad 3 Options: 15m=150, 1h=400, All Day=2500) -->
+      <div class="pop-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-black">🎮 ${lang === 'en' ? 'Screen Time' : '屏幕时间'}</h3>
+          <span class="text-xs font-black inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} ${pts.toLocaleString()}</span>
+        </div>
         <div class="grid grid-cols-3 gap-2.5">
-          <div class="pop-card-gold p-3 text-center flex flex-col justify-between gap-1">
-            <div class="text-xs font-black text-muted">${cCoinImg('w-4 h-4')} ${lang === 'en' ? 'Points' : '积分'}</div>
-            <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-gold-dark);">${pts.toLocaleString()}</div>
-            <div class="text-[10px] font-bold text-muted">${lang === 'en' ? '100★ = 10m = $1' : '100★ = 10分 = $1'}</div>
-          </div>
-          <div class="pop-card p-3 text-center flex flex-col justify-between gap-1.5">
-            <div class="text-xs font-black text-muted">${lang === 'en' ? '🎮 Screen Time' : '🎮 屏幕时间'}</div>
-            <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-2);">${stMins}m</div>
-            ${pendST > 0 ? `<div class="text-[10px] font-black text-[#FF4B4B]">⏳ ${pendST}m ${lang === 'en' ? 'pending' : '待审批'}</div>` : ''}
-            <button type="button" data-open-spend="ST" ${availST > 0 ? '' : 'disabled'} class="btn-3d ${availST > 0 ? 'btn-blue' : 'btn-white'} w-full py-1.5 text-[11px] font-black">${lang === 'en' ? 'Use ST' : '申请使用'}</button>
-          </div>
-          <div class="pop-card p-3 text-center flex flex-col justify-between gap-1.5">
-            <div class="text-xs font-black text-muted">${lang === 'en' ? '💵 Pocket Money' : '💵 零花钱'}</div>
-            <div class="text-xl sm:text-2xl font-black tabular-nums" style="color:var(--accent-3);">$${pmAud}</div>
-            ${pendPM > 0 ? `<div class="text-[10px] font-black text-[#FF4B4B]">⏳ $${pendPM} ${lang === 'en' ? 'pending' : '待审批'}</div>` : ''}
-            <button type="button" data-open-spend="PM" ${availPM > 0 ? '' : 'disabled'} class="btn-3d ${availPM > 0 ? 'btn-green' : 'btn-white'} w-full py-1.5 text-[11px] font-black">${lang === 'en' ? 'Spend $' : '申请消费'}</button>
-          </div>
-        </div>
-
-        <!-- 2. Free 3-Way Asset Exchange -->
-        <div class="pop-card p-4">
-          <div class="flex items-center justify-between gap-2 mb-2.5">
-            <h3 class="text-sm sm:text-base font-black">⇄ ${lang === 'en' ? 'Free 3-Asset Exchange' : '三资产自由互换'}</h3>
-            <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border text-muted">100 ${cCoinImg('w-3.5 h-3.5')} ⇄ 10m ⇄ $1</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
-            <div>
-              <span class="block text-[11px] font-black text-muted mb-1">${lang === 'en' ? 'From' : '转出资产'}</span>
-              <div class="grid grid-cols-3 gap-1">
-                ${assetOpts.map(o => `<button type="button" data-swap-from="${o.k}" class="btn-3d py-1.5 px-1 text-[11px] font-black ${sFrom === o.k ? 'btn-gold' : 'btn-white'}">${lang === 'en' ? o.labelEn : o.labelZh}</button>`).join('')}
-              </div>
-            </div>
-            <div>
-              <span class="block text-[11px] font-black text-muted mb-1">${lang === 'en' ? 'To' : '换入资产'}</span>
-              <div class="grid grid-cols-3 gap-1">
-                ${assetOpts.map(o => `<button type="button" data-swap-to="${o.k}" ${o.k === sFrom ? 'disabled' : ''} class="btn-3d py-1.5 px-1 text-[11px] font-black ${sTo === o.k ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? o.labelEn : o.labelZh}</button>`).join('')}
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl surface-alt border mb-3">
-            <div class="flex items-center gap-1.5">
-              ${[1, 2, 5, 10].map(u => `<button type="button" data-swap-units="${u}" class="btn-3d px-2.5 py-1 text-xs font-black ${sUnits === u ? 'btn-purple' : 'btn-white'}">×${u}</button>`).join('')}
-            </div>
-            <div class="text-xs sm:text-sm font-black tabular-nums">
-              <span>${formatAssetVal(sFrom, swapCost)}</span>
-              <span class="mx-1.5 opacity-60">➔</span>
-              <span style="color:var(--accent-3);">+${formatAssetVal(sTo, swapGain)}</span>
-            </div>
-          </div>
-          <button id="confirm-swap-btn" type="button" ${canSwap ? '' : 'disabled'} class="btn-3d ${canSwap ? 'btn-gold' : 'btn-white'} w-full py-2.5 font-black text-sm">
-            ${canSwap
-              ? (lang === 'en' ? `⇄ Swap ${formatAssetVal(sFrom, swapCost)} → ${formatAssetVal(sTo, swapGain)}` : `⇄ 立刻互换：${formatAssetVal(sFrom, swapCost)} → ${formatAssetVal(sTo, swapGain)}`)
-              : (lang === 'en' ? `Need ${formatAssetVal(sFrom, swapCost)} available` : `可用余额不足（需 ${formatAssetVal(sFrom, swapCost)}）`)}
-          </button>
-        </div>
-
-        <!-- 3. Pending Spend Requests Waiting for Parents -->
-        ${pendingReqs.length ? `
-          <div class="pop-card p-3.5">
-            <h4 class="text-xs font-black text-muted mb-2">⏳ ${lang === 'en' ? 'Spend Requests Waiting for Mum & Dad' : '等待爸妈批准的消费申请'} (${pendingReqs.length})</h4>
-            <div class="space-y-1.5">
-              ${pendingReqs.map(r => `
-                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-alt border text-xs font-bold">
-                  <span>${r.type === 'ST' ? '🎮' : '💵'} <strong>${r.rewardAmount}</strong>${r.note ? ` · ${r.note}` : ''}</span>
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#FF4B4B]/15 text-[#FF4B4B]">${lang === 'en' ? 'Pending' : '待审批'}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
-
-        <!-- 4. Interactive Camp Plaza -->
-        <div class="pop-card p-2 overflow-hidden">
-          <div class="relative rounded-2xl overflow-hidden bg-[#1A202C]">
-            <canvas id="camp-canvas" class="w-full h-auto block cursor-pointer" style="touch-action:manipulation;"></canvas>
-          </div>
+          ${DIRECT_ST_CATALOG.map(item => {
+            const canBuy = pts >= item.cost;
+            return `
+              <button type="button" data-direct-st="${item.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-white' : 'btn-white opacity-45'} p-3 flex flex-col items-center justify-between gap-2 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-b ${item.bg} border-2 flex items-center justify-center text-2xl" style="border-color:${item.border};">${item.emoji}</div>
+                <span class="text-sm font-black leading-tight">${lang === 'en' ? item.labelEn : item.labelZh}</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-black tabular-nums inline-flex items-center gap-1 ${canBuy ? 'bg-[#FFC800] text-[#3B2000]' : 'surface-alt text-muted'}">${cCoinImg('w-3.5 h-3.5')} ${item.cost.toLocaleString()}</span>
+              </button>
+            `;
+          }).join('')}
         </div>
       </div>
-    `;
-    setTimeout(initCampPlaza, 16);
-  }
+
+      <!-- 2. Pocket Money (100 C Coins = $1 AUD) -->
+      <div class="pop-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-black">💵 ${lang === 'en' ? 'Pocket Money' : '零花钱'}</h3>
+          <span class="text-xs font-black text-muted inline-flex items-center gap-1">100 ${cCoinImg('w-3.5 h-3.5')} = $1</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2 mb-3">
+          ${DIRECT_PM_PRESETS.map(aud => {
+            const cost = aud * 100;
+            const canBuy = pts >= cost;
+            return `
+              <button type="button" data-direct-pm="${aud}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-green' : 'btn-white opacity-45'} py-2.5 px-1 flex flex-col items-center gap-1 font-black">
+                <span class="text-base leading-none">$${aud}</span>
+                <span class="text-[11px] opacity-90 inline-flex items-center gap-0.5">${cCoinImg('w-3 h-3')} ${cost}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="custom-pm-aud-input" type="number" min="1" max="${Math.max(1, maxAud)}" step="1" placeholder="${lang === 'en' ? 'Other $AUD...' : '其他金额 ($AUD)...'}" class="theme-input flex-1 px-3 py-2 text-sm font-black tabular-nums">
+          <button id="custom-pm-submit-btn" type="button" ${maxAud >= 1 ? '' : 'disabled'} class="btn-3d ${maxAud >= 1 ? 'btn-gold' : 'btn-white opacity-45'} px-4 py-2 text-xs font-black whitespace-nowrap">${lang === 'en' ? 'Request $' : '申请零花钱'}</button>
+        </div>
+      </div>
+
+      <!-- 3. Pending Requests (Can be Cancelled / 收回 for instant refund before parent approves!) -->
+      ${pendingReqs.length ? `
+        <div class="pop-card-gold p-4">
+          <h4 class="text-sm font-black mb-2.5">⏳ ${lang === 'en' ? 'Waiting for Mum & Dad' : '等待爸妈批准'} (${pendingReqs.length})</h4>
+          <div class="space-y-2">
+            ${pendingReqs.map(r => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-alt border">
+                <div class="min-w-0">
+                  <div class="font-black text-sm truncate">${r.type === 'ST' ? '🎮' : '💵'} ${r.rewardAmount}</div>
+                  <div class="text-[11px] font-bold text-muted inline-flex items-center gap-1">-${cCoinImg('w-3 h-3')} ${(r.pointsSpent || 0).toLocaleString()} · ${formatTime(r.createdAt)}</div>
+                </div>
+                <button type="button" data-cancel-request="${r.id}" class="btn-3d btn-white px-3 py-1.5 text-xs font-black text-[#FF4B4B] shrink-0">${lang === 'en' ? '↩ Cancel' : '↩ 收回'}</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
 }
 
 function renderChildHistory(container) {
