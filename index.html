@@ -20,6 +20,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
+  <button id="pwa-version-refresh-btn" type="button" title="Tap to force refresh" class="fixed right-2.5 z-50 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-tight opacity-45 hover:opacity-95 active:scale-95 transition-opacity" style="top:max(4px,env(safe-area-inset-top));color:var(--ink-muted);background:var(--surface-alt);border:1px solid var(--border);">v22</button>
   <div id="toast-container" class="fixed top-4 right-4 left-4 lg:left-auto lg:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <div class="max-w-7xl mx-auto lg:flex lg:gap-6 lg:px-6 lg:py-6">
@@ -68,7 +69,7 @@
 
     <!-- Main Column -->
     <main class="flex-1 min-w-0 px-3.5 pt-3 lg:px-0 lg:pt-0">
-      <!-- Minimal Mobile Parent Top Bar (ONLY shown in Parent Mode; Kid Mode uses Finch Stage ☰!) -->
+      <!-- Minimal Mobile Parent Top Bar -->
       <header id="mobile-parent-header" class="hidden lg:hidden items-center justify-between gap-2 mb-3 px-1">
         <div class="flex items-center gap-2">
           <span class="text-xl" id="mobile-theme-icon">🛡️</span>
@@ -89,7 +90,6 @@
       <section id="child-hud" class="mb-3.5">
         <div class="finch-stage">
           <div class="finch-stage-bg stage-bg-nintendo relative h-56 sm:h-64 lg:h-72 w-full flex flex-col justify-between p-3 sm:p-4" data-bg-asset="watermarked_img_11975706977692050119">
-            <!-- Top Bar Overlaid Cleanly on Stage (Finch Style: ☰ + LV on left, ★ Coins on right) -->
             <div class="flex items-center justify-between gap-2 z-10">
               <div class="flex items-center gap-2">
                 <button id="open-menu-drawer-btn" type="button" aria-label="Menu" class="lg:hidden stage-pill w-10 h-10 rounded-2xl flex items-center justify-center font-black text-base active:scale-95 transition-transform">☰</button>
@@ -109,16 +109,18 @@
                 </button>
               </div>
 
-              <!-- Compact Coin Pill (No wrapped 2nd line!) -->
-              <button id="coin-target-anchor" type="button" data-goto-shop-st="1" class="stage-pill rounded-2xl px-3 h-10 flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-transform">
-                <span class="w-6 h-6 rounded-full flex items-center justify-center font-black text-xs shadow-sm" style="background:var(--accent-gold);color:var(--accent-gold-ink);">★</span>
-                <span id="hud-points" class="text-lg font-black tabular-nums text-[#9E5E00]">0</span>
+              <!-- Compact 3-Asset Wealth Pill (Points ★ | Screen Time 🎮 | Pocket Money 💵) -->
+              <button id="coin-target-anchor" type="button" data-goto-shop-st="1" class="stage-pill rounded-2xl px-2.5 h-10 flex items-center gap-2 whitespace-nowrap active:scale-95 transition-transform">
+                <span class="flex items-center gap-1"><span class="w-5 h-5 rounded-full flex items-center justify-center font-black text-[11px] shadow-sm" style="background:var(--accent-gold);color:var(--accent-gold-ink);">★</span><span id="hud-points" class="text-sm sm:text-base font-black tabular-nums text-[#9E5E00]">0</span></span>
+                <span class="opacity-35 text-xs">|</span>
+                <span class="flex items-center gap-0.5 text-xs sm:text-sm font-black tabular-nums"><span>🎮</span><span id="hud-st-mins">0m</span></span>
+                <span class="opacity-35 text-xs">|</span>
+                <span class="flex items-center gap-0.5 text-xs sm:text-sm font-black tabular-nums"><span>💵</span><span id="hud-pm-aud">$0</span></span>
                 <span id="hud-pts-unit" class="hidden"></span>
                 <span id="hud-equiv" class="hidden"></span>
               </button>
             </div>
 
-            <!-- Stage Floor: Full-Body Transparent Game Sprites Standing Directly on the Ground! -->
             <div class="flex items-end justify-center gap-6 sm:gap-10 z-10 pb-0.5">
               <button id="stage-hero-btn" type="button" title="Tap Hero" class="relative focus:outline-none cursor-pointer flex flex-col items-center">
                 <div id="stage-hero-avatar" class="relative h-28 sm:h-36 w-auto float-bob flex items-end justify-center">
@@ -138,7 +140,6 @@
             </div>
           </div>
 
-          <!-- ULTRA-CLEAN SINGLE-LINE FINCH ENERGY BAR (Zero wrapped text!) -->
           <div class="px-3.5 py-2.5" style="background:var(--surface);">
             <div class="flex items-center justify-between gap-2 mb-1.5 text-xs font-black whitespace-nowrap">
               <span id="weekly-chest-title" class="flex items-center gap-1">⚡ <span id="weekly-pts-label" class="tabular-nums">600 / 2,400</span></span>
@@ -158,7 +159,6 @@
             </div>
           </div>
         </div>
-        <!-- Hidden theme switcher container kept for state sync; real switcher lives in Menu Drawer & Themes Tab -->
         <div id="hud-themes-label" class="hidden"></div>
         <div id="hud-theme-switcher" class="hidden"></div>
       </section>
@@ -186,7 +186,7 @@
     <div id="mobile-nav-items" class="max-w-lg mx-auto grid grid-cols-3 gap-1"></div>
   </nav>
 
-  <!-- DIALOG 6: Finch-Style Slide Menu (☰) -->
+  <!-- DIALOG 6: Slide Menu (☰) -->
   <dialog id="menu-drawer-dialog" aria-labelledby="menu-drawer-title">
     <div class="pop-card p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -200,22 +200,19 @@
         <button type="button" data-close-dialog="menu-drawer-dialog" class="w-9 h-9 rounded-xl surface-alt font-black">✕</button>
       </div>
 
-      <!-- Quick Controls -->
       <div class="grid grid-cols-2 gap-2.5">
         <button id="drawer-lang-btn" type="button" class="btn-3d btn-white py-3 font-black text-sm flex items-center justify-center gap-1.5">🌐 <span id="drawer-lang-text">中文 / EN</span></button>
         <button id="drawer-sound-btn" type="button" class="btn-3d btn-white py-3 font-black text-sm flex items-center justify-center gap-1.5">🔊 <span id="drawer-sound-text">SFX ON</span></button>
       </div>
 
-      <!-- Owned Themes Quick Switcher -->
       <div>
         <p class="text-xs font-black text-muted mb-2">🎨 My Themes / 切换主题</p>
         <div id="drawer-themes-list" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Compact Rate Reference -->
       <div class="p-3 rounded-2xl surface-alt border text-xs font-bold space-y-1">
-        <div class="flex justify-between"><span>🎮 Screen Time (ST)</span><span class="font-black">200 ★ = 20 min</span></div>
-        <div class="flex justify-between"><span>💵 Pocket Money (PM)</span><span class="font-black">200 ★ = $2 AUD</span></div>
+        <div class="flex justify-between"><span>🎮 Screen Time (ST)</span><span class="font-black">100 ★ ⇄ 10 min</span></div>
+        <div class="flex justify-between"><span>💵 Pocket Money (PM)</span><span class="font-black">100 ★ ⇄ $1 AUD</span></div>
         <div class="flex justify-between"><span>🎨 New Theme</span><span class="font-black">500 ★</span></div>
       </div>
 
@@ -223,7 +220,7 @@
     </div>
   </dialog>
 
-  <!-- DIALOG 8: Camp Merchant Trade Stall (Minecraft Dungeons Style) -->
+  <!-- DIALOG 8: Camp Merchant Trade Stall -->
   <dialog id="merchant-dialog" aria-labelledby="merchant-dialog-title">
     <div class="pop-card p-5 relative overflow-hidden">
       <div class="flex items-center justify-between gap-2 mb-3">
@@ -534,7 +531,6 @@
         </div>
         <button id="close-evo-armory-btn" type="button" class="btn-3d btn-white w-9 h-9 flex items-center justify-center font-black text-sm">✕</button>
       </div>
-      <!-- Next Evolution Progress Bar -->
       <div class="surface-alt rounded-2xl p-2.5 border mb-3">
         <div class="flex items-center justify-between text-[11px] font-black mb-1">
           <span id="evo-prog-label">Stage I → II</span>
@@ -544,9 +540,7 @@
           <div id="evo-prog-bar" class="h-full rounded-full transition-all duration-500" style="width:40%;background:linear-gradient(90deg,#FFC800,#FF9600,#FF4B4B);"></div>
         </div>
       </div>
-      <!-- 3-Stage Cards -->
       <div id="evo-forms-grid" class="grid grid-cols-3 gap-2 mb-3"></div>
-      <!-- Earned Badges -->
       <div id="evo-badges-row" class="flex flex-wrap gap-1.5 pt-2 border-t border-[var(--border)]"></div>
     </div>
   </dialog>
@@ -567,6 +561,34 @@
         </div>
       </div>
       <button id="close-evo-reveal-btn" type="button" class="btn-3d btn-gold w-full py-3 font-black text-base mt-3">🚀 AWESOME!</button>
+    </div>
+  </dialog>
+
+  <!-- DIALOG 9: Kid Spend Asset Request (Screen Time / Pocket Money -> Parent Approval) -->
+  <dialog id="spend-asset-dialog" aria-labelledby="spend-asset-title">
+    <div class="pop-card p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <span id="spend-asset-badge" class="inline-block text-[11px] font-black px-2.5 py-0.5 rounded-full surface-alt border mb-1">Spend Request</span>
+          <h3 id="spend-asset-title" class="text-xl font-black">Use Asset</h3>
+        </div>
+        <button type="button" data-close-dialog="spend-asset-dialog" class="w-8 h-8 rounded-xl surface-alt font-black">✕</button>
+      </div>
+      <p id="spend-asset-avail" class="text-xs font-bold text-muted mb-3"></p>
+      <div id="spend-quick-amounts" class="grid grid-cols-4 gap-2 mb-3"></div>
+      <div class="mb-3">
+        <label for="spend-amount-input" id="spend-amount-label" class="block text-xs font-black text-muted mb-1">Amount</label>
+        <input id="spend-amount-input" type="number" min="1" step="1" class="theme-input w-full px-3.5 py-2.5 text-base font-black tabular-nums">
+      </div>
+      <div class="mb-4">
+        <label for="spend-note-input" id="spend-note-label" class="block text-xs font-black text-muted mb-1">What will you use it for? (Optional)</label>
+        <input id="spend-note-input" type="text" placeholder="e.g. Play Switch / Buy toy" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
+      </div>
+      <p id="spend-rule-hint" class="text-[11px] font-bold text-muted mb-3">Parents will approve &amp; fulfill offline — your asset is only deducted once approved!</p>
+      <div class="flex gap-2">
+        <button type="button" data-close-dialog="spend-asset-dialog" class="btn-3d btn-white flex-1 py-2.5 font-black text-xs">Cancel</button>
+        <button id="confirm-spend-request-btn" type="button" class="btn-3d btn-green flex-1 py-2.5 font-black text-sm">Send Request</button>
+      </div>
     </div>
   </dialog>
 
