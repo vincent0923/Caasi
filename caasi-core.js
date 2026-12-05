@@ -559,7 +559,7 @@ function renderShell() {
     mobParentHeader.classList.toggle('flex', isParent);
   }
   const childTabs = [
-    { id: 'quests', label: lang === 'en' ? 'Home' : '大本营', emoji: '🏠', icon: 'home' },
+    { id: 'quests', label: lang === 'en' ? 'Quests' : '任务', emoji: '📋', icon: 'clipboard-list' },
     { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
     { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
     { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
@@ -754,7 +754,7 @@ const DIRECT_ST_CATALOG = [
   { id: 'ST_1H', mins: 60, cost: 400, emoji: '🎮', labelEn: '1 Hour', labelZh: '1 小时', rewardEn: '1 Hour ST', rewardZh: '1 小时屏幕时间', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
   { id: 'ST_DAY', mins: 1440, cost: 2500, emoji: '👑', labelEn: 'All Day', labelZh: '整日', rewardEn: 'All Day ST', rewardZh: '整日屏幕时间', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
 ];
-const DIRECT_PM_PRESETS = [1, 2, 5, 10]; // 100 C Coins = $1 AUD
+const DIRECT_PM_PRESETS = [1, 2, 5, 10]; // 100 C Coins = $1 AUD (strict fixed tiers only)
 
 function renderChildShop(container) {
   const lang = activeLang(), pts = Number(state.profile.currentPoints) || 0;
@@ -785,7 +785,6 @@ function renderChildShop(container) {
   }
 
   const pendingReqs = (state.redemptions || []).filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill');
-  const maxAud = Math.floor(pts / 100);
 
   container.innerHTML = `
     <div class="space-y-3.5">
@@ -809,27 +808,23 @@ function renderChildShop(container) {
         </div>
       </div>
 
-      <!-- 2. Pocket Money (100 C Coins = $1 AUD) -->
+      <!-- 2. Pocket Money (Strict $1 / $2 / $5 / $10 only, 100 C Coins = $1 AUD) -->
       <div class="pop-card p-4">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-base font-black">💵 ${lang === 'en' ? 'Pocket Money' : '零花钱'}</h3>
           <span class="text-xs font-black text-muted inline-flex items-center gap-1">100 ${cCoinImg('w-3.5 h-3.5')} = $1</span>
         </div>
-        <div class="grid grid-cols-4 gap-2 mb-3">
+        <div class="grid grid-cols-4 gap-2">
           ${DIRECT_PM_PRESETS.map(aud => {
             const cost = aud * 100;
             const canBuy = pts >= cost;
             return `
-              <button type="button" data-direct-pm="${aud}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-green' : 'btn-white opacity-45'} py-2.5 px-1 flex flex-col items-center gap-1 font-black">
-                <span class="text-base leading-none">$${aud}</span>
+              <button type="button" data-direct-pm="${aud}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-green' : 'btn-white opacity-45'} py-3 px-1 flex flex-col items-center gap-1 font-black">
+                <span class="text-lg leading-none">$${aud}</span>
                 <span class="text-[11px] opacity-90 inline-flex items-center gap-0.5">${cCoinImg('w-3 h-3')} ${cost}</span>
               </button>
             `;
           }).join('')}
-        </div>
-        <div class="flex items-center gap-2">
-          <input id="custom-pm-aud-input" type="number" min="1" max="${Math.max(1, maxAud)}" step="1" placeholder="${lang === 'en' ? 'Other $AUD...' : '其他金额 ($AUD)...'}" class="theme-input flex-1 px-3 py-2 text-sm font-black tabular-nums">
-          <button id="custom-pm-submit-btn" type="button" ${maxAud >= 1 ? '' : 'disabled'} class="btn-3d ${maxAud >= 1 ? 'btn-gold' : 'btn-white opacity-45'} px-4 py-2 text-xs font-black whitespace-nowrap">${lang === 'en' ? 'Request $' : '申请零花钱'}</button>
         </div>
       </div>
 
