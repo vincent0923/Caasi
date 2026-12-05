@@ -3,7 +3,7 @@
 function getDefaultState() {
   return {
     mode: 'child',
-    lang: { child: 'en', parent: 'zh' },
+    lang: { child: 'en', parent: 'zh' }, // INDEPENDENT PER-ROLE LANGUAGE!
     childTab: 'quests',
     shopSubTab: 'themes',
     parentTab: 'approvals',
@@ -48,12 +48,14 @@ function loadState() {
     merged.profile.pocketMoneyAud = Math.max(0, Number(merged.profile.pocketMoneyAud) || 0);
     merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
     merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
+    // Refresh preset task Simplified Chinese titles & subItems without losing user progress
     if (Array.isArray(merged.tasks)) {
       const defMap = {};
       DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
       merged.tasks = merged.tasks.map(t => defMap[t.id]
         ? Object.assign({}, t, { title: defMap[t.id].title, titleEn: defMap[t.id].titleEn, domain: defMap[t.id].domain, stars: defMap[t.id].stars, zone: defMap[t.id].zone, zones: defMap[t.id].zones, subItems: defMap[t.id].subItems, subItemsEn: defMap[t.id].subItemsEn })
         : Object.assign({ stars: getTaskStars(t), zone: t.zone || 'kid_room' }, t));
+      // Auto-add newly introduced preset tasks (e.g. Milk, WuKong HW, Garden) if not present
       const existingIds = new Set(merged.tasks.map(x => x.id));
       DEFAULT_TASKS.forEach(d => { if (!existingIds.has(d.id)) merged.tasks.push(JSON.parse(JSON.stringify(d))); });
     }
@@ -90,7 +92,7 @@ async function pushToCloud() {
       security: state.security
     };
     await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  } catch (e) {}
+  } catch (e) { /* Fail gracefully when offline */ }
 }
 
 async function pullFromCloud(silent = true) {
@@ -109,7 +111,10 @@ async function pullFromCloud(silent = true) {
       if (remote.ledger) state.ledger = remote.ledger;
       if (remote.security) state.security = remote.security;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderShell();
+
+
+
+renderShell();
       if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
     }
   } catch (e) {}
@@ -122,6 +127,7 @@ function saveState(syncCloud = true) {
   if (syncCloud) pushToCloud();
 }
 
+// Auto-poll cloud every 6s when Firebase Realtime DB is configured
 let cloudPollTimer = null;
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
@@ -136,6 +142,7 @@ function applyTheme(themeId) {
   document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-CN';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', th.swatches[0]);
+  // Swap Home Stage backdrop & Home Hero character to match the active theme's full art style!
   const stageBgEl = document.querySelector('.finch-stage-bg');
   if (stageBgEl && th.stageImg) stageBgEl.style.backgroundImage = `url('${th.stageImg}')`;
   const heroImgEl = document.querySelector('#stage-hero-avatar img');
@@ -182,7 +189,9 @@ async function sendPushNotification(title, body, targetRole = 'all') {
   if (hook && hook.startsWith('https://')) { try { await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body, targetRole, timestamp: new Date().toISOString() }) }); } catch (e) {} }
 }
 
+
 function getHomeworkTier(dayIndex) {
+  // 1=Mon (1100), 2=Tue (800), 3=Wed (500), 4=Thu (200)
   if (dayIndex === 1) return { day: 1, pts: 1100, labelEn: 'Mon Night (+900 Early!)', labelZh: '周一晚完成（早3天 +900!）' };
   if (dayIndex === 2) return { day: 2, pts: 800, labelEn: 'Tue Night (+600 Early!)', labelZh: '周二晚完成（早2天 +600!）' };
   if (dayIndex === 3) return { day: 3, pts: 500, labelEn: 'Wed Night (+300 Early!)', labelZh: '周三晚完成（早1天 +300!）' };
@@ -195,6 +204,7 @@ function getLiveTaskPoints(q) {
 }
 
 const RARITY_MASTERY_XP = { common: 10, rare: 25, epic: 60, legendary: 100 };
+
 function getMasteryGainForTask(taskId, rarity) {
   if (rarity && RARITY_MASTERY_XP[rarity]) return RARITY_MASTERY_XP[rarity];
   const found = (state && state.tasks || []).find(t => t.id === taskId);
@@ -372,6 +382,7 @@ function renderShell() {
   const unclaimed = state.submissions.filter(s => s.status === 'approved_unclaimed');
   const isParent = state.mode === 'parent';
 
+  // Sidebar & Mobile Header
   document.getElementById('sidebar-theme-icon').textContent = activeThemeObj.emoji;
   document.getElementById('sidebar-theme-name').textContent = activeThemeObj.name;
   document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;
@@ -439,6 +450,7 @@ function renderShell() {
       return `<button type="button" data-equip-theme="${tid}" class="btn-3d shrink-0 px-2.5 py-1 text-[11px] font-black flex items-center gap-1 ${isActive ? 'btn-gold' : 'btn-white'}"><span>${th.emoji}</span><span>${lang === 'en' ? th.shortEn : th.shortZh}</span></button>`;
     }).join('') + `<button type="button" data-goto-theme-shop="1" class="btn-3d btn-white shrink-0 px-2.5 py-1 text-[11px] font-black text-muted">${t.moreThemes}</button>`;
 
+    /* kept inline */
     document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Sun 9 PM · ' : '周日 21:00 · '}${getCountdownText('weekly_sun')}`;
     document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
     document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
@@ -446,14 +458,14 @@ function renderShell() {
     document.getElementById('gold-chest-label').textContent = '👑 2,400';
 
     const sBtn = document.getElementById('silver-chest-btn'), sStat = document.getElementById('silver-chest-status');
-    if (state.profile.silverClaimed) { sBtn.className = 'btn-3d btn-white flex-1 min-w-[140px] py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5 opacity-60'; sStat.textContent = t.claimed; sBtn.disabled = true; }
-    else if (state.profile.weeklyPoints >= 1500) { sBtn.className = 'btn-3d btn-blue loot-pulse flex-1 min-w-[140px] py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5'; sStat.textContent = `${t.openChest} +100!`; sBtn.disabled = false; }
-    else { sBtn.className = 'btn-3d btn-white flex-1 min-w-[140px] py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5'; sStat.textContent = lang === 'en' ? `${1500 - state.profile.weeklyPoints} ${t.ptsLeft}` : `${t.ptsLeft} ${1500 - state.profile.weeklyPoints} 分`; sBtn.disabled = true; }
+    if (state.profile.silverClaimed) { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-60'; sStat.textContent = t.claimed; sBtn.disabled = true; }
+    else if (state.profile.weeklyPoints >= 1500) { sBtn.className = 'btn-3d btn-blue loot-pulse flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = `${t.openChest} +100!`; sBtn.disabled = false; }
+    else { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = lang === 'en' ? `${1500 - state.profile.weeklyPoints} ${t.ptsLeft}` : `${t.ptsLeft} ${1500 - state.profile.weeklyPoints} 分`; sBtn.disabled = true; }
 
     const gBtn = document.getElementById('gold-chest-btn'), gStat = document.getElementById('gold-chest-status');
-    if (state.profile.goldClaimed) { gBtn.className = 'btn-3d btn-white flex-1 min-w-[140px] py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5 opacity-60'; gStat.textContent = t.claimed; gBtn.disabled = true; }
-    else if (state.profile.weeklyPoints >= 2400) { gBtn.className = 'btn-3d btn-gold loot-pulse flex-1 min-w-[140px] py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5'; gStat.textContent = `${t.openChest} +200!`; gBtn.disabled = false; }
-    else { gBtn.className = 'btn-3d btn-white flex-1 min-w-[140px] py-2 px-3 text-xs font-black flex items-center justify-center gap-1.5'; gStat.textContent = lang === 'en' ? `${2400 - state.profile.weeklyPoints} ${t.ptsLeft}` : `${t.ptsLeft} ${2400 - state.profile.weeklyPoints} 分`; gBtn.disabled = true; }
+    if (state.profile.goldClaimed) { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-60'; gStat.textContent = t.claimed; gBtn.disabled = true; }
+    else if (state.profile.weeklyPoints >= 2400) { gBtn.className = 'btn-3d btn-gold loot-pulse flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = `${t.openChest} +200!`; gBtn.disabled = false; }
+    else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-[11px] whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = lang === 'en' ? `${2400 - state.profile.weeklyPoints} ${t.ptsLeft}` : `${t.ptsLeft} ${2400 - state.profile.weeklyPoints} 分`; gBtn.disabled = true; }
 
     const lootBanner = document.getElementById('loot-banner');
     lootBanner.classList.toggle('hidden', unclaimed.length === 0);
@@ -474,7 +486,7 @@ function renderShell() {
   const childTabs = [
     { id: 'quests', label: lang === 'en' ? 'Home' : '大本营', emoji: '🏠', icon: 'home' },
     { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
-    { id: 'shop', label: lang === 'en' ? 'Wealth' : '财富营地', emoji: '💎', icon: 'shopping-bag' },
+    { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
     { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
   ];
   const parentTabs = [
@@ -556,6 +568,7 @@ function renderChildQuests(container) {
   const zoneObj = QUEST_ZONES.find(z => z.id === zoneF);
   const zoneLabel = zoneF === 'all' ? (lang === 'en' ? '📍 Zone' : '📍 区域') : (lang === 'en' ? `${zoneObj.icon} ${zoneObj.labelEn}` : `${zoneObj.icon} ${zoneObj.labelZh}`);
 
+  // Compute live Excel-style dropdown counts for the currently open column
   let dropdownHtml = '';
   if (openMenu === 'stars') {
     const opts = [
@@ -568,7 +581,7 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${String(starF) === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${String(starF) === o.val ? 'btn-gold' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   } else if (openMenu === 'domain') {
     const opts = [
@@ -594,26 +607,26 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${zoneF === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${zoneF === o.val ? 'btn-green' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   }
 
   const pendingMap = {}; state.submissions.filter(s => s.status === 'pending').forEach(s => { pendingMap[s.taskId] = true; });
 
   container.innerHTML = `
-    <!-- Excel-Style 3-Attribute Filter Header Bar (Restrained Unified Highlight) -->
+    <!-- Excel-Style 3-Attribute Filter Header Bar (Stars × Type × Zone) -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" data-toggle-filter-menu="stars" aria-expanded="${openMenu === 'stars'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-blue' : 'btn-white'}">${starLabel} <span class="text-[10px]">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="domain" aria-expanded="${openMenu === 'domain'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-[10px]">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="zone" aria-expanded="${openMenu === 'zone'}" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
-        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
+        <button type="button" data-toggle-filter-menu="stars" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-blue' : 'btn-white'}">${starLabel} <span class="text-[10px]">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
+        <button type="button" data-toggle-filter-menu="domain" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-[10px]">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
+        <button type="button" data-toggle-filter-menu="zone" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
+        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
       </div>
-      <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-white px-3 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
+      <button id="child-open-adhoc-btn" type="button" class="btn-3d btn-purple px-3 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap">⚡ ${lang === 'en' ? 'Extra' : '加餐'}</button>
     </div>
     ${dropdownHtml}
 
-    <!-- Clean Quest Cards: Single Subtle Left Accent Bar + Unified Check Button -->
+    <!-- Quest Cards with 3-Attribute Badges (Stars · Type · Zone) -->
     ${filtered.length === 0 ? `
       <div class="pop-card p-6 text-center">
         <div class="text-3xl mb-2">🔍</div>
@@ -623,10 +636,13 @@ function renderChildQuests(container) {
     ` : `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
         ${filtered.map(q => {
+          const rMeta = getRarityMeta(q.rarity);
           const dMeta = getDomainMeta(q.domain);
           const zMeta = getZoneMeta(q.zone);
           const stars = getTaskStars(q);
           const isPending = !!pendingMap[q.id];
+          const isLeg = stars >= 4;
+          const isEpic = stars === 3;
           return `
             <div class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden">
               <span aria-hidden="true" class="absolute left-0 top-0 bottom-0 w-1" style="background:${dMeta.color};"></span>
@@ -669,10 +685,10 @@ const MERCHANT_CATALOG = {
     quoteEn: '"Walked all the way here! Pick your Screen Time!"',
     quoteZh: '「欢迎光临！想换多少屏幕时间呢？」',
     items: [
-      { type: 'ST', badge: '10 min', cost: 100, reward: '10 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
+      { type: 'ST', badge: '15 min', cost: 150, reward: '15 min ST', emoji: '⏱️', bg: 'from-[#E0F7FF] to-[#BAE6FD]', border: '#38BDF8' },
       { type: 'ST', badge: '30 min', cost: 300, reward: '30 min ST', emoji: '🎮', bg: 'from-[#DBEAFE] to-[#93C5FD]', border: '#2563EB' },
       { type: 'ST', badge: '60 min', cost: 600, reward: '60 min ST', emoji: '🕹️', bg: 'from-[#E0E7FF] to-[#A5B4FC]', border: '#4F46E5' },
-      { type: 'ST', badge: '120 min', cost: 1200, reward: '120 min ST', emoji: '👑', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
+      { type: 'ST', badge: 'Whole Day!', cost: 1200, reward: 'Whole Day ST ($12)', emoji: '👑', bg: 'from-[#FEF9C3] to-[#FDE047]', border: '#EAB308' }
     ]
   },
   PM: {
@@ -690,7 +706,7 @@ const MERCHANT_CATALOG = {
 };
 
 // 3-Asset Wealth & Exchange Helpers (100 ★ = 10 min ST = $1 AUD)
-const ASSET_RATES = { points: 100, st: 10, pm: 1 };
+const ASSET_RATES = { points: 100, st: 10, pm: 1 }; // per 1 base unit
 function getAssetBalance(assetKey) {
   if (assetKey === 'points') return Number(state.profile.currentPoints) || 0;
   if (assetKey === 'st') return Number(state.profile.screenTimeMins) || 0;
@@ -833,14 +849,19 @@ function initCampPlaza() {
     AudioEngine.tap();
   });
 
+  // Draw FULL-BODY TRANSPARENT PNG SPRITE standing directly on (x, footY) with ZERO circle!
   function drawStandingSprite(img, x, footY, targetH, facing = 1, tilt = 0, bobY = 0) {
+    // Soft contact shadow directly under character's feet
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
     ctx.ellipse(x, footY + 2, targetH * 0.28, targetH * 0.1, 0, 0, Math.PI * 2);
     ctx.fill();
+
     if (!img.complete || img.naturalWidth === 0) return;
     const ratio = img.naturalWidth / img.naturalHeight;
-    const drawH = targetH, drawW = drawH * ratio;
+    const drawH = targetH;
+    const drawW = drawH * ratio;
+
     ctx.save();
     ctx.translate(x, footY - bobY);
     ctx.rotate(tilt);
@@ -853,6 +874,7 @@ function initCampPlaza() {
   function frame() {
     if (!document.getElementById('camp-canvas')) { stopCampLoop(); return; }
     tick++;
+
     let moving = false;
     if (hero.targetX !== null) {
       const dx = hero.targetX - hero.x, dy = hero.targetY - hero.y;
@@ -873,9 +895,11 @@ function initCampPlaza() {
       }
     }
 
+    // 1. High-Res 3D Camp World Backdrop
     if (imgBg.complete && imgBg.naturalWidth > 0) ctx.drawImage(imgBg, 0, 0, W, H);
     else { ctx.fillStyle = '#2B2D42'; ctx.fillRect(0, 0, W, H); }
 
+    // 2. Tap Ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i]; rp.r += 2.4; rp.a -= 0.05;
       if (rp.a <= 0) { ripples.splice(i, 1); continue; }
@@ -883,6 +907,7 @@ function initCampPlaza() {
       ctx.strokeStyle = rp.color; ctx.globalAlpha = rp.a; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1;
     }
 
+    // 3. Full-Body Transparent Merchants Standing Directly at Stalls!
     for (const st of stalls) {
       const isTarget = hero.targetMerchant === st.key;
       const ringR = isTarget ? 46 + Math.sin(tick * 0.2) * 5 : 36;
@@ -893,6 +918,7 @@ function initCampPlaza() {
       const bobM = Math.sin(tick * 0.07 + st.x) * 2.5;
       drawStandingSprite(st.sprite, st.x, st.y + 2, 102, st.key === 'ST' ? 1 : -1, 0, bobM);
 
+      // Compact floating game sign above merchant
       ctx.fillStyle = st.color;
       const pillW = 82, pillH = 24, px = st.x - pillW / 2, py = st.y - 122 + bobM;
       ctx.beginPath(); ctx.roundRect(px, py, pillW, pillH, 12); ctx.fill();
@@ -901,6 +927,7 @@ function initCampPlaza() {
       ctx.fillText(st.badge, st.x, py + 12.5);
     }
 
+    // 4. Footstep Dust
     for (let i = dusts.length - 1; i >= 0; i--) {
       const p = dusts[i]; p.r += 0.4; p.a -= 0.05;
       if (p.a <= 0) { dusts.splice(i, 1); continue; }
@@ -908,6 +935,7 @@ function initCampPlaza() {
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
 
+    // 5. Full-Body Transparent Hero Walking Directly on the Ground!
     const bob = moving ? Math.abs(Math.sin(hero.walkPhase)) * 12 : Math.sin(tick * 0.07) * 2;
     const tilt = moving ? Math.sin(hero.walkPhase) * 0.08 : 0;
     drawStandingSprite(imgHero, hero.x, hero.y, 114, hero.facing, tilt, bob);
@@ -922,6 +950,7 @@ function renderChildShop(container) {
   const lang = activeLang(), pts = state.profile.currentPoints;
   const themeList = Object.values(THEMES);
 
+  // ZERO duplicate top toggle tabs! Bottom Dock / Sidebar already separates Camp (Shop) and Themes cleanly!
   if (state.shopSubTab === 'themes') {
     container.innerHTML = `
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -997,7 +1026,7 @@ function renderChildShop(container) {
             <div>
               <span class="block text-[11px] font-black text-muted mb-1">${lang === 'en' ? 'From' : '转出资产'}</span>
               <div class="grid grid-cols-3 gap-1">
-                ${assetOpts.map(o => `<button type="button" data-swap-from="${o.k}" class="btn-3d py-1.5 px-1 text-[11px] font-black ${sFrom === o.k ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? o.labelEn : o.labelZh}</button>`).join('')}
+                ${assetOpts.map(o => `<button type="button" data-swap-from="${o.k}" class="btn-3d py-1.5 px-1 text-[11px] font-black ${sFrom === o.k ? 'btn-gold' : 'btn-white'}">${lang === 'en' ? o.labelEn : o.labelZh}</button>`).join('')}
               </div>
             </div>
             <div>
@@ -1009,7 +1038,7 @@ function renderChildShop(container) {
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl surface-alt border mb-3">
             <div class="flex items-center gap-1.5">
-              ${[1, 2, 5, 10].map(u => `<button type="button" data-swap-units="${u}" class="btn-3d px-2.5 py-1 text-xs font-black ${sUnits === u ? 'btn-blue' : 'btn-white'}">×${u}</button>`).join('')}
+              ${[1, 2, 5, 10].map(u => `<button type="button" data-swap-units="${u}" class="btn-3d px-2.5 py-1 text-xs font-black ${sUnits === u ? 'btn-purple' : 'btn-white'}">×${u}</button>`).join('')}
             </div>
             <div class="text-xs sm:text-sm font-black tabular-nums">
               <span>${formatAssetVal(sFrom, swapCost)}</span>
@@ -1017,7 +1046,7 @@ function renderChildShop(container) {
               <span style="color:var(--accent-3);">+${formatAssetVal(sTo, swapGain)}</span>
             </div>
           </div>
-          <button id="confirm-swap-btn" type="button" ${canSwap ? '' : 'disabled'} class="btn-3d ${canSwap ? 'btn-green' : 'btn-white'} w-full py-2.5 font-black text-sm">
+          <button id="confirm-swap-btn" type="button" ${canSwap ? '' : 'disabled'} class="btn-3d ${canSwap ? 'btn-gold' : 'btn-white'} w-full py-2.5 font-black text-sm">
             ${canSwap
               ? (lang === 'en' ? `⇄ Swap ${formatAssetVal(sFrom, swapCost)} → ${formatAssetVal(sTo, swapGain)}` : `⇄ 立刻互换：${formatAssetVal(sFrom, swapCost)} → ${formatAssetVal(sTo, swapGain)}`)
               : (lang === 'en' ? `Need ${formatAssetVal(sFrom, swapCost)} available` : `可用余额不足（需 ${formatAssetVal(sFrom, swapCost)}）`)}
@@ -1077,3 +1106,5 @@ function renderChildHistory(container) {
     </div>
   `;
 }
+
+// --- PARENT VIEWS ---
