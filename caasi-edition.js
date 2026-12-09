@@ -1,12 +1,12 @@
-/* Caasi v38: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
+/* Caasi v39: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
    App-Icon Version Refresh (PWA + Firebase), Bilingual Ledger Localization,
    Parent Task Claim Cap Manager (Daily / Every-N-Days / Weekly),
    Weekday 9:30 / Weekend 10:30 Bedtime, AM/PM Brush Teeth (50 pts),
-   and Full Firebase Task Sync */
+   Full Firebase Task Sync, and Unified Parent Approval Queue */
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v38';
+  const APP_VER = 'v39';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -229,9 +229,9 @@
   }
 
   function injectLayoutStyles() {
-    if (document.getElementById('caasi-v38-layout-fixes')) return;
+    if (document.getElementById('caasi-v39-layout-fixes')) return;
     const style = document.createElement('style');
-    style.id = 'caasi-v38-layout-fixes';
+    style.id = 'caasi-v39-layout-fixes';
     style.textContent = `
       #pwa-version-refresh-btn { display: none !important; }
       body::before {
@@ -900,6 +900,103 @@
       }
     }
   }, true);
+
+  /* ===== v39: Unified Parent Queue (No Dad/Mum Role Split or Pass-the-Ball) ===== */
+  function sanitizeParentSignerNote(note) {
+    if (typeof note !== 'string') return note;
+    const trimmed = note.trim();
+    if (/^Approved by (?:👨\s*Dad|👩\s*Mum)$/i.test(trimmed)) return '';
+    return trimmed.replace(/\s*\((?:👨\s*Dad|👩\s*Mum)\)\s*$/i, '').trim();
+  }
+
+  if (typeof window.saveState === 'function' && !window.__CAASI_SAVESTATE_V39_WRAPPED__) {
+    window.__CAASI_SAVESTATE_V39_WRAPPED__ = true;
+    const origSaveState = window.saveState;
+    window.saveState = function (...args) {
+      try {
+        if (typeof state !== 'undefined' && Array.isArray(state.submissions)) {
+          state.submissions.forEach(sub => {
+            if (sub && typeof sub.parentNote === 'string') {
+              const cleaned = sanitizeParentSignerNote(sub.parentNote);
+              if (cleaned !== sub.parentNote) sub.parentNote = cleaned;
+            }
+          });
+        }
+      } catch (e) {}
+      return origSaveState.apply(this, args);
+    };
+  }
+
+  window.renderParentApprovals = function (container) {
+    const t = T(), lang = activeLang();
+    const pending = (state.submissions || []).filter(s => s.status === 'pending');
+
+    container.innerHTML = `
+      <div class="pop-card p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-black">${t.tabsParent.approvals}</h2>
+            <p class="text-xs font-bold text-muted">${lang === 'en' ? 'All requests are visible to every parent — pick any one to review & score!' : '小朋友发的申请所有家长都能看到，直接选来打分即可！'}</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-black text-xs">${pending.length}</span>
+        </div>
+        ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-black text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${pending.map(sub => {
+              const meta = getRarityMeta(sub.rarity || 'rare');
+              return `
+                <div class="p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 surface-alt">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
+                      <span class="text-[11px] font-bold text-muted">${formatTime(sub.createdAt)}</span>
+                    </div>
+                    <h3 class="font-black text-base">${sub.taskTitle}</h3>
+                    ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-full surface-alt border text-[10px] font-black">✓ ${z}</span>`).join('')}</div>` : ''}
+                    ${sub.childNote ? `<p class="text-xs font-bold text-muted mt-1">“${sub.childNote}”</p>` : ''}
+                    ${(sub.beforePhoto || sub.afterPhoto) ? `<p class="text-[11px] font-black mt-1" style="color:var(--accent-2);">📸 Photo attached</p>` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                    <span class="font-black text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-open-approve="${sub.id}" class="btn-3d btn-purple px-3.5 py-2 font-black text-xs">${t.reviewBtn}</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    `;
+  };
+
+  function hideParentRoleSplitInputs() {
+    const dadInp = document.getElementById('ntfy-dad-input');
+    const mumInp = document.getElementById('ntfy-mum-input');
+    if (dadInp && dadInp.parentElement && dadInp.parentElement.contains(mumInp)) {
+      dadInp.parentElement.style.display = 'none';
+    } else {
+      if (dadInp) dadInp.style.display = 'none';
+      if (mumInp) mumInp.style.display = 'none';
+    }
+    const topicInp = document.getElementById('ntfy-topic-input');
+    if (topicInp) {
+      topicInp.placeholder = activeLang() === 'en'
+        ? 'Shared Family ntfy topic (all parents get alerts)'
+        : '家庭共用 ntfy 主题（所有家长都会收到提醒）';
+    }
+  }
+
+  if (typeof window.renderShell === 'function' && !window.__CAASI_SHELL_V39_WRAPPED__) {
+    window.__CAASI_SHELL_V39_WRAPPED__ = true;
+    const prevRenderShell = window.renderShell;
+    window.renderShell = function (...args) {
+      const res = prevRenderShell.apply(this, args);
+      try { hideParentRoleSplitInputs(); } catch (e) {}
+      return res;
+    };
+  }
 
   ensureDefaultTasksAndCaps(true);
   if (IS_PARENT_APP) {
