@@ -1,4 +1,4 @@
-/* Caasi v40: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
+/* Caasi v41: Dual-Edition Controller, iPad Portrait & iOS Safe-Area Fixes,
    App-Icon Version Refresh (PWA + Firebase), Bilingual Ledger Localization,
    Parent Task Claim Cap Manager (Daily / Every-N-Days / Weekly),
    Weekday 9:30 / Weekend 10:30 Bedtime, AM/PM Brush Teeth (50 pts),
@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v40';
+  const APP_VER = 'v41';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -229,9 +229,9 @@
   }
 
   function injectLayoutStyles() {
-    if (document.getElementById('caasi-v40-layout-fixes')) return;
+    if (document.getElementById('caasi-v41-layout-fixes')) return;
     const style = document.createElement('style');
-    style.id = 'caasi-v40-layout-fixes';
+    style.id = 'caasi-v41-layout-fixes';
     style.textContent = `
       #pwa-version-refresh-btn { display: none !important; }
       body::before {
