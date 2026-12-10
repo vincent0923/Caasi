@@ -6,11 +6,67 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v41';
+  const APP_VER = 'v42';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
   const DEFAULT_FIREBASE_URL = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+  const DEFAULT_ZONES_SNAPSHOT = (typeof QUEST_ZONES !== 'undefined' && Array.isArray(QUEST_ZONES))
+    ? QUEST_ZONES.map(z => ({ id: z.id, icon: z.icon, labelZh: z.labelZh, labelEn: z.labelEn }))
+    : [];
+
+  window.getManagedZones = function () {
+    const custom = state && state.profile && Array.isArray(state.profile.zones) && state.profile.zones.length > 0
+      ? state.profile.zones
+      : DEFAULT_ZONES_SNAPSHOT;
+    return custom.map(z => ({
+      id: String(z.id || 'zone_' + Date.now()),
+      icon: z.icon || '📍',
+      labelZh: z.labelZh || z.labelEn || z.id,
+      labelEn: z.labelEn || z.labelZh || z.id
+    }));
+  };
+
+  window.syncManagedZonesToGlobal = function () {
+    if (typeof QUEST_ZONES === 'undefined' || !Array.isArray(QUEST_ZONES)) return;
+    const zones = window.getManagedZones();
+    QUEST_ZONES.splice(0, QUEST_ZONES.length, ...zones);
+  };
+
+  window.getZoneMeta = function (zId) {
+    const zones = window.getManagedZones();
+    const z = zones.find(x => x.id === zId) || zones[0] || { id: zId || 'kid_room', icon: '📍', labelZh: zId || '区域', labelEn: zId || 'Zone' };
+    const lang = typeof activeLang === 'function' ? activeLang() : 'zh';
+    return {
+      id: z.id,
+      icon: z.icon,
+      label: lang === 'en' ? `${z.icon} ${z.labelEn}` : `${z.icon} ${z.labelZh}`
+    };
+  };
+
+  if (typeof window.openTaskEditor === 'function' && !window.__CAASI_TASK_EDITOR_ZONES_WRAPPED__) {
+    window.__CAASI_TASK_EDITOR_ZONES_WRAPPED__ = true;
+    const prevOpenTaskEditor = window.openTaskEditor;
+    window.openTaskEditor = function (taskId = null) {
+      const zSel = document.getElementById('edit-task-zone');
+      if (zSel) {
+        const zones = window.getManagedZones();
+        zSel.innerHTML = zones.map(z => `<option value="${z.id}">${z.icon} ${z.labelZh} / ${z.labelEn}</option>`).join('');
+      }
+      const res = prevOpenTaskEditor.call(this, taskId);
+      if (!taskId && window.__CAASI_TASK_PREFILL__) {
+        const pf = window.__CAASI_TASK_PREFILL__;
+        window.__CAASI_TASK_PREFILL__ = null;
+        if (pf.zone && document.getElementById('edit-task-zone')) document.getElementById('edit-task-zone').value = pf.zone;
+        if (pf.rarity && document.getElementById('edit-task-rarity')) document.getElementById('edit-task-rarity').value = pf.rarity;
+        if (pf.domain && document.getElementById('edit-task-domain')) document.getElementById('edit-task-domain').value = pf.domain;
+        if (pf.basePoints && document.getElementById('edit-task-points')) document.getElementById('edit-task-points').value = pf.basePoints;
+      }
+      return res;
+    };
+  }
+
 
   const EXTRA_PRESET_TASKS = [
     {
@@ -637,6 +693,7 @@
   }
 
   function applyEditionUI() {
+    syncManagedZonesToGlobal();
     ensureDefaultTasksAndCaps(false);
     if (IS_KID_APP && state.mode !== 'child') {
       state.mode = 'child';
@@ -901,7 +958,7 @@
     }
   }, true);
 
-  /* ===== v39: Unified Parent Queue (No Dad/Mum Role Split or Pass-the-Ball) ===== */
+  /* ===== v41: Unified Parent Queue (No Dad/Mum Role Split or Pass-the-Ball) ===== */
   function sanitizeParentSignerNote(note) {
     if (typeof note !== 'string') return note;
     const trimmed = note.trim();

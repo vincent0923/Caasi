@@ -51,16 +51,16 @@
 
   window.__caasiAssetsPromise = hydrateFromCacheOrRemote();
 
-  // Auto-load Dual-Edition Controller & Direct-Redeem module on Kid Edition (parent.html loads them sequentially)
+  // Auto-load Dual-Edition Controller & Auto-Version-Refresh module on Kid Edition (parent.html loads it sequentially)
   if (window.CAASI_APP_EDITION !== 'parent') {
     function loadEditionController() {
       if (window.__CAASI_EDITION_LOADED__ || document.querySelector('script[src*="caasi-edition.js"]')) return;
       const s = document.createElement('script');
-      s.src = './caasi-edition.js?v=41';
+      s.src = './caasi-edition.js?v=42';
       s.onload = function () {
         if (window.__CAASI_REDEEM_V40_LOADED__ || document.querySelector('script[src*="caasi-redeem.js"]')) return;
         const r = document.createElement('script');
-        r.src = './caasi-redeem.js?v=41';
+        r.src = './caasi-redeem.js?v=42';
         document.body.appendChild(r);
       };
       document.body.appendChild(s);
