@@ -812,7 +812,7 @@
       const appMode = getParentAppearance();
 
       container.innerHTML = `
-        <div class="space-y-3">
+        <div class="space-y-4">
           <!-- Appearance (Dark / Light / Auto) -->
           <div class="pop-card p-4 sm:p-5 flex items-center justify-between gap-3">
             <h3 class="text-base font-semibold">👁️ ${isEn ? 'Appearance' : '界面显示'}</h3>
@@ -912,23 +912,15 @@
             </div>
           </details>
 
-          <!-- Security & Data (Collapsible) -->
+          <!-- Data Management (Collapsible, PIN removed) -->
           <details class="pop-card p-4 sm:p-5">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <h3 class="text-base font-semibold">🔐 ${isEn ? 'Security & Data' : '密码与数据'}</h3>
+              <h3 class="text-base font-semibold">🗄️ ${isEn ? 'Data' : '数据管理'}</h3>
               <span class="oura-chev text-xs text-muted">▾</span>
             </summary>
-            <div class="mt-4 pt-3.5 border-t border-[var(--border)] space-y-4 max-w-md">
-              <form id="change-pin-form" class="space-y-2.5">
-                <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="${isEn ? '6-digit PIN' : '6 位数字密码'}" class="theme-input w-full px-3 py-2 text-sm tracking-widest">
-                <input id="recovery-q-input" type="text" value="${state.security.recoveryQuestion}" class="theme-input w-full px-3 py-2 text-xs">
-                <input id="recovery-a-input" type="text" value="${state.security.recoveryAnswer}" class="theme-input w-full px-3 py-2 text-xs">
-                <button type="submit" class="btn-3d btn-blue px-4 py-2 text-xs">${isEn ? 'Update PIN' : '保存密码'}</button>
-              </form>
-              <div class="flex flex-wrap gap-2 pt-3 border-t border-[var(--border)]">
-                <button id="reset-week-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">🔄 ${isEn ? 'Reset Week' : '重置本周'}</button>
-                <button id="factory-reset-btn" type="button" class="btn-3d btn-red px-3.5 py-2 text-xs">${isEn ? 'Reset All' : '恢复默认'}</button>
-              </div>
+            <div class="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap gap-2">
+              <button id="reset-week-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">🔄 ${isEn ? 'Reset Week' : '重置本周'}</button>
+              <button id="factory-reset-btn" type="button" class="btn-3d btn-red px-3.5 py-2 text-xs">${isEn ? 'Reset All' : '恢复默认'}</button>
             </div>
           </details>
         </div>
