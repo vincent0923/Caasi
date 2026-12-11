@@ -35,6 +35,8 @@ function getDefaultState() {
     deviceBindings: {},
     devices: {},
     kidData: {},
+    zones: null,
+    redeemAssets: null,
     tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
     submissions: [],
     redemptions: [],
@@ -159,16 +161,18 @@ function getEffectiveKidId() {
   return state.activeKidId || state.kids[0].id;
 }
 
-function commitActiveKidState(bumpTs = false) {
+function commitActiveKidState(bumpTs = false, forceReset = false) {
   ensureMultiKidState();
   const kidId = getEffectiveKidId();
   const prev = state.kidData[kidId] || makeDefaultKidBucket();
+  const now = Date.now();
   state.kidData[kidId] = {
     profile: state.profile,
     submissions: state.submissions,
     redemptions: state.redemptions,
     ledger: state.ledger,
-    updatedAt: bumpTs ? Date.now() : (Number(prev.updatedAt) || Number(state.updatedAt) || 0)
+    updatedAt: bumpTs ? now : (Number(prev.updatedAt) || Number(state.updatedAt) || 0),
+    forceResetAt: forceReset ? now : (Number(prev.forceResetAt) || 0)
   };
 }
 
@@ -231,13 +235,137 @@ async function pingDeviceHeartbeat() {
   } catch (e) {}
 }
 
-async function pushKidBucketToCloud(kidId) {
+function _ledgerEntryKey(item) {
+  if (!item) return '';
+  if (item.id) return String(item.id);
+  return `${item.time || ''}|${item.title || ''}|${item.points ?? item.delta ?? ''}`;
+}
+
+function mergeKidBuckets(localB, remoteB) {
+  const l = localB || makeDefaultKidBucket();
+  const r = remoteB || makeDefaultKidBucket();
+  const lTs = Number(l.updatedAt) || 0;
+  const rTs = Number(r.updatedAt) || 0;
+  const rReset = Number(r.forceResetAt) || 0;
+  const lReset = Number(l.forceResetAt) || 0;
+
+  if (rReset > lTs && rReset >= lReset) {
+    return {
+      profile: Object.assign(getDefaultState().profile, r.profile || {}),
+      submissions: Array.isArray(r.submissions) ? r.submissions : [],
+      redemptions: Array.isArray(r.redemptions) ? r.redemptions : [],
+      ledger: Array.isArray(r.ledger) ? r.ledger : [],
+      updatedAt: rTs || rReset,
+      forceResetAt: rReset
+    };
+  }
+  if (lReset > rTs && lReset > rReset) {
+    return {
+      profile: Object.assign(getDefaultState().profile, l.profile || {}),
+      submissions: Array.isArray(l.submissions) ? l.submissions : [],
+      redemptions: Array.isArray(l.redemptions) ? l.redemptions : [],
+      ledger: Array.isArray(l.ledger) ? l.ledger : [],
+      updatedAt: lTs || lReset,
+      forceResetAt: lReset
+    };
+  }
+
+  const SUB_RANK = { pending: 1, approved_unclaimed: 2, rejected: 3, claimed: 4 };
+  const subMap = new Map();
+  [...(Array.isArray(r.submissions) ? r.submissions : []), ...(Array.isArray(l.submissions) ? l.submissions : [])].forEach(s => {
+    if (!s || !s.id) return;
+    const prev = subMap.get(s.id);
+    if (!prev) { subMap.set(s.id, s); return; }
+    const sRank = SUB_RANK[s.status] || 0;
+    const pRank = SUB_RANK[prev.status] || 0;
+    if (sRank > pRank || (sRank === pRank && (s.approvedAt || s.createdAt || '') > (prev.approvedAt || prev.createdAt || ''))) {
+      subMap.set(s.id, s);
+    }
+  });
+  const mergedSubs = Array.from(subMap.values()).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+  const RED_RANK = { pending_approval: 1, pending_fulfill: 2, rejected: 3, cancelled: 3, fulfilled: 4 };
+  const redMap = new Map();
+  [...(Array.isArray(r.redemptions) ? r.redemptions : []), ...(Array.isArray(l.redemptions) ? l.redemptions : [])].forEach(rd => {
+    if (!rd || !rd.id) return;
+    const prev = redMap.get(rd.id);
+    if (!prev) { redMap.set(rd.id, rd); return; }
+    const sRank = RED_RANK[rd.status] || 0;
+    const pRank = RED_RANK[prev.status] || 0;
+    if (sRank >= pRank) redMap.set(rd.id, rd);
+  });
+  const mergedReds = Array.from(redMap.values()).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+
+  const lLedger = Array.isArray(l.ledger) ? l.ledger : [];
+  const rLedger = Array.isArray(r.ledger) ? r.ledger : [];
+  const ledgerMap = new Map();
+  [...rLedger, ...lLedger].forEach(item => {
+    const k = _ledgerEntryKey(item);
+    if (k && !ledgerMap.has(k)) ledgerMap.set(k, item);
+  });
+  const mergedLedger = Array.from(ledgerMap.values()).sort((a, b) => new Date(b.time || 0).getTime() - new Date(a.time || 0).getTime());
+
+  const lP = Object.assign(getDefaultState().profile, l.profile || {});
+  const rP = Object.assign(getDefaultState().profile, r.profile || {});
+  const baseIsRemote = rTs > lTs;
+  const baseP = baseIsRemote ? rP : lP;
+  const baseLedgerKeys = new Set((baseIsRemote ? rLedger : lLedger).map(_ledgerEntryKey));
+  const otherLedger = baseIsRemote ? lLedger : rLedger;
+
+  let ptsDelta = 0;
+  otherLedger.forEach(item => {
+    const k = _ledgerEntryKey(item);
+    if (k && !baseLedgerKeys.has(k)) {
+      ptsDelta += Number(item.points ?? item.delta ?? 0) || 0;
+    }
+  });
+
+  const mergedProfile = Object.assign({}, baseP, {
+    currentPoints: Math.max(0, (Number(baseP.currentPoints) || 0) + ptsDelta),
+    totalXP: Math.max(Number(lP.totalXP) || 0, Number(rP.totalXP) || 0),
+    masteryXP: Math.max(Number(lP.masteryXP) || 0, Number(rP.masteryXP) || 0),
+    baseLevel: Math.max(Number(lP.baseLevel) || 0, Number(rP.baseLevel) || 0),
+    completedQuests: Math.max(Number(lP.completedQuests) || 0, Number(rP.completedQuests) || 0),
+    bedtimeStreak: Math.max(Number(lP.bedtimeStreak) || 0, Number(rP.bedtimeStreak) || 0),
+    weeklyPoints: Math.max(Number(lP.weeklyPoints) || 0, Number(rP.weeklyPoints) || 0),
+    silverClaimed: Boolean(lP.silverClaimed || rP.silverClaimed),
+    goldClaimed: Boolean(lP.goldClaimed || rP.goldClaimed),
+    weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
+    unlockedThemes: Array.from(new Set([...(lP.unlockedThemes || ['nintendo']), ...(rP.unlockedThemes || ['nintendo'])])),
+    badges: Array.from(new Set([...(lP.badges || []), ...(rP.badges || [])]))
+  });
+
+  return {
+    profile: mergedProfile,
+    submissions: mergedSubs,
+    redemptions: mergedReds,
+    ledger: mergedLedger,
+    updatedAt: Math.max(lTs, rTs) || Date.now(),
+    forceResetAt: Math.max(lReset, rReset) || 0
+  };
+}
+
+async function pushKidBucketToCloud(kidId, forceOverwrite = false) {
   const parts = getCloudBaseParts();
   if (!parts || !kidId) return false;
   ensureMultiKidState();
-  const bucket = state.kidData[kidId];
+  let bucket = state.kidData[kidId];
   if (!bucket) return false;
   const kidUrl = `${parts.base}/starquest_families/${parts.code}_kids/${kidId}.json`;
+  if (!forceOverwrite) {
+    try {
+      const rRes = await fetch(kidUrl, { cache: 'no-store' });
+      if (rRes.ok) {
+        const remoteKid = await rRes.json();
+        if (remoteKid && typeof remoteKid === 'object') {
+          bucket = mergeKidBuckets(bucket, remoteKid);
+          state.kidData[kidId] = bucket;
+          if (kidId === getEffectiveKidId()) loadActiveKidIntoState();
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
   const res = await fetch(kidUrl, {
     method: 'PUT',
     cache: 'no-store',
@@ -245,6 +373,7 @@ async function pushKidBucketToCloud(kidId) {
     body: JSON.stringify({
       kidId,
       updatedAt: bucket.updatedAt || Date.now(),
+      forceResetAt: bucket.forceResetAt || 0,
       profile: bucket.profile,
       submissions: bucket.submissions,
       redemptions: bucket.redemptions,
@@ -254,43 +383,50 @@ async function pushKidBucketToCloud(kidId) {
   return res.ok;
 }
 
-async function pushToCloud(silent = true, pushAllKids = false) {
+async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
   const parts = getCloudBaseParts();
   if (!parts) return false;
   const url = `${parts.base}/starquest_families/${parts.code}.json`;
-  commitActiveKidState(true);
   const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
+  const effectiveScope = scope === 'auto' ? (isParent ? 'kid' : 'kid') : scope;
+  const forceOverwrite = (effectiveScope === 'kid_force');
+
+  if (effectiveScope !== 'config') {
+    commitActiveKidState(true, forceOverwrite);
+  }
+
   try {
     if (!isParent) {
       pingDeviceHeartbeat();
       const boundId = getBoundKidIdForDevice();
       if (!boundId) return false; // Unbound device when multiple kids exist: do not overwrite!
-      const ok = await pushKidBucketToCloud(boundId);
+      const ok = await pushKidBucketToCloud(boundId, forceOverwrite);
       if (!ok && !silent) showToast(activeLang() === 'en' ? 'Cloud write failed — check Firebase Rules' : '云端写入失败，请检查 Firebase 规则', 'warn');
       return ok;
     }
-    const firstId = state.kids[0]?.id || 'kid_1';
-    const firstBucket = state.kidData[firstId] || makeDefaultKidBucket(state.profile);
-    const payload = {
-      updatedAt: state.updatedAt || Date.now(),
-      kids: state.kids,
-      deviceBindings: state.deviceBindings,
-      profile: firstBucket.profile,
-      tasks: state.tasks,
-      submissions: firstBucket.submissions,
-      redemptions: firstBucket.redemptions,
-      ledger: firstBucket.ledger,
-      security: state.security
-    };
-    const res = await fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (!res.ok) {
-      if (!silent) showToast(activeLang() === 'en' ? `Cloud write failed (${res.status}) — check Firebase Rules` : `云端写入失败 (${res.status})，请检查 Firebase 规则`, 'warn');
-      return false;
+
+    if (effectiveScope === 'config' || pushAllKids) {
+      const configPayload = {
+        updatedAt: state.updatedAt || Date.now(),
+        kids: state.kids,
+        deviceBindings: state.deviceBindings,
+        tasks: state.tasks,
+        security: state.security,
+        zones: state.zones || (state.profile && state.profile.zones) || null,
+        redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
+      };
+      const res = await fetch(url, { method: 'PATCH', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(configPayload) });
+      if (!res.ok) {
+        if (!silent) showToast(activeLang() === 'en' ? `Cloud write failed (${res.status}) — check Firebase Rules` : `云端写入失败 (${res.status})，请检查 Firebase 规则`, 'warn');
+        return false;
+      }
+      if (effectiveScope === 'config' && !pushAllKids) return true;
     }
+
     if (pushAllKids) {
-      await Promise.all(state.kids.map(k => pushKidBucketToCloud(k.id)));
-    } else {
-      await pushKidBucketToCloud(getEffectiveKidId());
+      await Promise.all(state.kids.map(k => pushKidBucketToCloud(k.id, forceOverwrite)));
+    } else if (effectiveScope !== 'config') {
+      await pushKidBucketToCloud(getEffectiveKidId(), forceOverwrite);
     }
     return true;
   } catch (e) {
@@ -325,6 +461,8 @@ async function pullFromCloud(silent = true, force = false) {
       if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
       if (remote.tasks) state.tasks = remote.tasks;
       if (remote.security) state.security = remote.security;
+      if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
+      if (Array.isArray(remote.redeemAssets) && remote.redeemAssets.length) state.redeemAssets = remote.redeemAssets;
       const firstId = (state.kids && state.kids[0]?.id) || 'kid_1';
       ensureMultiKidState();
       if (remote.profile && (!state.kidData[firstId] || !state.kidData[firstId].updatedAt)) {
@@ -360,12 +498,13 @@ async function pullFromCloud(silent = true, force = false) {
               const rTs = Number(rk.updatedAt) || 0;
               const lTs = lk ? (Number(lk.updatedAt) || 0) : 0;
               if (force || rTs > lTs) {
-                state.kidData[kidId] = {
+                state.kidData[kidId] = lk ? mergeKidBuckets(lk, rk) : {
                   profile: Object.assign(getDefaultState().profile, rk.profile || {}),
                   submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
                   redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
                   ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
-                  updatedAt: rTs || Date.now()
+                  updatedAt: rTs || Date.now(),
+                  forceResetAt: Number(rk.forceResetAt) || 0
                 };
                 changed = true;
               }
@@ -386,12 +525,13 @@ async function pullFromCloud(silent = true, force = false) {
               const rTs = Number(rk.updatedAt) || 0;
               const lTs = lk ? (Number(lk.updatedAt) || 0) : 0;
               if (force || rTs > lTs) {
-                state.kidData[boundId] = {
+                state.kidData[boundId] = lk ? mergeKidBuckets(lk, rk) : {
                   profile: Object.assign(getDefaultState().profile, rk.profile || {}),
                   submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
                   redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
                   ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
-                  updatedAt: rTs || Date.now()
+                  updatedAt: rTs || Date.now(),
+                  forceResetAt: Number(rk.forceResetAt) || 0
                 };
                 changed = true;
               }
@@ -403,6 +543,13 @@ async function pullFromCloud(silent = true, force = false) {
 
     if (changed) {
       loadActiveKidIntoState();
+      if (Array.isArray(state.zones) && state.zones.length) {
+        state.profile.zones = state.zones;
+        if (typeof window.syncManagedZonesToGlobal === 'function') window.syncManagedZonesToGlobal();
+      }
+      if (Array.isArray(state.redeemAssets) && state.redeemAssets.length) {
+        state.profile.redeemAssets = state.redeemAssets;
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderShell();
       if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
@@ -431,23 +578,12 @@ async function connectAndSyncCloud() {
       return;
     }
     const remote = await res.json();
-    if (remote && remote.profile) {
-      // Cloud already has family data -> pull it down instead of overwriting with a blank device!
-      state.updatedAt = Number(remote.updatedAt) || Date.now();
-      state.profile = Object.assign(state.profile, remote.profile);
-      if (remote.tasks) state.tasks = remote.tasks;
-      if (remote.submissions) state.submissions = remote.submissions;
-      if (remote.redemptions) state.redemptions = remote.redemptions;
-      if (remote.ledger) state.ledger = remote.ledger;
-      if (remote.security) state.security = remote.security;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderShell();
-      showToast(activeLang() === 'en' ? 'Connected & pulled family data!' : '已连接云端并同步全家存档！', 'success');
+    if (remote && (remote.tasks || remote.kids || remote.profile)) {
+      await pullFromCloud(false, true);
     } else {
-      // Brand new family code in Firebase -> push current device state to initialize
       state.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      const ok = await pushToCloud(false);
+      const ok = await pushToCloud(false, true, 'all');
       renderShell();
       if (ok) showToast(activeLang() === 'en' ? 'Cloud Sync Connected & Initialized!' : '云端存档已创建并连接成功！', 'success');
     }
@@ -456,12 +592,14 @@ async function connectAndSyncCloud() {
   }
 }
 
-function saveState(syncCloud = true, pushAllKids = false) {
+function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
   if (syncCloud) state.updatedAt = Date.now();
-  commitActiveKidState(syncCloud);
+  if (scope !== 'config') {
+    commitActiveKidState(syncCloud, scope === 'kid_force');
+  }
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch (e) { showToast('Storage nearly full', 'warn'); }
-  if (syncCloud) pushToCloud(true, pushAllKids);
+  if (syncCloud) pushToCloud(true, pushAllKids, scope);
 }
 
 // Auto-poll cloud every 5s + pull immediately on startup and when returning to foreground
