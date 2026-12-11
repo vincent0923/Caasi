@@ -372,8 +372,57 @@
         border: 1px solid var(--border);
       }
 
+      /* Smooth transitions & zero-jump accordions */
+      body.caasi-parent-oura .oura-collapse {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transition: grid-template-rows 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      }
+      body.caasi-parent-oura .oura-collapse.is-open {
+        grid-template-rows: 1fr;
+        opacity: 1;
+      }
+      body.caasi-parent-oura .oura-collapse > .oura-collapse-inner {
+        overflow: hidden;
+        min-height: 0;
+      }
+      @keyframes ouraFadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes ouraRowIn {
+        from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      body.caasi-parent-oura #view-container > * {
+        animation: ouraFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body.caasi-parent-oura .zm-row-wrap {
+        animation: ouraRowIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+      body.caasi-parent-oura .zm-row-removing {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      body.caasi-parent-oura details.oura-closing > summary .oura-chev {
+        transform: rotate(0deg) !important;
+      }
       body.caasi-parent-oura dialog {
         background: transparent !important;
+      }
+      body.caasi-parent-oura dialog[open] {
+        animation: ouraFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body.caasi-parent-oura .oura-collapse,
+        body.caasi-parent-oura #view-container > *,
+        body.caasi-parent-oura dialog[open],
+        body.caasi-parent-oura .zm-row-wrap {
+          animation: none !important;
+          transition: none !important;
+        }
       }
       body.caasi-parent-oura dialog .pop-card {
         background: var(--surface) !important;
@@ -480,9 +529,9 @@
               `).join('')}
             </div>
             <div class="flex items-center gap-1">
-              <button type="button" data-quick-pts="${q.id}" data-pts-delta="-50" class="caasi-cap-btn">-50</button>
+              <button type="button" data-quick-pts="${q.id}" data-pts-delta="-25" class="caasi-cap-btn">-25</button>
               <span class="text-xs font-semibold tabular-nums px-1.5" style="color:var(--accent-gold);">${q.basePoints}</span>
-              <button type="button" data-quick-pts="${q.id}" data-pts-delta="50" class="caasi-cap-btn">+50</button>
+              <button type="button" data-quick-pts="${q.id}" data-pts-delta="25" class="caasi-cap-btn">+25</button>
             </div>
           </div>
         ` : ''}
@@ -500,42 +549,237 @@
   }
 
   /* ===== Zone Manager Modal ===== */
+  const ZONE_EMOJI_OPTIONS = [
+    '🛏️','🛋️','🍽️','🍳','🛁','🚽','🚿','🧺',
+    '🧸','📚','💻','✏️','🎹','🎨','🚗','🚲',
+    '🚪','🪜','🌿','🌳','🪴','🐶','🐱','🧹',
+    '🗑️','👕','👟','🎒','🏫','⚽','🏊','🛒',
+    '✨','⭐','📍','🏠','🏡','☀️','🌙','❤️'
+  ];
+
+  const COMMON_ZONE_SUGGESTIONS = [
+    { icon: '🛏️', zh: '自己房间', en: 'My Room', kw: 'bedroom 卧室 房间' },
+    { icon: '🛁', zh: '浴室', en: 'Bathroom', kw: 'bath 卫生间 洗澡 冲凉' },
+    { icon: '🚽', zh: '洗手间', en: 'Toilet', kw: 'restroom wc 厕所 卫生间' },
+    { icon: '🛋️', zh: '客厅', en: 'Living Room', kw: 'lounge 起居室' },
+    { icon: '📺', zh: '电视厅', en: 'TV Room', kw: 'tv family room' },
+    { icon: '🍽️', zh: '餐厅厨房', en: 'Dining & Kitchen', kw: 'kitchen dining 饭厅 厨房' },
+    { icon: '🧸', zh: '玩具区', en: 'Playroom', kw: 'toys 游戏区 玩乐区' },
+    { icon: '📚', zh: '书房', en: 'Study', kw: 'office desk 写字台 书桌' },
+    { icon: '🧺', zh: '洗衣房', en: 'Laundry', kw: 'washing clothes 洗衣服' },
+    { icon: '🚪', zh: '玄关门口', en: 'Entryway', kw: 'foyer door shoes 鞋柜' },
+    { icon: '🪜', zh: '楼上走廊', en: 'Hallway', kw: 'stairs 楼梯 走廊' },
+    { icon: '🚗', zh: '车库车道', en: 'Garage', kw: 'car 车里 车子' },
+    { icon: '🌿', zh: '花园院子', en: 'Garden', kw: 'yard backyard 草坪 后院' },
+    { icon: '☀️', zh: '阳台', en: 'Balcony', kw: 'patio deck 露台' },
+    { icon: '🏫', zh: '学校', en: 'School', kw: 'class homework 上学' },
+    { icon: '🎹', zh: '练琴区', en: 'Music Corner', kw: 'piano 钢琴 乐器' },
+    { icon: '🐶', zh: '宠物角', en: 'Pet Corner', kw: 'dog cat 狗 猫' },
+    { icon: '🗑️', zh: '垃圾区', en: 'Bin Area', kw: 'trash recycling 倒垃圾' },
+    { icon: '🏊', zh: '游泳馆', en: 'Pool', kw: 'swim 泳池' },
+    { icon: '⚽', zh: '运动场', en: 'Sports', kw: 'park field 球场 公园' },
+    { icon: '🛒', zh: '超市外出', en: 'Outings', kw: 'shopping errans 逛街 买菜' },
+    { icon: '🌙', zh: '睡前区', en: 'Bedtime', kw: 'sleep 睡觉 晚上' }
+  ];
+
+  function closeDialogSmooth(dlg) {
+    if (!dlg || !dlg.open) return;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || typeof dlg.animate !== 'function') { dlg.close(); return; }
+    const anim = dlg.animate(
+      [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.97)' }],
+      { duration: 150, easing: 'ease-out' }
+    );
+    anim.onfinish = () => { if (dlg.open) dlg.close(); };
+  }
+
+  function initSmoothDetailsAccordion() {
+    if (window.__CAASI_SMOOTH_DETAILS__) return;
+    window.__CAASI_SMOOTH_DETAILS__ = true;
+    document.addEventListener('click', (e) => {
+      const summary = e.target.closest('details > summary');
+      if (!summary) return;
+      const details = summary.parentElement;
+      if (!details || details.tagName !== 'DETAILS') return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced || typeof details.animate !== 'function') return;
+      e.preventDefault();
+      if (details.__anim) { details.__anim.cancel(); details.__anim = null; }
+      const startH = details.offsetHeight;
+      if (!details.open) {
+        details.open = true;
+        const endH = details.scrollHeight;
+        details.style.overflow = 'hidden';
+        details.__anim = details.animate(
+          [{ height: startH + 'px' }, { height: endH + 'px' }],
+          { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        details.__anim.onfinish = () => { details.style.overflow = ''; details.__anim = null; };
+      } else {
+        const endH = summary.offsetHeight + 32;
+        details.classList.add('oura-closing');
+        details.style.overflow = 'hidden';
+        details.__anim = details.animate(
+          [{ height: startH + 'px' }, { height: Math.min(startH, endH) + 'px' }],
+          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        details.__anim.onfinish = () => {
+          details.open = false;
+          details.classList.remove('oura-closing');
+          details.style.overflow = '';
+          details.__anim = null;
+        };
+      }
+    });
+  }
+
   function openZoneManagerModal() {
     const lang = activeLang();
     let dlg = document.getElementById('parent-zone-manager-dialog');
+
+    function buildRowHtml(id, icon, zh, en) {
+      return `
+        <div class="zm-row-wrap space-y-1.5" data-zone-wrap="${id}">
+          <div class="zm-row flex items-center gap-1.5" data-zone-id="${id}">
+            <input type="hidden" class="zm-icon" value="${icon}">
+            <button type="button" data-zm-emoji-toggle="${id}" class="zm-icon-btn theme-input w-11 h-9 px-1.5 text-center text-base flex items-center justify-center shrink-0">${icon}</button>
+            <input type="text" class="zm-zh theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${zh}" placeholder="中文名称">
+            <input type="text" class="zm-en theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${en}" placeholder="English">
+            <button type="button" data-zm-del="${id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
+          </div>
+          <div class="zm-emoji-drawer oura-collapse" data-zm-emoji-drawer="${id}">
+            <div class="oura-collapse-inner">
+              <div class="grid grid-cols-8 gap-1 p-2 rounded-xl surface-alt border border-[var(--border)]">
+                ${ZONE_EMOJI_OPTIONS.map(em => `<button type="button" data-zm-pick-emoji="${id}" data-emoji="${em}" class="h-8 rounded-lg hover:bg-[var(--surface)] text-base flex items-center justify-center transition-transform active:scale-90">${em}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderZoneSuggestions(query = '') {
+      const box = document.getElementById('zm-suggest-chips');
+      if (!box) return;
+      const q = query.trim().toLowerCase();
+      const existingZh = new Set(Array.from(dlg.querySelectorAll('.zm-zh')).map(i => i.value.trim()).filter(Boolean));
+      const existingEn = new Set(Array.from(dlg.querySelectorAll('.zm-en')).map(i => i.value.trim().toLowerCase()).filter(Boolean));
+      const candidates = COMMON_ZONE_SUGGESTIONS.filter(s => {
+        if (existingZh.has(s.zh) && existingEn.has(s.en.toLowerCase())) return false;
+        if (!q) return true;
+        return s.zh.toLowerCase().includes(q) || s.en.toLowerCase().includes(q) || s.kw.toLowerCase().includes(q);
+      }).slice(0, 8);
+      if (!candidates.length) {
+        box.innerHTML = `<span class="text-[11px] text-muted">${lang === 'en' ? 'No matching presets' : '无匹配推荐'}</span>`;
+        return;
+      }
+      box.innerHTML = candidates.map((s) => `
+        <button type="button" data-zm-suggest-idx="${COMMON_ZONE_SUGGESTIONS.indexOf(s)}" class="px-2.5 py-1 rounded-full border text-[11px] surface-alt hover:border-[#2563EB] flex items-center gap-1 transition-colors">
+          <span>${s.icon}</span><span>${s.zh} · ${s.en}</span>
+        </button>
+      `).join('');
+    }
+
     if (!dlg) {
       dlg = document.createElement('dialog');
       dlg.id = 'parent-zone-manager-dialog';
+      let activeRowId = null;
+
+      dlg.addEventListener('focusin', (e) => {
+        const row = e.target.closest('.zm-row');
+        if (row) {
+          activeRowId = row.getAttribute('data-zone-id');
+          renderZoneSuggestions(e.target.value || '');
+        }
+      });
+
+      dlg.addEventListener('input', (e) => {
+        if (e.target.classList.contains('zm-zh') || e.target.classList.contains('zm-en')) {
+          const row = e.target.closest('.zm-row');
+          if (row) activeRowId = row.getAttribute('data-zone-id');
+          renderZoneSuggestions(e.target.value || '');
+        }
+      });
+
       dlg.addEventListener('click', (e) => {
         if (e.target === dlg || e.target.closest('[data-close-dialog="parent-zone-manager-dialog"]')) {
-          dlg.close();
+          closeDialogSmooth(dlg);
+          return;
+        }
+        const emojiTog = e.target.closest('[data-zm-emoji-toggle]')?.getAttribute('data-zm-emoji-toggle');
+        if (emojiTog) {
+          dlg.querySelectorAll('.zm-emoji-drawer').forEach(dr => {
+            if (dr.getAttribute('data-zm-emoji-drawer') === emojiTog) dr.classList.toggle('is-open');
+            else dr.classList.remove('is-open');
+          });
+          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+          return;
+        }
+        const pickBtn = e.target.closest('[data-zm-pick-emoji]');
+        if (pickBtn) {
+          const id = pickBtn.getAttribute('data-zm-pick-emoji');
+          const em = pickBtn.getAttribute('data-emoji') || '📍';
+          const row = dlg.querySelector(`.zm-row[data-zone-id="${id}"]`);
+          if (row) {
+            const inp = row.querySelector('.zm-icon');
+            const btn = row.querySelector('.zm-icon-btn');
+            if (inp) inp.value = em;
+            if (btn) btn.textContent = em;
+          }
+          dlg.querySelector(`[data-zm-emoji-drawer="${id}"]`)?.classList.remove('is-open');
+          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+          return;
+        }
+        const sugBtn = e.target.closest('[data-zm-suggest-idx]');
+        if (sugBtn) {
+          const s = COMMON_ZONE_SUGGESTIONS[Number(sugBtn.getAttribute('data-zm-suggest-idx'))];
+          if (!s) return;
+          let targetRow = activeRowId ? dlg.querySelector(`.zm-row[data-zone-id="${activeRowId}"]`) : null;
+          if (!targetRow || (targetRow.querySelector('.zm-zh')?.value.trim() && targetRow.querySelector('.zm-en')?.value.trim())) {
+            targetRow = Array.from(dlg.querySelectorAll('.zm-row')).find(r => !r.querySelector('.zm-zh')?.value.trim() || !r.querySelector('.zm-en')?.value.trim()) || null;
+          }
+          if (targetRow) {
+            targetRow.querySelector('.zm-icon').value = s.icon;
+            targetRow.querySelector('.zm-icon-btn').textContent = s.icon;
+            targetRow.querySelector('.zm-zh').value = s.zh;
+            targetRow.querySelector('.zm-en').value = s.en;
+          } else {
+            const list = document.getElementById('zm-rows-list');
+            const newId = 'zone_' + Date.now();
+            const tmp = document.createElement('div');
+            tmp.innerHTML = buildRowHtml(newId, s.icon, s.zh, s.en).trim();
+            list?.appendChild(tmp.firstElementChild);
+            activeRowId = newId;
+          }
+          renderZoneSuggestions('');
+          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
           return;
         }
         const delId = e.target.closest('[data-zm-del]')?.getAttribute('data-zm-del');
         if (delId) {
-          const rows = dlg.querySelectorAll('.zm-row');
-          if (rows.length <= 1) {
+          const wraps = dlg.querySelectorAll('.zm-row-wrap');
+          if (wraps.length <= 1) {
             showToast(activeLang() === 'en' ? 'Keep at least 1 zone' : '至少保留 1 个分区', 'warn');
             return;
           }
-          e.target.closest('.zm-row')?.remove();
+          const wrap = e.target.closest('.zm-row-wrap');
+          if (wrap) {
+            wrap.classList.add('zm-row-removing');
+            setTimeout(() => { wrap.remove(); renderZoneSuggestions(''); }, 170);
+          }
           return;
         }
         if (e.target.closest('#zm-add-row-btn')) {
           const list = document.getElementById('zm-rows-list');
           if (!list) return;
-          const row = document.createElement('div');
-          row.className = 'zm-row flex items-center gap-1.5';
           const newId = 'zone_' + Date.now();
-          row.setAttribute('data-zone-id', newId);
-          row.innerHTML = `
-            <input type="text" class="zm-icon theme-input w-11 px-1.5 py-2 text-center text-base" value="📍" maxlength="4">
-            <input type="text" class="zm-zh theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" placeholder="${activeLang() === 'en' ? 'Chinese name' : '中文名称'}">
-            <input type="text" class="zm-en theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" placeholder="${activeLang() === 'en' ? 'English name' : '英文名称'}">
-            <button type="button" data-zm-del="${newId}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
-          `;
-          list.appendChild(row);
-          row.querySelector('.zm-zh')?.focus();
+          const tmp = document.createElement('div');
+          tmp.innerHTML = buildRowHtml(newId, '📍', '', '').trim();
+          const el = tmp.firstElementChild;
+          list.appendChild(el);
+          activeRowId = newId;
+          renderZoneSuggestions('');
+          el.querySelector('.zm-zh')?.focus();
           return;
         }
         if (e.target.closest('#zm-save-btn')) {
@@ -547,12 +791,7 @@
             const labelZh = (r.querySelector('.zm-zh')?.value || '').trim();
             const labelEn = (r.querySelector('.zm-en')?.value || '').trim();
             if (!labelZh && !labelEn) return;
-            nextZones.push({
-              id,
-              icon,
-              labelZh: labelZh || labelEn,
-              labelEn: labelEn || labelZh
-            });
+            nextZones.push({ id, icon, labelZh: labelZh || labelEn, labelEn: labelEn || labelZh });
           });
           if (nextZones.length === 0) {
             showToast(activeLang() === 'en' ? 'Add at least 1 zone' : '请至少保留 1 个分区', 'warn');
@@ -566,7 +805,7 @@
           state.profile.zones = nextZones;
           if (typeof window.syncManagedZonesToGlobal === 'function') window.syncManagedZonesToGlobal();
           saveState(true);
-          dlg.close();
+          closeDialogSmooth(dlg);
           if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
           showToast(activeLang() === 'en' ? 'Zones saved' : '分区已保存并同步', 'success');
           renderShell();
@@ -577,20 +816,17 @@
 
     const zones = typeof window.getManagedZones === 'function' ? window.getManagedZones() : [];
     dlg.innerHTML = `
-      <div class="pop-card p-5 space-y-4 w-[92vw] max-w-md">
+      <div class="pop-card p-5 space-y-3.5 w-[92vw] max-w-md">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-semibold">📍 ${lang === 'en' ? 'Manage Zones' : '管理分区'}</h3>
           <button type="button" data-close-dialog="parent-zone-manager-dialog" class="w-8 h-8 rounded-xl surface-alt text-xs">✕</button>
         </div>
-        <div id="zm-rows-list" class="space-y-2 max-h-[55vh] overflow-y-auto pr-0.5">
-          ${zones.map(z => `
-            <div class="zm-row flex items-center gap-1.5" data-zone-id="${z.id}">
-              <input type="text" class="zm-icon theme-input w-11 px-1.5 py-2 text-center text-base" value="${z.icon}" maxlength="4">
-              <input type="text" class="zm-zh theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${z.labelZh}" placeholder="中文">
-              <input type="text" class="zm-en theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${z.labelEn}" placeholder="English">
-              <button type="button" data-zm-del="${z.id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
-            </div>
-          `).join('')}
+        <div class="space-y-1.5">
+          <div class="text-[11px] text-muted">${lang === 'en' ? 'Quick suggestions (tap to add/fill):' : '常用分区推荐（点击快速填入）：'}</div>
+          <div id="zm-suggest-chips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
+        </div>
+        <div id="zm-rows-list" class="space-y-2 max-h-[45vh] overflow-y-auto pr-0.5">
+          ${zones.map(z => buildRowHtml(z.id, z.icon, z.labelZh, z.labelEn)).join('')}
         </div>
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
           <button id="zm-add-row-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">＋ ${lang === 'en' ? 'Zone' : '新增分区'}</button>
@@ -598,6 +834,7 @@
         </div>
       </div>
     `;
+    renderZoneSuggestions('');
     dlg.showModal();
   }
 
@@ -606,28 +843,51 @@
     cleanParentTabLabels();
 
     /* ===== 1. Minimalist Approvals ===== */
+    function getAllPendingAcrossKids() {
+      if (typeof ensureMultiKidState === 'function') ensureMultiKidState();
+      const kids = Array.isArray(state.kids) && state.kids.length ? state.kids : [{ id: 'kid_1', name: 'Caasi', avatar: '🦁' }];
+      const items = [];
+      kids.forEach(k => {
+        const subs = (state.kidData && state.kidData[k.id] && Array.isArray(state.kidData[k.id].submissions))
+          ? state.kidData[k.id].submissions
+          : (k.id === state.activeKidId ? (state.submissions || []) : []);
+        subs.forEach(s => {
+          if (s.status === 'pending') items.push({ sub: s, kid: k });
+        });
+      });
+      items.sort((a, b) => new Date(b.sub.createdAt).getTime() - new Date(a.sub.createdAt).getTime());
+      return items;
+    }
+
     window.renderParentApprovals = function (container) {
       const lang = activeLang();
-      const pending = (state.submissions || []).filter(s => s.status === 'pending');
+      const pendingItems = getAllPendingAcrossKids();
+      const multiKid = Array.isArray(state.kids) && state.kids.length > 1;
 
       container.innerHTML = `
         <div class="pop-card p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-semibold">${lang === 'en' ? 'Review' : '待审批'}</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:${pending.length ? 'var(--oura-btn-red-bg)' : 'var(--oura-badge-bg)'};color:${pending.length ? 'var(--oura-btn-red-ink)' : 'var(--ink-muted)'};">${pending.length}</span>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-semibold">${lang === 'en' ? 'Review' : '待审批'}</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:${pendingItems.length ? 'var(--oura-btn-red-bg)' : 'var(--oura-badge-bg)'};color:${pendingItems.length ? 'var(--oura-btn-red-ink)' : 'var(--ink-muted)'};">${pendingItems.length}</span>
+            </div>
+            ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green px-3 py-1.5 text-xs">✓ ${lang === 'en' ? 'Approve All' : '全部通过'}</button>` : ''}
           </div>
-          ${pending.length === 0 ? `
+          ${pendingItems.length === 0 ? `
             <div class="text-center py-10 surface-alt rounded-2xl border">
               <div class="text-2xl mb-1.5 opacity-80">✓</div>
               <p class="text-sm text-muted">${lang === 'en' ? 'No pending requests' : '暂无待审批'}</p>
             </div>
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              ${pending.map(sub => `
+              ${pendingItems.map(({ sub, kid }) => `
                 <div class="p-4 rounded-2xl border surface-alt flex flex-col justify-between gap-3">
                   <div>
                     <div class="flex items-center justify-between gap-2 mb-1">
-                      <span class="text-sm font-semibold truncate">${sub.taskTitle}</span>
+                      <div class="flex items-center gap-1.5 min-w-0">
+                        ${multiKid ? `<span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
+                        <span class="text-sm font-semibold truncate">${sub.taskTitle}</span>
+                      </div>
                       <span class="text-[11px] text-muted shrink-0 tabular-nums">${formatTime(sub.createdAt)}</span>
                     </div>
                     ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-[10px] text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
@@ -635,10 +895,14 @@
                   </div>
                   <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)]">
                     <div class="flex items-center gap-2">
-                      <span class="text-sm font-semibold tabular-nums" style="color:var(--accent-gold);">${sub.basePoints}</span>
+                      <span class="text-sm font-semibold tabular-nums" style="color:var(--accent-gold);">+${sub.basePoints}</span>
                       ${(sub.beforePhoto || sub.afterPhoto) ? `<span class="text-xs" title="Photo">📸</span>` : ''}
                     </div>
-                    <button type="button" data-open-approve="${sub.id}" class="btn-3d btn-blue px-3.5 py-1.5 text-xs">${lang === 'en' ? 'Review' : '评分'}</button>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-quick-reject-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-red px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Knock back' : '退回'}">✕</button>
+                      <button type="button" data-quick-approve-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-green px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Approve' : '通过'}">✓</button>
+                      <button type="button" data-open-approve="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-white px-2.5 py-1.5 text-xs" title="${lang === 'en' ? 'Details' : '调分'}">⋯</button>
+                    </div>
                   </div>
                 </div>
               `).join('')}
@@ -843,6 +1107,70 @@
             </div>
           </div>
 
+          <!-- Kids & Devices (Collapsible) -->
+          <details class="pop-card p-4 sm:p-5">
+            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-semibold">👨‍👩‍👧‍👦 ${isEn ? 'Kids & Devices' : '孩子与设备'}</h3>
+                <span class="text-xs px-2 py-0.5 rounded-full surface-alt border tabular-nums">${(state.kids || []).length}</span>
+              </div>
+              <span class="oura-chev text-xs text-muted">▾</span>
+            </summary>
+            <div class="mt-4 pt-3.5 border-t border-[var(--border)] space-y-4">
+              <div class="space-y-2">
+                <div class="text-xs text-muted">${isEn ? 'Children Profiles' : '孩子名单'}</div>
+                <div id="kids-rows-list" class="space-y-2">
+                  ${(state.kids || []).map(k => `
+                    <div class="space-y-1.5" data-kid-wrap="${k.id}">
+                      <div class="flex items-center gap-1.5" data-kid-row="${k.id}">
+                        <input type="hidden" class="kid-avatar-inp" value="${k.avatar || '🦁'}">
+                        <button type="button" data-kid-avatar-btn="${k.id}" class="theme-input w-10 h-9 text-base flex items-center justify-center shrink-0">${k.avatar || '🦁'}</button>
+                        <input type="text" class="kid-name-inp theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs" value="${k.name || ''}" placeholder="${isEn ? 'Child name' : '孩子名字'}">
+                        <button type="button" data-del-kid="${k.id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
+                      </div>
+                      <div class="oura-collapse" data-kid-avatar-drawer="${k.id}">
+                        <div class="oura-collapse-inner">
+                          <div class="grid grid-cols-8 gap-1 p-2 rounded-xl surface-alt border border-[var(--border)]">
+                            ${['🦁','🐼','🐰','🐯','🦊','🐻','🐸','🐶','🐱','🦄','🦖','🚀','⭐','🌈','⚽','🎨'].map(em => `<button type="button" data-pick-kid-avatar="${k.id}" data-emoji="${em}" class="h-8 rounded-lg hover:bg-[var(--surface)] text-base flex items-center justify-center">${em}</button>`).join('')}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                  <button type="button" id="add-kid-row-btn" class="btn-3d btn-white px-3 py-1.5 text-xs">＋ ${isEn ? 'Add Kid' : '添加孩子'}</button>
+                  <button type="button" id="save-kids-list-btn" class="btn-3d btn-blue px-3.5 py-1.5 text-xs">${isEn ? 'Save Kids' : '保存孩子'}</button>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-[var(--border)] space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs text-muted">${isEn ? 'Connected Kid Devices (iPad / Phone)' : '已连接的小孩端硬件（iPad / 手机）'}</span>
+                </div>
+                ${(() => {
+                  const devs = Object.values(state.devices || {}).sort((a, b) => (Number(b.lastSeen) || 0) - (Number(a.lastSeen) || 0));
+                  if (!devs.length) return `<div class="text-xs text-muted surface-alt p-3 rounded-xl border">${isEn ? 'Open Kid Edition with the same Family Code on each iPad to appear here.' : '在每台小孩 iPad 上填入同一家庭代码打开小孩版后，设备会自动出现在这里。'}</div>`;
+                  return devs.map(d => {
+                    const boundId = (state.deviceBindings && state.deviceBindings[d.deviceId]) || '';
+                    return `
+                      <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-alt border">
+                        <div class="min-w-0">
+                          <div class="text-xs font-semibold truncate">📱 ${d.label || d.deviceId}</div>
+                          <div class="text-[10px] text-muted tabular-nums">${d.lastSeen ? formatTime(new Date(d.lastSeen).toISOString()) : ''}</div>
+                        </div>
+                        <select data-bind-device="${d.deviceId}" class="theme-input px-2.5 py-1.5 text-xs">
+                          <option value="">${isEn ? 'Unassigned' : '未绑定'}</option>
+                          ${(state.kids || []).map(k => `<option value="${k.id}" ${boundId === k.id ? 'selected' : ''}>${k.avatar || '🦁'} ${k.name}</option>`).join('')}
+                        </select>
+                      </div>
+                    `;
+                  }).join('');
+                })()}
+              </div>
+            </div>
+          </details>
+
           <!-- Calibration (Collapsible) -->
           <details class="pop-card p-4 sm:p-5">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
@@ -971,6 +1299,153 @@
         return;
       }
 
+      const qApproveId = e.target.closest('[data-quick-approve-sub]')?.getAttribute('data-quick-approve-sub');
+      if (qApproveId) {
+        const kidId = e.target.closest('[data-quick-approve-sub]')?.getAttribute('data-sub-kid');
+        if (kidId && typeof switchActiveKid === 'function') switchActiveKid(kidId);
+        const sub = (state.submissions || []).find(s => s.id === qApproveId && s.status === 'pending');
+        if (sub) {
+          sub.status = 'approved_unclaimed';
+          sub.finalPoints = sub.basePoints;
+          sub.parentAdjustment = 0;
+          sub.approvedAt = new Date().toISOString();
+          saveState(true);
+          if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
+          showToast(activeLang() === 'en' ? `Approved +${sub.finalPoints}` : `已通过 +${sub.finalPoints}`, 'success');
+          renderShell();
+        }
+        return;
+      }
+
+      const qRejectId = e.target.closest('[data-quick-reject-sub]')?.getAttribute('data-quick-reject-sub');
+      if (qRejectId) {
+        const kidId = e.target.closest('[data-quick-reject-sub]')?.getAttribute('data-sub-kid');
+        if (kidId && typeof switchActiveKid === 'function') switchActiveKid(kidId);
+        const sub = (state.submissions || []).find(s => s.id === qRejectId && s.status === 'pending');
+        if (sub) {
+          sub.status = 'rejected';
+          saveState(true);
+          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+          showToast(activeLang() === 'en' ? 'Knocked back' : '已退回', 'info');
+          renderShell();
+        }
+        return;
+      }
+
+      if (e.target.closest('[data-approve-all-subs]')) {
+        const items = getAllPendingAcrossKids();
+        const nowIso = new Date().toISOString();
+        const touchedKids = new Set();
+        items.forEach(({ sub, kid }) => {
+          sub.status = 'approved_unclaimed';
+          sub.finalPoints = sub.basePoints;
+          sub.parentAdjustment = 0;
+          sub.approvedAt = nowIso;
+          touchedKids.add(kid.id);
+        });
+        if (touchedKids.size) {
+          saveState(true, true);
+          if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
+          showToast(activeLang() === 'en' ? `Approved ${items.length} requests` : `已全部通过 ${items.length} 项`, 'success');
+          renderShell();
+        }
+        return;
+      }
+
+      const openAppBtn = e.target.closest('[data-open-approve]');
+      if (openAppBtn) {
+        const kidId = openAppBtn.getAttribute('data-sub-kid');
+        if (kidId && typeof switchActiveKid === 'function') switchActiveKid(kidId);
+      }
+
+      const switchKidId = e.target.closest('[data-switch-parent-kid]')?.getAttribute('data-switch-parent-kid');
+      if (switchKidId) {
+        if (typeof switchActiveKid === 'function') switchActiveKid(switchKidId);
+        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+        renderShell();
+        return;
+      }
+
+      const kidAvBtn = e.target.closest('[data-kid-avatar-btn]')?.getAttribute('data-kid-avatar-btn');
+      if (kidAvBtn) {
+        document.querySelector(`[data-kid-avatar-drawer="${kidAvBtn}"]`)?.classList.toggle('is-open');
+        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+        return;
+      }
+
+      const pickKidAv = e.target.closest('[data-pick-kid-avatar]');
+      if (pickKidAv) {
+        const kidId = pickKidAv.getAttribute('data-pick-kid-avatar');
+        const em = pickKidAv.getAttribute('data-emoji') || '🦁';
+        const row = document.querySelector(`[data-kid-row="${kidId}"]`);
+        if (row) {
+          row.querySelector('.kid-avatar-inp').value = em;
+          row.querySelector(`[data-kid-avatar-btn="${kidId}"]`).textContent = em;
+        }
+        document.querySelector(`[data-kid-avatar-drawer="${kidId}"]`)?.classList.remove('is-open');
+        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+        return;
+      }
+
+      if (e.target.closest('#add-kid-row-btn')) {
+        const list = document.getElementById('kids-rows-list');
+        if (!list) return;
+        const newId = 'kid_' + Date.now();
+        const tmp = document.createElement('div');
+        tmp.innerHTML = `
+          <div class="space-y-1.5" data-kid-wrap="${newId}">
+            <div class="flex items-center gap-1.5" data-kid-row="${newId}">
+              <input type="hidden" class="kid-avatar-inp" value="🐼">
+              <button type="button" data-kid-avatar-btn="${newId}" class="theme-input w-10 h-9 text-base flex items-center justify-center shrink-0">🐼</button>
+              <input type="text" class="kid-name-inp theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs" value="" placeholder="${activeLang() === 'en' ? 'Child name' : '孩子名字'}">
+              <button type="button" data-del-kid="${newId}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
+            </div>
+            <div class="oura-collapse" data-kid-avatar-drawer="${newId}">
+              <div class="oura-collapse-inner">
+                <div class="grid grid-cols-8 gap-1 p-2 rounded-xl surface-alt border border-[var(--border)]">
+                  ${['🦁','🐼','🐰','🐯','🦊','🐻','🐸','🐶','🐱','🦄','🦖','🚀','⭐','🌈','⚽','🎨'].map(em => `<button type="button" data-pick-kid-avatar="${newId}" data-emoji="${em}" class="h-8 rounded-lg hover:bg-[var(--surface)] text-base flex items-center justify-center">${em}</button>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `.trim();
+        list.appendChild(tmp.firstElementChild);
+        return;
+      }
+
+      const delKidId = e.target.closest('[data-del-kid]')?.getAttribute('data-del-kid');
+      if (delKidId) {
+        const wraps = document.querySelectorAll('[data-kid-wrap]');
+        if (wraps.length <= 1) {
+          showToast(activeLang() === 'en' ? 'Keep at least 1 child' : '至少保留 1 个孩子', 'warn');
+          return;
+        }
+        document.querySelector(`[data-kid-wrap="${delKidId}"]`)?.remove();
+        return;
+      }
+
+      if (e.target.closest('#save-kids-list-btn')) {
+        const rows = Array.from(document.querySelectorAll('[data-kid-row]'));
+        const nextKids = [];
+        rows.forEach((r, idx) => {
+          const id = r.getAttribute('data-kid-row') || ('kid_' + Date.now() + '_' + idx);
+          const avatar = (r.querySelector('.kid-avatar-inp')?.value || '🦁').trim();
+          const name = (r.querySelector('.kid-name-inp')?.value || '').trim();
+          if (name) nextKids.push({ id, name, avatar });
+        });
+        if (!nextKids.length) {
+          showToast(activeLang() === 'en' ? 'Enter at least 1 child name' : '请至少填写 1 个孩子名字', 'warn');
+          return;
+        }
+        state.kids = nextKids;
+        if (typeof ensureMultiKidState === 'function') ensureMultiKidState();
+        saveState(true, true);
+        if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
+        showToast(activeLang() === 'en' ? 'Kids saved & synced' : '孩子名单已保存并同步', 'success');
+        renderShell();
+        return;
+      }
+
       const starBtn = e.target.closest('[data-quick-star]');
       if (starBtn) {
         const tid = starBtn.getAttribute('data-quick-star');
@@ -993,7 +1468,7 @@
         const delta = parseInt(ptsBtn.getAttribute('data-pts-delta'), 10) || 0;
         const q = (state.tasks || []).find(x => x.id === tid);
         if (q) {
-          q.basePoints = Math.max(50, (Number(q.basePoints) || 100) + delta);
+          q.basePoints = Math.max(25, (Number(q.basePoints) || 100) + delta);
           saveState(true);
           if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
           renderShell();
@@ -1060,6 +1535,45 @@
         ensureThemeToggleButtons();
         trimParentVerboseCopy();
       } catch (e) {}
+      return res;
+    };
+  }
+
+  if (IS_PARENT_APP) {
+    initSmoothDetailsAccordion();
+    document.addEventListener('change', (e) => {
+      const devSel = e.target.closest('[data-bind-device]');
+      if (devSel) {
+        const devId = devSel.getAttribute('data-bind-device');
+        const kidId = devSel.value;
+        if (!state.deviceBindings || typeof state.deviceBindings !== 'object') state.deviceBindings = {};
+        if (kidId) state.deviceBindings[devId] = kidId;
+        else delete state.deviceBindings[devId];
+        saveState(true);
+        if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
+        showToast(activeLang() === 'en' ? 'Device bound & synced' : '设备已绑定并同步', 'success');
+      }
+    });
+  }
+
+  function renderParentKidSwitcher() {
+    const vc = document.getElementById('view-container');
+    if (!vc || !Array.isArray(state.kids) || state.kids.length <= 1) return;
+    if (state.parentTab === 'approvals' || state.parentTab === 'tasks') return;
+    const bar = document.createElement('div');
+    bar.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 mb-3';
+    bar.innerHTML = state.kids.map(k => {
+      const active = k.id === state.activeKidId;
+      return `<button type="button" data-switch-parent-kid="${k.id}" class="caasi-cap-btn px-3 py-1.5 text-xs shrink-0 flex items-center gap-1.5 ${active ? 'active' : ''}"><span>${k.avatar || '🦁'}</span><span>${k.name}</span></button>`;
+    }).join('');
+    vc.insertBefore(bar, vc.firstChild);
+  }
+
+  const prevRenderAfterOura = window.renderShell;
+  if (IS_PARENT_APP && typeof prevRenderAfterOura === 'function') {
+    window.renderShell = function (...args) {
+      const res = prevRenderAfterOura.apply(this, args);
+      try { renderParentKidSwitcher(); } catch (e) {}
       return res;
     };
   }
