@@ -307,29 +307,59 @@ function mergeKidBuckets(localB, remoteB) {
 
   const lP = Object.assign(getDefaultState().profile, l.profile || {});
   const rP = Object.assign(getDefaultState().profile, r.profile || {});
-  const baseIsRemote = rTs > lTs;
+  const lCal = Number(lP.calibratedAt) || 0;
+  const rCal = Number(rP.calibratedAt) || 0;
+  const calTs = Math.max(lCal, rCal);
+  const baseIsRemote = (rCal !== lCal) ? (rCal > lCal) : (rTs > lTs);
   const baseP = baseIsRemote ? rP : lP;
-  const baseLedgerKeys = new Set((baseIsRemote ? rLedger : lLedger).map(_ledgerEntryKey));
+  const baseLedger = baseIsRemote ? rLedger : lLedger;
   const otherLedger = baseIsRemote ? lLedger : rLedger;
+  const baseLedgerKeys = new Set(baseLedger.map(_ledgerEntryKey));
+
+  const baseSubs = baseIsRemote ? (Array.isArray(r.submissions) ? r.submissions : []) : (Array.isArray(l.submissions) ? l.submissions : []);
+  const otherSubs = baseIsRemote ? (Array.isArray(l.submissions) ? l.submissions : []) : (Array.isArray(r.submissions) ? r.submissions : []);
+  const baseClaimedIds = new Set(baseSubs.filter(s => s && s.status === 'claimed').map(s => s.id));
 
   let ptsDelta = 0;
+  let earnXpDelta = 0;
   otherLedger.forEach(item => {
     const k = _ledgerEntryKey(item);
-    if (k && !baseLedgerKeys.has(k)) {
-      ptsDelta += Number(item.points ?? item.delta ?? 0) || 0;
+    if (!k || baseLedgerKeys.has(k)) return;
+    if (calTs > 0) {
+      const itemTs = new Date(item.time || 0).getTime() || 0;
+      if (itemTs <= calTs) return;
+    }
+    const pts = Number(item.points ?? item.delta ?? 0) || 0;
+    ptsDelta += pts;
+    const isRefund = String(item.id || '').startsWith('L-CXL-') || String(item.id || '').startsWith('L-REJ-');
+    if (item.type === 'earn' && pts > 0 && !isRefund) {
+      earnXpDelta += pts;
     }
   });
 
+  let extraQuests = 0;
+  let extraMastery = 0;
+  otherSubs.forEach(s => {
+    if (!s || s.status !== 'claimed' || baseClaimedIds.has(s.id)) return;
+    if (calTs > 0) {
+      const subTs = new Date(s.approvedAt || s.createdAt || 0).getTime() || 0;
+      if (subTs <= calTs) return;
+    }
+    extraQuests += 1;
+    extraMastery += (typeof getMasteryGainForTask === 'function' ? getMasteryGainForTask(s.taskId, s.rarity) : 25);
+  });
+
   const mergedProfile = Object.assign({}, baseP, {
+    calibratedAt: calTs,
     currentPoints: Math.max(0, (Number(baseP.currentPoints) || 0) + ptsDelta),
-    totalXP: Math.max(Number(lP.totalXP) || 0, Number(rP.totalXP) || 0),
-    masteryXP: Math.max(Number(lP.masteryXP) || 0, Number(rP.masteryXP) || 0),
-    baseLevel: Math.max(Number(lP.baseLevel) || 0, Number(rP.baseLevel) || 0),
-    completedQuests: Math.max(Number(lP.completedQuests) || 0, Number(rP.completedQuests) || 0),
-    bedtimeStreak: Math.max(Number(lP.bedtimeStreak) || 0, Number(rP.bedtimeStreak) || 0),
-    weeklyPoints: Math.max(Number(lP.weeklyPoints) || 0, Number(rP.weeklyPoints) || 0),
-    silverClaimed: Boolean(lP.silverClaimed || rP.silverClaimed),
-    goldClaimed: Boolean(lP.goldClaimed || rP.goldClaimed),
+    totalXP: Math.max(0, (Number(baseP.totalXP) || 0) + earnXpDelta),
+    masteryXP: Math.max(0, (Number(baseP.masteryXP) || 0) + extraMastery),
+    baseLevel: Number(baseP.baseLevel) || 0,
+    completedQuests: Math.max(0, (Number(baseP.completedQuests) || 0) + extraQuests),
+    bedtimeStreak: Number(baseP.bedtimeStreak) || 0,
+    weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
+    silverClaimed: Boolean(baseP.silverClaimed),
+    goldClaimed: Boolean(baseP.goldClaimed),
     weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
     unlockedThemes: Array.from(new Set([...(lP.unlockedThemes || ['nintendo']), ...(rP.unlockedThemes || ['nintendo'])])),
     badges: Array.from(new Set([...(lP.badges || []), ...(rP.badges || [])]))
