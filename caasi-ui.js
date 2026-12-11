@@ -1076,6 +1076,7 @@ document.addEventListener('click', (e) => {
     state.profile.currentPoints = newPts;
     state.profile.completedQuests = newQuests;
     state.profile.selectedFormTier = getEvolutionInfo(newLv).tier;
+    state.profile.calibratedAt = Date.now();
     lastRenderedPoints = newPts;
     saveState();
     AudioEngine.coin();
@@ -1094,8 +1095,9 @@ document.addEventListener('click', (e) => {
     state.profile.silverClaimed = false;
     state.profile.goldClaimed = false;
     state.profile.weeklyClaimedIds = [];
+    state.profile.calibratedAt = Date.now();
     lastRenderedPoints = 0;
-    saveState();
+    saveState(true, false, 'kid_force');
     AudioEngine.submit();
     showToast(activeLang() === 'en' ? 'Reset to LV.0 Starter Village!' : '已归零回到 LV.0 新手村！', 'gold');
     renderShell();
