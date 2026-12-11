@@ -553,7 +553,7 @@ document.getElementById('confirm-reset-pin-btn').addEventListener('click', () =>
   if (ans !== state.security.recoveryAnswer.trim().toUpperCase()) { document.getElementById('reset-error-msg').textContent = 'Incorrect answer'; AudioEngine.error(); return; }
   if (!/^\d{6}$/.test(newPin)) { document.getElementById('reset-error-msg').textContent = 'PIN must be 6 digits'; AudioEngine.error(); return; }
   state.security.pin = newPin; state.security.failedAttempts = 0; state.security.lockoutUntil = 0; state.mode = 'parent';
-  saveState(); document.getElementById('pin-dialog').close(); AudioEngine.submit(); showToast('PIN Reset Success!', 'success'); renderShell();
+  saveState(true, false, 'config'); document.getElementById('pin-dialog').close(); AudioEngine.submit(); showToast('PIN Reset Success!', 'success'); renderShell();
 });
 
 // Parent Approve / Surprise Award
@@ -659,7 +659,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const photoPolicy = document.getElementById('edit-task-photo').value;
   if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
   else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
-  saveState(); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
+  saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
 });
 
 // Direct C-Coin Spend Request (Deducts immediately; Refundable on Kid Cancel or Parent Reject)
@@ -900,7 +900,7 @@ document.addEventListener('click', (e) => {
   const editTaskId = e.target.closest('[data-edit-task]')?.getAttribute('data-edit-task');
   if (editTaskId) { AudioEngine.tap(); openTaskEditor(editTaskId); return; }
   const toggleTaskId = e.target.closest('[data-toggle-task]')?.getAttribute('data-toggle-task');
-  if (toggleTaskId) { const q = state.tasks.find(x => x.id === toggleTaskId); if (q) { q.enabled = !q.enabled; saveState(); AudioEngine.tap(); renderShell(); } return; }
+  if (toggleTaskId) { const q = state.tasks.find(x => x.id === toggleTaskId); if (q) { q.enabled = !q.enabled; saveState(true, false, 'config'); AudioEngine.tap(); renderShell(); } return; }
 
   const directStId = e.target.closest('[data-direct-st]')?.getAttribute('data-direct-st');
   if (directStId) {
@@ -1101,8 +1101,8 @@ document.addEventListener('click', (e) => {
     renderShell();
     return;
   }
-  if (e.target.closest('#reset-week-btn')) { state.profile.weeklyPoints = 0; state.profile.silverClaimed = false; state.profile.goldClaimed = false; state.profile.weeklyClaimedIds = []; saveState(); AudioEngine.submit(); renderShell(); return; }
-  if (e.target.closest('#factory-reset-btn')) { state = getDefaultState(); state.mode = 'parent'; saveState(); lastRenderedPoints = state.profile.currentPoints; renderShell(); return; }
+  if (e.target.closest('#reset-week-btn')) { state.profile.weeklyPoints = 0; state.profile.silverClaimed = false; state.profile.goldClaimed = false; state.profile.weeklyClaimedIds = []; saveState(true, false, 'kid_force'); AudioEngine.submit(); renderShell(); return; }
+  if (e.target.closest('#factory-reset-btn')) { state = getDefaultState(); state.mode = 'parent'; saveState(true, true, 'kid_force'); lastRenderedPoints = state.profile.currentPoints; renderShell(); return; }
 });
 
 document.addEventListener('submit', (e) => {
