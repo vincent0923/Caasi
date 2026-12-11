@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v44';
+  const APP_VER = 'v45';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -194,7 +194,7 @@
     if (changed) {
       if (allowCloudPush && !didInitialTaskCloudPush && typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
         didInitialTaskCloudPush = true;
-        saveState(true);
+        saveState(true, false, 'config');
       } else {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
@@ -612,7 +612,7 @@
               newCap.intervalDays = Math.max(2, Math.min(30, parseInt(document.getElementById('custom-cap-days').value, 10) || 3));
             }
             target.cap = newCap;
-            saveState(true);
+            saveState(true, false, 'config');
             AudioEngine.submit();
             showToast(activeLang() === 'en' ? `Cap saved: ${formatCapLabel(target.cap, 'en')}` : `已保存上限：${formatCapLabel(target.cap, 'zh')}`, 'success');
             window.renderShell();
@@ -823,7 +823,7 @@
       AudioEngine.submit();
       ensureDefaultTasksAndCaps(false);
       if (typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
-        saveState(true);
+        saveState(true, false, 'config');
         showToast(activeLang() === 'en' ? `Synced all ${state.tasks.length} tasks to Firebase!` : `已将全部 ${state.tasks.length} 项任务存入 Firebase！`, 'gold');
       } else {
         showToast(activeLang() === 'en' ? 'Connect Firebase in Settings first' : '请先在「设置」填入家庭代码联机 Firebase', 'warn');
@@ -842,7 +842,7 @@
       const q = state.tasks.find(x => x.id === tid);
       if (q) {
         q.cap = p === 'days' ? { period: 'days', intervalDays: d || 3, max: m || 1 } : { period: p, max: m };
-        saveState(true);
+        saveState(true, false, 'config');
         AudioEngine.tap();
         showToast(activeLang() === 'en' ? `Cap updated: ${formatCapLabel(q.cap, 'en')}` : `已更新上限：${formatCapLabel(q.cap, 'zh')}`, 'success');
         window.renderShell();
@@ -934,7 +934,7 @@
       }
       state.cloudSync.dbUrl = dbInput;
       state.cloudSync.familyCode = codeInput;
-      saveState(true);
+      saveState(false);
       const payloadObj = { d: dbInput, c: codeInput };
       if (state.notifications?.ntfyTopic) payloadObj.n = state.notifications.ntfyTopic;
       const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
