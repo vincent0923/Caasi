@@ -30,6 +30,11 @@ function getDefaultState() {
     security: { pin: '202688', recoveryQuestion: '我们家的复原密语 / Family Secret Word?', recoveryAnswer: 'FAMILY', failedAttempts: 0, lockoutUntil: 0 },
     notifications: { ntfyTopic: '', dadTopic: '', mumTopic: '', webhookUrl: '', browserEnabled: false },
     cloudSync: { dbUrl: 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app', familyCode: '' },
+    kids: [{ id: 'kid_1', name: 'Caasi', avatar: '🦁' }],
+    activeKidId: 'kid_1',
+    deviceBindings: {},
+    devices: {},
+    kidData: {},
     tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
     submissions: [],
     redemptions: [],
@@ -73,30 +78,219 @@ function taskTitle(t) { return activeLang() === 'en' ? (t.titleEn || t.title) : 
 function taskDesc(t) { return activeLang() === 'en' ? (t.descEn || t.desc || '') : (t.desc || t.descEn || ''); }
 function taskSubs(t) { return activeLang() === 'en' ? (t.subItemsEn || t.subItems || []) : (t.subItems || t.subItemsEn || []); }
 
-function getCloudEndpoint() {
+function getCaasiDeviceId() {
+  try {
+    let id = localStorage.getItem('caasi_device_id_v1');
+    if (!id) {
+      id = 'DEV-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      localStorage.setItem('caasi_device_id_v1', id);
+    }
+    return id;
+  } catch (e) {
+    return 'DEV-LOCAL';
+  }
+}
+
+function getCaasiDeviceLabel() {
+  const ua = navigator.userAgent || '';
+  let hw = 'Device';
+  if (/iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) hw = 'iPad';
+  else if (/iPhone/i.test(ua)) hw = 'iPhone';
+  else if (/Android/i.test(ua)) hw = 'Android';
+  else if (/Macintosh/i.test(ua)) hw = 'Mac';
+  else if (/Windows/i.test(ua)) hw = 'PC';
+  const id = getCaasiDeviceId();
+  const shortId = id.replace(/^DEV-/, '#');
+  return `${hw} ${shortId}`;
+}
+
+function makeDefaultKidBucket(baseProfile) {
+  const defP = getDefaultState().profile;
+  return {
+    profile: Object.assign({}, defP, baseProfile || {}),
+    submissions: [],
+    redemptions: [],
+    ledger: [],
+    updatedAt: 0
+  };
+}
+
+function ensureMultiKidState() {
+  if (!Array.isArray(state.kids) || state.kids.length === 0) {
+    state.kids = [{ id: 'kid_1', name: 'Caasi', avatar: '🦁' }];
+  }
+  if (!state.deviceBindings || typeof state.deviceBindings !== 'object') state.deviceBindings = {};
+  if (!state.devices || typeof state.devices !== 'object') state.devices = {};
+  if (!state.kidData || typeof state.kidData !== 'object') state.kidData = {};
+  const firstId = state.kids[0].id;
+  if (!state.kidData[firstId]) {
+    state.kidData[firstId] = {
+      profile: Object.assign(getDefaultState().profile, state.profile || {}),
+      submissions: Array.isArray(state.submissions) ? state.submissions : [],
+      redemptions: Array.isArray(state.redemptions) ? state.redemptions : [],
+      ledger: Array.isArray(state.ledger) ? state.ledger : [],
+      updatedAt: Number(state.updatedAt) || 0
+    };
+  }
+  state.kids.forEach(k => {
+    if (!state.kidData[k.id]) state.kidData[k.id] = makeDefaultKidBucket();
+  });
+  if (!state.activeKidId || !state.kids.some(k => k.id === state.activeKidId)) {
+    state.activeKidId = firstId;
+  }
+}
+
+function getBoundKidIdForDevice() {
+  ensureMultiKidState();
+  const devId = getCaasiDeviceId();
+  const bound = state.deviceBindings[devId];
+  if (bound && state.kids.some(k => k.id === bound)) return bound;
+  if (state.kids.length === 1) return state.kids[0].id;
+  return null;
+}
+
+function getEffectiveKidId() {
+  ensureMultiKidState();
+  const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
+  if (!isParent) {
+    const b = getBoundKidIdForDevice();
+    return b || state.kids[0].id;
+  }
+  return state.activeKidId || state.kids[0].id;
+}
+
+function commitActiveKidState(bumpTs = false) {
+  ensureMultiKidState();
+  const kidId = getEffectiveKidId();
+  const prev = state.kidData[kidId] || makeDefaultKidBucket();
+  state.kidData[kidId] = {
+    profile: state.profile,
+    submissions: state.submissions,
+    redemptions: state.redemptions,
+    ledger: state.ledger,
+    updatedAt: bumpTs ? Date.now() : (Number(prev.updatedAt) || Number(state.updatedAt) || 0)
+  };
+}
+
+function switchActiveKid(kidId) {
+  ensureMultiKidState();
+  if (!state.kids.some(k => k.id === kidId)) return;
+  commitActiveKidState(false);
+  state.activeKidId = kidId;
+  const bucket = state.kidData[kidId] || makeDefaultKidBucket();
+  state.profile = Object.assign(getDefaultState().profile, bucket.profile || {});
+  state.submissions = Array.isArray(bucket.submissions) ? bucket.submissions : [];
+  state.redemptions = Array.isArray(bucket.redemptions) ? bucket.redemptions : [];
+  state.ledger = Array.isArray(bucket.ledger) ? bucket.ledger : [];
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function loadActiveKidIntoState() {
+  ensureMultiKidState();
+  const kidId = getEffectiveKidId();
+  state.activeKidId = kidId;
+  const bucket = state.kidData[kidId] || makeDefaultKidBucket();
+  state.profile = Object.assign(getDefaultState().profile, bucket.profile || {});
+  state.submissions = Array.isArray(bucket.submissions) ? bucket.submissions : [];
+  state.redemptions = Array.isArray(bucket.redemptions) ? bucket.redemptions : [];
+  state.ledger = Array.isArray(bucket.ledger) ? bucket.ledger : [];
+}
+
+function getCloudBaseParts() {
   const base = (state.cloudSync.dbUrl || '').trim().replace(/\/+$/, '');
   const code = (state.cloudSync.familyCode || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
   if (!base || !base.startsWith('https://') || !code) return null;
-  return `${base}/starquest_families/${code}.json`;
+  return { base, code };
 }
 
-async function pushToCloud(silent = true) {
-  const url = getCloudEndpoint();
-  if (!url) return false;
+function getCloudEndpoint() {
+  const parts = getCloudBaseParts();
+  if (!parts) return null;
+  return `${parts.base}/starquest_families/${parts.code}.json`;
+}
+
+async function pingDeviceHeartbeat() {
+  const parts = getCloudBaseParts();
+  if (!parts) return;
+  const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
+  if (isParent) return;
+  const devId = getCaasiDeviceId();
+  const url = `${parts.base}/starquest_families/${parts.code}_devices/${devId}.json`;
   try {
+    await fetch(url, {
+      method: 'PUT',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        deviceId: devId,
+        label: getCaasiDeviceLabel(),
+        edition: 'kid',
+        lastSeen: Date.now()
+      })
+    });
+  } catch (e) {}
+}
+
+async function pushKidBucketToCloud(kidId) {
+  const parts = getCloudBaseParts();
+  if (!parts || !kidId) return false;
+  ensureMultiKidState();
+  const bucket = state.kidData[kidId];
+  if (!bucket) return false;
+  const kidUrl = `${parts.base}/starquest_families/${parts.code}_kids/${kidId}.json`;
+  const res = await fetch(kidUrl, {
+    method: 'PUT',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      kidId,
+      updatedAt: bucket.updatedAt || Date.now(),
+      profile: bucket.profile,
+      submissions: bucket.submissions,
+      redemptions: bucket.redemptions,
+      ledger: bucket.ledger
+    })
+  });
+  return res.ok;
+}
+
+async function pushToCloud(silent = true, pushAllKids = false) {
+  const parts = getCloudBaseParts();
+  if (!parts) return false;
+  const url = `${parts.base}/starquest_families/${parts.code}.json`;
+  commitActiveKidState(true);
+  const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
+  try {
+    if (!isParent) {
+      pingDeviceHeartbeat();
+      const boundId = getBoundKidIdForDevice();
+      if (!boundId) return false; // Unbound device when multiple kids exist: do not overwrite!
+      const ok = await pushKidBucketToCloud(boundId);
+      if (!ok && !silent) showToast(activeLang() === 'en' ? 'Cloud write failed — check Firebase Rules' : '云端写入失败，请检查 Firebase 规则', 'warn');
+      return ok;
+    }
+    const firstId = state.kids[0]?.id || 'kid_1';
+    const firstBucket = state.kidData[firstId] || makeDefaultKidBucket(state.profile);
     const payload = {
       updatedAt: state.updatedAt || Date.now(),
-      profile: state.profile,
+      kids: state.kids,
+      deviceBindings: state.deviceBindings,
+      profile: firstBucket.profile,
       tasks: state.tasks,
-      submissions: state.submissions,
-      redemptions: state.redemptions,
-      ledger: state.ledger,
+      submissions: firstBucket.submissions,
+      redemptions: firstBucket.redemptions,
+      ledger: firstBucket.ledger,
       security: state.security
     };
     const res = await fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     if (!res.ok) {
       if (!silent) showToast(activeLang() === 'en' ? `Cloud write failed (${res.status}) — check Firebase Rules` : `云端写入失败 (${res.status})，请检查 Firebase 规则`, 'warn');
       return false;
+    }
+    if (pushAllKids) {
+      await Promise.all(state.kids.map(k => pushKidBucketToCloud(k.id)));
+    } else {
+      await pushKidBucketToCloud(getEffectiveKidId());
     }
     return true;
   } catch (e) {
@@ -106,8 +300,11 @@ async function pushToCloud(silent = true) {
 }
 
 async function pullFromCloud(silent = true, force = false) {
-  const url = getCloudEndpoint();
-  if (!url) return false;
+  const parts = getCloudBaseParts();
+  if (!parts) return false;
+  const url = `${parts.base}/starquest_families/${parts.code}.json`;
+  const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
+  if (!isParent) pingDeviceHeartbeat();
   try {
     const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) {
@@ -119,16 +316,93 @@ async function pullFromCloud(silent = true, force = false) {
       if (!silent) showToast(activeLang() === 'en' ? 'No cloud save found yet for this code' : '云端暂无此家庭代码的存档', 'info');
       return false;
     }
+    let changed = false;
     const remoteTs = Number(remote.updatedAt) || 0;
     const localTs = Number(state.updatedAt) || 0;
     if (force || remoteTs > localTs) {
       state.updatedAt = remoteTs || Date.now();
-      if (remote.profile) state.profile = Object.assign(state.profile, remote.profile);
+      if (Array.isArray(remote.kids) && remote.kids.length) state.kids = remote.kids;
+      if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
       if (remote.tasks) state.tasks = remote.tasks;
-      if (remote.submissions) state.submissions = remote.submissions;
-      if (remote.redemptions) state.redemptions = remote.redemptions;
-      if (remote.ledger) state.ledger = remote.ledger;
       if (remote.security) state.security = remote.security;
+      const firstId = (state.kids && state.kids[0]?.id) || 'kid_1';
+      ensureMultiKidState();
+      if (remote.profile && (!state.kidData[firstId] || !state.kidData[firstId].updatedAt)) {
+        state.kidData[firstId].profile = Object.assign(getDefaultState().profile, remote.profile);
+        if (remote.submissions) state.kidData[firstId].submissions = remote.submissions;
+        if (remote.redemptions) state.kidData[firstId].redemptions = remote.redemptions;
+        if (remote.ledger) state.kidData[firstId].ledger = remote.ledger;
+      }
+      changed = true;
+    }
+
+    if (isParent) {
+      try {
+        const [devRes, kidsRes] = await Promise.all([
+          fetch(`${parts.base}/starquest_families/${parts.code}_devices.json`, { cache: 'no-store' }),
+          fetch(`${parts.base}/starquest_families/${parts.code}_kids.json`, { cache: 'no-store' })
+        ]);
+        if (devRes.ok) {
+          const devs = await devRes.json();
+          if (devs && typeof devs === 'object') {
+            state.devices = devs;
+            changed = true;
+          }
+        }
+        if (kidsRes.ok) {
+          const kidsMap = await kidsRes.json();
+          if (kidsMap && typeof kidsMap === 'object') {
+            ensureMultiKidState();
+            Object.keys(kidsMap).forEach(kidId => {
+              const rk = kidsMap[kidId];
+              if (!rk) return;
+              const lk = state.kidData[kidId];
+              const rTs = Number(rk.updatedAt) || 0;
+              const lTs = lk ? (Number(lk.updatedAt) || 0) : 0;
+              if (force || rTs > lTs) {
+                state.kidData[kidId] = {
+                  profile: Object.assign(getDefaultState().profile, rk.profile || {}),
+                  submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
+                  redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
+                  ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
+                  updatedAt: rTs || Date.now()
+                };
+                changed = true;
+              }
+            });
+          }
+        }
+      } catch (e) {}
+    } else {
+      const boundId = getBoundKidIdForDevice();
+      if (boundId) {
+        try {
+          const kRes = await fetch(`${parts.base}/starquest_families/${parts.code}_kids/${boundId}.json`, { cache: 'no-store' });
+          if (kRes.ok) {
+            const rk = await kRes.json();
+            if (rk) {
+              ensureMultiKidState();
+              const lk = state.kidData[boundId];
+              const rTs = Number(rk.updatedAt) || 0;
+              const lTs = lk ? (Number(lk.updatedAt) || 0) : 0;
+              if (force || rTs > lTs) {
+                state.kidData[boundId] = {
+                  profile: Object.assign(getDefaultState().profile, rk.profile || {}),
+                  submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
+                  redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
+                  ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
+                  updatedAt: rTs || Date.now()
+                };
+                changed = true;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (changed) {
+      loadActiveKidIntoState();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderShell();
       if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
@@ -182,11 +456,12 @@ async function connectAndSyncCloud() {
   }
 }
 
-function saveState(syncCloud = true) {
+function saveState(syncCloud = true, pushAllKids = false) {
   if (syncCloud) state.updatedAt = Date.now();
+  commitActiveKidState(syncCloud);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch (e) { showToast('Storage nearly full', 'warn'); }
-  if (syncCloud) pushToCloud(true);
+  if (syncCloud) pushToCloud(true, pushAllKids);
 }
 
 // Auto-poll cloud every 5s + pull immediately on startup and when returning to foreground
@@ -560,6 +835,7 @@ function renderShell() {
   }
   const childTabs = [
     { id: 'quests', label: lang === 'en' ? 'Quests' : '任务', emoji: '📋', icon: 'clipboard-list' },
+    { id: 'review', label: lang === 'en' ? "Today's Review" : '今日回顾', emoji: '📝', icon: 'check-circle-2' },
     { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
     { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
     { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
@@ -582,7 +858,7 @@ function renderShell() {
   `).join('');
 
   const mobNav = document.getElementById('mobile-nav-items');
-  mobNav.className = `max-w-lg mx-auto grid gap-1 ${isParent ? 'grid-cols-5' : 'grid-cols-4'}`;
+  mobNav.className = 'max-w-lg mx-auto grid gap-1 grid-cols-5';
   mobNav.innerHTML = activeTabs.map(tab => {
     const active = tab.id === currentTab;
     return `
@@ -599,10 +875,91 @@ function renderShell() {
   if (window.lucide) lucide.createIcons();
 }
 
+function renderChildUnboundNotice() {
+  ensureMultiKidState();
+  if (state.kids.length <= 1 || getBoundKidIdForDevice()) return '';
+  const lang = activeLang();
+  const devId = getCaasiDeviceId();
+  return `
+    <div class="pop-card p-4 mb-4 border-2 border-[#FF9600]/40 bg-[#FF9600]/10 text-center space-y-1.5">
+      <div class="text-sm font-black">📱 ${lang === 'en' ? 'Device not assigned yet' : '这台设备还未绑定到具体孩子'}</div>
+      <div class="text-xs text-muted font-bold">${lang === 'en' ? 'Ask your parent to assign' : '请家长在「家长端 → 设置」中将'} <span class="px-2 py-0.5 rounded-lg bg-[var(--surface)] border font-black">${getCaasiDeviceLabel()} (${devId})</span> ${lang === 'en' ? 'to your profile.' : '绑定到对应孩子。'}</div>
+    </div>
+  `;
+}
+
+function renderChildTodayReview(container) {
+  const lang = activeLang();
+  const sel = window.__todayReviewSelected || (window.__todayReviewSelected = new Set());
+  const todayStr = new Date().toDateString();
+  const dailyTasks = (state.tasks || []).filter(q => {
+    if (!q || !q.enabled) return false;
+    const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
+    return cap.period === 'day' || cap.period === 'none';
+  });
+
+  const rowsHtml = dailyTasks.map(q => {
+    const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
+    const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { used: 0, reached: false };
+    const pendingToday = (state.submissions || []).filter(s => s.taskId === q.id && s.status === 'pending' && new Date(s.createdAt).toDateString() === todayStr).length;
+    const locked = cap.period === 'day' && usage.reached;
+    if (locked && sel.has(q.id)) sel.delete(q.id);
+    const checked = !locked && sel.has(q.id);
+    return `
+      <button type="button" ${locked ? 'disabled' : `data-review-toggle="${q.id}"`} class="w-full text-left p-3 rounded-2xl border-2 flex items-center justify-between gap-3 transition-all ${locked ? 'opacity-55 cursor-not-allowed surface-alt' : (checked ? 'border-[#1CB0F6] bg-[#1CB0F6]/10' : 'surface-alt border-[var(--border)]')}">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? '✓' : (checked ? '✓' : '')}</span>
+          <span class="text-xl shrink-0">${getTaskIcon(q)}</span>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-black truncate">${taskTitle(q)}</div>
+            <div class="text-[11px] font-bold text-muted flex items-center gap-2">
+              <span>${q.basePoints} ${cCoinImg('w-3.5 h-3.5')}</span>
+              ${pendingToday > 0 ? `<span class="text-[#FF9600]">⏳ ${lang === 'en' ? `${pendingToday} pending` : `待审批 ×${pendingToday}`}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        ${locked ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--surface)] border text-muted shrink-0">${pendingToday > 0 ? (lang === 'en' ? 'Pending' : '待审批') : (lang === 'en' ? 'Done' : '今日已达上限')}</span>` : ''}
+      </button>
+    `;
+  }).join('');
+
+  const selectedTasks = dailyTasks.filter(q => sel.has(q.id));
+  const totalPts = selectedTasks.reduce((sum, q) => sum + (Number(q.basePoints) || 0), 0);
+
+  container.innerHTML = `
+    ${renderChildUnboundNotice()}
+    <div class="pop-card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-black flex items-center gap-2">📝 ${lang === 'en' ? "Today's Review" : '今日回顾'}</h2>
+          <p class="text-xs font-bold text-muted mt-0.5">${lang === 'en' ? 'Pick all daily quests you finished today and send together.' : '勾选今天完成的日常任务，一起发给家长审批'}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-review-select-all class="btn-3d btn-white px-2.5 py-1.5 text-xs font-black">${lang === 'en' ? 'All' : '全选'}</button>
+          <button type="button" data-review-clear class="btn-3d btn-white px-2.5 py-1.5 text-xs font-black">${lang === 'en' ? 'Clear' : '清空'}</button>
+        </div>
+      </div>
+      <div class="space-y-2">
+        ${dailyTasks.length ? rowsHtml : `<div class="text-center py-8 text-xs font-bold text-muted">${lang === 'en' ? 'No daily quests yet' : '暂无日常任务'}</div>`}
+      </div>
+      <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3">
+        <div class="text-xs font-black text-muted">
+          ${lang === 'en' ? `${selectedTasks.length} selected · +${totalPts}` : `已选 ${selectedTasks.length} 项 · +${totalPts}`} ${cCoinImg('w-3.5 h-3.5')}
+        </div>
+        <button type="button" data-submit-today-review ${selectedTasks.length === 0 ? 'disabled' : ''} class="btn-3d btn-blue px-4 py-2.5 text-xs font-black ${selectedTasks.length === 0 ? 'opacity-45 cursor-not-allowed' : ''}">
+          📤 ${lang === 'en' ? `Send to Parent (${selectedTasks.length})` : `发送给家长 (${selectedTasks.length})`}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderMainView() {
+  loadActiveKidIntoState();
   const container = document.getElementById('view-container');
   if (state.mode === 'child') {
     if (state.childTab === 'quests') renderChildQuests(container);
+    else if (state.childTab === 'review') renderChildTodayReview(container);
     else if (state.childTab === 'themes') { state.shopSubTab = 'themes'; renderChildShop(container); }
     else if (state.childTab === 'shop') { state.shopSubTab = 'st_pm'; renderChildShop(container); }
     else renderChildHistory(container);
