@@ -648,8 +648,9 @@
         return { id: slot.id, enabled, preset, coinsPerUnit: rate, customIcon, customNameZh, customNameEn, customUnit, customPrefix };
       });
       if (!updated.some(x => x.enabled)) updated[0].enabled = true;
+      state.redeemAssets = updated;
       state.profile.redeemAssets = updated;
-      saveState(true);
+      saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
       showToast(activeLang() === 'en' ? 'Exchange rates & assets saved to Firebase!' : '汇率与资产配置已保存并同步到 Firebase！', 'gold');
       window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
@@ -660,8 +661,9 @@
     if (e.target.closest('#reset-advanced-assets-btn')) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      state.profile.redeemAssets = getDefaultAssets();
-      saveState(true);
+      state.redeemAssets = getDefaultAssets();
+      state.profile.redeemAssets = state.redeemAssets;
+      saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
       showToast(activeLang() === 'en' ? 'Reset to default assets & rates' : '已恢复默认汇率与资产设置', 'info');
       window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
