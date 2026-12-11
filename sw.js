@@ -1,4 +1,4 @@
-const CACHE_NAME = 'caasi-v45';
+const CACHE_NAME = 'caasi-v46';
 const ASSET_CACHE = 'caasi-assets-v1';
 const CORE = [
   './',
