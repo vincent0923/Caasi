@@ -802,9 +802,10 @@
           (state.tasks || []).forEach(q => {
             if (!validIds.has(q.zone)) q.zone = fallbackId;
           });
+          state.zones = nextZones;
           state.profile.zones = nextZones;
           if (typeof window.syncManagedZonesToGlobal === 'function') window.syncManagedZonesToGlobal();
-          saveState(true);
+          saveState(true, false, 'config');
           closeDialogSmooth(dlg);
           if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
           showToast(activeLang() === 'en' ? 'Zones saved' : '分区已保存并同步', 'success');
@@ -1439,7 +1440,7 @@
         }
         state.kids = nextKids;
         if (typeof ensureMultiKidState === 'function') ensureMultiKidState();
-        saveState(true, true);
+        saveState(true, false, 'config');
         if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
         showToast(activeLang() === 'en' ? 'Kids saved & synced' : '孩子名单已保存并同步', 'success');
         renderShell();
@@ -1455,7 +1456,7 @@
         if (q && rarityMap[stars]) {
           q.stars = stars;
           q.rarity = rarityMap[stars];
-          saveState(true);
+          saveState(true, false, 'config');
           if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
           renderShell();
         }
@@ -1469,7 +1470,7 @@
         const q = (state.tasks || []).find(x => x.id === tid);
         if (q) {
           q.basePoints = Math.max(25, (Number(q.basePoints) || 100) + delta);
-          saveState(true);
+          saveState(true, false, 'config');
           if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
           renderShell();
         }
@@ -1549,7 +1550,7 @@
         if (!state.deviceBindings || typeof state.deviceBindings !== 'object') state.deviceBindings = {};
         if (kidId) state.deviceBindings[devId] = kidId;
         else delete state.deviceBindings[devId];
-        saveState(true);
+        saveState(true, false, 'config');
         if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
         showToast(activeLang() === 'en' ? 'Device bound & synced' : '设备已绑定并同步', 'success');
       }
