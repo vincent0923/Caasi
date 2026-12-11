@@ -475,22 +475,34 @@
                 </div>
               </div>
 
-              <div data-slot-custom-box="${idx}" class="${isCustom ? '' : 'hidden'} grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[var(--border)]">
-                <div>
-                  <label class="block text-[10px] font-black text-muted mb-1">${isEn ? 'Icon (Emoji)' : '图标 Emoji'}</label>
-                  <input type="text" maxlength="4" data-slot-cicon="${idx}" value="${slot.customIcon || '⭐'}" placeholder="⭐" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
-                </div>
-                <div>
-                  <label class="block text-[10px] font-black text-muted mb-1">中文名称</label>
-                  <input type="text" data-slot-czh="${idx}" value="${slot.customNameZh || ''}" placeholder="如：乐高基金" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
-                </div>
-                <div>
-                  <label class="block text-[10px] font-black text-muted mb-1">English Name</label>
-                  <input type="text" data-slot-cen="${idx}" value="${slot.customNameEn || ''}" placeholder="e.g. LEGO Fund" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
-                </div>
-                <div>
-                  <label class="block text-[10px] font-black text-muted mb-1">${isEn ? 'Unit (e.g. $, min)' : '单位（如 $、分钟）'}</label>
-                  <input type="text" maxlength="8" data-slot-cunit="${idx}" value="${slot.customUnit || ''}" placeholder="$ / min / 次" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+              <div data-slot-custom-box="${idx}" class="oura-collapse ${isCustom ? 'is-open' : ''}">
+                <div class="oura-collapse-inner space-y-2 pt-2 border-t border-[var(--border)]">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div>
+                      <label class="block text-[10px] font-black text-muted mb-1">${isEn ? 'Icon' : '图标'}</label>
+                      <input type="hidden" data-slot-cicon="${idx}" value="${slot.customIcon || '⭐'}">
+                      <button type="button" data-slot-cicon-btn="${idx}" class="theme-input w-full px-2.5 py-1.5 text-base font-black flex items-center justify-center">${slot.customIcon || '⭐'}</button>
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-black text-muted mb-1">中文名称</label>
+                      <input type="text" data-slot-czh="${idx}" value="${slot.customNameZh || ''}" placeholder="如：乐高基金" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-black text-muted mb-1">English Name</label>
+                      <input type="text" data-slot-cen="${idx}" value="${slot.customNameEn || ''}" placeholder="e.g. LEGO Fund" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-black text-muted mb-1">${isEn ? 'Unit (e.g. $, min)' : '单位（如 $、分钟）'}</label>
+                      <input type="text" maxlength="8" data-slot-cunit="${idx}" value="${slot.customUnit || ''}" placeholder="$ / min / 次" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+                    </div>
+                  </div>
+                  <div data-slot-cicon-drawer="${idx}" class="oura-collapse">
+                    <div class="oura-collapse-inner">
+                      <div class="grid grid-cols-8 gap-1.5 p-2 rounded-xl surface-alt border border-[var(--border)]">
+                        ${['⭐','🎁','🎮','🧱','🚲','🎨','📚','🍦','🍕','🎬','🎟️','🏆','💎','💵','⏰','🏖️'].map(em => `<button type="button" data-pick-cicon="${idx}" data-emoji="${em}" class="h-8 rounded-lg hover:bg-[var(--surface)] text-base flex items-center justify-center transition-transform active:scale-90">${em}</button>`).join('')}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -562,7 +574,7 @@
       const idx = sel.getAttribute('data-slot-preset');
       const val = sel.value;
       const box = document.querySelector(`[data-slot-custom-box="${idx}"]`);
-      if (box) box.classList.toggle('hidden', val !== 'custom');
+      if (box) box.classList.toggle('is-open', val === 'custom');
       const rateInp = document.querySelector(`[data-slot-rate="${idx}"]`);
       if (rateInp && ASSET_PRESETS[val]) {
         rateInp.value = ASSET_PRESETS[val].defaultRate;
@@ -571,6 +583,27 @@
   });
 
   document.addEventListener('click', (e) => {
+    const ciconBtn = e.target.closest('[data-slot-cicon-btn]');
+    if (ciconBtn) {
+      const idx = ciconBtn.getAttribute('data-slot-cicon-btn');
+      const drw = document.querySelector(`[data-slot-cicon-drawer="${idx}"]`);
+      if (drw) drw.classList.toggle('is-open');
+      if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+      return;
+    }
+    const pickCicon = e.target.closest('[data-pick-cicon]');
+    if (pickCicon) {
+      const idx = pickCicon.getAttribute('data-pick-cicon');
+      const em = pickCicon.getAttribute('data-emoji') || '⭐';
+      const inp = document.querySelector(`[data-slot-cicon="${idx}"]`);
+      const btn = document.querySelector(`[data-slot-cicon-btn="${idx}"]`);
+      const drw = document.querySelector(`[data-slot-cicon-drawer="${idx}"]`);
+      if (inp) inp.value = em;
+      if (btn) btn.textContent = em;
+      if (drw) drw.classList.remove('is-open');
+      if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+      return;
+    }
     const qBtn = e.target.closest('[data-parent-quick-redeem]');
     if (qBtn) {
       e.preventDefault();
