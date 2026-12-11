@@ -607,9 +607,9 @@ function openQuickAwardModal(taskId) {
   document.getElementById('approve-dialog').showModal();
 }
 
-document.getElementById('adj-minus-100').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints = Math.max(100, activeApproveContext.currentPoints - 100); AudioEngine.tap(); syncApprovePointsUI(); });
+document.getElementById('adj-minus-100').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints = Math.max(25, activeApproveContext.currentPoints - 25); AudioEngine.tap(); syncApprovePointsUI(); });
 document.getElementById('adj-plus-100').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints += 100; AudioEngine.tap(); syncApprovePointsUI(); });
-document.querySelectorAll('.quick-adj-btn').forEach(btn => btn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints = Math.max(100, activeApproveContext.basePoints + parseInt(btn.getAttribute('data-quick-adj'), 10)); AudioEngine.tap(); syncApprovePointsUI(); }));
+document.querySelectorAll('.quick-adj-btn').forEach(btn => btn.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!activeApproveContext) return; activeApproveContext.currentPoints = Math.max(25, activeApproveContext.basePoints + parseInt(btn.getAttribute('data-quick-adj'), 10)); AudioEngine.tap(); syncApprovePointsUI(); }));
 document.getElementById('reject-submission-btn').addEventListener('click', () => {
   if (!activeApproveContext || activeApproveContext.mode !== 'submission') return;
   const sub = state.submissions.find(s => s.id === activeApproveContext.submissionId);
@@ -654,7 +654,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const rarity = document.getElementById('edit-task-rarity').value;
   const stars = RARITY_TO_STARS[rarity] || 2;
   const zone = document.getElementById('edit-task-zone')?.value || 'kid_room';
-  const basePoints = Math.max(100, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 200) / 100) * 100);
+  const basePoints = Math.max(25, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 100) / 25) * 25);
   const deadlineType = document.getElementById('edit-task-dl').value;
   const photoPolicy = document.getElementById('edit-task-photo').value;
   if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
@@ -769,6 +769,76 @@ document.addEventListener('click', (e) => {
   const praise = e.target.closest('[data-praise]')?.getAttribute('data-praise');
   if (praise) { document.getElementById('approve-parent-note').value = praise; AudioEngine.tap(); return; }
 
+  const revToggle = e.target.closest('[data-review-toggle]')?.getAttribute('data-review-toggle');
+  if (revToggle) {
+    const sel = window.__todayReviewSelected || (window.__todayReviewSelected = new Set());
+    if (sel.has(revToggle)) sel.delete(revToggle); else sel.add(revToggle);
+    AudioEngine.tap();
+    renderShell();
+    return;
+  }
+  if (e.target.closest('[data-review-select-all]')) {
+    const sel = window.__todayReviewSelected || (window.__todayReviewSelected = new Set());
+    (state.tasks || []).forEach(q => {
+      if (!q || !q.enabled) return;
+      const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
+      if (cap.period !== 'day' && cap.period !== 'none') return;
+      const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { reached: false };
+      if (cap.period === 'day' && usage.reached) return;
+      sel.add(q.id);
+    });
+    AudioEngine.tap();
+    renderShell();
+    return;
+  }
+  if (e.target.closest('[data-review-clear]')) {
+    window.__todayReviewSelected = new Set();
+    AudioEngine.tap();
+    renderShell();
+    return;
+  }
+  if (e.target.closest('[data-submit-today-review]')) {
+    const sel = window.__todayReviewSelected || new Set();
+    if (sel.size === 0) return;
+    const lang = activeLang();
+    let count = 0;
+    const nowIso = new Date().toISOString();
+    Array.from(sel).forEach((tid, idx) => {
+      const q = (state.tasks || []).find(x => x.id === tid && x.enabled);
+      if (!q) return;
+      const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
+      const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { reached: false };
+      if (cap.period === 'day' && usage.reached) return;
+      state.submissions.unshift({
+        id: 'SUB-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 5),
+        taskId: q.id,
+        taskTitle: taskTitle(q),
+        domain: q.domain,
+        rarity: q.rarity,
+        initiatedBy: 'child',
+        status: 'pending',
+        basePoints: q.basePoints,
+        parentAdjustment: 0,
+        finalPoints: q.basePoints,
+        childNote: lang === 'en' ? "Today's Review" : '今日回顾',
+        checkedSubItems: [],
+        beforePhoto: null,
+        afterPhoto: null,
+        parentNote: '',
+        createdAt: nowIso
+      });
+      count++;
+    });
+    window.__todayReviewSelected = new Set();
+    if (count > 0) {
+      saveState(true);
+      AudioEngine.submit();
+      Juice.vibrate(15);
+      showToast(lang === 'en' ? `Sent ${count} quests to parent!` : `已发送 ${count} 项任务给家长审批！`, 'success');
+    }
+    renderShell();
+    return;
+  }
   if (e.target.closest('#child-open-adhoc-btn')) { AudioEngine.tap(); Juice.vibrate(15); openSubmitModal(null, true); return; }
   const adhocFill = e.target.closest('[data-adhoc-fill]')?.getAttribute('data-adhoc-fill');
   if (adhocFill) { document.getElementById('submit-adhoc-title').value = adhocFill; AudioEngine.tap(); return; }
