@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v43';
+  const APP_VER = 'v44';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -148,6 +148,10 @@
     if (/meal|吃饭|喝奶|milk|bed|睡/.test(txt)) return { period: 'day', max: 1 };
     return { period: 'none', max: 0 };
   }
+
+  window.getTaskCap = getTaskCap;
+  window.getTaskClaimUsage = getTaskClaimUsage;
+  window.formatCapLabel = formatCapLabel;
 
   let didInitialTaskCloudPush = false;
   function ensureDefaultTasksAndCaps(allowCloudPush) {
