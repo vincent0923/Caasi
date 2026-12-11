@@ -115,7 +115,7 @@ const I18N = {
     upkeepAwardTitle: '🏆 Parent Surprise Award (Upkeep & Legendary)',
     upkeepAwardSub: 'Noticed zero snack wrappers or socks on the floor all week? Tap to send a surprise chest!',
     quickAwardBtn: '🎁 Surprise Award',
-    taskMgrTitle: 'Quest Board', taskMgrSub: 'Customize domain, habit rarity, photo proof, deadline & points (×100)',
+    taskMgrTitle: 'Quest Board', taskMgrSub: 'Customize domain, habit rarity, photo proof, deadline & points (×25)',
     addQuestBtn: 'Add Quest', editBtn: 'Edit', enabledBtn: 'Active', disabledBtn: 'Paused',
     redeemMgrTitle: 'Camp Loot Claims', redeemMgrSub: 'Confirm after granting Screen Time or Pocket Money',
     fulfillBtn: 'Handed Over ✓', fulfilledTag: 'Given ✓',
