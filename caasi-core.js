@@ -465,6 +465,15 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
   }
 }
 
+function isUserInteractingWithUI() {
+  try {
+    if (document.querySelector('dialog[open]')) return true;
+    const el = document.activeElement;
+    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true;
+  } catch (e) {}
+  return false;
+}
+
 async function pullFromCloud(silent = true, force = false) {
   const parts = getCloudBaseParts();
   if (!parts) return false;
@@ -513,8 +522,14 @@ async function pullFromCloud(silent = true, force = false) {
         if (devRes.ok) {
           const devs = await devRes.json();
           if (devs && typeof devs === 'object') {
+            const prevKeys = Object.keys(state.devices || {}).sort().join(',');
+            const nextKeys = Object.keys(devs).sort().join(',');
+            const prevLabels = Object.keys(state.devices || {}).sort().map(k => state.devices[k]?.label || '').join('|');
+            const nextLabels = Object.keys(devs).sort().map(k => devs[k]?.label || '').join('|');
             state.devices = devs;
-            changed = true;
+            if (prevKeys !== nextKeys || prevLabels !== nextLabels) {
+              changed = true;
+            }
           }
         }
         if (kidsRes.ok) {
@@ -581,7 +596,12 @@ async function pullFromCloud(silent = true, force = false) {
         state.profile.redeemAssets = state.redeemAssets;
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderShell();
+      if (silent && !force && isUserInteractingWithUI()) {
+        window.__caasiPendingRender = true;
+      } else {
+        window.__caasiPendingRender = false;
+        renderShell();
+      }
       if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
       return true;
     }
@@ -592,6 +612,16 @@ async function pullFromCloud(silent = true, force = false) {
     return false;
   }
 }
+
+document.addEventListener('focusout', () => {
+  if (!window.__caasiPendingRender) return;
+  setTimeout(() => {
+    if (window.__caasiPendingRender && !isUserInteractingWithUI()) {
+      window.__caasiPendingRender = false;
+      renderShell();
+    }
+  }, 150);
+});
 
 async function connectAndSyncCloud() {
   const url = getCloudEndpoint();
@@ -892,6 +922,10 @@ function renderShell() {
   const pendingCount = state.submissions.filter(s => s.status === 'pending').length + state.redemptions.filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill').length;
   const unclaimed = state.submissions.filter(s => s.status === 'approved_unclaimed');
   const isParent = state.mode === 'parent';
+  const curTabKey = `${state.mode}:${isParent ? state.parentTab : state.childTab}:${state.shopSubTab || ''}`;
+  const sameView = (window.__lastRenderTabKey === curTabKey);
+  window.__lastRenderTabKey = curTabKey;
+  const prevScrollY = sameView ? (window.scrollY || document.documentElement.scrollTop || 0) : 0;
 
   // Sidebar Icon Rail & Mobile Header
   const sbIcon = document.getElementById('sidebar-theme-icon');
@@ -1041,6 +1075,10 @@ function renderShell() {
 
   renderMainView();
   if (window.lucide) lucide.createIcons();
+  if (sameView && prevScrollY > 0) {
+    window.scrollTo(0, prevScrollY);
+    requestAnimationFrame(() => window.scrollTo(0, prevScrollY));
+  }
 }
 
 function renderChildUnboundNotice() {
