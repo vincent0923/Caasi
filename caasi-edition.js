@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v47';
+  const APP_VER = 'v48';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -1075,6 +1075,7 @@
 
   let lastVersionCheckAt = 0;
   async function autoCheckAppVersion(forceCheck) {
+    if (!forceCheck && typeof isUserInteractingWithUI === 'function' && isUserInteractingWithUI()) return;
     const now = Date.now();
     if (!forceCheck && now - lastVersionCheckAt < 20000) return;
     lastVersionCheckAt = now;
