@@ -1011,7 +1011,7 @@ document.addEventListener('click', (e) => {
     }
     state.cloudSync.dbUrl = dbInput;
     state.cloudSync.familyCode = codeInput;
-    saveState(true);
+    saveState(false);
     const payloadObj = { d: dbInput, c: codeInput };
     if (state.notifications?.ntfyTopic) payloadObj.n = state.notifications.ntfyTopic;
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payloadObj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1123,7 +1123,7 @@ document.addEventListener('submit', (e) => {
     const newPin = document.getElementById('new-pin-input').value.trim(), q = document.getElementById('recovery-q-input').value.trim(), a = document.getElementById('recovery-a-input').value.trim();
     if (newPin && !/^\d{6}$/.test(newPin)) { AudioEngine.error(); showToast('PIN must be 6 digits', 'warn'); return; }
     if (newPin) state.security.pin = newPin; if (q) state.security.recoveryQuestion = q; if (a) state.security.recoveryAnswer = a;
-    saveState(); AudioEngine.submit(); document.getElementById('new-pin-input').value = ''; showToast('PIN updated!', 'success');
+    saveState(true, false, 'config'); AudioEngine.submit(); document.getElementById('new-pin-input').value = ''; showToast('PIN updated!', 'success');
   }
 });
 
@@ -1213,6 +1213,7 @@ if ('serviceWorker' in navigator) {
   let swReloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (swReloaded) return;
+    if (typeof isUserInteractingWithUI === 'function' && isUserInteractingWithUI()) return;
     swReloaded = true;
     window.location.reload();
   });
