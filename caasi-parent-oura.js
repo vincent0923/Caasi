@@ -1337,15 +1337,17 @@
         const items = getAllPendingAcrossKids();
         const nowIso = new Date().toISOString();
         const touchedKids = new Set();
+        const nowMs = Date.now();
         items.forEach(({ sub, kid }) => {
           sub.status = 'approved_unclaimed';
           sub.finalPoints = sub.basePoints;
           sub.parentAdjustment = 0;
           sub.approvedAt = nowIso;
+          if (state.kidData && state.kidData[kid.id]) state.kidData[kid.id].updatedAt = nowMs;
           touchedKids.add(kid.id);
         });
         if (touchedKids.size) {
-          saveState(true, true);
+          saveState(true, true, 'kid');
           if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
           showToast(activeLang() === 'en' ? `Approved ${items.length} requests` : `已全部通过 ${items.length} 项`, 'success');
           renderShell();
