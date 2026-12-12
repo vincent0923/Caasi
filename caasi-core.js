@@ -435,7 +435,7 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
       return ok;
     }
 
-    if (effectiveScope === 'config' || pushAllKids) {
+    if (effectiveScope === 'config' || effectiveScope === 'all') {
       const configPayload = {
         updatedAt: state.updatedAt || Date.now(),
         kids: state.kids,
@@ -465,11 +465,25 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
   }
 }
 
+window.__caasiLastInputAt = window.__caasiLastInputAt || 0;
+if (!window.__caasiInputTrackerBound) {
+  window.__caasiInputTrackerBound = true;
+  document.addEventListener('input', () => { window.__caasiLastInputAt = Date.now(); }, true);
+  document.addEventListener('submit', () => { window.__caasiLastInputAt = 0; }, true);
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('[data-nav-tab], [data-shop-tab]')) {
+      window.__caasiLastInputAt = 0;
+    }
+  }, true);
+}
+
 function isUserInteractingWithUI() {
   try {
     if (document.querySelector('dialog[open]')) return true;
     const el = document.activeElement;
-    if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return true;
+    if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return true;
+    if (window.__caasiLastInputAt && (Date.now() - window.__caasiLastInputAt) < 30000) return true;
+    if (document.querySelector('#view-container details[open]')) return true;
   } catch (e) {}
   return false;
 }
@@ -613,15 +627,7 @@ async function pullFromCloud(silent = true, force = false) {
   }
 }
 
-document.addEventListener('focusout', () => {
-  if (!window.__caasiPendingRender) return;
-  setTimeout(() => {
-    if (window.__caasiPendingRender && !isUserInteractingWithUI()) {
-      window.__caasiPendingRender = false;
-      renderShell();
-    }
-  }, 150);
-});
+// focusout no longer force-rerenders forms
 
 async function connectAndSyncCloud() {
   const url = getCloudEndpoint();
@@ -666,11 +672,13 @@ function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
 let cloudPollTimer = null;
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
-  cloudPollTimer = setInterval(() => { if (getCloudEndpoint()) pullFromCloud(true, false); }, 5000);
+  cloudPollTimer = setInterval(() => {
+    if (getCloudEndpoint() && !isUserInteractingWithUI()) pullFromCloud(true, false);
+  }, 5000);
 }
 startCloudPolling();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && getCloudEndpoint()) pullFromCloud(true, false);
+  if (document.visibilityState === 'visible' && getCloudEndpoint() && !isUserInteractingWithUI()) pullFromCloud(true, false);
 });
 
 function applyTheme(themeId) {
@@ -1037,8 +1045,8 @@ function renderShell() {
   }
   const childTabs = [
     { id: 'quests', label: lang === 'en' ? 'Quests' : '任务', emoji: '📋', icon: 'clipboard-list' },
-    { id: 'review', label: lang === 'en' ? "Today's Review" : '今日回顾', emoji: '📝', icon: 'check-circle-2' },
-    { id: 'themes', label: lang === 'en' ? 'Themes' : '换皮肤', emoji: '🎨', icon: 'palette' },
+    { id: 'review', label: lang === 'en' ? 'Check-in' : '打卡', emoji: '✅', icon: 'check-circle-2' },
+    { id: 'themes', label: lang === 'en' ? 'Themes' : '皮肤', emoji: '🎨', icon: 'palette' },
     { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
     { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
   ];
@@ -1066,7 +1074,7 @@ function renderShell() {
     return `
       <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-black transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
         ${tab.emoji ? `<span class="text-2xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
-        ${isParent ? `<span class="text-[10px] leading-tight truncate max-w-full">${tab.label}</span>` : ''}
+        <span class="text-[10px] leading-tight truncate max-w-full">${tab.label}</span>
         ${active ? `<span class="w-5 h-1 rounded-full" style="background:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'};"></span>` : ''}
         ${tab.badge ? `<span class="absolute top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center">${tab.badge}</span>` : ''}
       </button>
@@ -1115,7 +1123,7 @@ function renderChildTodayReview(container) {
       <button type="button" ${locked ? 'disabled' : `data-review-toggle="${q.id}"`} class="w-full text-left p-3 rounded-2xl border-2 flex items-center justify-between gap-3 transition-all ${locked ? 'opacity-55 cursor-not-allowed surface-alt' : (checked ? 'border-[#1CB0F6] bg-[#1CB0F6]/10' : 'surface-alt border-[var(--border)]')}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? '✓' : (checked ? '✓' : '')}</span>
-          <span class="text-xl shrink-0">${getTaskIcon(q)}</span>
+          <span class="text-xl shrink-0">${q.icon || '⭐'}</span>
           <div class="min-w-0 flex-1">
             <div class="text-sm font-black truncate">${taskTitle(q)}</div>
             <div class="text-[11px] font-bold text-muted flex items-center gap-2">
