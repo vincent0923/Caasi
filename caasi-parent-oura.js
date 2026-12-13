@@ -860,55 +860,187 @@
       return items;
     }
 
+    function getAllHistoryAcrossKids() {
+      if (typeof ensureMultiKidState === 'function') ensureMultiKidState();
+      const kids = Array.isArray(state.kids) && state.kids.length ? state.kids : [{ id: 'kid_1', name: 'Caasi', avatar: '🦁' }];
+      const items = [];
+      kids.forEach(k => {
+        const subs = (state.kidData && state.kidData[k.id] && Array.isArray(state.kidData[k.id].submissions))
+          ? state.kidData[k.id].submissions
+          : (k.id === state.activeKidId ? (state.submissions || []) : []);
+        subs.forEach(s => {
+          if (s && s.status !== 'pending') items.push({ sub: s, kid: k });
+        });
+      });
+      items.sort((a, b) => {
+        const ta = new Date(typeof getSubHistoryTs === 'function' ? getSubHistoryTs(a.sub) : (a.sub.approvedAt || a.sub.createdAt || 0)).getTime() || 0;
+        const tb = new Date(typeof getSubHistoryTs === 'function' ? getSubHistoryTs(b.sub) : (b.sub.approvedAt || b.sub.createdAt || 0)).getTime() || 0;
+        return tb - ta;
+      });
+      return items;
+    }
+
     window.renderParentApprovals = function (container) {
       const lang = activeLang();
       const pendingItems = getAllPendingAcrossKids();
       const multiKid = Array.isArray(state.kids) && state.kids.length > 1;
+      const histFilter = window.__parentHistoryFilter || 'approved';
+      const histKid = window.__parentHistoryKid || 'all';
+      const histLimit = window.__parentHistoryLimit || 30;
+
+      const allHist = getAllHistoryAcrossKids();
+      const kidScopedHist = (multiKid && histKid !== 'all') ? allHist.filter(x => x.kid.id === histKid) : allHist;
+      const summary = typeof computeApprovedHistorySummary === 'function'
+        ? computeApprovedHistorySummary(kidScopedHist.map(x => x.sub))
+        : { todayPts: 0, todayCount: 0, weekPts: 0, weekCount: 0, unclaimedCount: 0, totalCount: 0 };
+
+      const filteredHist = kidScopedHist.filter(({ sub }) => {
+        if (histFilter === 'approved') return sub.status === 'claimed' || sub.status === 'approved_unclaimed';
+        return true;
+      });
+      const visibleHist = filteredHist.slice(0, histLimit);
+      const groupedHist = [];
+      const gMap = new Map();
+      visibleHist.forEach(entry => {
+        const iso = typeof getSubHistoryTs === 'function' ? getSubHistoryTs(entry.sub) : (entry.sub.approvedAt || entry.sub.createdAt);
+        const dk = typeof getLocalDateKey === 'function' ? getLocalDateKey(iso) : 'unknown';
+        let g = gMap.get(dk);
+        if (!g) { g = { dateKey: dk, items: [], approvedPts: 0 }; gMap.set(dk, g); groupedHist.push(g); }
+        g.items.push(entry);
+        if (entry.sub.status === 'claimed' || entry.sub.status === 'approved_unclaimed') {
+          g.approvedPts += (Number(entry.sub.finalPoints ?? entry.sub.basePoints) || 0);
+        }
+      });
 
       container.innerHTML = `
-        <div class="pop-card p-4 sm:p-5">
-          <div class="flex items-center justify-between gap-2 mb-4">
-            <div class="flex items-center gap-2">
-              <h2 class="text-lg font-semibold">${lang === 'en' ? 'Review' : '待审批'}</h2>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:${pendingItems.length ? 'var(--oura-btn-red-bg)' : 'var(--oura-badge-bg)'};color:${pendingItems.length ? 'var(--oura-btn-red-ink)' : 'var(--ink-muted)'};">${pendingItems.length}</span>
+        <div class="space-y-4">
+          <div class="pop-card p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-semibold">${lang === 'en' ? 'Review' : '待审批'}</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:${pendingItems.length ? 'var(--oura-btn-red-bg)' : 'var(--oura-badge-bg)'};color:${pendingItems.length ? 'var(--oura-btn-red-ink)' : 'var(--ink-muted)'};">${pendingItems.length}</span>
+              </div>
+              ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green px-3 py-1.5 text-xs">✓ ${lang === 'en' ? 'Approve All' : '全部通过'}</button>` : ''}
             </div>
-            ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green px-3 py-1.5 text-xs">✓ ${lang === 'en' ? 'Approve All' : '全部通过'}</button>` : ''}
-          </div>
-          ${pendingItems.length === 0 ? `
-            <div class="text-center py-10 surface-alt rounded-2xl border">
-              <div class="text-2xl mb-1.5 opacity-80">✓</div>
-              <p class="text-sm text-muted">${lang === 'en' ? 'No pending requests' : '暂无待审批'}</p>
-            </div>
-          ` : `
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              ${pendingItems.map(({ sub, kid }) => `
-                <div class="p-4 rounded-2xl border surface-alt flex flex-col justify-between gap-3">
-                  <div>
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                      <div class="flex items-center gap-1.5 min-w-0">
-                        ${multiKid ? `<span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
-                        <span class="text-sm font-semibold truncate">${sub.taskTitle}</span>
+            ${pendingItems.length === 0 ? `
+              <div class="text-center py-8 surface-alt rounded-2xl border">
+                <div class="text-2xl mb-1.5 opacity-80">✓</div>
+                <p class="text-sm text-muted">${lang === 'en' ? 'No pending requests' : '暂无待审批'}</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${pendingItems.map(({ sub, kid }) => `
+                  <div class="p-4 rounded-2xl border surface-alt flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          ${multiKid ? `<span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
+                          <span class="text-sm font-semibold truncate">${sub.taskTitle}</span>
+                        </div>
+                        <span class="text-[11px] text-muted shrink-0 tabular-nums">${formatTime(sub.createdAt)}</span>
                       </div>
-                      <span class="text-[11px] text-muted shrink-0 tabular-nums">${formatTime(sub.createdAt)}</span>
+                      ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-[10px] text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
+                      ${sub.childNote ? `<p class="text-xs text-muted mt-1.5">“${sub.childNote}”</p>` : ''}
                     </div>
-                    ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-[10px] text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
-                    ${sub.childNote ? `<p class="text-xs text-muted mt-1.5">“${sub.childNote}”</p>` : ''}
+                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)]">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold tabular-nums" style="color:var(--accent-gold);">+${sub.basePoints}</span>
+                        ${(sub.beforePhoto || sub.afterPhoto) ? `<span class="text-xs" title="Photo">📸</span>` : ''}
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" data-quick-reject-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-red px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Knock back' : '退回'}">✕</button>
+                        <button type="button" data-quick-approve-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-green px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Approve' : '通过'}">✓</button>
+                        <button type="button" data-open-approve="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-white px-2.5 py-1.5 text-xs" title="${lang === 'en' ? 'Details' : '调分'}">⋯</button>
+                      </div>
+                    </div>
                   </div>
-                  <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)]">
-                    <div class="flex items-center gap-2">
-                      <span class="text-sm font-semibold tabular-nums" style="color:var(--accent-gold);">+${sub.basePoints}</span>
-                      ${(sub.beforePhoto || sub.afterPhoto) ? `<span class="text-xs" title="Photo">📸</span>` : ''}
-                    </div>
-                    <div class="flex items-center gap-1.5">
-                      <button type="button" data-quick-reject-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-red px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Knock back' : '退回'}">✕</button>
-                      <button type="button" data-quick-approve-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-green px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Approve' : '通过'}">✓</button>
-                      <button type="button" data-open-approve="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-white px-2.5 py-1.5 text-xs" title="${lang === 'en' ? 'Details' : '调分'}">⋯</button>
-                    </div>
-                  </div>
-                </div>
-              `).join('')}
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Approval History Card -->
+          <div class="pop-card p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-semibold">${lang === 'en' ? 'Approval History' : '审批记录'}</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:var(--oura-badge-bg);color:var(--ink-muted);">${summary.totalCount}</span>
+              </div>
+              <div class="oura-seg" role="tablist" aria-label="Approval history filter">
+                <button type="button" data-parent-history-filter="approved" class="oura-seg-btn ${histFilter === 'approved' ? 'active' : ''}">${lang === 'en' ? 'Approved' : '已通过'}</button>
+                <button type="button" data-parent-history-filter="all" class="oura-seg-btn ${histFilter === 'all' ? 'active' : ''}">${lang === 'en' ? 'All' : '全部'}</button>
+              </div>
             </div>
-          `}
+
+            ${multiKid ? `
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button type="button" data-parent-history-kid="all" class="caasi-cap-btn px-2.5 py-1 text-xs shrink-0 ${histKid === 'all' ? 'active' : ''}">${lang === 'en' ? 'All Kids' : '全部孩子'}</button>
+                ${(state.kids || []).map(k => `<button type="button" data-parent-history-kid="${k.id}" class="caasi-cap-btn px-2.5 py-1 text-xs shrink-0 ${histKid === k.id ? 'active' : ''}">${k.avatar || '🦁'} ${k.name}</button>`).join('')}
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="p-2.5 rounded-xl surface-alt border">
+                <div class="text-[11px] text-muted">${lang === 'en' ? 'Today' : '今日通过'}</div>
+                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:var(--accent-3);">+${summary.todayPts.toLocaleString()} <span class="text-[11px] text-muted">(${summary.todayCount})</span></div>
+              </div>
+              <div class="p-2.5 rounded-xl surface-alt border">
+                <div class="text-[11px] text-muted">${lang === 'en' ? '7 Days' : '近 7 天'}</div>
+                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:var(--accent-gold);">+${summary.weekPts.toLocaleString()} <span class="text-[11px] text-muted">(${summary.weekCount})</span></div>
+              </div>
+              <div class="p-2.5 rounded-xl surface-alt border">
+                <div class="text-[11px] text-muted">${lang === 'en' ? 'Unclaimed' : '待领宝箱'}</div>
+                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:${summary.unclaimedCount > 0 ? 'var(--accent-gold)' : 'var(--ink-muted)'};">${summary.unclaimedCount} ${lang === 'en' ? 'items' : '项'}</div>
+              </div>
+            </div>
+
+            ${groupedHist.length === 0 ? `
+              <div class="text-center py-8 surface-alt rounded-2xl border">
+                <p class="text-xs text-muted">${lang === 'en' ? 'No approval records yet' : '暂无审批记录'}</p>
+              </div>
+            ` : `
+              <div class="space-y-3.5">
+                ${groupedHist.map(g => `
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                      <span class="text-xs font-semibold text-muted">${typeof formatDateGroupLabel === 'function' ? formatDateGroupLabel(g.dateKey, lang) : g.dateKey}</span>
+                      ${g.approvedPts > 0 ? `<span class="text-xs font-semibold tabular-nums" style="color:var(--accent-gold);">+${g.approvedPts.toLocaleString()}</span>` : ''}
+                    </div>
+                    <div class="space-y-2">
+                      ${g.items.map(({ sub, kid }) => {
+                        const pts = Number(sub.finalPoints ?? sub.basePoints) || 0;
+                        const adj = Number(sub.parentAdjustment) || 0;
+                        const isRejected = sub.status === 'rejected';
+                        const isClaimed = sub.status === 'claimed';
+                        const iso = typeof getSubHistoryTs === 'function' ? getSubHistoryTs(sub) : (sub.approvedAt || sub.createdAt);
+                        const timeStr = typeof formatTimeShort === 'function' ? formatTimeShort(iso) : formatTime(iso);
+                        return `
+                          <div class="p-3 rounded-xl border surface-alt flex items-start justify-between gap-3 ${isRejected ? 'opacity-60' : ''}">
+                            <div class="min-w-0 flex-1">
+                              <div class="flex flex-wrap items-center gap-1.5">
+                                ${multiKid && histKid === 'all' ? `<span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
+                                <span class="text-sm font-semibold">${sub.taskTitle}</span>
+                                <span class="px-1.5 py-0.5 rounded-md text-[10px] border" style="color:${isRejected ? 'var(--oura-btn-red-ink)' : (isClaimed ? 'var(--accent-3)' : 'var(--accent-gold)')};background:${isRejected ? 'var(--oura-btn-red-bg)' : 'var(--surface)'};">
+                                  ${isRejected ? (lang === 'en' ? 'Returned' : '已退回') : (isClaimed ? (lang === 'en' ? '✓ Claimed' : '✓ 已入账') : (lang === 'en' ? '🎁 Unclaimed' : '🎁 待领宝箱'))}
+                                </span>
+                              </div>
+                              ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1">${sub.checkedSubItems.map(z => `<span class="px-1.5 py-0.5 rounded-md border text-[10px] text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
+                              ${sub.parentNote ? `<p class="text-xs text-muted mt-1">💬 ${sub.parentNote}</p>` : ''}
+                              <div class="text-[11px] text-muted mt-1 tabular-nums">${timeStr}${adj !== 0 ? ` · ${adj > 0 ? '+' : ''}${adj}` : ''}</div>
+                            </div>
+                            <span class="text-sm font-semibold shrink-0 tabular-nums" style="color:${isRejected ? 'var(--oura-btn-red-ink)' : 'var(--accent-gold)'};">${isRejected ? '0' : `+${pts}`}</span>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              ${filteredHist.length > histLimit ? `
+                <button type="button" data-parent-history-more class="btn-3d btn-white w-full py-2 text-xs">${lang === 'en' ? `Show more (${filteredHist.length - histLimit} left)` : `显示更多（还有 ${filteredHist.length - histLimit} 条）`}</button>
+              ` : ''}
+            `}
+          </div>
         </div>
       `;
     };
@@ -1260,6 +1392,29 @@
     document.addEventListener('click', (e) => {
       if (state.mode !== 'parent') return;
 
+      const pHistFilter = e.target.closest('[data-parent-history-filter]')?.getAttribute('data-parent-history-filter');
+      if (pHistFilter) {
+        window.__parentHistoryFilter = pHistFilter;
+        window.__parentHistoryLimit = 30;
+        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+        renderShell();
+        return;
+      }
+      const pHistKid = e.target.closest('[data-parent-history-kid]')?.getAttribute('data-parent-history-kid');
+      if (pHistKid) {
+        window.__parentHistoryKid = pHistKid;
+        window.__parentHistoryLimit = 30;
+        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+        renderShell();
+        return;
+      }
+      if (e.target.closest('[data-parent-history-more]')) {
+        window.__parentHistoryLimit = (window.__parentHistoryLimit || 30) + 30;
+        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
+        renderShell();
+        return;
+      }
+
       const viewBtn = e.target.closest('[data-task-view]');
       if (viewBtn) {
         setTaskViewMode(viewBtn.getAttribute('data-task-view'));
@@ -1325,6 +1480,7 @@
         const sub = (state.submissions || []).find(s => s.id === qRejectId && s.status === 'pending');
         if (sub) {
           sub.status = 'rejected';
+          sub.rejectedAt = new Date().toISOString();
           saveState(true);
           if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
           showToast(activeLang() === 'en' ? 'Knocked back' : '已退回', 'info');
