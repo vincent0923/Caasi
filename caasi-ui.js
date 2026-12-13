@@ -471,6 +471,7 @@ document.getElementById('open-loot-btn').addEventListener('click', () => { Audio
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
   const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
   loot.status = 'claimed';
+  loot.claimedAt = new Date().toISOString();
   if ((loot.taskId.startsWith('UPK-') || loot.taskId === 'DDL-HW') && !state.profile.weeklyClaimedIds.includes(loot.taskId)) {
     state.profile.weeklyClaimedIds.push(loot.taskId);
   }
@@ -613,7 +614,7 @@ document.querySelectorAll('.quick-adj-btn').forEach(btn => btn.addEventListener(
 document.getElementById('reject-submission-btn').addEventListener('click', () => {
   if (!activeApproveContext || activeApproveContext.mode !== 'submission') return;
   const sub = state.submissions.find(s => s.id === activeApproveContext.submissionId);
-  if (sub) { sub.status = 'rejected'; sub.parentNote = document.getElementById('approve-parent-note').value.trim(); }
+  if (sub) { sub.status = 'rejected'; sub.rejectedAt = new Date().toISOString(); sub.parentNote = document.getElementById('approve-parent-note').value.trim(); }
   saveState(); document.getElementById('approve-dialog').close(); renderShell();
 });
 document.getElementById('confirm-approve-btn').addEventListener('click', () => {
@@ -746,6 +747,13 @@ document.addEventListener('click', (e) => {
   }
   const closeId = e.target.closest('[data-close-dialog]')?.getAttribute('data-close-dialog');
   if (closeId) { document.getElementById(closeId)?.close(); AudioEngine.tap(); return; }
+
+  const chTab = e.target.closest('[data-child-history-tab]')?.getAttribute('data-child-history-tab');
+  if (chTab) { AudioEngine.tap(); window.__childHistoryTab = chTab; renderShell(); return; }
+  const chFilter = e.target.closest('[data-child-history-filter]')?.getAttribute('data-child-history-filter');
+  if (chFilter) { AudioEngine.tap(); window.__childHistoryFilter = chFilter; window.__childHistoryLimit = 30; renderShell(); return; }
+  if (e.target.closest('[data-child-history-more]')) { AudioEngine.tap(); window.__childHistoryLimit = (window.__childHistoryLimit || 30) + 30; renderShell(); return; }
+  if (e.target.closest('[data-child-open-unclaimed]')) { AudioEngine.tap(); openNextLootModal(); return; }
 
   const navTab = e.target.closest('[data-nav-tab]')?.getAttribute('data-nav-tab');
   if (navTab) { AudioEngine.tap(); if (state.mode === 'child') state.childTab = navTab; else state.parentTab = navTab; saveState(false); renderShell(); return; }
