@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v49';
+  const APP_VER = 'v50';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -390,13 +390,13 @@
         [/^✅\s*已批准消费[：:]\s*(.+)$/i, '✅ Approved: $1'],
         [/^(⏳|🎮|💵)\s*申请兑换[：:]\s*(.+)$/i, '$1 Requested: $2'],
         [/^↩\s*已收回申请[：:]\s*(.+)$/i, '↩ Cancelled: $1'],
-        [/^🎨\s*解锁主题[：:]\s*(.+)$/i, '🎨 Unlocked Theme: $1'],
+        [/^🎨\s*解锁主题[：:]\s*(.+)$/i, 'Unlocked Theme: $1'],
         [/^爸妈不同意，积分已退还$/, 'Not approved by parents — C Coins refunded'],
         [/^爸妈已同意扣除并线下兑现$/, 'Approved & fulfilled by parents'],
         [/^等待爸妈批准（可收回）$/, 'Waiting for parent approval'],
         [/^积分已全额退还$/, 'C Coins refunded'],
         [/^已通过$/, 'Approved'],
-        [/^随时可切换！$/, 'Switch anytime!']
+        [/^随时可切换$/, 'Switch anytime!']
       ];
       for (const [re, rep] of enRules) {
         if (re.test(out)) return out.replace(re, rep);
@@ -407,10 +407,10 @@
         [/^(🎮|💵|✅)\s*Approved[：:]\s*(.+)$/i, '$1 已批准消费：$2'],
         [/^(⏳|🎮|💵)\s*Requested[：:]\s*(.+)$/i, '$1 申请兑换：$2'],
         [/^↩\s*Cancelled[：:]\s*(.+)$/i, '↩ 已收回申请：$1'],
-        [/^🎨\s*Unlocked Theme[：:]\s*(.+)$/i, '🎨 解锁主题：$1'],
-        [/^🔥\s*5-Night Bedtime Streak Bonus!$/i, '🔥 连续 5 晚按时睡觉奖励！'],
-        [/^🥈\s*Weekly Silver Chest!$/i, '🥈 每周银宝箱奖励！'],
-        [/^👑\s*Weekly Gold Chest!$/i, '👑 每周金宝箱奖励！'],
+        [/^🎨\s*Unlocked Theme[：:]\s*(.+)$/i, '解锁主题：$1'],
+        [/^🔥\s*5-Night Bedtime Streak Bonus!$/i, '🔥 连续 5 晚按时睡觉奖励'],
+        [/^🥈\s*Weekly Silver Chest!$/i, '🥈 每周银宝箱奖励'],
+        [/^👑\s*Weekly Gold Chest!$/i, '👑 每周金宝箱奖励'],
         [/^Returned by parents$|^Not approved by parents — C Coins refunded$/i, '爸妈不同意，积分已退还'],
         [/^Approved & fulfilled by parents$/i, '爸妈已同意扣除并线下兑现'],
         [/^Waiting for parent approval$/i, '等待爸妈批准（可收回）'],
@@ -418,7 +418,7 @@
         [/^5 nights in a row on time$/i, '连续 5 晚按时上床睡觉'],
         [/^1,500 weekly points reached$/i, '本周积分达到 1,500'],
         [/^2,400 weekly points reached$/i, '本周积分达到 2,400'],
-        [/^Switch anytime!$/i, '随时可切换！'],
+        [/^Switch anytime!$/i, '随时可切换'],
         [/^Approved$/i, '已通过']
       ];
       for (const [re, rep] of zhRules) {
@@ -460,9 +460,9 @@
       let badgeText = '';
       if (usage.reached) {
         if (usage.cap.period === 'days' && usage.daysUntilReset > 0) {
-          badgeText = lang === 'en' ? `🔒 ${usage.daysUntilReset}d left` : `🔒 ${usage.daysUntilReset}天后可领`;
+          badgeText = lang === 'en' ? `${usage.daysUntilReset}d left` : `${usage.daysUntilReset}天后可领`;
         } else {
-          badgeText = lang === 'en' ? `🔒 ${usage.used}/${usage.cap.max} ${periodTxt}` : `🔒 已满 ${usage.used}/${usage.cap.max}`;
+          badgeText = lang === 'en' ? `${usage.used}/${usage.cap.max} ${periodTxt}` : `已满 ${usage.used}/${usage.cap.max}`;
         }
       } else {
         badgeText = `⏱️ ${usage.used}/${usage.cap.max} ${periodTxt}`;
@@ -508,17 +508,17 @@
       banner.className = 'mb-4 p-3.5 rounded-2xl border-2 surface-alt space-y-2';
       banner.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-black text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）与云端任务库'}</div>
-          <button id="sync-tasks-firebase-btn" type="button" class="btn-3d btn-green px-3 py-1.5 text-[11px] font-black">☁️ ${lang === 'en' ? 'Save All Tasks to Firebase' : '把全部任务存到 Firebase'}</button>
+          <div class="font-bold text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）与云端任务库'}</div>
+          <button id="sync-tasks-firebase-btn" type="button" class="btn-3d btn-green px-3 py-1.5 text-xs font-bold">${lang === 'en' ? 'Save All Tasks to Firebase' : '把全部任务存到 Firebase'}</button>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-black">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
           <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日 ${cappedDay}`}</span>
           <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600">${lang === 'en' ? `N-Day: ${cappedNDays}` : `隔天 ${cappedNDays}`}</span>
           <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周 ${cappedWeek}`}</span>
           <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `∞: ${unlimited}` : `不限 ${unlimited}`}</span>
           <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">${lang === 'en' ? `Total: ${state.tasks.length}` : `共 ${state.tasks.length} 项任务`}</span>
         </div>
-        <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'All tasks & caps are saved to Firebase automatically on change.' : '每次修改任务或上限都会自动存入 Firebase 并同步到小孩 iPad；也可点右上角绿色按钮一键推送全量任务。'}</p>
+        <p class="text-xs font-bold text-muted">${lang === 'en' ? 'All tasks & caps are saved to Firebase automatically on change.' : '每次修改任务或上限都会自动存入 Firebase 并同步到小孩 iPad；也可点右上角绿色按钮一键推送全量任务。'}</p>
       `;
       const headerRow = cardRoot.firstElementChild;
       if (headerRow && headerRow.nextSibling) cardRoot.insertBefore(banner, headerRow.nextSibling);
@@ -548,11 +548,11 @@
       capRow.className = 'caasi-parent-cap-row w-full pt-2.5 mt-1 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2';
       capRow.innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] font-black text-muted mr-0.5">⏱️ ${lang === 'en' ? 'Cap:' : '上限:'}</span>
+          <span class="text-xs font-bold text-muted mr-0.5">⏱️ ${lang === 'en' ? 'Cap:' : '上限:'}</span>
           ${presets.map(pr => `<button type="button" data-set-cap-task="${taskId}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" data-cap-days="${pr.d}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
-          <button type="button" data-custom-cap-task="${taskId}" class="caasi-cap-btn ${!isPreset ? 'active' : ''}">⚙️ ${!isPreset ? formatCapLabel(cap, lang) : (lang === 'en' ? 'Custom' : '自定义')}</button>
+          <button type="button" data-custom-cap-task="${taskId}" class="caasi-cap-btn ${!isPreset ? 'active' : ''}">${!isPreset ? formatCapLabel(cap, lang) : (lang === 'en' ? 'Custom' : '自定义')}</button>
         </div>
-        <span class="text-[11px] font-black text-muted">${cap.period === 'none' ? '' : (lang === 'en' ? `Used: ${usage.used}/${cap.max}` : `本期已领 ${usage.used}/${cap.max}`)}</span>
+        <span class="text-xs font-bold text-muted">${cap.period === 'none' ? '' : (lang === 'en' ? `Used: ${usage.used}/${cap.max}` : `本期已领 ${usage.used}/${cap.max}`)}</span>
       `;
       row.appendChild(capRow);
     });
@@ -570,14 +570,14 @@
       dlg.innerHTML = `
         <div class="pop-card p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h3 id="custom-cap-title" class="text-base font-black leading-tight">⏱️ 自定义领取上限</h3>
-            <button type="button" data-close-dialog="custom-cap-dialog" class="w-9 h-9 rounded-xl surface-alt font-black">✕</button>
+            <h3 id="custom-cap-title" class="text-base font-bold leading-tight">⏱️ 自定义领取上限</h3>
+            <button type="button" data-close-dialog="custom-cap-dialog" class="w-9 h-9 rounded-xl surface-alt font-bold">✕</button>
           </div>
           <p id="custom-cap-task-name" class="text-xs font-bold text-muted"></p>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label for="custom-cap-period" class="block text-xs font-black text-muted mb-1">周期 / Period</label>
-              <select id="custom-cap-period" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
+              <label for="custom-cap-period" class="block text-xs font-bold text-muted mb-1">周期 / Period</label>
+              <select id="custom-cap-period" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
                 <option value="day">每天 / Per Day</option>
                 <option value="days">每 N 天 / Every N Days</option>
                 <option value="week">每周 / Per Week</option>
@@ -585,15 +585,15 @@
               </select>
             </div>
             <div>
-              <label for="custom-cap-max" class="block text-xs font-black text-muted mb-1">最多次数 / Max</label>
-              <input id="custom-cap-max" type="number" min="1" max="20" value="1" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
+              <label for="custom-cap-max" class="block text-xs font-bold text-muted mb-1">最多次数 / Max</label>
+              <input id="custom-cap-max" type="number" min="1" max="20" value="1" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
             </div>
           </div>
           <div id="custom-cap-days-wrap" class="hidden">
-            <label for="custom-cap-days" class="block text-xs font-black text-muted mb-1">间隔天数 (N) / Interval Days</label>
-            <input id="custom-cap-days" type="number" min="2" max="30" value="3" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
+            <label for="custom-cap-days" class="block text-xs font-bold text-muted mb-1">间隔天数 (N) / Interval Days</label>
+            <input id="custom-cap-days" type="number" min="2" max="30" value="3" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
           </div>
-          <button id="save-custom-cap-btn" type="button" class="btn-3d btn-blue w-full py-3 font-black text-sm">💾 保存上限设置</button>
+          <button id="save-custom-cap-btn" type="button" class="btn-3d btn-blue w-full py-3 font-bold text-sm">保存上限设置</button>
         </div>`;
       document.body.appendChild(dlg);
       dlg.querySelector('#custom-cap-period').addEventListener('change', (ev) => {
@@ -629,7 +629,7 @@
     document.getElementById('custom-cap-max').value = cap.max > 0 ? cap.max : 1;
     document.getElementById('custom-cap-days').value = cap.intervalDays || 3;
     document.getElementById('custom-cap-days-wrap').classList.toggle('hidden', pVal !== 'days');
-    document.getElementById('save-custom-cap-btn').textContent = lang === 'en' ? '💾 Save Cap' : '💾 保存上限设置';
+    document.getElementById('save-custom-cap-btn').textContent = lang === 'en' ? 'Save Cap' : '保存上限设置';
     dlg.showModal();
   }
 
@@ -644,24 +644,24 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="text-2xl">☁️</span>
-              <h3 id="kid-sync-title" class="text-lg font-black leading-none">Firebase Sync</h3>
+              <h3 id="kid-sync-title" class="text-lg font-bold leading-none">Firebase Sync</h3>
             </div>
-            <button type="button" data-close-dialog="kid-sync-dialog" class="w-9 h-9 rounded-xl surface-alt font-black">✕</button>
+            <button type="button" data-close-dialog="kid-sync-dialog" class="w-9 h-9 rounded-xl surface-alt font-bold">✕</button>
           </div>
-          <div id="kid-sync-status-badge" class="text-xs font-black px-3 py-2 rounded-xl surface-alt border"></div>
+          <div id="kid-sync-status-badge" class="text-xs font-bold px-3 py-2 rounded-xl surface-alt border"></div>
           <div class="space-y-3">
             <div>
-              <label for="kid-cloud-db-url" class="block text-xs font-black text-muted mb-1">Firebase Database URL</label>
+              <label for="kid-cloud-db-url" class="block text-xs font-bold text-muted mb-1">Firebase Database URL</label>
               <input id="kid-cloud-db-url" type="url" class="w-full px-3 py-2.5 rounded-xl border-2 text-xs font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="https://...firebasedatabase.app">
             </div>
             <div>
-              <label for="kid-cloud-family-code" class="block text-xs font-black text-muted mb-1">Family Code / 家庭代码</label>
-              <input id="kid-cloud-family-code" type="text" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-black" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="Enter Family Code">
+              <label for="kid-cloud-family-code" class="block text-xs font-bold text-muted mb-1">Family Code / 家庭代码</label>
+              <input id="kid-cloud-family-code" type="text" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="Enter Family Code">
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button id="kid-save-cloud-btn" type="button" class="btn-3d btn-green py-3 font-black text-xs">☁️ Save &amp; Sync</button>
-            <button id="kid-pull-cloud-btn" type="button" class="btn-3d btn-blue py-3 font-black text-xs">🔄 Pull Now</button>
+            <button id="kid-save-cloud-btn" type="button" class="btn-3d btn-green py-3 font-bold text-xs">Save &amp; Sync</button>
+            <button id="kid-pull-cloud-btn" type="button" class="btn-3d btn-blue py-3 font-bold text-xs">Pull Now</button>
           </div>
         </div>`;
       document.body.appendChild(dlg);
@@ -691,8 +691,8 @@
       : (lang === 'en' ? '⚪ Not connected — enter Family Code to sync' : '⚪ 尚未联机 — 填入家庭代码即可同步');
     document.getElementById('kid-cloud-db-url').value = state.cloudSync.dbUrl || DEFAULT_FIREBASE_URL;
     document.getElementById('kid-cloud-family-code').value = state.cloudSync.familyCode || '';
-    document.getElementById('kid-save-cloud-btn').textContent = lang === 'en' ? '☁️ Save & Sync' : '☁️ 保存并同步';
-    document.getElementById('kid-pull-cloud-btn').textContent = lang === 'en' ? '🔄 Pull Now' : '🔄 立即拉取';
+    document.getElementById('kid-save-cloud-btn').textContent = lang === 'en' ? 'Save & Sync' : '保存并同步';
+    document.getElementById('kid-pull-cloud-btn').textContent = lang === 'en' ? 'Pull Now' : '立即拉取';
     dlg.showModal();
   }
 
@@ -753,7 +753,7 @@
         quickParentBtn = document.createElement('button');
         quickParentBtn.id = 'parent-quick-return-btn';
         quickParentBtn.type = 'button';
-        quickParentBtn.className = 'lg:hidden stage-pill rounded-2xl px-2.5 h-10 flex items-center justify-center gap-1 font-black text-xs active:scale-95 transition-transform cursor-pointer';
+        quickParentBtn.className = 'lg:hidden stage-pill rounded-2xl px-2.5 h-10 flex items-center justify-center gap-1 font-bold text-xs active:scale-95 transition-transform cursor-pointer';
         quickParentBtn.style.color = 'var(--accent-purple)';
         quickParentBtn.innerHTML = '🛡️ 家长';
         quickParentBtn.addEventListener('click', () => {
@@ -774,12 +774,12 @@
       const lang = activeLang();
       if (IS_KID_APP) {
         const synced = Boolean(getCloudEndpoint());
-        drawerBtn.className = `btn-3d ${synced ? 'btn-green' : 'btn-blue'} w-full py-3 font-black text-sm flex items-center justify-center gap-2`;
+        drawerBtn.className = `btn-3d ${synced ? 'btn-green' : 'btn-blue'} w-full py-3 font-bold text-sm flex items-center justify-center gap-2`;
         drawerBtn.textContent = synced
-          ? (lang === 'en' ? '☁️ Firebase Sync (Connected)' : '☁️ Firebase 云端同步（已联机）')
-          : (lang === 'en' ? '☁️ Setup Firebase Sync' : '☁️ 设置 Firebase 云端同步');
+          ? (lang === 'en' ? 'Firebase Sync (Connected)' : 'Firebase 云端同步（已联机）')
+          : (lang === 'en' ? 'Setup Firebase Sync' : '设置 Firebase 云端同步');
       } else if (IS_PARENT_APP) {
-        drawerBtn.className = 'btn-3d btn-purple w-full py-3 font-black text-sm flex items-center justify-center gap-2';
+        drawerBtn.className = 'btn-3d btn-purple w-full py-3 font-bold text-sm flex items-center justify-center gap-2';
         drawerBtn.textContent = '🛡️ 切回家长端 / Parent Mode';
       }
     }
@@ -824,7 +824,7 @@
       ensureDefaultTasksAndCaps(false);
       if (typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
         saveState(true, false, 'config');
-        showToast(activeLang() === 'en' ? `Synced all ${state.tasks.length} tasks to Firebase!` : `已将全部 ${state.tasks.length} 项任务存入 Firebase！`, 'gold');
+        showToast(activeLang() === 'en' ? `Synced all ${state.tasks.length} tasks to Firebase!` : `已将全部 ${state.tasks.length} 项任务存入 Firebase`, 'gold');
       } else {
         showToast(activeLang() === 'en' ? 'Connect Firebase in Settings first' : '请先在「设置」填入家庭代码联机 Firebase', 'warn');
       }
@@ -876,7 +876,7 @@
         showToast(
           lang === 'en'
             ? `Cap reached! "${taskTitle(q)}" is limited to ${capStr}${waitExtra}`
-            : `已达领取上限！「${taskTitle(q)}」限制为${capStr}${waitExtra}`,
+            : `已达领取上限「${taskTitle(q)}」限制为${capStr}${waitExtra}`,
           'warn'
         );
         return;
@@ -950,7 +950,7 @@
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(pairUrl).then(() => {
           AudioEngine.coin();
-          showToast(activeLang() === 'en' ? 'Kid pairing link copied!' : '已复制小孩端配对链接！在小孩 iPad 点开即可自动联机', 'gold');
+          showToast(activeLang() === 'en' ? 'Kid pairing link copied!' : '已复制小孩端配对链接在小孩 iPad 点开即可自动联机', 'gold');
         }).catch(() => {
           AudioEngine.submit();
           showToast(activeLang() === 'en' ? 'Pairing link generated — tap box to copy' : '配对链接已生成，长按下方输入框复制', 'info');
@@ -996,12 +996,12 @@
       <div class="pop-card p-4 sm:p-5">
         <div class="flex items-center justify-between mb-4">
           <div>
-            <h2 class="text-xl font-black">${t.tabsParent.approvals}</h2>
-            <p class="text-xs font-bold text-muted">${lang === 'en' ? 'All requests are visible to every parent — pick any one to review & score!' : '小朋友发的申请所有家长都能看到，直接选来打分即可！'}</p>
+            <h2 class="text-xl font-bold">${t.tabsParent.approvals}</h2>
+            <p class="text-xs font-bold text-muted">${lang === 'en' ? 'All requests are visible to every parent — pick any one to review & score!' : '小朋友发的申请所有家长都能看到，直接选来打分即可'}</p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-black text-xs">${pending.length}</span>
+          <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-bold text-xs">${pending.length}</span>
         </div>
-        ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-black text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
+        ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-bold text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             ${pending.map(sub => {
               const meta = getRarityMeta(sub.rarity || 'rare');
@@ -1009,18 +1009,18 @@
                 <div class="p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 surface-alt">
                   <div>
                     <div class="flex items-center justify-between gap-2 mb-1.5">
-                      <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
-                      <span class="text-[11px] font-bold text-muted">${formatTime(sub.createdAt)}</span>
+                      <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
+                      <span class="text-xs font-bold text-muted">${formatTime(sub.createdAt)}</span>
                     </div>
-                    <h3 class="font-black text-base">${sub.taskTitle}</h3>
-                    ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-full surface-alt border text-[10px] font-black">✓ ${z}</span>`).join('')}</div>` : ''}
+                    <h3 class="font-bold text-base">${sub.taskTitle}</h3>
+                    ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-full surface-alt border text-xs font-bold">${z}</span>`).join('')}</div>` : ''}
                     ${sub.childNote ? `<p class="text-xs font-bold text-muted mt-1">“${sub.childNote}”</p>` : ''}
-                    ${(sub.beforePhoto || sub.afterPhoto) ? `<p class="text-[11px] font-black mt-1" style="color:var(--accent-2);">📸 Photo attached</p>` : ''}
+                    ${(sub.beforePhoto || sub.afterPhoto) ? `<p class="text-xs font-bold mt-1" style="color:var(--accent-2);">📸 Photo attached</p>` : ''}
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                    <span class="font-black text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
+                    <span class="font-bold text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
                     <div class="flex items-center gap-1.5">
-                      <button type="button" data-open-approve="${sub.id}" class="btn-3d btn-purple px-3.5 py-2 font-black text-xs">${t.reviewBtn}</button>
+                      <button type="button" data-open-approve="${sub.id}" class="btn-3d btn-purple px-3.5 py-2 font-bold text-xs">${t.reviewBtn}</button>
                     </div>
                   </div>
                 </div>
