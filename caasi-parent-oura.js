@@ -9,6 +9,29 @@
   const IS_PARENT_APP = (window.CAASI_APP_EDITION === 'parent');
   const APPEARANCE_KEY = 'caasi_parent_appearance';
   const TASK_VIEW_KEY = 'caasi_parent_task_view';
+  const OURA_ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    contrast: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18"/>',
+    pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'
+  };
+  function ouraIcon(name, cls = 'w-4 h-4') {
+    const p = OURA_ICONS[name] || OURA_ICONS.check;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="${cls} inline-block shrink-0" aria-hidden="true">${p}</svg>`;
+  }
+
 
   function getParentAppearance() {
     try {
@@ -65,26 +88,26 @@
     document.documentElement.style.colorScheme = resolved;
     ensureColorSchemeMeta(mode === 'auto' ? 'light dark' : resolved);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F3F5F8' : '#0B0E14');
+    if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F6F5F2' : '#111214');
     updateThemeToggleButtons(resolved);
   }
 
   function updateThemeToggleButtons(resolved) {
     const isLight = resolved === 'light';
-    const icon = isLight ? '🌙' : '☀️';
+    const icon = isLight ? ouraIcon('moon', 'w-4 h-4') : ouraIcon('sun', 'w-4 h-4');
     const label = isLight
       ? (typeof activeLang === 'function' && activeLang() === 'en' ? 'Dark mode' : '深色')
       : (typeof activeLang === 'function' && activeLang() === 'en' ? 'Light mode' : '浅色');
     const mobBtn = document.getElementById('parent-theme-toggle-btn');
     if (mobBtn) {
-      mobBtn.textContent = icon;
+      mobBtn.innerHTML = icon;
       mobBtn.title = label;
       mobBtn.setAttribute('aria-label', label);
       mobBtn.setAttribute('aria-pressed', String(isLight));
     }
     const sbBtn = document.getElementById('sidebar-theme-toggle-btn');
     if (sbBtn) {
-      sbBtn.textContent = icon;
+      sbBtn.innerHTML = icon;
       sbBtn.title = label;
       sbBtn.setAttribute('aria-label', label);
       sbBtn.setAttribute('aria-pressed', String(isLight));
@@ -136,19 +159,19 @@
     style.textContent = `
       /* ===== Oura Dark (Default) ===== */
       body.caasi-parent-oura {
-        --bg-page: #0B0E14;
-        --bg-base: #0B0E14;
+        --bg-page: #111214;
+        --bg-base: #111214;
         --bg-pattern: none;
         --bg-size: auto;
-        --surface: #141923;
-        --surface-alt: #1B2230;
-        --surface-gold: #171D29;
-        --border: rgba(255, 255, 255, 0.08);
-        --border-bottom: rgba(255, 255, 255, 0.08);
-        --gold-border: rgba(212, 175, 110, 0.28);
-        --gold-bottom: rgba(212, 175, 110, 0.28);
-        --ink: #F3F5F8;
-        --ink-muted: #8E99AD;
+        --surface: #191B1F;
+        --surface-alt: #22252B;
+        --surface-gold: #1D1B17;
+        --border: rgba(239, 238, 234, 0.08);
+        --border-bottom: rgba(239, 238, 234, 0.08);
+        --gold-border: rgba(212, 175, 110, 0.26);
+        --gold-bottom: rgba(212, 175, 110, 0.26);
+        --ink: #EFEEEA;
+        --ink-muted: #8E9096;
         --accent-1: #F87171;
         --accent-1-dark: #EF4444;
         --accent-2: #60A5FA;
@@ -163,16 +186,16 @@
         --radius-card: 16px;
         --radius-btn: 10px;
         --card-shadow: none;
-        --oura-nav-bg: rgba(11, 14, 20, 0.94);
-        --oura-input-bg: #0F131B;
-        --oura-input-border: rgba(255, 255, 255, 0.12);
-        --oura-btn-white-bg: #1E2534;
-        --oura-btn-white-ink: #E2E8F0;
+        --oura-nav-bg: rgba(17, 18, 20, 0.94);
+        --oura-input-bg: #141518;
+        --oura-input-border: rgba(239, 238, 234, 0.12);
+        --oura-btn-white-bg: #22252B;
+        --oura-btn-white-ink: #EFEEEA;
         --oura-btn-red-bg: rgba(239, 68, 68, 0.14);
         --oura-btn-red-ink: #FCA5A5;
         --oura-btn-gold-bg: #252018;
         --oura-badge-bg: rgba(255, 255, 255, 0.06);
-        --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+        --font-main: "Inter", "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
         background-color: var(--bg-page) !important;
         background-image: none !important;
         color: var(--ink) !important;
@@ -182,17 +205,17 @@
 
       /* ===== Oura Light (Eye-Friendly Warm/Cool Paper) ===== */
       body.caasi-parent-oura.caasi-parent-light {
-        --bg-page: #F3F5F8;
-        --bg-base: #F3F5F8;
+        --bg-page: #F6F5F2;
+        --bg-base: #F6F5F2;
         --surface: #FFFFFF;
-        --surface-alt: #EDF1F6;
-        --surface-gold: #FCF9F2;
-        --border: rgba(15, 23, 42, 0.09);
-        --border-bottom: rgba(15, 23, 42, 0.09);
-        --gold-border: rgba(180, 130, 40, 0.28);
-        --gold-bottom: rgba(180, 130, 40, 0.28);
-        --ink: #0F172A;
-        --ink-muted: #64748B;
+        --surface-alt: #ECEAE4;
+        --surface-gold: #FAF7F0;
+        --border: rgba(26, 26, 24, 0.09);
+        --border-bottom: rgba(26, 26, 24, 0.09);
+        --gold-border: rgba(180, 130, 40, 0.26);
+        --gold-bottom: rgba(180, 130, 40, 0.26);
+        --ink: #1A1A18;
+        --ink-muted: #6E6D68;
         --accent-1: #DC2626;
         --accent-1-dark: #B91C1C;
         --accent-2: #2563EB;
@@ -204,11 +227,11 @@
         --accent-gold-ink: #FFFFFF;
         --accent-purple: #2563EB;
         --accent-purple-dark: #1D4ED8;
-        --oura-nav-bg: rgba(243, 245, 248, 0.92);
+        --oura-nav-bg: rgba(246, 245, 242, 0.92);
         --oura-input-bg: #FFFFFF;
-        --oura-input-border: rgba(15, 23, 42, 0.14);
+        --oura-input-border: rgba(26, 26, 24, 0.14);
         --oura-btn-white-bg: #FFFFFF;
-        --oura-btn-white-ink: #1E293B;
+        --oura-btn-white-ink: #1A1A18;
         --oura-btn-red-bg: rgba(220, 38, 38, 0.09);
         --oura-btn-red-ink: #B91C1C;
         --oura-btn-gold-bg: #FEF3C7;
@@ -435,6 +458,26 @@
       body.caasi-parent-oura .oura-chev {
         transition: transform 0.18s ease;
       }
+      
+      body.caasi-parent-oura {
+        line-height: 1.6;
+        line-break: strict;
+      }
+      body.caasi-parent-oura h1,
+      body.caasi-parent-oura h2,
+      body.caasi-parent-oura h3,
+      body.caasi-parent-oura h4 {
+        text-wrap: balance;
+      }
+      body.caasi-parent-oura #mobile-mode-btn {
+        background: var(--oura-btn-white-bg) !important;
+        color: var(--ink) !important;
+        border: 1px solid var(--border) !important;
+      }
+      body.caasi-parent-oura details[open] > *:not(summary) {
+        animation: ouraFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
       body.caasi-parent-oura details[open] .oura-chev {
         transform: rotate(180deg);
       }
@@ -456,7 +499,7 @@
       I18N.zh.taskMgrTitle = '任务';
       I18N.zh.taskMgrSub = '';
       I18N.zh.addQuestBtn = '新增';
-      I18N.zh.editBtn = '✏️';
+      I18N.zh.editBtn = ouraIcon('pencil', 'w-3.5 h-3.5');
       I18N.zh.enabledBtn = '开';
       I18N.zh.disabledBtn = '关';
     }
@@ -472,7 +515,7 @@
       I18N.en.taskMgrTitle = 'Tasks';
       I18N.en.taskMgrSub = '';
       I18N.en.addQuestBtn = 'Add';
-      I18N.en.editBtn = '✏️';
+      I18N.en.editBtn = ouraIcon('pencil', 'w-3.5 h-3.5');
       I18N.en.enabledBtn = 'ON';
       I18N.en.disabledBtn = 'OFF';
     }
@@ -505,7 +548,7 @@
             <span class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0" style="background:var(--surface);border-color:var(--border);">${q.icon || '⭐'}</span>
             <div class="min-w-0 flex-1">
               <div class="text-sm font-semibold truncate">${taskTitle(q)}</div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-muted">
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-muted">
                 <span style="color:${rMeta.color};">${'★'.repeat(stars)}</span>
                 <span>·</span>
                 <span>${dMeta.label}</span>
@@ -538,11 +581,11 @@
 
         <div class="caasi-parent-cap-row flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[var(--border)]">
           <div class="flex flex-wrap items-center gap-1">
-            <span class="text-[11px] text-muted mr-0.5">⏱️</span>
+            <span class="text-xs text-muted mr-0.5">⏱️</span>
             ${presets.map(pr => `<button type="button" data-set-cap-task="${q.id}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" data-cap-days="${pr.d}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
             <button type="button" data-custom-cap-task="${q.id}" class="caasi-cap-btn ${!isPreset ? 'active' : ''}">⚙️${!isPreset && typeof formatCapLabel === 'function' ? ' ' + formatCapLabel(cap, lang) : ''}</button>
           </div>
-          ${cap.period !== 'none' ? `<span class="text-[11px] text-muted tabular-nums">${usage.used}/${cap.max}</span>` : ''}
+          ${cap.period !== 'none' ? `<span class="text-xs text-muted tabular-nums">${usage.used}/${cap.max}</span>` : ''}
         </div>
       </div>
     `;
@@ -596,41 +639,6 @@
   function initSmoothDetailsAccordion() {
     if (window.__CAASI_SMOOTH_DETAILS__) return;
     window.__CAASI_SMOOTH_DETAILS__ = true;
-    document.addEventListener('click', (e) => {
-      const summary = e.target.closest('details > summary');
-      if (!summary) return;
-      const details = summary.parentElement;
-      if (!details || details.tagName !== 'DETAILS') return;
-      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced || typeof details.animate !== 'function') return;
-      e.preventDefault();
-      if (details.__anim) { details.__anim.cancel(); details.__anim = null; }
-      const startH = details.offsetHeight;
-      if (!details.open) {
-        details.open = true;
-        const endH = details.scrollHeight;
-        details.style.overflow = 'hidden';
-        details.__anim = details.animate(
-          [{ height: startH + 'px' }, { height: endH + 'px' }],
-          { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        details.__anim.onfinish = () => { details.style.overflow = ''; details.__anim = null; };
-      } else {
-        const endH = summary.offsetHeight + 32;
-        details.classList.add('oura-closing');
-        details.style.overflow = 'hidden';
-        details.__anim = details.animate(
-          [{ height: startH + 'px' }, { height: Math.min(startH, endH) + 'px' }],
-          { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-        );
-        details.__anim.onfinish = () => {
-          details.open = false;
-          details.classList.remove('oura-closing');
-          details.style.overflow = '';
-          details.__anim = null;
-        };
-      }
-    });
   }
 
   function openZoneManagerModal() {
@@ -645,7 +653,7 @@
             <button type="button" data-zm-emoji-toggle="${id}" class="zm-icon-btn theme-input w-11 h-9 px-1.5 text-center text-base flex items-center justify-center shrink-0">${icon}</button>
             <input type="text" class="zm-zh theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${zh}" placeholder="中文名称">
             <input type="text" class="zm-en theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${en}" placeholder="English">
-            <button type="button" data-zm-del="${id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
+            <button type="button" data-zm-del="${id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0 flex items-center justify-center">${ouraIcon('x', 'w-3.5 h-3.5')}</button>
           </div>
           <div class="zm-emoji-drawer oura-collapse" data-zm-emoji-drawer="${id}">
             <div class="oura-collapse-inner">
@@ -670,11 +678,11 @@
         return s.zh.toLowerCase().includes(q) || s.en.toLowerCase().includes(q) || s.kw.toLowerCase().includes(q);
       }).slice(0, 8);
       if (!candidates.length) {
-        box.innerHTML = `<span class="text-[11px] text-muted">${lang === 'en' ? 'No matching presets' : '无匹配推荐'}</span>`;
+        box.innerHTML = `<span class="text-xs text-muted">${lang === 'en' ? 'No matching presets' : '无匹配推荐'}</span>`;
         return;
       }
       box.innerHTML = candidates.map((s) => `
-        <button type="button" data-zm-suggest-idx="${COMMON_ZONE_SUGGESTIONS.indexOf(s)}" class="px-2.5 py-1 rounded-full border text-[11px] surface-alt hover:border-[#2563EB] flex items-center gap-1 transition-colors">
+        <button type="button" data-zm-suggest-idx="${COMMON_ZONE_SUGGESTIONS.indexOf(s)}" class="px-2.5 py-1 rounded-full border text-xs surface-alt hover:border-[#2563EB] flex items-center gap-1 transition-colors">
           <span>${s.icon}</span><span>${s.zh} · ${s.en}</span>
         </button>
       `).join('');
@@ -823,7 +831,7 @@
           <button type="button" data-close-dialog="parent-zone-manager-dialog" class="w-8 h-8 rounded-xl surface-alt text-xs">✕</button>
         </div>
         <div class="space-y-1.5">
-          <div class="text-[11px] text-muted">${lang === 'en' ? 'Quick suggestions (tap to add/fill):' : '常用分区推荐（点击快速填入）：'}</div>
+          <div class="text-xs text-muted">${lang === 'en' ? 'Quick suggestions (tap to add/fill):' : '常用分区推荐（点击快速填入）：'}</div>
           <div id="zm-suggest-chips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
         </div>
         <div id="zm-rows-list" class="space-y-2 max-h-[45vh] overflow-y-auto pr-0.5">
@@ -920,11 +928,11 @@
                 <h2 class="text-lg font-semibold">${lang === 'en' ? 'Review' : '待审批'}</h2>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:${pendingItems.length ? 'var(--oura-btn-red-bg)' : 'var(--oura-badge-bg)'};color:${pendingItems.length ? 'var(--oura-btn-red-ink)' : 'var(--ink-muted)'};">${pendingItems.length}</span>
               </div>
-              ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green px-3 py-1.5 text-xs">✓ ${lang === 'en' ? 'Approve All' : '全部通过'}</button>` : ''}
+              ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green px-3 py-1.5 text-xs">${ouraIcon('check', 'w-3.5 h-3.5')} ${lang === 'en' ? 'Approve All' : '全部通过'}</button>` : ''}
             </div>
             ${pendingItems.length === 0 ? `
               <div class="text-center py-8 surface-alt rounded-2xl border">
-                <div class="text-2xl mb-1.5 opacity-80">✓</div>
+                <div class="mb-2 opacity-60 flex justify-center">${ouraIcon('check', 'w-6 h-6')}</div>
                 <p class="text-sm text-muted">${lang === 'en' ? 'No pending requests' : '暂无待审批'}</p>
               </div>
             ` : `
@@ -934,18 +942,18 @@
                     <div>
                       <div class="flex items-center justify-between gap-2 mb-1">
                         <div class="flex items-center gap-1.5 min-w-0">
-                          ${multiKid ? `<span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
+                          ${multiKid ? `<span class="px-1.5 py-0.5 rounded-md border text-xs shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
                           <span class="text-sm font-semibold truncate">${sub.taskTitle}</span>
                         </div>
-                        <span class="text-[11px] text-muted shrink-0 tabular-nums">${formatTime(sub.createdAt)}</span>
+                        <span class="text-xs text-muted shrink-0 tabular-nums">${formatTime(sub.createdAt)}</span>
                       </div>
-                      ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-[10px] text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
+                      ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-xs text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
                       ${sub.childNote ? `<p class="text-xs text-muted mt-1.5">“${sub.childNote}”</p>` : ''}
                     </div>
                     <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)]">
                       <div class="flex items-center gap-2">
                         <span class="text-sm font-semibold tabular-nums" style="color:var(--accent-gold);">+${sub.basePoints}</span>
-                        ${(sub.beforePhoto || sub.afterPhoto) ? `<span class="text-xs" title="Photo">📸</span>` : ''}
+                        ${(sub.beforePhoto || sub.afterPhoto) ? `<span class="text-muted inline-flex items-center" title="Photo">${ouraIcon('camera', 'w-3.5 h-3.5')}</span>` : ''}
                       </div>
                       <div class="flex items-center gap-1.5">
                         <button type="button" data-quick-reject-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-red px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Knock back' : '退回'}">✕</button>
@@ -981,15 +989,15 @@
 
             <div class="grid grid-cols-3 gap-2">
               <div class="p-2.5 rounded-xl surface-alt border">
-                <div class="text-[11px] text-muted">${lang === 'en' ? 'Today' : '今日通过'}</div>
-                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:var(--accent-3);">+${summary.todayPts.toLocaleString()} <span class="text-[11px] text-muted">(${summary.todayCount})</span></div>
+                <div class="text-xs text-muted">${lang === 'en' ? 'Today' : '今日通过'}</div>
+                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:var(--accent-3);">+${summary.todayPts.toLocaleString()} <span class="text-xs text-muted">(${summary.todayCount})</span></div>
               </div>
               <div class="p-2.5 rounded-xl surface-alt border">
-                <div class="text-[11px] text-muted">${lang === 'en' ? '7 Days' : '近 7 天'}</div>
-                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:var(--accent-gold);">+${summary.weekPts.toLocaleString()} <span class="text-[11px] text-muted">(${summary.weekCount})</span></div>
+                <div class="text-xs text-muted">${lang === 'en' ? '7 Days' : '近 7 天'}</div>
+                <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:var(--accent-gold);">+${summary.weekPts.toLocaleString()} <span class="text-xs text-muted">(${summary.weekCount})</span></div>
               </div>
               <div class="p-2.5 rounded-xl surface-alt border">
-                <div class="text-[11px] text-muted">${lang === 'en' ? 'Unclaimed' : '待领宝箱'}</div>
+                <div class="text-xs text-muted">${lang === 'en' ? 'Unclaimed' : '待领宝箱'}</div>
                 <div class="text-sm font-semibold tabular-nums mt-0.5" style="color:${summary.unclaimedCount > 0 ? 'var(--accent-gold)' : 'var(--ink-muted)'};">${summary.unclaimedCount} ${lang === 'en' ? 'items' : '项'}</div>
               </div>
             </div>
@@ -1018,15 +1026,15 @@
                           <div class="p-3 rounded-xl border surface-alt flex items-start justify-between gap-3 ${isRejected ? 'opacity-60' : ''}">
                             <div class="min-w-0 flex-1">
                               <div class="flex flex-wrap items-center gap-1.5">
-                                ${multiKid && histKid === 'all' ? `<span class="px-1.5 py-0.5 rounded-md border text-[10px] shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
+                                ${multiKid && histKid === 'all' ? `<span class="px-1.5 py-0.5 rounded-md border text-xs shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
                                 <span class="text-sm font-semibold">${sub.taskTitle}</span>
-                                <span class="px-1.5 py-0.5 rounded-md text-[10px] border" style="color:${isRejected ? 'var(--oura-btn-red-ink)' : (isClaimed ? 'var(--accent-3)' : 'var(--accent-gold)')};background:${isRejected ? 'var(--oura-btn-red-bg)' : 'var(--surface)'};">
-                                  ${isRejected ? (lang === 'en' ? 'Returned' : '已退回') : (isClaimed ? (lang === 'en' ? '✓ Claimed' : '✓ 已入账') : (lang === 'en' ? '🎁 Unclaimed' : '🎁 待领宝箱'))}
+                                <span class="px-1.5 py-0.5 rounded-md text-xs border" style="color:${isRejected ? 'var(--oura-btn-red-ink)' : (isClaimed ? 'var(--accent-3)' : 'var(--accent-gold)')};background:${isRejected ? 'var(--oura-btn-red-bg)' : 'var(--surface)'};">
+                                  ${isRejected ? (lang === 'en' ? 'Returned' : '已退回') : (isClaimed ? (lang === 'en' ? 'Claimed' : '已入账') : (lang === 'en' ? '🎁 Unclaimed' : '🎁 待领宝箱'))}
                                 </span>
                               </div>
-                              ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1">${sub.checkedSubItems.map(z => `<span class="px-1.5 py-0.5 rounded-md border text-[10px] text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
-                              ${sub.parentNote ? `<p class="text-xs text-muted mt-1">💬 ${sub.parentNote}</p>` : ''}
-                              <div class="text-[11px] text-muted mt-1 tabular-nums">${timeStr}${adj !== 0 ? ` · ${adj > 0 ? '+' : ''}${adj}` : ''}</div>
+                              ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1">${sub.checkedSubItems.map(z => `<span class="px-1.5 py-0.5 rounded-md border text-xs text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
+                              ${sub.parentNote ? `<p class="text-xs text-muted mt-1">${ouraIcon('message', 'w-3.5 h-3.5 mr-1')} ${sub.parentNote}</p>` : ''}
+                              <div class="text-xs text-muted mt-1 tabular-nums">${timeStr}${adj !== 0 ? ` · ${adj > 0 ? '+' : ''}${adj}` : ''}</div>
                             </div>
                             <span class="text-sm font-semibold shrink-0 tabular-nums" style="color:${isRejected ? 'var(--oura-btn-red-ink)' : 'var(--accent-gold)'};">${isRejected ? '0' : `+${pts}`}</span>
                           </div>
@@ -1118,7 +1126,7 @@
         if (unmapped.length) {
           groups.push({
             key: '_other',
-            icon: '📍',
+            icon: ouraIcon('mapPin', 'w-4 h-4 text-muted'),
             title: lang === 'en' ? 'Other' : '其他',
             addAttr: '',
             items: unmapped
@@ -1160,7 +1168,7 @@
                 <button type="button" data-task-view="category" class="oura-seg-btn ${viewMode === 'category' ? 'active' : ''}">🏷️ ${lang === 'en' ? 'Type' : '类别'}</button>
               </div>
               <div class="flex items-center gap-1.5">
-                <button id="sync-tasks-firebase-btn" type="button" title="${lang === 'en' ? 'Sync to Firebase' : '同步到云端'}" class="btn-3d btn-white w-9 h-9 text-sm flex items-center justify-center">☁️</button>
+                <button id="sync-tasks-firebase-btn" type="button" title="${lang === 'en' ? 'Sync to Firebase' : '同步到云端'}" class="btn-3d btn-white w-9 h-9 text-sm flex items-center justify-center">${ouraIcon('cloud', 'w-4 h-4')}</button>
                 <button id="add-new-task-btn" type="button" title="${lang === 'en' ? 'Add Task' : '新增任务'}" class="btn-3d btn-blue px-3 h-9 text-xs flex items-center gap-1">＋</button>
               </div>
             </div>
@@ -1169,7 +1177,7 @@
               <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[var(--border)]">
                 ${zones.map(z => {
                   const cnt = tasks.filter(q => q.zone === z.id).length;
-                  return `<span class="text-xs px-2.5 py-1 rounded-lg surface-alt border flex items-center gap-1">${z.icon} ${lang === 'en' ? z.labelEn : z.labelZh} <span class="text-[10px] text-muted tabular-nums">${cnt}</span></span>`;
+                  return `<span class="text-xs px-2.5 py-1 rounded-lg surface-alt border flex items-center gap-1">${z.icon} ${lang === 'en' ? z.labelEn : z.labelZh} <span class="text-xs text-muted tabular-nums">${cnt}</span></span>`;
                 }).join('')}
                 <button id="open-zone-manager-btn" type="button" class="btn-3d btn-white px-2.5 py-1 text-xs">⚙️ ${lang === 'en' ? 'Zones' : '管理分区'}</button>
               </div>
@@ -1212,18 +1220,18 @@
         <div class="space-y-4">
           <!-- Appearance (Dark / Light / Auto) -->
           <div class="pop-card p-4 sm:p-5 flex items-center justify-between gap-3">
-            <h3 class="text-base font-semibold">👁️ ${isEn ? 'Appearance' : '界面显示'}</h3>
+            <h3 class="text-base font-semibold">${isEn ? 'Appearance' : '界面显示'}</h3>
             <div class="oura-seg">
-              <button type="button" data-set-appearance="dark" class="oura-seg-btn ${appMode === 'dark' ? 'active' : ''}">🌙 ${isEn ? 'Dark' : '深色'}</button>
-              <button type="button" data-set-appearance="light" class="oura-seg-btn ${appMode === 'light' ? 'active' : ''}">☀️ ${isEn ? 'Light' : '浅色'}</button>
-              <button type="button" data-set-appearance="auto" class="oura-seg-btn ${appMode === 'auto' ? 'active' : ''}">🌗 ${isEn ? 'Auto' : '自动'}</button>
+              <button type="button" data-set-appearance="dark" class="oura-seg-btn ${appMode === 'dark' ? 'active' : ''}">${ouraIcon('moon', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Dark' : '深色'}</button>
+              <button type="button" data-set-appearance="light" class="oura-seg-btn ${appMode === 'light' ? 'active' : ''}">${ouraIcon('sun', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Light' : '浅色'}</button>
+              <button type="button" data-set-appearance="auto" class="oura-seg-btn ${appMode === 'auto' ? 'active' : ''}">${ouraIcon('contrast', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Auto' : '自动'}</button>
             </div>
           </div>
 
           <!-- Cloud Sync -->
           <div class="pop-card p-4 sm:p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-base font-semibold">☁️ ${isEn ? 'Cloud Sync' : '云端同步'}</h3>
+              <h3 class="text-base font-semibold">${isEn ? 'Cloud Sync' : '云端同步'}</h3>
               <span class="text-xs px-2.5 py-0.5 rounded-full surface-alt border" style="color:${connected ? 'var(--accent-3)' : 'var(--ink-muted)'};">
                 ${connected ? (isEn ? '● Connected' : '● 已连接') : (isEn ? '○ Local' : '○ 本机')}
               </span>
@@ -1233,10 +1241,10 @@
               <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Code' : '家庭代码'}" class="theme-input w-full px-3 py-2 text-sm">
               <div class="flex flex-wrap gap-2">
                 <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-3.5 py-2 text-xs">${isEn ? 'Save' : '保存'}</button>
-                <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">🔄 ${isEn ? 'Sync' : '同步'}</button>
-                <button id="copy-pair-link-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">🔗 ${isEn ? 'Pair Link' : '配对链接'}</button>
+                <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">${ouraIcon('refresh', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Sync' : '同步'}</button>
+                <button id="copy-pair-link-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">${ouraIcon('link', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Pair Link' : '配对链接'}</button>
               </div>
-              <input id="pair-link-preview" type="text" readonly value="" class="hidden theme-input w-full px-3 py-1.5 text-[11px] font-mono select-all">
+              <input id="pair-link-preview" type="text" readonly value="" class="hidden theme-input w-full px-3 py-1.5 text-xs font-mono select-all">
             </div>
           </div>
 
@@ -1244,7 +1252,7 @@
           <details class="pop-card p-4 sm:p-5">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
               <div class="flex items-center gap-2">
-                <h3 class="text-base font-semibold">👨‍👩‍👧‍👦 ${isEn ? 'Kids & Devices' : '孩子与设备'}</h3>
+                <h3 class="text-base font-semibold">${isEn ? 'Kids & Devices' : '孩子与设备'}</h3>
                 <span class="text-xs px-2 py-0.5 rounded-full surface-alt border tabular-nums">${(state.kids || []).length}</span>
               </div>
               <span class="oura-chev text-xs text-muted">▾</span>
@@ -1259,7 +1267,7 @@
                         <input type="hidden" class="kid-avatar-inp" value="${k.avatar || '🦁'}">
                         <button type="button" data-kid-avatar-btn="${k.id}" class="theme-input w-10 h-9 text-base flex items-center justify-center shrink-0">${k.avatar || '🦁'}</button>
                         <input type="text" class="kid-name-inp theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs" value="${k.name || ''}" placeholder="${isEn ? 'Child name' : '孩子名字'}">
-                        <button type="button" data-del-kid="${k.id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
+                        <button type="button" data-del-kid="${k.id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0 flex items-center justify-center">${ouraIcon('x', 'w-3.5 h-3.5')}</button>
                       </div>
                       <div class="oura-collapse" data-kid-avatar-drawer="${k.id}">
                         <div class="oura-collapse-inner">
@@ -1289,8 +1297,8 @@
                     return `
                       <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-alt border">
                         <div class="min-w-0">
-                          <div class="text-xs font-semibold truncate">📱 ${d.label || d.deviceId}</div>
-                          <div class="text-[10px] text-muted tabular-nums">${d.lastSeen ? formatTime(new Date(d.lastSeen).toISOString()) : ''}</div>
+                          <div class="text-xs font-semibold truncate flex items-center gap-1.5">${ouraIcon('smartphone', 'w-3.5 h-3.5 text-muted')} ${d.label || d.deviceId}</div>
+                          <div class="text-xs text-muted tabular-nums">${d.lastSeen ? formatTime(new Date(d.lastSeen).toISOString()) : ''}</div>
                         </div>
                         <select data-bind-device="${d.deviceId}" class="theme-input px-2.5 py-1.5 text-xs">
                           <option value="">${isEn ? 'Unassigned' : '未绑定'}</option>
@@ -1308,7 +1316,7 @@
           <details class="pop-card p-4 sm:p-5">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
               <div class="flex items-center gap-2">
-                <h3 class="text-base font-semibold">🎚️ ${isEn ? 'Profile Calibration' : '数据校准'}</h3>
+                <h3 class="text-base font-semibold">${isEn ? 'Profile Calibration' : '数据校准'}</h3>
                 <span class="text-xs px-2 py-0.5 rounded-full surface-alt border tabular-nums" style="color:var(--accent-gold);">LV.${lv.level}</span>
               </div>
               <span class="oura-chev text-xs text-muted">▾</span>
@@ -1319,30 +1327,30 @@
                   <label class="block text-xs text-muted mb-1.5">${isEn ? 'Level' : '等级'}</label>
                   <input id="cal-level-input" type="number" min="0" max="99" value="${lv.level}" class="theme-input w-full px-3 py-1.5 text-sm tabular-nums mb-2">
                   <div class="grid grid-cols-4 gap-1">
-                    <button type="button" data-cal-step="level" data-delta="-5" class="btn-3d btn-white py-1 text-[11px]">-5</button>
-                    <button type="button" data-cal-step="level" data-delta="-1" class="btn-3d btn-white py-1 text-[11px]">-1</button>
-                    <button type="button" data-cal-step="level" data-delta="1" class="btn-3d btn-white py-1 text-[11px]">+1</button>
-                    <button type="button" data-cal-step="level" data-delta="5" class="btn-3d btn-white py-1 text-[11px]">+5</button>
+                    <button type="button" data-cal-step="level" data-delta="-5" class="btn-3d btn-white py-1 text-xs">-5</button>
+                    <button type="button" data-cal-step="level" data-delta="-1" class="btn-3d btn-white py-1 text-xs">-1</button>
+                    <button type="button" data-cal-step="level" data-delta="1" class="btn-3d btn-white py-1 text-xs">+1</button>
+                    <button type="button" data-cal-step="level" data-delta="5" class="btn-3d btn-white py-1 text-xs">+5</button>
                   </div>
                 </div>
                 <div class="surface-alt rounded-xl p-3 border">
                   <label class="block text-xs text-muted mb-1.5">${isEn ? 'C Coins' : '积分'}</label>
                   <input id="cal-points-input" type="number" min="0" step="100" value="${state.profile.currentPoints}" class="theme-input w-full px-3 py-1.5 text-sm tabular-nums mb-2">
                   <div class="grid grid-cols-4 gap-1">
-                    <button type="button" data-cal-step="points" data-delta="-100" class="btn-3d btn-white py-1 text-[11px]">-100</button>
-                    <button type="button" data-cal-step="points" data-delta="100" class="btn-3d btn-white py-1 text-[11px]">+100</button>
-                    <button type="button" data-cal-step="points" data-delta="500" class="btn-3d btn-white py-1 text-[11px]">+500</button>
-                    <button type="button" data-cal-set-zero="points" class="btn-3d btn-white py-1 text-[11px]">0</button>
+                    <button type="button" data-cal-step="points" data-delta="-100" class="btn-3d btn-white py-1 text-xs">-100</button>
+                    <button type="button" data-cal-step="points" data-delta="100" class="btn-3d btn-white py-1 text-xs">+100</button>
+                    <button type="button" data-cal-step="points" data-delta="500" class="btn-3d btn-white py-1 text-xs">+500</button>
+                    <button type="button" data-cal-set-zero="points" class="btn-3d btn-white py-1 text-xs">0</button>
                   </div>
                 </div>
                 <div class="surface-alt rounded-xl p-3 border">
                   <label class="block text-xs text-muted mb-1.5">${isEn ? 'Completed' : '已完成'}</label>
                   <input id="cal-quests-input" type="number" min="0" value="${lv.completedQuests}" class="theme-input w-full px-3 py-1.5 text-sm tabular-nums mb-2">
                   <div class="grid grid-cols-4 gap-1">
-                    <button type="button" data-cal-step="quests" data-delta="-1" class="btn-3d btn-white py-1 text-[11px]">-1</button>
-                    <button type="button" data-cal-step="quests" data-delta="1" class="btn-3d btn-white py-1 text-[11px]">+1</button>
-                    <button type="button" data-cal-step="quests" data-delta="5" class="btn-3d btn-white py-1 text-[11px]">+5</button>
-                    <button type="button" data-cal-set-zero="quests" class="btn-3d btn-white py-1 text-[11px]">0</button>
+                    <button type="button" data-cal-step="quests" data-delta="-1" class="btn-3d btn-white py-1 text-xs">-1</button>
+                    <button type="button" data-cal-step="quests" data-delta="1" class="btn-3d btn-white py-1 text-xs">+1</button>
+                    <button type="button" data-cal-step="quests" data-delta="5" class="btn-3d btn-white py-1 text-xs">+5</button>
+                    <button type="button" data-cal-set-zero="quests" class="btn-3d btn-white py-1 text-xs">0</button>
                   </div>
                 </div>
               </div>
@@ -1356,7 +1364,7 @@
           <!-- Push Notifications (Collapsible) -->
           <details class="pop-card p-4 sm:p-5">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <h3 class="text-base font-semibold">🔔 ${isEn ? 'Notifications' : '消息推送'}</h3>
+              <h3 class="text-base font-semibold">${isEn ? 'Notifications' : '消息推送'}</h3>
               <span class="oura-chev text-xs text-muted">▾</span>
             </summary>
             <div class="mt-4 pt-3.5 border-t border-[var(--border)] space-y-2.5 max-w-md">
@@ -1376,11 +1384,11 @@
           <!-- Data Management (Collapsible, PIN removed) -->
           <details class="pop-card p-4 sm:p-5">
             <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <h3 class="text-base font-semibold">🗄️ ${isEn ? 'Data' : '数据管理'}</h3>
+              <h3 class="text-base font-semibold">${isEn ? 'Data' : '数据管理'}</h3>
               <span class="oura-chev text-xs text-muted">▾</span>
             </summary>
             <div class="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap gap-2">
-              <button id="reset-week-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">🔄 ${isEn ? 'Reset Week' : '重置本周'}</button>
+              <button id="reset-week-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">${ouraIcon('refresh', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Reset Week' : '重置本周'}</button>
               <button id="factory-reset-btn" type="button" class="btn-3d btn-red px-3.5 py-2 text-xs">${isEn ? 'Reset All' : '恢复默认'}</button>
             </div>
           </details>
@@ -1557,7 +1565,7 @@
               <input type="hidden" class="kid-avatar-inp" value="🐼">
               <button type="button" data-kid-avatar-btn="${newId}" class="theme-input w-10 h-9 text-base flex items-center justify-center shrink-0">🐼</button>
               <input type="text" class="kid-name-inp theme-input flex-1 min-w-0 px-2.5 py-1.5 text-xs" value="" placeholder="${activeLang() === 'en' ? 'Child name' : '孩子名字'}">
-              <button type="button" data-del-kid="${newId}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0">✕</button>
+              <button type="button" data-del-kid="${newId}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0 flex items-center justify-center">${ouraIcon('x', 'w-3.5 h-3.5')}</button>
             </div>
             <div class="oura-collapse" data-kid-avatar-drawer="${newId}">
               <div class="oura-collapse-inner">
@@ -1650,7 +1658,7 @@
     if (!IS_PARENT_APP || state.mode !== 'parent') return;
     const ratesBtn = document.getElementById('goto-advanced-rates-btn');
     if (ratesBtn) {
-      ratesBtn.textContent = '⚙️';
+      ratesBtn.innerHTML = ouraIcon('settings', 'w-4 h-4');
       const card = ratesBtn.closest('.pop-card-gold');
       if (card) {
         const sub = card.querySelector('p');
@@ -1665,7 +1673,7 @@
       const sumP = advPanel.querySelector('summary p');
       if (sumP) sumP.style.display = 'none';
       const sumH3 = advPanel.querySelector('summary h3');
-      if (sumH3) sumH3.textContent = activeLang() === 'en' ? '⚙️ Rates & Assets' : '⚙️ 汇率与资产';
+      if (sumH3) sumH3.textContent = activeLang() === 'en' ? 'Rates & Assets' : '汇率与资产';
       const sumBadge = advPanel.querySelector('summary span');
       if (sumBadge) {
         sumBadge.className = 'oura-chev text-xs text-muted';
