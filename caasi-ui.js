@@ -18,21 +18,21 @@ function renderParentApprovals(container) {
     <!-- Dad / Mum Identity Bar -->
     <div class="pop-card p-3.5 mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-2">
-        <span class="text-xs font-black text-muted">${lang === 'en' ? 'Acting as:' : '谁在掌印：'}</span>
+        <span class="text-xs font-bold text-muted">${lang === 'en' ? 'Acting as:' : '谁在掌印：'}</span>
         <div class="flex gap-1.5">
-          <button type="button" data-set-parent="dad" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'dad' ? 'btn-blue' : 'btn-white'}">👨 ${lang === 'en' ? 'Dad' : '爸爸'}</button>
-          <button type="button" data-set-parent="mum" class="btn-3d px-3.5 py-1.5 text-xs font-black ${me === 'mum' ? 'btn-red' : 'btn-white'}">👩 ${lang === 'en' ? 'Mum' : '妈妈'}</button>
+          <button type="button" data-set-parent="dad" class="btn-3d px-3.5 py-1.5 text-xs font-bold ${me === 'dad' ? 'btn-blue' : 'btn-white'}">👨 ${lang === 'en' ? 'Dad' : '爸爸'}</button>
+          <button type="button" data-set-parent="mum" class="btn-3d px-3.5 py-1.5 text-xs font-bold ${me === 'mum' ? 'btn-red' : 'btn-white'}">👩 ${lang === 'en' ? 'Mum' : '妈妈'}</button>
         </div>
       </div>
-      ${myHighlightedCount > 0 ? `<span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white text-xs font-black animate-pulse">🔔 ${myHighlightedCount} ${lang === 'en' ? 'Ball Passed to You!' : '颗皮球踢给你啦！'}</span>` : ''}
+      ${myHighlightedCount > 0 ? `<span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white text-xs font-bold">${myHighlightedCount} ${lang === 'en' ? 'Ball Passed to You!' : '颗皮球踢给你啦'}</span>` : ''}
     </div>
 
     <div class="pop-card p-4 sm:p-5">
       <div class="flex items-center justify-between mb-4">
-        <div><h2 class="text-xl font-black">${t.tabsParent.approvals}</h2><p class="text-xs font-bold text-muted">${lang === 'en' ? 'Out of town or busy? Kick the ball to the other parent!' : '出差看不到证据？一键「踢皮球」给另一半接招！'}</p></div>
-        <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-black text-xs">${pending.length}</span>
+        <div><h2 class="text-xl font-bold">${t.tabsParent.approvals}</h2><p class="text-xs font-bold text-muted">${lang === 'en' ? 'Out of town or busy? Kick the ball to the other parent!' : '出差看不到证据？一键「踢皮球」给另一半接招'}</p></div>
+        <span class="px-3 py-1 rounded-full bg-[#FF4B4B] text-white font-bold text-xs">${pending.length}</span>
       </div>
-      ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-black text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
+      ${pending.length === 0 ? `<div class="text-center py-10 surface-alt rounded-2xl border-2 border-dashed"><div class="text-4xl mb-2">✅</div><p class="font-bold text-base">${t.noPendingTitle}</p><p class="text-xs font-bold text-muted mt-1">${t.noPendingSub}</p></div>` : `
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           ${pending.map(sub => {
             const meta = getRarityMeta(sub.rarity || 'rare');
@@ -41,22 +41,22 @@ function renderParentApprovals(container) {
             return `
               <div class="p-4 rounded-2xl border-2 flex flex-col justify-between gap-3 ${isMine ? 'pop-card-gold ring-2 ring-[#FF4B4B]' : 'surface-alt'}">
                 <div>
-                  ${isMine ? `<div class="mb-2 px-2.5 py-1 rounded-xl bg-[#FF4B4B] text-white text-[11px] font-black flex items-center gap-1.5">🔔 ${lang === 'en' ? `${other === 'dad' ? 'Dad' : 'Mum'} kicked the ball to you — Your catch!` : `${other === 'dad' ? '爸爸' : '妈妈'}把皮球踢给你啦！快接招审批！`}</div>` : ''}
-                  ${isDivertedToOther ? `<div class="mb-2 px-2.5 py-1 rounded-xl surface-alt border text-[11px] font-black text-muted">⚽ ${lang === 'en' ? `Kicked to ${otherLabel}` : `已把皮球踢给 ${otherLabel}`}</div>` : ''}
+                  ${isMine ? `<div class="mb-2 px-2.5 py-1 rounded-xl bg-[#FF4B4B] text-white text-xs font-bold flex items-center gap-1.5">${lang === 'en' ? `${other === 'dad' ? 'Dad' : 'Mum'} kicked the ball to you — Your catch!` : `${other === 'dad' ? '爸爸' : '妈妈'}把皮球踢给你啦快接招审批`}</div>` : ''}
+                  ${isDivertedToOther ? `<div class="mb-2 px-2.5 py-1 rounded-xl surface-alt border text-xs font-bold text-muted">⚽ ${lang === 'en' ? `Kicked to ${otherLabel}` : `已把皮球踢给 ${otherLabel}`}</div>` : ''}
                   <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
-                    <span class="text-[11px] font-bold text-muted">${formatTime(sub.createdAt)}</span>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border" style="color:${meta.color};">${meta.label}</span>
+                    <span class="text-xs font-bold text-muted">${formatTime(sub.createdAt)}</span>
                   </div>
-                  <h3 class="font-black text-base">${sub.taskTitle}</h3>
-                  ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-full surface-alt border text-[10px] font-black">✓ ${z}</span>`).join('')}</div>` : ''}
+                  <h3 class="font-bold text-base">${sub.taskTitle}</h3>
+                  ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-full surface-alt border text-xs font-bold">${z}</span>`).join('')}</div>` : ''}
                   ${sub.childNote ? `<p class="text-xs font-bold text-muted mt-1">“${sub.childNote}”</p>` : ''}
-                  ${(sub.beforePhoto || sub.afterPhoto) ? `<p class="text-[11px] font-black mt-1" style="color:var(--accent-2);">📸 Photo attached</p>` : ''}
+                  ${(sub.beforePhoto || sub.afterPhoto) ? `<p class="text-xs font-bold mt-1" style="color:var(--accent-2);">Photo attached</p>` : ''}
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                  <span class="font-black text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
+                  <span class="font-bold text-sm" style="color:var(--accent-gold-dark);">${sub.basePoints} ${t.ptsUnit}</span>
                   <div class="flex items-center gap-1.5">
-                    ${!isDivertedToOther ? `<button type="button" data-divert-sub="${sub.id}" data-divert-to="${other}" class="btn-3d btn-white px-2.5 py-2 font-black text-[11px]">⚽ ${lang === 'en' ? `Pass to ${other === 'dad' ? 'Dad' : 'Mum'}!` : `踢皮球给${other === 'dad' ? '爸爸' : '妈妈'}`}</button>` : ''}
-                    <button type="button" data-open-approve="${sub.id}" class="btn-3d ${isMine ? 'btn-red' : 'btn-purple'} px-3.5 py-2 font-black text-xs">${t.reviewBtn}</button>
+                    ${!isDivertedToOther ? `<button type="button" data-divert-sub="${sub.id}" data-divert-to="${other}" class="btn-3d btn-white px-2.5 py-2 font-bold text-xs">⚽ ${lang === 'en' ? `Pass to ${other === 'dad' ? 'Dad' : 'Mum'}!` : `踢皮球给${other === 'dad' ? '爸爸' : '妈妈'}`}</button>` : ''}
+                    <button type="button" data-open-approve="${sub.id}" class="btn-3d ${isMine ? 'btn-red' : 'btn-purple'} px-3.5 py-2 font-bold text-xs">${t.reviewBtn}</button>
                   </div>
                 </div>
               </div>
@@ -78,43 +78,43 @@ function renderParentAdhocAndAward(container) {
   container.innerHTML = `
     <div class="space-y-4">
       <div class="pop-card-gold p-5">
-        <h2 class="text-xl font-black mb-1">${t.adhocCardTitle}</h2>
+        <h2 class="text-xl font-bold mb-1">${t.adhocCardTitle}</h2>
         <p class="text-xs font-bold text-muted mb-3">${t.adhocCardSub}</p>
         <form id="parent-adhoc-form" class="space-y-3">
           <div>
-            <label for="adhoc-title-input" class="block text-xs font-black text-muted mb-1">${t.adhocInputLabel}</label>
+            <label for="adhoc-title-input" class="block text-xs font-bold text-muted mb-1">${t.adhocInputLabel}</label>
             <input id="adhoc-title-input" type="text" required placeholder="${t.adhocInputPh}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
             <div class="flex flex-wrap gap-1.5 mt-2">
-              ${quickChips.map(c => `<button type="button" data-padhoc-fill="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">⚡ ${c}</button>`).join('')}
+              ${quickChips.map(c => `<button type="button" data-padhoc-fill="${c}" class="text-xs font-bold px-2.5 py-1 rounded-full surface-alt border">${c}</button>`).join('')}
             </div>
           </div>
           <div class="p-3.5 rounded-2xl surface-alt border flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="text-xs font-black text-muted block">${lang === 'en' ? 'Reward Points (Step: 100)' : '奖励积分（100 分步长）'}</span>
-              <span id="padhoc-equiv" class="text-xs font-extrabold" style="color:var(--accent-3);">= $${parentAdhocPoints / 100} AUD</span>
+              <span class="text-xs font-bold text-muted block">${lang === 'en' ? 'Reward Points (Step: 100)' : '奖励积分（100 分步长）'}</span>
+              <span id="padhoc-equiv" class="text-xs font-semibold" style="color:var(--accent-3);">= $${parentAdhocPoints / 100} AUD</span>
             </div>
             <div class="flex items-center gap-2">
-              <button id="padhoc-minus" type="button" class="btn-3d btn-red px-3 py-2 font-black text-xs">-100</button>
-              <span id="padhoc-pts-display" class="text-2xl font-black min-w-[72px] text-center tabular-nums" style="color:var(--accent-gold-dark);">${parentAdhocPoints}</span>
-              <button id="padhoc-plus" type="button" class="btn-3d btn-green px-3 py-2 font-black text-xs">+100</button>
+              <button id="padhoc-minus" type="button" class="btn-3d btn-red px-3 py-2 font-bold text-xs">-100</button>
+              <span id="padhoc-pts-display" class="text-2xl font-bold min-w-[72px] text-center tabular-nums" style="color:var(--accent-gold-dark);">${parentAdhocPoints}</span>
+              <button id="padhoc-plus" type="button" class="btn-3d btn-green px-3 py-2 font-bold text-xs">+100</button>
             </div>
           </div>
           <input id="adhoc-note-input" type="text" placeholder="${t.adhocNotePh}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-          <button type="submit" class="btn-3d btn-green w-full py-3 font-black text-sm flex items-center justify-center gap-1.5"><i data-lucide="zap" class="w-4 h-4"></i> ${t.adhocSubmitBtn}</button>
+          <button type="submit" class="btn-3d btn-green w-full py-3 font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="zap" class="w-4 h-4"></i> ${t.adhocSubmitBtn}</button>
         </form>
       </div>
 
       <div class="pop-card p-5">
-        <h3 class="text-lg font-black mb-1">${t.upkeepAwardTitle}</h3>
+        <h3 class="text-lg font-bold mb-1">${t.upkeepAwardTitle}</h3>
         <p class="text-xs font-bold text-muted mb-3">${t.upkeepAwardSub}</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           ${upkeepTasks.map(q => `
             <div class="p-3.5 rounded-2xl surface-alt border-2 flex items-center justify-between gap-3" style="border-color:var(--gold-border);">
               <div>
-                <h4 class="font-black text-sm">${taskTitle(q)}</h4>
-                <p class="text-xs font-extrabold" style="color:var(--accent-gold-dark);">+${q.basePoints} ${t.ptsUnit}</p>
+                <h4 class="font-bold text-sm">${taskTitle(q)}</h4>
+                <p class="text-xs font-semibold" style="color:var(--accent-gold-dark);">+${q.basePoints} ${t.ptsUnit}</p>
               </div>
-              <button type="button" data-quick-award="${q.id}" class="btn-3d btn-gold shrink-0 px-3.5 py-2 font-black text-xs">${t.quickAwardBtn}</button>
+              <button type="button" data-quick-award="${q.id}" class="btn-3d btn-gold shrink-0 px-3.5 py-2 font-bold text-xs">${t.quickAwardBtn}</button>
             </div>
           `).join('')}
         </div>
@@ -128,8 +128,8 @@ function renderParentTasks(container) {
   container.innerHTML = `
     <div class="pop-card p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div><h2 class="text-xl font-black">${t.taskMgrTitle}</h2><p class="text-xs font-bold text-muted">${t.taskMgrSub}</p></div>
-        <button id="add-new-task-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> ${t.addQuestBtn}</button>
+        <div><h2 class="text-xl font-bold">${t.taskMgrTitle}</h2><p class="text-xs font-bold text-muted">${t.taskMgrSub}</p></div>
+        <button id="add-new-task-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-bold text-xs flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> ${t.addQuestBtn}</button>
       </div>
       <div class="space-y-2.5">
         ${state.tasks.map(q => {
@@ -139,17 +139,17 @@ function renderParentTasks(container) {
             <div class="p-3.5 rounded-2xl border-2 surface-alt ${q.enabled ? '' : 'opacity-55'} flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${rMeta.color};">${rMeta.label}</span>
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${getZoneMeta(q.zone).label}</span>
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${photoText}</span>
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full surface-alt border">${q.basePoints} ${t.ptsUnit}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border" style="color:${rMeta.color};">${rMeta.label}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border" style="color:${dMeta.color};">${dMeta.label}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border">${getZoneMeta(q.zone).label}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border">${photoText}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border">${q.basePoints} ${t.ptsUnit}</span>
                 </div>
-                <h4 class="font-black text-sm">${taskTitle(q)}</h4>
+                <h4 class="font-bold text-sm">${taskTitle(q)}</h4>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" data-edit-task="${q.id}" class="btn-3d btn-white px-3 py-1.5 text-xs font-black">${t.editBtn}</button>
-                <button type="button" data-toggle-task="${q.id}" class="btn-3d ${q.enabled ? 'btn-green' : 'btn-white'} px-3 py-1.5 text-xs font-black">${q.enabled ? t.enabledBtn : t.disabledBtn}</button>
+                <button type="button" data-edit-task="${q.id}" class="btn-3d btn-white px-3 py-1.5 text-xs font-bold">${t.editBtn}</button>
+                <button type="button" data-toggle-task="${q.id}" class="btn-3d ${q.enabled ? 'btn-green' : 'btn-white'} px-3 py-1.5 text-xs font-bold">${q.enabled ? t.enabledBtn : t.disabledBtn}</button>
               </div>
             </div>
           `;
@@ -165,10 +165,10 @@ function renderParentRedemptions(container) {
     <div class="pop-card p-4 sm:p-5">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <h2 class="text-xl font-black mb-1">${t.redeemMgrTitle}</h2>
-          <p class="text-xs font-bold text-muted">${lang === 'en' ? 'C Coins are deducted on request. Approve to fulfill, or Reject to refund C Coins!' : '小孩申请时已预扣积分；点「同意」即核销兑现，点「不同意」自动全额退还积分！'}</p>
+          <h2 class="text-xl font-bold mb-1">${t.redeemMgrTitle}</h2>
+          <p class="text-xs font-bold text-muted">${lang === 'en' ? 'C Coins are deducted on request. Approve to fulfill, or Reject to refund C Coins!' : '小孩申请时已预扣积分；点「同意」即核销兑现，点「不同意」自动全额退还积分'}</p>
         </div>
-        <div class="flex items-center gap-1.5 text-xs font-black px-3 py-1.5 rounded-xl surface-alt border">
+        <div class="flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl surface-alt border">
           ${cCoinImg('w-4 h-4')} ${state.profile.currentPoints.toLocaleString()}
         </div>
       </div>
@@ -177,20 +177,20 @@ function renderParentRedemptions(container) {
           ${state.redemptions.map(r => `
             <div class="p-3.5 rounded-2xl surface-alt border-2 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span class="text-[11px] font-black px-2 py-0.5 rounded-full surface-alt border">${r.type === 'ST' ? (lang === 'en' ? '🎮 Screen Time' : '🎮 屏幕时间') : (lang === 'en' ? '💵 Pocket Money' : '💵 零花钱')}</span>
-                <h4 class="font-black text-base mt-1">${r.rewardAmount} ${r.pointsSpent ? `<span class="text-xs font-black ml-1 inline-flex items-center gap-0.5" style="color:var(--accent-gold-dark);">(-${cCoinImg('w-3.5 h-3.5')} ${r.pointsSpent.toLocaleString()})</span>` : ''}</h4>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border">${r.type === 'ST' ? (lang === 'en' ? '🎮 Screen Time' : '🎮 屏幕时间') : (lang === 'en' ? '💵 Pocket Money' : '💵 零花钱')}</span>
+                <h4 class="font-bold text-base mt-1">${r.rewardAmount} ${r.pointsSpent ? `<span class="text-xs font-bold ml-1 inline-flex items-center gap-0.5" style="color:var(--accent-gold-dark);">(-${cCoinImg('w-3.5 h-3.5')} ${r.pointsSpent.toLocaleString()})</span>` : ''}</h4>
                 ${r.note ? `<p class="text-xs font-bold text-muted mt-0.5">“${r.note}”</p>` : ''}
-                <p class="text-[11px] font-bold text-muted mt-0.5">${formatTime(r.createdAt)}</p>
+                <p class="text-xs font-bold text-muted mt-0.5">${formatTime(r.createdAt)}</p>
               </div>
               ${r.status === 'fulfilled'
-                ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black" style="color:var(--accent-3);">${t.fulfilledTag}</span>`
+                ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-bold" style="color:var(--accent-3);">${t.fulfilledTag}</span>`
                 : (r.status === 'rejected'
-                  ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black text-muted">${lang === 'en' ? 'Rejected (Refunded)' : '不同意（已退分）'}</span>`
+                  ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-bold text-muted">${lang === 'en' ? 'Rejected (Refunded)' : '不同意（已退分）'}</span>`
                   : (r.status === 'cancelled'
-                    ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-black text-muted">${lang === 'en' ? 'Cancelled by Kid' : '小孩已收回'}</span>`
+                    ? `<span class="px-3 py-1.5 rounded-xl surface-alt border text-xs font-bold text-muted">${lang === 'en' ? 'Cancelled by Kid' : '小孩已收回'}</span>`
                     : `<div class="flex items-center gap-1.5">
-                        <button type="button" data-reject-spend="${r.id}" class="btn-3d btn-white px-3 py-2 text-xs font-black text-[#FF4B4B]">${lang === 'en' ? '✕ Reject & Refund' : '✕ 不同意并退分'}</button>
-                        <button type="button" data-approve-spend="${r.id}" class="btn-3d btn-green px-3.5 py-2 text-xs font-black">${lang === 'en' ? '✓ Approve' : '✓ 同意兑现'}</button>
+                        <button type="button" data-reject-spend="${r.id}" class="btn-3d btn-white px-3 py-2 text-xs font-bold text-[#FF4B4B]">${lang === 'en' ? '✕ Reject & Refund' : '✕ 不同意并退分'}</button>
+                        <button type="button" data-approve-spend="${r.id}" class="btn-3d btn-green px-3.5 py-2 text-xs font-bold">${lang === 'en' ? 'Approve' : '同意兑现'}</button>
                       </div>`))
               }
             </div>
@@ -209,96 +209,96 @@ function renderParentSettings(container) {
       <!-- Parent Hero Calibration Panel (Level 0-99, Points Balance, Completed Quests) -->
       <div class="pop-card-gold p-5">
         <div class="flex items-center justify-between gap-2 mb-1">
-          <h3 class="text-lg font-black">🎮 ${isEn ? 'Hero Calibration (Starting Level, Points & Quests)' : '英雄档案校准（起始等级 / 积分 / 已完成任务）'}</h3>
-          <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#FFC800] text-[#3B2000]">LV.${lv.level}</span>
+          <h3 class="text-lg font-bold">🎮 ${isEn ? 'Hero Calibration (Starting Level, Points & Quests)' : '英雄档案校准（起始等级 / 积分 / 已完成任务）'}</h3>
+          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FFC800] text-[#3B2000]">LV.${lv.level}</span>
         </div>
         <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Level (0–99) is decoupled from Star Points — it grows only by completed quests & habit quality (Common +10, Rare +25, Epic +60, Legendary +100 XP; 100 XP/level). Evo II at LV.5, Evo III at LV.15.' : '等级（0–99级）与积分完全独立，仅随完成任务数量和品质提升（补救 +10 / 日常 +25 / 史诗 +60 / 传说 +100，满 100 升 1 级；5 级二阶进化，15 级终极形态）。'}</p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
           <div class="surface-alt rounded-2xl p-3 border">
-            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Hero Level (0–99)' : '当前/起始等级 (0–99)'}</label>
-            <input id="cal-level-input" type="number" min="0" max="99" value="${lv.level}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
+            <label class="block text-xs font-bold mb-1.5">${isEn ? 'Hero Level (0–99)' : '当前/起始等级 (0–99)'}</label>
+            <input id="cal-level-input" type="number" min="0" max="99" value="${lv.level}" class="theme-input w-full px-3 py-2 text-base font-bold tabular-nums mb-2">
             <div class="grid grid-cols-4 gap-1">
-              <button type="button" data-cal-step="level" data-delta="-5" class="btn-3d btn-white py-1 text-[11px] font-black">-5</button>
-              <button type="button" data-cal-step="level" data-delta="-1" class="btn-3d btn-white py-1 text-[11px] font-black">-1</button>
-              <button type="button" data-cal-step="level" data-delta="1" class="btn-3d btn-white py-1 text-[11px] font-black">+1</button>
-              <button type="button" data-cal-step="level" data-delta="5" class="btn-3d btn-white py-1 text-[11px] font-black">+5</button>
+              <button type="button" data-cal-step="level" data-delta="-5" class="btn-3d btn-white py-1 text-xs font-bold">-5</button>
+              <button type="button" data-cal-step="level" data-delta="-1" class="btn-3d btn-white py-1 text-xs font-bold">-1</button>
+              <button type="button" data-cal-step="level" data-delta="1" class="btn-3d btn-white py-1 text-xs font-bold">+1</button>
+              <button type="button" data-cal-step="level" data-delta="5" class="btn-3d btn-white py-1 text-xs font-bold">+5</button>
             </div>
           </div>
           <div class="surface-alt rounded-2xl p-3 border">
-            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'C Coin Points' : '当前积分余额'}</label>
-            <input id="cal-points-input" type="number" min="0" step="100" value="${state.profile.currentPoints}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
+            <label class="block text-xs font-bold mb-1.5">${isEn ? 'C Coin Points' : '当前积分余额'}</label>
+            <input id="cal-points-input" type="number" min="0" step="100" value="${state.profile.currentPoints}" class="theme-input w-full px-3 py-2 text-base font-bold tabular-nums mb-2">
             <div class="grid grid-cols-4 gap-1">
-              <button type="button" data-cal-step="points" data-delta="-100" class="btn-3d btn-white py-1 text-[11px] font-black">-100</button>
-              <button type="button" data-cal-step="points" data-delta="100" class="btn-3d btn-white py-1 text-[11px] font-black">+100</button>
-              <button type="button" data-cal-step="points" data-delta="500" class="btn-3d btn-white py-1 text-[11px] font-black">+500</button>
-              <button type="button" data-cal-set-zero="points" class="btn-3d btn-white py-1 text-[11px] font-black">0</button>
+              <button type="button" data-cal-step="points" data-delta="-100" class="btn-3d btn-white py-1 text-xs font-bold">-100</button>
+              <button type="button" data-cal-step="points" data-delta="100" class="btn-3d btn-white py-1 text-xs font-bold">+100</button>
+              <button type="button" data-cal-step="points" data-delta="500" class="btn-3d btn-white py-1 text-xs font-bold">+500</button>
+              <button type="button" data-cal-set-zero="points" class="btn-3d btn-white py-1 text-xs font-bold">0</button>
             </div>
           </div>
           <div class="surface-alt rounded-2xl p-3 border">
-            <label class="block text-[11px] font-black mb-1.5">${isEn ? 'Completed Quests' : '已完成任务数量'}</label>
-            <input id="cal-quests-input" type="number" min="0" value="${lv.completedQuests}" class="theme-input w-full px-3 py-2 text-base font-black tabular-nums mb-2">
+            <label class="block text-xs font-bold mb-1.5">${isEn ? 'Completed Quests' : '已完成任务数量'}</label>
+            <input id="cal-quests-input" type="number" min="0" value="${lv.completedQuests}" class="theme-input w-full px-3 py-2 text-base font-bold tabular-nums mb-2">
             <div class="grid grid-cols-4 gap-1">
-              <button type="button" data-cal-step="quests" data-delta="-1" class="btn-3d btn-white py-1 text-[11px] font-black">-1</button>
-              <button type="button" data-cal-step="quests" data-delta="1" class="btn-3d btn-white py-1 text-[11px] font-black">+1</button>
-              <button type="button" data-cal-step="quests" data-delta="5" class="btn-3d btn-white py-1 text-[11px] font-black">+5</button>
-              <button type="button" data-cal-set-zero="quests" class="btn-3d btn-white py-1 text-[11px] font-black">0</button>
+              <button type="button" data-cal-step="quests" data-delta="-1" class="btn-3d btn-white py-1 text-xs font-bold">-1</button>
+              <button type="button" data-cal-step="quests" data-delta="1" class="btn-3d btn-white py-1 text-xs font-bold">+1</button>
+              <button type="button" data-cal-step="quests" data-delta="5" class="btn-3d btn-white py-1 text-xs font-bold">+5</button>
+              <button type="button" data-cal-set-zero="quests" class="btn-3d btn-white py-1 text-xs font-bold">0</button>
             </div>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 mb-3">
-          <span class="text-[11px] font-black text-muted">${isEn ? 'Quick Level:' : '快捷等级：'}</span>
-          <button type="button" data-cal-preset-lv="0" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.0 ${isEn ? 'Starter' : '新手村'}</button>
-          <button type="button" data-cal-preset-lv="5" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.5 ⚡II</button>
-          <button type="button" data-cal-preset-lv="15" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.15 👑III</button>
-          <button type="button" data-cal-preset-lv="99" class="btn-3d btn-white px-2.5 py-1 text-[11px] font-black">LV.99 MAX</button>
+          <span class="text-xs font-bold text-muted">${isEn ? 'Quick Level:' : '快捷等级：'}</span>
+          <button type="button" data-cal-preset-lv="0" class="btn-3d btn-white px-2.5 py-1 text-xs font-bold">LV.0 ${isEn ? 'Starter' : '新手村'}</button>
+          <button type="button" data-cal-preset-lv="5" class="btn-3d btn-white px-2.5 py-1 text-xs font-bold">LV.5 ⚡II</button>
+          <button type="button" data-cal-preset-lv="15" class="btn-3d btn-white px-2.5 py-1 text-xs font-bold">LV.15 👑III</button>
+          <button type="button" data-cal-preset-lv="99" class="btn-3d btn-white px-2.5 py-1 text-xs font-bold">LV.99 MAX</button>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button id="save-calibration-btn" type="button" class="btn-3d btn-green px-5 py-2.5 font-black text-xs">✓ ${isEn ? 'Save Calibration' : '保存英雄校准'}</button>
-          <button id="reset-starter-village-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs text-[#FF4B4B]">🌱 ${isEn ? 'Reset to LV.0 Starter Village' : '一键归零回新手村 (LV.0)'}</button>
+          <button id="save-calibration-btn" type="button" class="btn-3d btn-green px-5 py-2.5 font-bold text-xs">${isEn ? 'Save Calibration' : '保存英雄校准'}</button>
+          <button id="reset-starter-village-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-bold text-xs text-[#FF4B4B]">🌱 ${isEn ? 'Reset to LV.0 Starter Village' : '一键归零回新手村 (LV.0)'}</button>
         </div>
       </div>
 
       <!-- Cloud Sync (Firebase Realtime Database) -->
       <div class="pop-card-gold p-5">
         <div class="flex items-center justify-between gap-2 mb-1">
-          <h3 class="text-lg font-black">☁️ ${isEn ? 'Cross-Device Cloud Sync (Firebase)' : '联机存档（全家手机 & iPad 实时同步）'}</h3>
-          <span class="text-xs font-black px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已连接云端') : (isEn ? 'Local Only' : '目前仅本机存储')}</span>
+          <h3 class="text-lg font-bold">${isEn ? 'Cross-Device Cloud Sync (Firebase)' : '联机存档（全家手机 & iPad 实时同步）'}</h3>
+          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full surface-alt border">${getCloudEndpoint() ? (isEn ? 'Connected' : '已连接云端') : (isEn ? 'Local Only' : '目前仅本机存储')}</span>
         </div>
-        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台设备共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步！'}</p>
+        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Leave blank for single-device localStorage. Paste your free Firebase Realtime Database URL + a Family Code on both Parent & Kid devices to sync tasks, photos, and points live!' : '单台设备共用可留空（存于 localStorage）。若家长手机与小孩 iPad 分开用，两端填入同一个免费 Firebase Realtime Database 网址与家庭代码，即可每秒即时同步'}</p>
         <div class="space-y-2.5 max-w-lg">
           <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl || 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app'}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Sync Code (e.g. family-melbourne-88)' : '家庭专属代码（例如：family-melbourne-88）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <div class="flex flex-wrap gap-2">
-            <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save & Sync Now' : '保存并连接'}</button>
-            <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
+            <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-bold text-xs">${isEn ? 'Save & Sync Now' : '保存并连接'}</button>
+            <button id="pull-cloud-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-bold text-xs">${isEn ? 'Pull Latest' : '立刻同步存档'}</button>
           </div>
           <div class="pt-2 border-t border-[var(--border)] space-y-2">
-            <p class="text-[11px] font-extrabold text-muted">${isEn ? 'One-Tap Family Pairing Link (open on another phone or iPad to auto-sync):' : '一键家庭配对链接（发到另一台手机或 iPad，点开自动配好云端同步）：'}</p>
-            <button id="copy-pair-link-btn" type="button" class="btn-3d btn-green px-4 py-2 font-black text-xs">${isEn ? '🔗 Copy Family Pairing Link' : '🔗 复制家庭配对链接'}</button>
-            <input id="pair-link-preview" type="text" readonly value="" placeholder="${isEn ? 'Tap above to generate & copy pairing link' : '点击上方按钮生成并复制配对链接'}" class="hidden theme-input w-full px-3 py-2 text-[11px] font-mono select-all">
+            <p class="text-xs font-semibold text-muted">${isEn ? 'One-Tap Family Pairing Link (open on another phone or iPad to auto-sync):' : '一键家庭配对链接（发到另一台手机或 iPad，点开自动配好云端同步）：'}</p>
+            <button id="copy-pair-link-btn" type="button" class="btn-3d btn-green px-4 py-2 font-bold text-xs">${isEn ? '🔗 Copy Family Pairing Link' : '🔗 复制家庭配对链接'}</button>
+            <input id="pair-link-preview" type="text" readonly value="" placeholder="${isEn ? 'Tap above to generate & copy pairing link' : '点击上方按钮生成并复制配对链接'}" class="hidden theme-input w-full px-3 py-2 text-xs font-mono select-all">
           </div>
         </div>
       </div>
 
       <!-- 6-Digit PIN -->
       <div class="pop-card p-5">
-        <h3 class="text-lg font-black mb-3">🔐 ${isEn ? 'Change 6-Digit Parent PIN' : '修改 6 位数家长密码'}</h3>
+        <h3 class="text-lg font-bold mb-3">${isEn ? 'Change 6-Digit Parent PIN' : '修改 6 位数家长密码'}</h3>
         <form id="change-pin-form" class="space-y-3 max-w-md">
-          <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="${isEn ? 'New 6-digit PIN' : '输入新的 6 位数字密码'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-black tracking-widest">
+          <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" placeholder="${isEn ? 'New 6-digit PIN' : '输入新的 6 位数字密码'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold tracking-widest">
           <input id="recovery-q-input" type="text" value="${state.security.recoveryQuestion}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <input id="recovery-a-input" type="text" value="${state.security.recoveryAnswer}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-          <button type="submit" class="btn-3d btn-purple px-5 py-2.5 font-black text-sm">${isEn ? 'Update PIN & Recovery' : '保存新暗号'}</button>
+          <button type="submit" class="btn-3d btn-purple px-5 py-2.5 font-bold text-sm">${isEn ? 'Update PIN & Recovery' : '保存新暗号'}</button>
         </form>
       </div>
 
       <!-- Instant Push Notification -->
       <div class="pop-card p-5">
-        <h3 class="text-lg font-black mb-1">🔔 ${isEn ? 'Instant Push Notifications (ntfy.sh / Webhook)' : '营地飞鸽传书（秒收提醒）'}</h3>
-        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家长手机安装免费 ntfy App 订阅专属主题，小孩在任何设备一按提交，你 1 秒内收到锁屏推送！'}</p>
+        <h3 class="text-lg font-bold mb-1">${isEn ? 'Instant Push Notifications (ntfy.sh / Webhook)' : '营地飞鸽传书（秒收提醒）'}</h3>
+        <p class="text-xs font-bold text-muted mb-3">${isEn ? 'Install free ntfy app on parent phone & subscribe to your private topic — receive push alerts within 1 second whenever kid submits a quest!' : '家长手机安装免费 ntfy App 订阅专属主题，小孩在任何设备一按提交，你 1 秒内收到锁屏推送'}</p>
         <div class="space-y-3 max-w-md">
           <div class="flex items-center justify-between p-3 rounded-xl surface-alt border">
-            <span class="text-xs font-black">${isEn ? 'Browser / PWA Notifications' : '本机浏览器 / PWA 系统通知'}</span>
-            <button id="enable-browser-notif-btn" type="button" class="btn-3d ${state.notifications.browserEnabled ? 'btn-green' : 'btn-blue'} px-3.5 py-1.5 text-xs font-black">${state.notifications.browserEnabled ? 'ON ✓' : 'Enable'}</button>
+            <span class="text-xs font-bold">${isEn ? 'Browser / PWA Notifications' : '本机浏览器 / PWA 系统通知'}</span>
+            <button id="enable-browser-notif-btn" type="button" class="btn-3d ${state.notifications.browserEnabled ? 'btn-green' : 'btn-blue'} px-3.5 py-1.5 text-xs font-bold">${state.notifications.browserEnabled ? 'ON ✓' : 'Enable'}</button>
           </div>
           <input id="ntfy-topic-input" type="text" value="${state.notifications.ntfyTopic}" placeholder="${isEn ? 'Shared Family ntfy topic (both get alerts)' : '家庭共用 ntfy 主题（爸妈同时收到）'}" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <div class="grid grid-cols-2 gap-2">
@@ -307,17 +307,17 @@ function renderParentSettings(container) {
           </div>
           <input id="webhook-url-input" type="url" value="${state.notifications.webhookUrl}" placeholder="Optional HTTPS Webhook URL" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           <div class="flex gap-2">
-            <button id="save-notif-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-black text-xs">${isEn ? 'Save Push Config' : '保存飞鸽频道'}</button>
-            <button id="test-notif-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs">${isEn ? 'Send Test Push' : '放一只测试信鸽'}</button>
+            <button id="save-notif-btn" type="button" class="btn-3d btn-blue px-4 py-2.5 font-bold text-xs">${isEn ? 'Save Push Config' : '保存飞鸽频道'}</button>
+            <button id="test-notif-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-bold text-xs">${isEn ? 'Send Test Push' : '放一只测试信鸽'}</button>
           </div>
         </div>
       </div>
 
       <div class="pop-card p-5">
-        <h3 class="text-base font-black mb-2">${isEn ? 'Weekly Reset & Data' : '新赛季 & 存档管理'}</h3>
+        <h3 class="text-base font-bold mb-2">${isEn ? 'Weekly Reset & Data' : '新赛季 & 存档管理'}</h3>
         <div class="flex flex-wrap gap-2">
-          <button id="reset-week-btn" type="button" class="btn-3d btn-gold px-4 py-2.5 font-black text-xs">🔄 ${isEn ? 'Start New Week' : '开启新赛季（重置本周宝箱）'}</button>
-          <button id="factory-reset-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-black text-xs text-[#FF4B4B]">${isEn ? 'Reset Demo Data' : '删档重来'}</button>
+          <button id="reset-week-btn" type="button" class="btn-3d btn-gold px-4 py-2.5 font-bold text-xs">${isEn ? 'Start New Week' : '开启新赛季（重置本周宝箱）'}</button>
+          <button id="factory-reset-btn" type="button" class="btn-3d btn-white px-4 py-2.5 font-bold text-xs text-[#FF4B4B]">${isEn ? 'Reset Demo Data' : '删档重来'}</button>
         </div>
       </div>
     </div>
@@ -341,13 +341,13 @@ function openSubmitModal(taskId, adhoc = false) {
   document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Check off what you completed:' : '请勾选已完成的项目：';
   document.getElementById('submit-photos-label').textContent = lang === 'en' ? 'Before / After Photos' : 'Before / After 照片证据';
   document.getElementById('submit-note-label').textContent = lang === 'en' ? 'Note for Mum & Dad (Optional)' : '想对爸爸妈妈说的话（可选）';
-  document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部扫得干干净净啦！';
+  document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部扫得干干净净啦';
   document.getElementById('submit-base-label').textContent = lang === 'en' ? 'Reward:' : '预计奖励：';
   document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Needs Mum or Dad\'s stamp' : '由爸爸妈妈审核后发奖';
   document.getElementById('confirm-submit-text').textContent = t.sendToParents;
 
   const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['帮妈妈打扫花园', '帮忙拿快递', '帮忙摆碗筷'];
-  document.getElementById('submit-adhoc-chips').innerHTML = chips.map(c => `<button type="button" data-adhoc-fill="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">⚡ ${c}</button>`).join('');
+  document.getElementById('submit-adhoc-chips').innerHTML = chips.map(c => `<button type="button" data-adhoc-fill="${c}" class="text-xs font-bold px-2.5 py-1 rounded-full surface-alt border">${c}</button>`).join('');
 
   if (adhoc) {
     document.getElementById('submit-task-badge').textContent = t.domains.adhoc;
@@ -382,12 +382,12 @@ function openSubmitModal(taskId, adhoc = false) {
       const today = new Date().getDay();
       selectedHwDay = (today >= 1 && today <= 4) ? today : 4;
       hwWrap.classList.remove('hidden');
-      document.getElementById('submit-hw-label').textContent = lang === 'en' ? 'Select finish evening (+300 each day early!):' : '选择完成晚上（每早 1 天多 +300 分！）：';
+      document.getElementById('submit-hw-label').textContent = lang === 'en' ? 'Select finish evening (+300 each day early!):' : '选择完成晚上（每早 1 天多 +300 分）：';
       const tiers = [1, 2, 3, 4].map(getHomeworkTier);
       document.getElementById('submit-hw-options').innerHTML = tiers.map(tr => `
-        <button type="button" data-hw-day="${tr.day}" class="btn-3d p-2.5 text-left text-xs font-black ${selectedHwDay === tr.day ? 'btn-gold' : 'btn-white'}">
+        <button type="button" data-hw-day="${tr.day}" class="btn-3d p-2.5 text-left text-xs font-bold ${selectedHwDay === tr.day ? 'btn-gold' : 'btn-white'}">
           <span class="block">${lang === 'en' ? tr.labelEn.split(' ')[0] + ' ' + tr.labelEn.split(' ')[1] : tr.labelZh.split('（')[0]}</span>
-          <span class="text-sm font-black">+${tr.pts} ★</span>
+          <span class="text-sm font-bold">+${tr.pts} ★</span>
         </button>
       `).join('');
       document.getElementById('submit-base-pts').textContent = `${getHomeworkTier(selectedHwDay).pts} ${t.ptsUnit}`;
@@ -426,19 +426,19 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   const childNote = document.getElementById('submit-child-note').value.trim();
   if (isAdhocSubmit) {
     const customTitle = document.getElementById('submit-adhoc-title').value.trim();
-    if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '请填写你做了什么事哦！', 'warn'); return; }
-    state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: 'ADHOC', taskTitle: `⚡ ${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
+    if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '请填写你做了什么事哦', 'warn'); return; }
+    state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: 'ADHOC', taskTitle: `${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
     saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
-    showToast(activeLang() === 'en' ? `Sent "${customTitle}" to parents!` : `已提交「${customTitle}」给爸爸妈妈！`, 'success');
+    showToast(activeLang() === 'en' ? `Sent "${customTitle}" to parents!` : `已提交「${customTitle}」给爸爸妈妈`, 'success');
     sendPushNotification('Caasi Ad-hoc Quest!', `Kid submitted: ${customTitle}`);
     renderShell(); return;
   }
   const q = state.tasks.find(x => x.id === activeSubmitTaskId); if (!q) return;
-  if (q.photoPolicy === 'required' && !tempBeforePhoto && !tempAfterPhoto) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Photo proof required!' : '此任务需要上传照片哦！', 'warn'); return; }
+  if (q.photoPolicy === 'required' && !tempBeforePhoto && !tempAfterPhoto) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Photo proof required!' : '此任务需要上传照片哦', 'warn'); return; }
   const checkedSubs = Array.from(document.querySelectorAll('.subitem-check:checked')).map(cb => cb.value);
   if (q.subSingleHint && checkedSubs.length === 0) {
     AudioEngine.error();
-    showToast(activeLang() === 'en' ? 'Please select which room zone you cleared!' : '请勾选你清空了哪一个区域哦！', 'warn');
+    showToast(activeLang() === 'en' ? 'Please select which room zone you cleared!' : '请勾选你清空了哪一个区域哦', 'warn');
     return;
   }
   const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
@@ -446,7 +446,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
   state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
   saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
-  showToast(activeLang() === 'en' ? `Sent "${taskTitle(q)}" for approval!` : `已提交「${taskTitle(q)}」给爸爸妈妈审核！`, 'success');
+  showToast(activeLang() === 'en' ? `Sent "${taskTitle(q)}" for approval!` : `已提交「${taskTitle(q)}」给爸爸妈妈审核`, 'success');
   sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${q.basePoints} pts)`);
   renderShell();
 });
@@ -458,13 +458,13 @@ function openNextLootModal() {
   const lang = activeLang(), th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
   activeLootId = loot.id;
   document.getElementById('loot-emoji').textContent = loot.initiatedBy === 'parent' ? th.emoji : '🏆';
-  document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸妈妈主动发奖！') : (lang === 'en' ? 'PARENT APPROVED!' : '家长已批准通过！');
+  document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸妈妈主动发奖') : (lang === 'en' ? 'PARENT APPROVED!' : '家长已批准通过');
   document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
-  document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : (lang === 'en' ? '“Awesome job! Keep it up!”' : '「做得太棒了，继续保持！」');
+  document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : (lang === 'en' ? '“Awesome job! Keep it up!”' : '「做得太棒了，继续保持」');
   document.getElementById('loot-pts-value').textContent = `+${loot.finalPoints}`;
   document.getElementById('claim-loot-confirm-btn').textContent = T().claimCoins;
   const adj = loot.parentAdjustment || 0;
-  document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `Includes +${adj} Parent Bonus!` : `含家长额外加分 +${adj} 分！`) : (adj < 0 ? `Adjusted ${adj}` : '');
+  document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `Includes +${adj} Parent Bonus!` : `含家长额外加分 +${adj} 分`) : (adj < 0 ? `Adjusted ${adj}` : '');
   document.getElementById('loot-dialog').showModal();
 }
 document.getElementById('open-loot-btn').addEventListener('click', () => { AudioEngine.tap(); openNextLootModal(); });
@@ -486,8 +486,8 @@ document.getElementById('claim-loot-confirm-btn').addEventListener('click', () =
     state.profile.bedtimeStreak += 1;
     if (state.profile.bedtimeStreak === 5) {
       state.profile.currentPoints += 100; state.profile.totalXP += 100; state.profile.weeklyPoints += 100;
-      state.ledger.unshift({ id: 'L-STR5-' + Date.now(), type: 'earn', title: '🔥 5-Night Bedtime Streak Bonus!', points: 100, note: '5 nights in a row on time', time: new Date().toISOString() });
-      if (!state.profile.badges.includes('🔥 5-Night Streak')) state.profile.badges.push('🔥 5-Night Streak');
+      state.ledger.unshift({ id: 'L-STR5-' + Date.now(), type: 'earn', title: '5-Night Bedtime Streak Bonus!', points: 100, note: '5 nights in a row on time', time: new Date().toISOString() });
+      if (!state.profile.badges.includes('5-Night Streak')) state.profile.badges.push('5-Night Streak');
     }
   }
   if ((loot.taskId.startsWith('UPK-') || loot.taskId.startsWith('LEG-')) && !state.profile.badges.includes('👑 Habit Legend')) state.profile.badges.push('👑 Habit Legend');
@@ -517,7 +517,7 @@ document.getElementById('gold-chest-btn').addEventListener('click', () => claimW
 
 // 6-Digit PIN Gate
 let pinBuffer = '';
-document.getElementById('pin-keypad').innerHTML = ['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k => `<button type="button" data-pin-key="${k}" class="btn-3d btn-white h-12 font-black text-lg flex items-center justify-center">${k}</button>`).join('');
+document.getElementById('pin-keypad').innerHTML = ['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k => `<button type="button" data-pin-key="${k}" class="btn-3d btn-white h-12 font-bold text-lg flex items-center justify-center">${k}</button>`).join('');
 function updatePinDots() { document.querySelectorAll('#pin-dots > div').forEach((d, i) => { d.textContent = i < pinBuffer.length ? '●' : ''; d.style.borderColor = i < pinBuffer.length ? 'var(--accent-purple)' : 'var(--border)'; }); }
 function openPinGate() {
   if (state.mode === 'parent') { state.mode = 'child'; saveState(false); AudioEngine.tap(); renderShell(); return; }
@@ -569,8 +569,8 @@ function syncApprovePointsUI() {
 function populatePraiseChips() {
   const chips = activeLang() === 'en'
     ? ['Awesome initiative without being asked!', 'Super clean and tidy!', 'Amazing habit streak — proud of you!']
-    : ['太棒了，完全不用催就自己完成！', '收得超级干净！', '这周好习惯守得太好了，给你大奖！'];
-  document.getElementById('approve-praise-chips').innerHTML = chips.map(c => `<button type="button" data-praise="${c}" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-alt border">✨ ${c}</button>`).join('');
+    : ['太棒了，完全不用催就自己完成', '收得超级干净', '这周好习惯守得太好了，给你大奖'];
+  document.getElementById('approve-praise-chips').innerHTML = chips.map(c => `<button type="button" data-praise="${c}" class="text-xs font-bold px-2.5 py-1 rounded-full surface-alt border">${c}</button>`).join('');
 }
 function openApproveModalForSubmission(subId) {
   const sub = state.submissions.find(s => s.id === subId); if (!sub) return;
@@ -586,10 +586,10 @@ function openApproveModalForSubmission(subId) {
   const hasEv = sub.childNote || (sub.checkedSubItems && sub.checkedSubItems.length) || sub.beforePhoto || sub.afterPhoto;
   evBox.classList.toggle('hidden', !hasEv);
   document.getElementById('approve-child-note').textContent = sub.childNote ? `“${sub.childNote}”` : '';
-  document.getElementById('approve-subitems').innerHTML = (sub.checkedSubItems || []).map(x => `<span class="px-2 py-0.5 rounded-full surface-alt border text-[11px] font-black">✓ ${x}</span>`).join('');
+  document.getElementById('approve-subitems').innerHTML = (sub.checkedSubItems || []).map(x => `<span class="px-2 py-0.5 rounded-full surface-alt border text-xs font-bold">${x}</span>`).join('');
   document.getElementById('approve-photos').innerHTML = [
-    sub.beforePhoto ? `<div><span class="text-[10px] font-black text-muted">Before</span><img src="${sub.beforePhoto}" alt="Before" class="w-full h-28 object-cover rounded-xl border"></div>` : '',
-    sub.afterPhoto ? `<div><span class="text-[10px] font-black" style="color:var(--accent-3);">After</span><img src="${sub.afterPhoto}" alt="After" class="w-full h-28 object-cover rounded-xl border"></div>` : ''
+    sub.beforePhoto ? `<div><span class="text-xs font-bold text-muted">Before</span><img src="${sub.beforePhoto}" alt="Before" class="w-full h-28 object-cover rounded-xl border"></div>` : '',
+    sub.afterPhoto ? `<div><span class="text-xs font-bold" style="color:var(--accent-3);">After</span><img src="${sub.afterPhoto}" alt="After" class="w-full h-28 object-cover rounded-xl border"></div>` : ''
   ].join('');
   syncApprovePointsUI();
   document.getElementById('approve-dialog').showModal();
@@ -628,7 +628,7 @@ document.getElementById('confirm-approve-btn').addEventListener('click', () => {
   }
   saveState(); document.getElementById('approve-dialog').close(); AudioEngine.submit();
   showToast(`+${finalPts} PTS Loot Box sent!`, 'gold');
-  sendPushNotification('🎁 Caasi Reward Ready!', `You earned +${finalPts} PTS! Open Caasi to claim!`);
+  sendPushNotification('🎁 Caasi Reward Ready', `You earned +${finalPts} PTS! Open Caasi to claim!`);
   renderShell();
 });
 
@@ -660,7 +660,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const photoPolicy = document.getElementById('edit-task-photo').value;
   if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
   else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
-  saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved!', 'success'); renderShell();
+  saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved', 'success'); renderShell();
 });
 
 // Direct C-Coin Spend Request (Deducts immediately; Refundable on Kid Cancel or Parent Reject)
@@ -698,9 +698,9 @@ function createDirectSpendRequest(type, cost, rewardAmount, emoji) {
   document.getElementById('shop-buy-title').textContent = rewardAmount;
   document.getElementById('shop-buy-sub').textContent = lang === 'en'
     ? `-${cost.toLocaleString()} C Coins deducted! Waiting for Mum & Dad.`
-    : `已扣除 ${cost.toLocaleString()} 积分，已发给爸妈审批（批准前可收回）！`;
+    : `已扣除 ${cost.toLocaleString()} 积分，已发给爸妈审批（批准前可收回）`;
   document.getElementById('shop-buy-dialog')?.showModal();
-  sendPushNotification('🎟️ Caasi 兑换申请', `小孩申请 ${rewardAmount}（已扣 ${cost} 分），请审批！`);
+  sendPushNotification('🎟️ Caasi 兑换申请', `小孩申请 ${rewardAmount}（已扣 ${cost} 分），请审批`);
   renderShell();
 }
 
@@ -741,7 +741,7 @@ document.addEventListener('click', (e) => {
     document.getElementById('submit-base-pts').textContent = `${tr.pts} ${T().ptsUnit}`;
     document.querySelectorAll('[data-hw-day]').forEach(b => {
       const active = parseInt(b.getAttribute('data-hw-day'), 10) === selectedHwDay;
-      b.className = `btn-3d p-2.5 text-left text-xs font-black ${active ? 'btn-gold' : 'btn-white'}`;
+      b.className = `btn-3d p-2.5 text-left text-xs font-bold ${active ? 'btn-gold' : 'btn-white'}`;
     });
     return;
   }
@@ -842,7 +842,7 @@ document.addEventListener('click', (e) => {
       saveState(true);
       AudioEngine.submit();
       Juice.vibrate(15);
-      showToast(lang === 'en' ? `Sent ${count} quests to parent!` : `已发送 ${count} 项任务给家长审批！`, 'success');
+      showToast(lang === 'en' ? `Sent ${count} quests to parent!` : `已发送 ${count} 项任务给家长审批`, 'success');
     }
     renderShell();
     return;
@@ -864,7 +864,7 @@ document.addEventListener('click', (e) => {
     if (state.profile.unlockedThemes.includes(buyTheme) || state.profile.currentPoints < th.cost) return;
     state.profile.currentPoints -= th.cost; state.profile.unlockedThemes.push(buyTheme); state.profile.activeTheme = buyTheme;
     if (!state.profile.badges.includes(`${th.emoji} ${th.shortEn}`)) state.profile.badges.push(`${th.emoji} ${th.shortEn}`);
-    state.ledger.unshift({ id: 'L-THM-' + Date.now(), type: 'spend', title: `🎨 Unlocked Theme: ${th.name}`, points: -th.cost, note: 'Switch anytime!', time: new Date().toISOString() });
+    state.ledger.unshift({ id: 'L-THM-' + Date.now(), type: 'spend', title: `Unlocked Theme: ${th.name}`, points: -th.cost, note: 'Switch anytime!', time: new Date().toISOString() });
     saveState(); applyTheme(buyTheme); AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.floatingScore(`${th.emoji} UNLOCKED!`);
     showToast(`Unlocked ${th.name}!`, 'gold'); renderShell(); return;
   }
@@ -892,9 +892,9 @@ document.addEventListener('click', (e) => {
       AudioEngine.kick();
       Juice.vibrate([25, 35, 50]);
       const targetShort = targetP === 'mum' ? (activeLang() === 'en' ? 'Mum' : '妈妈') : (activeLang() === 'en' ? 'Dad' : '爸爸');
-      Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢给${targetShort}接招！`);
-      showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢给${targetShort}！已发送高亮提醒！`, 'gold');
-      sendPushNotification(`⚽ 踢皮球来了！(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '妈妈'}把「${sub.taskTitle}」踢给你接招审批啦！`, targetP);
+      Juice.kickBall(activeLang() === 'en' ? `⚽ Passed to ${targetShort}!` : `⚽ 踢给${targetShort}接招`);
+      showToast(activeLang() === 'en' ? `⚽ Kicked to ${targetShort}! Highlighted alert sent.` : `⚽ 皮球已踢给${targetShort}已发送高亮提醒`, 'gold');
+      sendPushNotification(`⚽ 踢皮球来了(${targetShort})`, `${sub.divertedBy === 'dad' ? '爸爸' : '妈妈'}把「${sub.taskTitle}」踢给你接招审批啦`, targetP);
       renderShell();
     }
     return;
@@ -951,7 +951,7 @@ document.addEventListener('click', (e) => {
       }
       saveState(true);
       AudioEngine.coin();
-      showToast(activeLang() === 'en' ? `Cancelled! +${refund.toLocaleString()} C Coins refunded` : `已收回申请，退还 ${refund.toLocaleString()} 积分！`, 'gold');
+      showToast(activeLang() === 'en' ? `Cancelled! +${refund.toLocaleString()} C Coins refunded` : `已收回申请，退还 ${refund.toLocaleString()} 积分`, 'gold');
       renderShell();
     }
     return;
@@ -964,8 +964,8 @@ document.addEventListener('click', (e) => {
       r.status = 'fulfilled';
       r.approvedAt = new Date().toISOString();
       saveState(true); AudioEngine.redeem(); Juice.confettiBurst();
-      showToast(activeLang() === 'en' ? `Approved ${r.rewardAmount}!` : `已同意兑现 ${r.rewardAmount}（积分已扣除）！`, 'success');
-      sendPushNotification('✅ Caasi 申请已同意！', `爸妈已同意你的 ${r.rewardAmount}！`);
+      showToast(activeLang() === 'en' ? `Approved ${r.rewardAmount}!` : `已同意兑现 ${r.rewardAmount}（积分已扣除）`, 'success');
+      sendPushNotification('✅ Caasi 申请已同意', `爸妈已同意你的 ${r.rewardAmount}`);
       renderShell();
     }
     return;
@@ -1034,7 +1034,7 @@ document.addEventListener('click', (e) => {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(pairUrl).then(() => {
         AudioEngine.coin();
-        showToast(activeLang() === 'en' ? 'Family pairing link copied!' : '已复制家庭配对链接！发到另一台设备点开即可联机', 'gold');
+        showToast(activeLang() === 'en' ? 'Family pairing link copied!' : '已复制家庭配对链接发到另一台设备点开即可联机', 'gold');
       }).catch(() => {
         AudioEngine.submit();
         showToast(activeLang() === 'en' ? 'Pairing link generated — tap box to copy' : '配对链接已生成，长按下方输入框复制', 'info');
@@ -1107,7 +1107,7 @@ document.addEventListener('click', (e) => {
     lastRenderedPoints = 0;
     saveState(true, false, 'kid_force');
     AudioEngine.submit();
-    showToast(activeLang() === 'en' ? 'Reset to LV.0 Starter Village!' : '已归零回到 LV.0 新手村！', 'gold');
+    showToast(activeLang() === 'en' ? 'Reset to LV.0 Starter Village!' : '已归零回到 LV.0 新手村', 'gold');
     renderShell();
     return;
   }
@@ -1120,9 +1120,9 @@ document.addEventListener('submit', (e) => {
     e.preventDefault();
     const title = document.getElementById('adhoc-title-input').value.trim(), note = document.getElementById('adhoc-note-input').value.trim();
     if (!title) return;
-    state.submissions.unshift({ id: 'ADHOC-' + Date.now(), taskId: 'ADHOC', taskTitle: `⚡ ${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `Great job helping with "${title}"!`, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
+    state.submissions.unshift({ id: 'ADHOC-' + Date.now(), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `Great job helping with "${title}"!`, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
     saveState(); AudioEngine.submit(); showToast(`Sent +${parentAdhocPoints} PTS for "${title}"!`, 'gold');
-    sendPushNotification('⚡ Surprise Ad-hoc Reward!', `You earned +${parentAdhocPoints} PTS for "${title}"!`);
+    sendPushNotification('Surprise Ad-hoc Reward!', `You earned +${parentAdhocPoints} PTS for "${title}"!`);
     document.getElementById('adhoc-title-input').value = ''; document.getElementById('adhoc-note-input').value = '';
     renderShell(); return;
   }
@@ -1152,8 +1152,8 @@ document.getElementById('sidebar-sound-btn').addEventListener('click', toggleSou
 document.getElementById('mobile-sound-btn').addEventListener('click', toggleSound);
 
 // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
-const heroPhrasesEn = ['✨ Let\'s go!', '🚀 Awesome!', '⭐ Ready!', '🔥 Keep it up!'];
-const heroPhrasesZh = ['✨ 出发冒险！', '🚀 超棒！', '⭐ 准备好了！', '🔥 继续连胜！'];
+const heroPhrasesEn = ['Let\'s go!', '🚀 Awesome!', '⭐ Ready', 'Keep it up!'];
+const heroPhrasesZh = ['出发冒险', '🚀 超棒', '⭐ 准备好了', '继续连胜'];
 document.getElementById('stage-hero-btn').addEventListener('click', () => {
   const av = document.getElementById('stage-hero-avatar');
   const bubble = document.getElementById('hero-speech-bubble');
@@ -1175,7 +1175,7 @@ document.getElementById('stage-chest-btn').addEventListener('click', () => {
   if (hasLoot) { openNextLootModal(); return; }
   if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
   if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }
-  showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦！', 'gold');
+  showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦', 'gold');
 });
 
 
@@ -1190,7 +1190,7 @@ function openMenuDrawer() {
   document.getElementById('drawer-themes-list').innerHTML = state.profile.unlockedThemes.map(tid => {
     const item = THEMES[tid]; if (!item) return '';
     const act = state.profile.activeTheme === tid;
-    return `<button type="button" data-equip-theme="${tid}" class="btn-3d px-3 py-1.5 text-xs font-black flex items-center gap-1 ${act ? 'btn-gold' : 'btn-white'}"><span>${item.emoji}</span><span>${lang === 'en' ? item.shortEn : item.shortZh}</span></button>`;
+    return `<button type="button" data-equip-theme="${tid}" class="btn-3d px-3 py-1.5 text-xs font-bold flex items-center gap-1 ${act ? 'btn-gold' : 'btn-white'}"><span>${item.emoji}</span><span>${lang === 'en' ? item.shortEn : item.shortZh}</span></button>`;
   }).join('');
   document.getElementById('menu-drawer-dialog').showModal();
 }
@@ -1265,7 +1265,7 @@ try {
       if (window.history?.replaceState) window.history.replaceState(null, '', cleanUrl.toString());
       renderShell();
       pullFromCloud(false, true);
-      showToast(activeLang() === 'en' ? 'Family Cloud Sync paired!' : '已自动配对家庭云端同步！', 'gold');
+      showToast(activeLang() === 'en' ? 'Family Cloud Sync paired!' : '已自动配对家庭云端同步', 'gold');
     }
   }
 } catch (e) {}
