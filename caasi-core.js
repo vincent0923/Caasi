@@ -616,10 +616,10 @@ async function pullFromCloud(silent = true, force = false) {
         window.__caasiPendingRender = false;
         renderShell();
       }
-      if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据！', 'success');
+      if (!silent) showToast(activeLang() === 'en' ? 'Synced latest family data from cloud!' : '已从云端同步最新家庭数据', 'success');
       return true;
     }
-    if (!silent) showToast(activeLang() === 'en' ? 'Already up to date with cloud!' : '已是云端最新存档！', 'success');
+    if (!silent) showToast(activeLang() === 'en' ? 'Already up to date with cloud!' : '已是云端最新存档', 'success');
     return true;
   } catch (e) {
     if (!silent) showToast(activeLang() === 'en' ? 'Cloud sync failed — check network' : '同步失败，请检查网络', 'warn');
@@ -651,7 +651,7 @@ async function connectAndSyncCloud() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       const ok = await pushToCloud(false, true, 'all');
       renderShell();
-      if (ok) showToast(activeLang() === 'en' ? 'Cloud Sync Connected & Initialized!' : '云端存档已创建并连接成功！', 'success');
+      if (ok) showToast(activeLang() === 'en' ? 'Cloud Sync Connected & Initialized!' : '云端存档已创建并连接成功', 'success');
     }
   } catch (e) {
     showToast(activeLang() === 'en' ? 'Cannot reach Firebase — check URL/network' : '无法连接 Firebase，请检查网址或网络', 'warn');
@@ -685,7 +685,7 @@ function applyTheme(themeId) {
   const t = THEMES[themeId] ? themeId : 'nintendo';
   const th = THEMES[t];
   document.documentElement.setAttribute('data-theme', t);
-  document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-CN';
+  document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-Hans';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', th.swatches[0]);
   // Swap Home Stage backdrop & Home Hero character to match the active theme's full art style!
@@ -709,7 +709,7 @@ function showToast(msg, type = 'info') {
   while (container.children.length >= 2) container.firstElementChild.remove();
   const colors = { info: 'bg-[#1E293B] text-white border-[#38BDF8]', success: 'bg-[#16A34A] text-white border-[#15803D]', gold: 'bg-[#FFC800] text-[#3B2000] border-[#CA8A04]', warn: 'bg-[#DC2626] text-white border-[#991B1B]' };
   const el = document.createElement('div');
-  el.className = `pointer-events-auto px-4 py-3 rounded-2xl border-b-4 shadow-lg font-extrabold text-sm flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+  el.className = `pointer-events-auto px-4 py-3 rounded-2xl border-b-4 shadow-lg font-semibold text-sm flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
   el.textContent = msg;
   container.appendChild(el);
   setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; setTimeout(() => el.remove(), 220); }, 3200);
@@ -809,12 +809,12 @@ function checkEvolutionUnlock(prevLevel) {
     const oldForm = th.forms[oldTier - 1] || th.forms[0];
     const newForm = th.forms[newTier - 1] || th.forms[0];
     const lang = activeLang();
-    document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? `STAGE ${newTier === 3 ? 'III MAX' : 'II'} EVOLUTION!` : `第 ${newTier} 阶段形态进化觉醒！`;
+    document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? `STAGE ${newTier === 3 ? 'III MAX' : 'II'} EVOLUTION!` : `第 ${newTier} 阶段形态进化觉醒`;
     document.getElementById('evo-reveal-name').textContent = lang === 'en' ? newForm.nameEn : newForm.nameZh;
-    document.getElementById('evo-reveal-gear').textContent = `✨ ${lang === 'en' ? newForm.gearEn : newForm.gearZh}`;
+    document.getElementById('evo-reveal-gear').textContent = lang === 'en' ? newForm.gearEn : newForm.gearZh;
     document.getElementById('evo-reveal-old-img').src = oldForm.img;
     document.getElementById('evo-reveal-new-img').src = newForm.img;
-    document.getElementById('close-evo-reveal-btn').textContent = lang === 'en' ? '🚀 AWESOME!' : '🚀 太帅了！';
+    document.getElementById('close-evo-reveal-btn').textContent = lang === 'en' ? 'Continue' : '继续';
     setTimeout(() => {
       AudioEngine.evolve();
       Juice.vibrate([40, 50, 40, 50, 120]);
@@ -835,9 +835,9 @@ function openEvoArmoryModal() {
   document.getElementById('evo-armory-title').textContent = lang === 'en' ? `${th.shortEn} · LV.${lv.level}` : `${th.shortZh} · LV.${lv.level}`;
   document.getElementById('evo-armory-sub').textContent = lang === 'en'
     ? `Quests Done: ${lv.completedQuests} · Level grows by quest quality!`
-    : `已完成 ${lv.completedQuests} 个任务 · 等级由任务数量与品质决定！`;
+    : `已完成 ${lv.completedQuests} 个任务 · 等级由任务数量与品质决定`;
   document.getElementById('evo-prog-label').textContent = evo.tier >= 3
-    ? (lang === 'en' ? '👑 MAX EVOLUTION UNLOCKED!' : '👑 已解锁终极形态！')
+    ? (lang === 'en' ? 'Max Evolution Unlocked' : '已解锁终极形态')
     : (lang === 'en' ? `Stage ${evo.roman} ➔ ${evo.tier === 1 ? 'II (LV.5)' : 'III (LV.15)'}` : `形态 ${evo.roman} ➔ ${evo.tier === 1 ? 'II (LV.5)' : 'III (LV.15)'}`);
   document.getElementById('evo-prog-xp').textContent = evo.tier >= 3 ? `LV.${lv.level} (${lv.currentInLevel}/100 XP)` : `LV.${lv.level} / LV.${evo.nextLv}`;
   document.getElementById('evo-prog-bar').style.width = `${evo.pct}%`;
@@ -849,15 +849,15 @@ function openEvoArmoryModal() {
     const roman = ['I', 'II', 'III'][idx];
     return `
       <div class="rounded-2xl p-2 border-2 flex flex-col items-center text-center gap-1.5 ${isEquipped ? 'pop-card-gold' : 'surface-alt'}" style="border-color:${isEquipped ? 'var(--accent-gold)' : 'var(--border)'};">
-        <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${unlocked ? 'bg-[#FFC800] text-[#3B2000]' : 'bg-black/20 text-muted'}">${f.tier === 3 ? '👑 III' : '⚡ ' + roman}</span>
+        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${unlocked ? 'bg-[#FFC800] text-[#3B2000]' : 'bg-black/20 text-muted'}">${f.tier === 3 ? '👑 III' : '⚡ ' + roman}</span>
         <div class="h-24 w-full flex items-end justify-center relative">
           <img src="${f.img}" alt="${unlocked ? f.nameEn : 'Locked'}" class="h-24 w-auto object-contain ${isEquipped ? 'float-bob' : ''}" style="${unlocked ? 'filter:drop-shadow(0 6px 8px rgba(0,0,0,0.4));' : 'filter:brightness(0) opacity(0.55) drop-shadow(0 0 8px rgba(255,200,0,0.45));'}">
         </div>
-        <div class="text-[11px] font-black leading-tight min-h-[28px] flex items-center">${unlocked ? (lang === 'en' ? f.nameEn : f.nameZh) : '🔒 ???'}</div>
-        <div class="text-[9px] font-bold text-muted leading-tight min-h-[22px]">${unlocked ? (lang === 'en' ? f.gearEn : f.gearZh) : thresholds[idx]}</div>
+        <div class="text-xs font-bold leading-tight min-h-[28px] flex items-center">${unlocked ? (lang === 'en' ? f.nameEn : f.nameZh) : '???'}</div>
+        <div class="text-xs font-bold text-muted leading-tight min-h-[22px]">${unlocked ? (lang === 'en' ? f.gearEn : f.gearZh) : thresholds[idx]}</div>
         ${unlocked
-          ? `<button type="button" data-select-evo="${f.tier}" ${isEquipped ? 'disabled' : ''} class="btn-3d ${isEquipped ? 'btn-white' : 'btn-blue'} w-full py-1 text-[10px] font-black">${isEquipped ? '✓ ON' : (lang === 'en' ? 'USE' : '换上')}</button>`
-          : `<div class="w-full py-1 text-[10px] font-black text-muted opacity-70">🔒</div>`
+          ? `<button type="button" data-select-evo="${f.tier}" ${isEquipped ? 'disabled' : ''} class="btn-3d ${isEquipped ? 'btn-white' : 'btn-blue'} w-full py-1 text-xs font-bold">${isEquipped ? 'ON' : (lang === 'en' ? 'USE' : '换上')}</button>`
+          : `<div class="w-full py-1 text-xs font-bold text-muted opacity-70">🔒</div>`
         }
       </div>
     `;
@@ -865,8 +865,8 @@ function openEvoArmoryModal() {
 
   const badges = state.profile.badges || [];
   document.getElementById('evo-badges-row').innerHTML = badges.length
-    ? badges.map(b => `<span class="px-2 py-1 rounded-full text-[10px] font-black surface-alt border">${b}</span>`).join('')
-    : `<span class="text-[11px] font-bold text-muted">${lang === 'en' ? '🏆 Common +10 · Rare +25 · Epic +60 · Legendary +100 Mastery XP' : '🏆 补救 +10 · 日常 +25 · 史诗 +60 · 传说 +100 升级经验（100升1级）'}</span>`;
+    ? badges.map(b => `<span class="px-2 py-1 rounded-full text-xs font-bold surface-alt border">${b}</span>`).join('')
+    : `<span class="text-xs font-bold text-muted">${lang === 'en' ? '🏆 Common +10 · Rare +25 · Epic +60 · Legendary +100 Mastery XP' : '🏆 补救 +10 · 日常 +25 · 史诗 +60 · 传说 +100 升级经验（100升1级）'}</span>`;
 
   const dlg = document.getElementById('evo-armory-dialog');
   if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
@@ -997,7 +997,7 @@ function renderShell() {
   document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;
   document.getElementById('mobile-theme-name').textContent = activeThemeObj.name;
   const sbSoundIcon = document.getElementById('sidebar-sound-icon');
-  if (sbSoundIcon) sbSoundIcon.textContent = AudioEngine.muted ? '🔇' : '🔊';
+  if (sbSoundIcon) sbSoundIcon.innerHTML = `<i data-lucide="${AudioEngine.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
   const sbSoundText = document.getElementById('sidebar-sound-text');
   if (sbSoundText) sbSoundText.textContent = AudioEngine.muted ? t.sfxOff : t.sfxOn;
   const sbLangText = document.getElementById('sidebar-lang-text');
@@ -1012,11 +1012,11 @@ function renderShell() {
     sbModeBtn.title = isParent ? t.backToKidBtn : t.openParentBtn;
     sbModeBtn.setAttribute('aria-label', sbModeBtn.title);
     sbModeBtn.className = `btn-3d ${isParent ? 'btn-blue' : 'btn-purple'} w-12 h-12 flex items-center justify-center relative`;
-    sbModeBtn.innerHTML = `<i data-lucide="${isParent ? 'gamepad-2' : 'shield-check'}" class="w-5 h-5"></i><span id="sidebar-pending-dot" class="${pendingCount > 0 && !isParent ? '' : 'hidden '}absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center border-2 border-white">${pendingCount}</span>`;
+    sbModeBtn.innerHTML = `<i data-lucide="${isParent ? 'gamepad-2' : 'shield-check'}" class="w-5 h-5"></i><span id="sidebar-pending-dot" class="${pendingCount > 0 && !isParent ? '' : 'hidden '}absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-xs font-bold flex items-center justify-center border-2 border-white">${pendingCount}</span>`;
   }
   const syncPill = document.getElementById('sync-status-pill');
   if (syncPill) {
-    syncPill.textContent = getCloudEndpoint() ? '☁️' : '💾';
+    syncPill.innerHTML = `<i data-lucide="${getCloudEndpoint() ? 'cloud' : 'hard-drive'}" class="w-4 h-4"></i>`;
     syncPill.title = getCloudEndpoint() ? t.syncCloud : t.syncLocal;
   }
 
@@ -1030,7 +1030,7 @@ function renderShell() {
     const evoPill = document.getElementById('hud-evo-pill');
     if (evoPill) {
       const evo = getEvolutionInfo(lv.level);
-      evoPill.textContent = evo.tier >= 3 ? '👑III' : `⚡${evo.roman}`;
+      evoPill.textContent = evo.roman;
     }
     document.getElementById('hud-title').textContent = lv.title;
     document.getElementById('hud-xp-pill').textContent = t.xpNeverDrops;
@@ -1058,8 +1058,8 @@ function renderShell() {
     document.getElementById('hud-theme-switcher').innerHTML = state.profile.unlockedThemes.map(tid => {
       const th = THEMES[tid]; if (!th) return '';
       const isActive = state.profile.activeTheme === tid;
-      return `<button type="button" data-equip-theme="${tid}" class="btn-3d shrink-0 px-2.5 py-1 text-[11px] font-black flex items-center gap-1 ${isActive ? 'btn-gold' : 'btn-white'}"><span>${th.emoji}</span><span>${lang === 'en' ? th.shortEn : th.shortZh}</span></button>`;
-    }).join('') + `<button type="button" data-goto-theme-shop="1" class="btn-3d btn-white shrink-0 px-2.5 py-1 text-[11px] font-black text-muted">${t.moreThemes}</button>`;
+      return `<button type="button" data-equip-theme="${tid}" class="btn-3d shrink-0 px-2.5 py-1 text-xs font-bold flex items-center gap-1 ${isActive ? 'btn-gold' : 'btn-white'}"><span>${th.emoji}</span><span>${lang === 'en' ? th.shortEn : th.shortZh}</span></button>`;
+    }).join('') + `<button type="button" data-goto-theme-shop="1" class="btn-3d btn-white shrink-0 px-2.5 py-1 text-xs font-bold text-muted">${t.moreThemes}</button>`;
 
     /* kept inline */
     document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Sun 9 PM · ' : '周日 21:00 · '}${getCountdownText('weekly_sun')}`;
@@ -1069,14 +1069,14 @@ function renderShell() {
     document.getElementById('gold-chest-label').textContent = '👑 2,400';
 
     const sBtn = document.getElementById('silver-chest-btn'), sStat = document.getElementById('silver-chest-status');
-    if (state.profile.silverClaimed) { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-55'; sStat.textContent = '✓'; sBtn.disabled = true; }
-    else if (state.profile.weeklyPoints >= 1500) { sBtn.className = 'btn-3d btn-blue loot-pulse flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = '+100!'; sBtn.disabled = false; }
-    else { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; sStat.textContent = '🔒'; sBtn.disabled = true; }
+    if (state.profile.silverClaimed) { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5 opacity-55'; sStat.textContent = '✓'; sBtn.disabled = true; }
+    else if (state.profile.weeklyPoints >= 1500) { sBtn.className = 'btn-3d btn-blue loot-pulse flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5'; sStat.textContent = '+100!'; sBtn.disabled = false; }
+    else { sBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5'; sStat.textContent = '🔒'; sBtn.disabled = true; }
 
     const gBtn = document.getElementById('gold-chest-btn'), gStat = document.getElementById('gold-chest-status');
-    if (state.profile.goldClaimed) { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5 opacity-55'; gStat.textContent = '✓'; gBtn.disabled = true; }
-    else if (state.profile.weeklyPoints >= 2400) { gBtn.className = 'btn-3d btn-gold loot-pulse flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = '+200!'; gBtn.disabled = false; }
-    else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-black flex items-center justify-center gap-1.5'; gStat.textContent = '🔒'; gBtn.disabled = true; }
+    if (state.profile.goldClaimed) { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5 opacity-55'; gStat.textContent = '✓'; gBtn.disabled = true; }
+    else if (state.profile.weeklyPoints >= 2400) { gBtn.className = 'btn-3d btn-gold loot-pulse flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5'; gStat.textContent = '+200!'; gBtn.disabled = false; }
+    else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5'; gStat.textContent = '🔒'; gBtn.disabled = true; }
 
     const lootBanner = document.getElementById('loot-banner');
     lootBanner.classList.toggle('hidden', unclaimed.length === 0);
@@ -1114,7 +1114,7 @@ function renderShell() {
   document.getElementById('sidebar-nav').innerHTML = activeTabs.map(tab => `
     <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="btn-3d w-12 h-12 flex items-center justify-center relative ${tab.id === currentTab ? (isParent ? 'btn-purple' : 'btn-blue') : 'btn-white'}">
       ${tab.emoji ? `<span class="text-xl leading-none">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
-      ${tab.badge ? `<span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center border-2 border-white">${tab.badge}</span>` : ''}
+      ${tab.badge ? `<span class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#FF4B4B] text-white text-xs font-bold flex items-center justify-center border-2 border-white">${tab.badge}</span>` : ''}
     </button>
   `).join('');
 
@@ -1123,11 +1123,11 @@ function renderShell() {
   mobNav.innerHTML = activeTabs.map(tab => {
     const active = tab.id === currentTab;
     return `
-      <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-black transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
+      <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-bold transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
         ${tab.emoji ? `<span class="text-2xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
-        <span class="text-[10px] leading-tight truncate max-w-full">${tab.label}</span>
+        <span class="text-xs leading-tight truncate max-w-full">${tab.label}</span>
         ${active ? `<span class="w-5 h-1 rounded-full" style="background:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'};"></span>` : ''}
-        ${tab.badge ? `<span class="absolute top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#FF4B4B] text-white text-[10px] font-black flex items-center justify-center">${tab.badge}</span>` : ''}
+        ${tab.badge ? `<span class="absolute top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#FF4B4B] text-white text-xs font-bold flex items-center justify-center">${tab.badge}</span>` : ''}
       </button>
     `;
   }).join('');
@@ -1147,8 +1147,8 @@ function renderChildUnboundNotice() {
   const devId = getCaasiDeviceId();
   return `
     <div class="pop-card p-4 mb-4 border-2 border-[#FF9600]/40 bg-[#FF9600]/10 text-center space-y-1.5">
-      <div class="text-sm font-black">📱 ${lang === 'en' ? 'Device not assigned yet' : '这台设备还未绑定到具体孩子'}</div>
-      <div class="text-xs text-muted font-bold">${lang === 'en' ? 'Ask your parent to assign' : '请家长在「家长端 → 设置」中将'} <span class="px-2 py-0.5 rounded-lg bg-[var(--surface)] border font-black">${getCaasiDeviceLabel()} (${devId})</span> ${lang === 'en' ? 'to your profile.' : '绑定到对应孩子。'}</div>
+      <div class="text-sm font-bold">📱 ${lang === 'en' ? 'Device not assigned yet' : '这台设备还未绑定到具体孩子'}</div>
+      <div class="text-xs text-muted font-bold">${lang === 'en' ? 'Ask your parent to assign' : '请家长在「家长端 → 设置」中将'} <span class="px-2 py-0.5 rounded-lg bg-[var(--surface)] border font-bold">${getCaasiDeviceLabel()} (${devId})</span> ${lang === 'en' ? 'to your profile.' : '绑定到对应孩子。'}</div>
     </div>
   `;
 }
@@ -1173,17 +1173,17 @@ function renderChildTodayReview(container) {
     return `
       <button type="button" ${locked ? 'disabled' : `data-review-toggle="${q.id}"`} class="w-full text-left p-3 rounded-2xl border-2 flex items-center justify-between gap-3 transition-all ${locked ? 'opacity-55 cursor-not-allowed surface-alt' : (checked ? 'border-[#1CB0F6] bg-[#1CB0F6]/10' : 'surface-alt border-[var(--border)]')}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? '✓' : (checked ? '✓' : '')}</span>
+          <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-bold shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? '✓' : (checked ? '✓' : '')}</span>
           <span class="text-xl shrink-0">${q.icon || '⭐'}</span>
           <div class="min-w-0 flex-1">
-            <div class="text-sm font-black truncate">${taskTitle(q)}</div>
-            <div class="text-[11px] font-bold text-muted flex items-center gap-2">
+            <div class="text-sm font-bold truncate">${taskTitle(q)}</div>
+            <div class="text-xs font-bold text-muted flex items-center gap-2">
               <span>${q.basePoints} ${cCoinImg('w-3.5 h-3.5')}</span>
               ${pendingToday > 0 ? `<span class="text-[#FF9600]">⏳ ${lang === 'en' ? `${pendingToday} pending` : `待审批 ×${pendingToday}`}</span>` : ''}
             </div>
           </div>
         </div>
-        ${locked ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-[var(--surface)] border text-muted shrink-0">${pendingToday > 0 ? (lang === 'en' ? 'Pending' : '待审批') : (lang === 'en' ? 'Done' : '今日已达上限')}</span>` : ''}
+        ${locked ? `<span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[var(--surface)] border text-muted shrink-0">${pendingToday > 0 ? (lang === 'en' ? 'Pending' : '待审批') : (lang === 'en' ? 'Done' : '今日已达上限')}</span>` : ''}
       </button>
     `;
   }).join('');
@@ -1196,23 +1196,23 @@ function renderChildTodayReview(container) {
     <div class="pop-card p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-black flex items-center gap-2">📝 ${lang === 'en' ? "Today's Review" : '今日回顾'}</h2>
+          <h2 class="text-lg font-bold flex items-center gap-2">📝 ${lang === 'en' ? "Today's Review" : '今日回顾'}</h2>
           <p class="text-xs font-bold text-muted mt-0.5">${lang === 'en' ? 'Pick all daily quests you finished today and send together.' : '勾选今天完成的日常任务，一起发给家长审批'}</p>
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" data-review-select-all class="btn-3d btn-white px-2.5 py-1.5 text-xs font-black">${lang === 'en' ? 'All' : '全选'}</button>
-          <button type="button" data-review-clear class="btn-3d btn-white px-2.5 py-1.5 text-xs font-black">${lang === 'en' ? 'Clear' : '清空'}</button>
+          <button type="button" data-review-select-all class="btn-3d btn-white px-2.5 py-1.5 text-xs font-bold">${lang === 'en' ? 'All' : '全选'}</button>
+          <button type="button" data-review-clear class="btn-3d btn-white px-2.5 py-1.5 text-xs font-bold">${lang === 'en' ? 'Clear' : '清空'}</button>
         </div>
       </div>
       <div class="space-y-2">
         ${dailyTasks.length ? rowsHtml : `<div class="text-center py-8 text-xs font-bold text-muted">${lang === 'en' ? 'No daily quests yet' : '暂无日常任务'}</div>`}
       </div>
       <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3">
-        <div class="text-xs font-black text-muted">
+        <div class="text-xs font-bold text-muted">
           ${lang === 'en' ? `${selectedTasks.length} selected · +${totalPts}` : `已选 ${selectedTasks.length} 项 · +${totalPts}`} ${cCoinImg('w-3.5 h-3.5')}
         </div>
-        <button type="button" data-submit-today-review ${selectedTasks.length === 0 ? 'disabled' : ''} class="btn-3d btn-blue px-4 py-2.5 text-xs font-black ${selectedTasks.length === 0 ? 'opacity-45 cursor-not-allowed' : ''}">
-          📤 ${lang === 'en' ? `Send to Parent (${selectedTasks.length})` : `发送给家长 (${selectedTasks.length})`}
+        <button type="button" data-submit-today-review ${selectedTasks.length === 0 ? 'disabled' : ''} class="btn-3d btn-blue px-4 py-2.5 text-xs font-bold ${selectedTasks.length === 0 ? 'opacity-45 cursor-not-allowed' : ''}">
+          ${lang === 'en' ? `Send to Parent (${selectedTasks.length})` : `发送给家长 (${selectedTasks.length})`}
         </button>
       </div>
     </div>
@@ -1278,7 +1278,7 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${String(starF) === o.val ? 'btn-gold' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-bold ${String(starF) === o.val ? 'btn-gold' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   } else if (openMenu === 'domain') {
     const opts = [
@@ -1291,7 +1291,7 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-domain-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${domF === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-domain-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-bold ${domF === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   } else if (openMenu === 'zone') {
     const opts = [
@@ -1304,7 +1304,7 @@ function renderChildQuests(container) {
     ];
     dropdownHtml = `
       <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-black ${zoneF === o.val ? 'btn-green' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
+        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-bold ${zoneF === o.val ? 'btn-green' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
       </div>`;
   }
 
@@ -1314,12 +1314,12 @@ function renderChildQuests(container) {
     <!-- Excel-Style 3-Attribute Filter Header Bar (Stars × Type × Zone) -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" data-toggle-filter-menu="stars" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-blue' : 'btn-white'}">${starLabel} <span class="text-[10px]">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="domain" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-[10px]">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="zone" class="btn-3d px-2.5 h-9 text-xs font-black flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-[10px]">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
-        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-black text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
+        <button type="button" data-toggle-filter-menu="stars" class="btn-3d px-2.5 h-9 text-xs font-bold flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-blue' : 'btn-white'}">${starLabel} <span class="text-xs">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
+        <button type="button" data-toggle-filter-menu="domain" class="btn-3d px-2.5 h-9 text-xs font-bold flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-xs">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
+        <button type="button" data-toggle-filter-menu="zone" class="btn-3d px-2.5 h-9 text-xs font-bold flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-xs">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
+        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-bold text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
       </div>
-      <button id="child-open-adhoc-btn" type="button" title="${lang === 'en' ? 'Extra Quest' : '临时加餐'}" aria-label="Extra Quest" class="btn-3d btn-purple px-3.5 h-9 text-sm font-black flex items-center gap-1 whitespace-nowrap">⚡+</button>
+      <button id="child-open-adhoc-btn" type="button" title="${lang === 'en' ? 'Extra Quest' : '临时加餐'}" aria-label="Extra Quest" class="btn-3d btn-purple px-3.5 h-9 text-sm font-bold flex items-center gap-1 whitespace-nowrap">⚡+</button>
     </div>
     ${dropdownHtml}
 
@@ -1327,8 +1327,8 @@ function renderChildQuests(container) {
     ${filtered.length === 0 ? `
       <div class="pop-card p-6 text-center">
         <div class="text-3xl mb-2">🔍</div>
-        <p class="font-black text-sm mb-2">${lang === 'en' ? 'No quests match these filters' : '当前筛选条件下没有任务'}</p>
-        <button type="button" data-reset-all-filters="1" class="btn-3d btn-blue px-4 py-2 text-xs font-black">${lang === 'en' ? 'Show All Quests' : '显示全部任务'}</button>
+        <p class="font-bold text-sm mb-2">${lang === 'en' ? 'No quests match these filters' : '当前筛选条件下没有任务'}</p>
+        <button type="button" data-reset-all-filters="1" class="btn-3d btn-blue px-4 py-2 text-xs font-bold">${lang === 'en' ? 'Show All Quests' : '显示全部任务'}</button>
       </div>
     ` : `
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -1348,10 +1348,10 @@ function renderChildQuests(container) {
               <div class="flex items-center gap-3 min-w-0 pl-1">
                 <div class="w-12 h-12 rounded-2xl surface-alt border flex items-center justify-center text-2xl shrink-0">${q.icon || '⭐'}</div>
                 <div class="min-w-0">
-                  <h3 class="text-sm sm:text-base font-black leading-snug truncate">${taskTitle(q)}</h3>
+                  <h3 class="text-sm sm:text-base font-bold leading-snug truncate">${taskTitle(q)}</h3>
                   <div class="flex items-center gap-2 mt-1">
-                    <span class="text-xs font-black tabular-nums inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} +${getLiveTaskPoints(q)}</span>
-                    <span class="text-[11px] font-black tracking-tight opacity-80">${'★'.repeat(stars)}</span>
+                    <span class="text-xs font-bold tabular-nums inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} +${getLiveTaskPoints(q)}</span>
+                    <span class="text-xs font-bold tracking-tight opacity-80">${'★'.repeat(stars)}</span>
                     ${q.photoPolicy === 'required' ? `<span class="text-xs" title="Photo required">📸</span>` : ''}
                     ${q.deadlineType !== 'none' ? `<span class="text-xs opacity-75" title="${getCountdownText(q.deadlineType)}">⏰</span>` : ''}
                   </div>
@@ -1393,10 +1393,10 @@ function renderChildShop(container) {
                 <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
                 <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
               </div>
-              <h4 class="font-black text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
+              <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
               ${owned
-                ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-black text-xs">${equipped ? '✓ ON' : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
-                : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-black text-xs">🔒 ${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
+                ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? 'ON' : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
+                : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-bold text-xs">${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
               }
             </div>
           `;
@@ -1413,8 +1413,8 @@ function renderChildShop(container) {
       <!-- 1. Screen Time (Strict iPad 3 Options: 15m=150, 1h=400, All Day=2500) -->
       <div class="pop-card p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-base font-black">🎮 ${lang === 'en' ? 'Screen Time' : '屏幕时间'}</h3>
-          <span class="text-xs font-black inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} ${pts.toLocaleString()}</span>
+          <h3 class="text-base font-bold">🎮 ${lang === 'en' ? 'Screen Time' : '屏幕时间'}</h3>
+          <span class="text-xs font-bold inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} ${pts.toLocaleString()}</span>
         </div>
         <div class="grid grid-cols-3 gap-2.5">
           ${DIRECT_ST_CATALOG.map(item => {
@@ -1422,8 +1422,8 @@ function renderChildShop(container) {
             return `
               <button type="button" data-direct-st="${item.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-white' : 'btn-white opacity-45'} p-3 flex flex-col items-center justify-between gap-2 text-center">
                 <div class="w-12 h-12 rounded-2xl bg-gradient-to-b ${item.bg} border-2 flex items-center justify-center text-2xl" style="border-color:${item.border};">${item.emoji}</div>
-                <span class="text-sm font-black leading-tight">${lang === 'en' ? item.labelEn : item.labelZh}</span>
-                <span class="px-2.5 py-1 rounded-full text-xs font-black tabular-nums inline-flex items-center gap-1 ${canBuy ? 'bg-[#FFC800] text-[#3B2000]' : 'surface-alt text-muted'}">${cCoinImg('w-3.5 h-3.5')} ${item.cost.toLocaleString()}</span>
+                <span class="text-sm font-bold leading-tight">${lang === 'en' ? item.labelEn : item.labelZh}</span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums inline-flex items-center gap-1 ${canBuy ? 'bg-[#FFC800] text-[#3B2000]' : 'surface-alt text-muted'}">${cCoinImg('w-3.5 h-3.5')} ${item.cost.toLocaleString()}</span>
               </button>
             `;
           }).join('')}
@@ -1433,17 +1433,17 @@ function renderChildShop(container) {
       <!-- 2. Pocket Money (Strict $1 / $2 / $5 / $10 only, 100 C Coins = $1 AUD) -->
       <div class="pop-card p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-base font-black">💵 ${lang === 'en' ? 'Pocket Money' : '零花钱'}</h3>
-          <span class="text-xs font-black text-muted inline-flex items-center gap-1">100 ${cCoinImg('w-3.5 h-3.5')} = $1</span>
+          <h3 class="text-base font-bold">💵 ${lang === 'en' ? 'Pocket Money' : '零花钱'}</h3>
+          <span class="text-xs font-bold text-muted inline-flex items-center gap-1">100 ${cCoinImg('w-3.5 h-3.5')} = $1</span>
         </div>
         <div class="grid grid-cols-4 gap-2">
           ${DIRECT_PM_PRESETS.map(aud => {
             const cost = aud * 100;
             const canBuy = pts >= cost;
             return `
-              <button type="button" data-direct-pm="${aud}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-green' : 'btn-white opacity-45'} py-3 px-1 flex flex-col items-center gap-1 font-black">
+              <button type="button" data-direct-pm="${aud}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-green' : 'btn-white opacity-45'} py-3 px-1 flex flex-col items-center gap-1 font-bold">
                 <span class="text-lg leading-none">$${aud}</span>
-                <span class="text-[11px] opacity-90 inline-flex items-center gap-0.5">${cCoinImg('w-3 h-3')} ${cost}</span>
+                <span class="text-xs opacity-90 inline-flex items-center gap-0.5">${cCoinImg('w-3 h-3')} ${cost}</span>
               </button>
             `;
           }).join('')}
@@ -1453,15 +1453,15 @@ function renderChildShop(container) {
       <!-- 3. Pending Requests (Can be Cancelled / 收回 for instant refund before parent approves!) -->
       ${pendingReqs.length ? `
         <div class="pop-card-gold p-4">
-          <h4 class="text-sm font-black mb-2.5">⏳ ${lang === 'en' ? 'Waiting for Mum & Dad' : '等待爸妈批准'} (${pendingReqs.length})</h4>
+          <h4 class="text-sm font-bold mb-2.5">⏳ ${lang === 'en' ? 'Waiting for Mum & Dad' : '等待爸妈批准'} (${pendingReqs.length})</h4>
           <div class="space-y-2">
             ${pendingReqs.map(r => `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl surface-alt border">
                 <div class="min-w-0">
-                  <div class="font-black text-sm truncate">${r.type === 'ST' ? '🎮' : '💵'} ${r.rewardAmount}</div>
-                  <div class="text-[11px] font-bold text-muted inline-flex items-center gap-1">-${cCoinImg('w-3 h-3')} ${(r.pointsSpent || 0).toLocaleString()} · ${formatTime(r.createdAt)}</div>
+                  <div class="font-bold text-sm truncate">${r.type === 'ST' ? '🎮' : '💵'} ${r.rewardAmount}</div>
+                  <div class="text-xs font-bold text-muted inline-flex items-center gap-1">-${cCoinImg('w-3 h-3')} ${(r.pointsSpent || 0).toLocaleString()} · ${formatTime(r.createdAt)}</div>
                 </div>
-                <button type="button" data-cancel-request="${r.id}" class="btn-3d btn-white px-3 py-1.5 text-xs font-black text-[#FF4B4B] shrink-0">${lang === 'en' ? '↩ Cancel' : '↩ 收回'}</button>
+                <button type="button" data-cancel-request="${r.id}" class="btn-3d btn-white px-3 py-1.5 text-xs font-bold text-[#FF4B4B] shrink-0">${lang === 'en' ? '↩ Cancel' : '↩ 收回'}</button>
               </div>
             `).join('')}
           </div>
@@ -1503,23 +1503,23 @@ function renderChildHistory(container) {
 
   function renderSubStatusPill(s) {
     if (s.status === 'claimed') {
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black surface-alt border" style="color:var(--accent-3);">${lang === 'en' ? '✓ Claimed' : '✓ 已入账'}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold surface-alt border" style="color:var(--accent-3);">${lang === 'en' ? 'Claimed' : '已入账'}</span>`;
     }
     if (s.status === 'approved_unclaimed') {
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-[#FFC800] text-[#3B2000]">🎁 ${lang === 'en' ? 'Unclaimed' : '待领宝箱'}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FFC800] text-[#3B2000]">🎁 ${lang === 'en' ? 'Unclaimed' : '待领宝箱'}</span>`;
     }
     if (s.status === 'pending') {
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black surface-alt border text-muted">⏳ ${lang === 'en' ? 'Pending' : '待审批'}</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold surface-alt border text-muted">⏳ ${lang === 'en' ? 'Pending' : '待审批'}</span>`;
     }
-    return `<span class="px-2 py-0.5 rounded-full text-[10px] font-black surface-alt border" style="color:var(--accent-1);">✕ ${lang === 'en' ? 'Returned' : '已退回'}</span>`;
+    return `<span class="px-2 py-0.5 rounded-full text-xs font-bold surface-alt border" style="color:var(--accent-1);">✕ ${lang === 'en' ? 'Returned' : '已退回'}</span>`;
   }
 
   container.innerHTML = `
     <div class="space-y-4">
       <div class="pop-card p-3 flex items-center justify-between gap-2">
         <div class="grid grid-cols-2 gap-1.5 flex-1">
-          <button type="button" data-child-history-tab="tasks" class="btn-3d py-2 text-xs font-black ${subTab === 'tasks' ? 'btn-blue' : 'btn-white'}">✅ ${lang === 'en' ? 'Approved Tasks' : '审批记录'} (${summary.totalCount})</button>
-          <button type="button" data-child-history-tab="ledger" class="btn-3d py-2 text-xs font-black ${subTab === 'ledger' ? 'btn-blue' : 'btn-white'}">🪙 ${lang === 'en' ? 'Coin Ledger' : '积分账本'}</button>
+          <button type="button" data-child-history-tab="tasks" class="btn-3d py-2 text-xs font-bold ${subTab === 'tasks' ? 'btn-blue' : 'btn-white'}">✅ ${lang === 'en' ? 'Approved Tasks' : '审批记录'} (${summary.totalCount})</button>
+          <button type="button" data-child-history-tab="ledger" class="btn-3d py-2 text-xs font-bold ${subTab === 'ledger' ? 'btn-blue' : 'btn-white'}">🪙 ${lang === 'en' ? 'Coin Ledger' : '积分账本'}</button>
         </div>
       </div>
 
@@ -1527,33 +1527,33 @@ function renderChildHistory(container) {
         <div class="pop-card p-4 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-base font-black">${lang === 'en' ? 'Approved Task Log' : '已通过任务记录'}</h3>
-              <p class="text-[11px] font-bold text-muted">${lang === 'en' ? 'Matches Mum & Dad\'s Approval History for easy checking' : '与爸妈端审批记录同步，方便随时核对'}</p>
+              <h3 class="text-base font-bold">${lang === 'en' ? 'Approved Task Log' : '已通过任务记录'}</h3>
+              <p class="text-xs font-bold text-muted">${lang === 'en' ? 'Matches Mum & Dad\'s Approval History for easy checking' : '与爸妈端审批记录同步，方便随时核对'}</p>
             </div>
             <div class="flex items-center gap-1">
-              <button type="button" data-child-history-filter="approved" class="btn-3d px-2.5 py-1 text-[11px] font-black ${filterMode === 'approved' ? 'btn-green' : 'btn-white'}">${lang === 'en' ? 'Approved' : '已通过'}</button>
-              <button type="button" data-child-history-filter="all" class="btn-3d px-2.5 py-1 text-[11px] font-black ${filterMode === 'all' ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? 'All' : '全部'}</button>
+              <button type="button" data-child-history-filter="approved" class="btn-3d px-2.5 py-1 text-xs font-bold ${filterMode === 'approved' ? 'btn-green' : 'btn-white'}">${lang === 'en' ? 'Approved' : '已通过'}</button>
+              <button type="button" data-child-history-filter="all" class="btn-3d px-2.5 py-1 text-xs font-bold ${filterMode === 'all' ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? 'All' : '全部'}</button>
             </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <div class="p-2.5 rounded-2xl surface-alt border">
-              <div class="text-[10px] font-black text-muted">${lang === 'en' ? 'Today Approved' : '今日通过'}</div>
-              <div class="text-base font-black tabular-nums mt-0.5" style="color:var(--accent-3);">+${summary.todayPts.toLocaleString()} <span class="text-[11px] text-muted font-bold">(${summary.todayCount})</span></div>
+              <div class="text-xs font-bold text-muted">${lang === 'en' ? 'Today Approved' : '今日通过'}</div>
+              <div class="text-base font-bold tabular-nums mt-0.5" style="color:var(--accent-3);">+${summary.todayPts.toLocaleString()} <span class="text-xs text-muted font-bold">(${summary.todayCount})</span></div>
             </div>
             <div class="p-2.5 rounded-2xl surface-alt border">
-              <div class="text-[10px] font-black text-muted">${lang === 'en' ? 'Last 7 Days' : '近 7 天通过'}</div>
-              <div class="text-base font-black tabular-nums mt-0.5" style="color:var(--accent-gold-dark);">+${summary.weekPts.toLocaleString()} <span class="text-[11px] text-muted font-bold">(${summary.weekCount})</span></div>
+              <div class="text-xs font-bold text-muted">${lang === 'en' ? 'Last 7 Days' : '近 7 天通过'}</div>
+              <div class="text-base font-bold tabular-nums mt-0.5" style="color:var(--accent-gold-dark);">+${summary.weekPts.toLocaleString()} <span class="text-xs text-muted font-bold">(${summary.weekCount})</span></div>
             </div>
             ${summary.unclaimedCount > 0 ? `
               <button type="button" data-child-open-unclaimed class="col-span-2 sm:col-span-1 p-2.5 rounded-2xl pop-card-gold border text-left">
-                <div class="text-[10px] font-black" style="color:var(--accent-gold-dark);">🎁 ${lang === 'en' ? 'Ready to Claim' : '有待领宝箱'}</div>
-                <div class="text-sm font-black mt-0.5">${summary.unclaimedCount} ${lang === 'en' ? 'Tap to open →' : '项 · 点此领取 →'}</div>
+                <div class="text-xs font-bold" style="color:var(--accent-gold-dark);">🎁 ${lang === 'en' ? 'Ready to Claim' : '有待领宝箱'}</div>
+                <div class="text-sm font-bold mt-0.5">${summary.unclaimedCount} ${lang === 'en' ? 'Tap to open →' : '项 · 点此领取 →'}</div>
               </button>
             ` : `
               <div class="col-span-2 sm:col-span-1 p-2.5 rounded-2xl surface-alt border">
-                <div class="text-[10px] font-black text-muted">${lang === 'en' ? 'Total Approved' : '累计通过'}</div>
-                <div class="text-base font-black tabular-nums mt-0.5">${summary.totalCount} ${lang === 'en' ? 'tasks' : '项'}</div>
+                <div class="text-xs font-bold text-muted">${lang === 'en' ? 'Total Approved' : '累计通过'}</div>
+                <div class="text-base font-bold tabular-nums mt-0.5">${summary.totalCount} ${lang === 'en' ? 'tasks' : '项'}</div>
               </div>
             `}
           </div>
@@ -1568,8 +1568,8 @@ function renderChildHistory(container) {
               ${grouped.map(g => `
                 <div class="space-y-2">
                   <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-black text-muted">${formatDateGroupLabel(g.dateKey, lang)}</span>
-                    ${g.approvedPts > 0 ? `<span class="text-xs font-black tabular-nums" style="color:var(--accent-gold-dark);">+${g.approvedPts.toLocaleString()} ${t.ptsUnit}</span>` : ''}
+                    <span class="text-xs font-bold text-muted">${formatDateGroupLabel(g.dateKey, lang)}</span>
+                    ${g.approvedPts > 0 ? `<span class="text-xs font-bold tabular-nums" style="color:var(--accent-gold-dark);">+${g.approvedPts.toLocaleString()} ${t.ptsUnit}</span>` : ''}
                   </div>
                   <div class="space-y-2">
                     ${g.items.map(s => {
@@ -1581,14 +1581,14 @@ function renderChildHistory(container) {
                         <div class="p-3 rounded-2xl surface-alt border flex items-start justify-between gap-3 ${isRejected ? 'opacity-65' : ''}">
                           <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-1.5">
-                              <p class="font-black text-sm leading-snug">${s.taskTitle}</p>
+                              <p class="font-bold text-sm leading-snug">${s.taskTitle}</p>
                               ${renderSubStatusPill(s)}
                             </div>
-                            ${(s.checkedSubItems && s.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1">${s.checkedSubItems.map(z => `<span class="px-1.5 py-0.5 rounded-md surface-alt border text-[10px] font-bold text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
+                            ${(s.checkedSubItems && s.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1">${s.checkedSubItems.map(z => `<span class="px-1.5 py-0.5 rounded-md surface-alt border text-xs font-bold text-muted">${z}</span>`).join('')}</div>` : ''}
                             ${s.parentNote ? `<p class="text-xs font-bold text-muted mt-1">💬 ${s.parentNote}</p>` : ''}
-                            <p class="text-[11px] font-bold text-muted opacity-75 mt-1 tabular-nums">${formatTimeShort(getSubHistoryTs(s))}${adj !== 0 ? ` · ${adj > 0 ? '+' : ''}${adj} ${lang === 'en' ? 'bonus' : '调分'}` : ''}</p>
+                            <p class="text-xs font-bold text-muted opacity-75 mt-1 tabular-nums">${formatTimeShort(getSubHistoryTs(s))}${adj !== 0 ? ` · ${adj > 0 ? '+' : ''}${adj} ${lang === 'en' ? 'bonus' : '调分'}` : ''}</p>
                           </div>
-                          <span class="font-black text-base shrink-0 tabular-nums" style="color:${isRejected ? 'var(--accent-1)' : (isPending ? 'var(--ink-muted)' : 'var(--accent-3)')};">${isRejected ? '0' : `+${pts}`}</span>
+                          <span class="font-bold text-base shrink-0 tabular-nums" style="color:${isRejected ? 'var(--accent-1)' : (isPending ? 'var(--ink-muted)' : 'var(--accent-3)')};">${isRejected ? '0' : `+${pts}`}</span>
                         </div>
                       `;
                     }).join('')}
@@ -1597,22 +1597,22 @@ function renderChildHistory(container) {
               `).join('')}
             </div>
             ${filteredSubs.length > limit ? `
-              <button type="button" data-child-history-more class="btn-3d btn-white w-full py-2 text-xs font-black">${lang === 'en' ? `Show more (${filteredSubs.length - limit} left)` : `显示更多（还有 ${filteredSubs.length - limit} 条）`}</button>
+              <button type="button" data-child-history-more class="btn-3d btn-white w-full py-2 text-xs font-bold">${lang === 'en' ? `Show more (${filteredSubs.length - limit} left)` : `显示更多（还有 ${filteredSubs.length - limit} 条）`}</button>
             ` : ''}
           `}
         </div>
       ` : `
         <div class="pop-card p-4">
-          <h3 class="text-base font-black mb-3">${t.ledgerTitle}</h3>
+          <h3 class="text-base font-bold mb-3">${t.ledgerTitle}</h3>
           <div class="space-y-2.5">
             ${state.ledger.length === 0 ? `<div class="text-center py-8 surface-alt rounded-2xl border-2 border-dashed text-xs font-bold text-muted">${lang === 'en' ? 'No coin records yet' : '暂无积分记录'}</div>` : state.ledger.slice(0, 60).map(item => `
               <div class="flex items-start justify-between gap-3 p-3 rounded-2xl surface-alt border">
                 <div>
-                  <p class="font-black text-sm">${item.title}</p>
+                  <p class="font-bold text-sm">${item.title}</p>
                   ${item.note ? `<p class="text-xs font-bold text-muted mt-0.5">${item.note}</p>` : ''}
-                  <p class="text-[11px] font-bold text-muted opacity-75 mt-1">${formatTime(item.time)}</p>
+                  <p class="text-xs font-bold text-muted opacity-75 mt-1">${formatTime(item.time)}</p>
                 </div>
-                <span class="font-black text-base shrink-0 tabular-nums" style="color:${item.points >= 0 ? 'var(--accent-3)' : 'var(--accent-1)'};">${item.points >= 0 ? '+' : ''}${item.points} ${t.ptsUnit}</span>
+                <span class="font-bold text-base shrink-0 tabular-nums" style="color:${item.points >= 0 ? 'var(--accent-3)' : 'var(--accent-1)'};">${item.points >= 0 ? '+' : ''}${item.points} ${t.ptsUnit}</span>
               </div>
             `).join('')}
           </div>
@@ -1620,8 +1620,8 @@ function renderChildHistory(container) {
       `}
 
       <div class="pop-card p-4">
-        <h3 class="text-base font-black mb-2.5">${t.badgesTitle} (${state.profile.unlockedThemes.length}/7)</h3>
-        <div class="flex flex-wrap gap-2">${state.profile.badges.map(b => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-black" style="border-color:var(--gold-border);">${b}</span>`).join('')}</div>
+        <h3 class="text-base font-bold mb-2.5">${t.badgesTitle} (${state.profile.unlockedThemes.length}/7)</h3>
+        <div class="flex flex-wrap gap-2">${state.profile.badges.map(b => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${b}</span>`).join('')}</div>
       </div>
     </div>
   `;
