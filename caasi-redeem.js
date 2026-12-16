@@ -266,11 +266,11 @@
       container.innerHTML = `
         <div class="space-y-3.5">
           <div class="pop-card-gold p-4 sm:p-5 text-center">
-            <div class="text-xs font-black uppercase tracking-wider opacity-80">${lang === 'en' ? 'My C Coin Balance' : '我的 C Coin 余额'}</div>
-            <div class="mt-1.5 text-3xl sm:text-4xl font-black tabular-nums inline-flex items-center justify-center gap-2">
+            <div class="text-xs font-bold uppercase tracking-wider opacity-80">${lang === 'en' ? 'My C Coin Balance' : '我的 C Coin 余额'}</div>
+            <div class="mt-1.5 text-3xl sm:text-4xl font-bold tabular-nums inline-flex items-center justify-center gap-2">
               ${cCoinImg('w-8 h-8')} <span>${pts.toLocaleString()}</span>
             </div>
-            <p class="text-xs font-bold text-muted mt-1.5">${lang === 'en' ? 'Here is what your C Coins are worth right now!' : '看看你现在的 C Coin 可以换多少奖励吧！'}</p>
+            <p class="text-xs font-bold text-muted mt-1.5">${lang === 'en' ? 'Here is what your C Coins are worth right now!' : '看看你现在的 C Coin 可以换多少奖励吧'}</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-${Math.min(3, assets.length)} gap-3">
@@ -280,9 +280,9 @@
               return `
                 <div class="pop-card p-4 flex flex-col items-center text-center gap-2">
                   <div class="w-14 h-14 rounded-2xl surface-alt border-2 flex items-center justify-center text-3xl">${a.icon}</div>
-                  <div class="text-sm font-black">${assetName(a, lang)}</div>
-                  <div class="text-2xl font-black tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
-                  <span class="px-2.5 py-1 rounded-full surface-alt border text-[11px] font-black text-muted">${formatRateBadge(a, lang)}</span>
+                  <div class="text-sm font-bold">${assetName(a, lang)}</div>
+                  <div class="text-2xl font-bold tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
+                  <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-bold text-muted">${formatRateBadge(a, lang)}</span>
                 </div>
               `;
             }).join('')}
@@ -293,7 +293,7 @@
             <p class="text-xs font-bold text-muted leading-relaxed">
               ${lang === 'en'
                 ? 'Want to redeem your C Coins? Just tell Mum or Dad — they can redeem it directly for you on the Parent app!'
-                : '想兑换奖励吗？告诉爸爸妈妈，他们直接在家长端帮你兑换就好啦，不用自己操作！'}
+                : '想兑换奖励吗？告诉爸爸妈妈，他们直接在家长端帮你兑换就好啦，不用自己操作'}
             </p>
           </div>
         </div>
@@ -314,14 +314,14 @@
         <div class="pop-card-gold p-4 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-black">🎁 ${lang === 'en' ? 'Direct Redeem for Kid' : '直接帮小孩兑换'}</h2>
+              <h2 class="text-xl font-bold">🎁 ${lang === 'en' ? 'Direct Redeem for Kid' : '直接帮小孩兑换'}</h2>
               <p class="text-xs font-bold text-muted mt-0.5">${lang === 'en' ? 'Pick an asset below to redeem C Coins immediately — no child conversion needed.' : '家长直接选择下面任意奖励一键核销扣分，小孩无需自己折腾换算。'}</p>
             </div>
             <div class="flex items-center gap-2">
-              <div class="px-3.5 py-2 rounded-2xl surface-alt border-2 font-black text-base tabular-nums inline-flex items-center gap-1.5">
+              <div class="px-3.5 py-2 rounded-2xl surface-alt border-2 font-bold text-base tabular-nums inline-flex items-center gap-1.5">
                 ${cCoinImg('w-5 h-5')} <span>${pts.toLocaleString()}</span>
               </div>
-              <button type="button" id="goto-advanced-rates-btn" class="btn-3d btn-white px-3 py-2 text-xs font-black">⚙️ ${lang === 'en' ? 'Rates' : '汇率'}</button>
+              <button type="button" id="goto-advanced-rates-btn" class="btn-3d btn-white px-3 py-2 text-xs font-bold">${lang === 'en' ? 'Rates' : '汇率'}</button>
             </div>
           </div>
         </div>
@@ -337,11 +337,11 @@
                   <div class="flex items-center gap-2.5">
                     <div class="w-11 h-11 rounded-2xl surface-alt border-2 flex items-center justify-center text-2xl shrink-0">${a.icon}</div>
                     <div>
-                      <h3 class="font-black text-base leading-tight">${assetName(a, lang)}</h3>
-                      <div class="text-[11px] font-bold text-muted mt-0.5">${formatRateBadge(a, lang)}</div>
+                      <h3 class="font-bold text-base leading-tight">${assetName(a, lang)}</h3>
+                      <div class="text-xs font-bold text-muted mt-0.5">${formatRateBadge(a, lang)}</div>
                     </div>
                   </div>
-                  <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-black tabular-nums" style="color:var(--accent-gold-dark);">
+                  <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-bold tabular-nums" style="color:var(--accent-gold-dark);">
                     ${lang === 'en' ? 'Max' : '最多'} ${maxText}
                   </span>
                 </div>
@@ -352,9 +352,9 @@
                     const canAfford = pts >= cost;
                     return `
                       <button type="button" data-parent-quick-redeem="${a.id}" data-redeem-qty="${u}" ${canAfford ? '' : 'disabled'}
-                        class="btn-3d ${canAfford ? 'btn-green' : 'btn-white opacity-45'} py-2.5 px-1.5 flex flex-col items-center gap-0.5 font-black">
+                        class="btn-3d ${canAfford ? 'btn-green' : 'btn-white opacity-45'} py-2.5 px-1.5 flex flex-col items-center gap-0.5 font-bold">
                         <span class="text-sm leading-tight">${formatAssetValue(a, u, lang)}</span>
-                        <span class="text-[10px] opacity-90 tabular-nums">-${cost.toLocaleString()}</span>
+                        <span class="text-xs opacity-90 tabular-nums">-${cost.toLocaleString()}</span>
                       </button>
                     `;
                   }).join('')}
@@ -363,8 +363,8 @@
                 <div class="flex items-center gap-2 pt-2 border-t border-[var(--border)]">
                   <input type="number" step="any" min="0.5" placeholder="${lang === 'en' ? `Custom (${unitLabel})` : `自定义 (${unitLabel})`}"
                     data-custom-redeem-input="${a.id}"
-                    class="theme-input flex-1 min-w-0 px-3 py-2 text-xs font-black">
-                  <button type="button" data-parent-custom-redeem="${a.id}" class="btn-3d btn-blue px-3.5 py-2 text-xs font-black shrink-0">
+                    class="theme-input flex-1 min-w-0 px-3 py-2 text-xs font-bold">
+                  <button type="button" data-parent-custom-redeem="${a.id}" class="btn-3d btn-blue px-3.5 py-2 text-xs font-bold shrink-0">
                     ${lang === 'en' ? 'Redeem' : '立即兑换'}
                   </button>
                 </div>
@@ -375,17 +375,17 @@
 
         ${legacyPending.length ? `
           <div class="pop-card p-4">
-            <h3 class="text-sm font-black mb-2.5">⏳ ${lang === 'en' ? 'Legacy Pending Requests' : '历史待处理申请'} (${legacyPending.length})</h3>
+            <h3 class="text-sm font-bold mb-2.5">⏳ ${lang === 'en' ? 'Legacy Pending Requests' : '历史待处理申请'} (${legacyPending.length})</h3>
             <div class="space-y-2">
               ${legacyPending.map(r => `
                 <div class="p-3 rounded-xl surface-alt border flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div class="font-black text-sm">${r.rewardAmount} (-${(r.pointsSpent || 0).toLocaleString()} C Coins)</div>
-                    <div class="text-[11px] font-bold text-muted">${formatTime(r.createdAt)}</div>
+                    <div class="font-bold text-sm">${r.rewardAmount} (-${(r.pointsSpent || 0).toLocaleString()} C Coins)</div>
+                    <div class="text-xs font-bold text-muted">${formatTime(r.createdAt)}</div>
                   </div>
                   <div class="flex items-center gap-1.5">
-                    <button type="button" data-reject-spend="${r.id}" class="btn-3d btn-white px-2.5 py-1.5 text-xs font-black text-[#FF4B4B]">${lang === 'en' ? '✕ Refund' : '✕ 退分'}</button>
-                    <button type="button" data-approve-spend="${r.id}" class="btn-3d btn-green px-3 py-1.5 text-xs font-black">${lang === 'en' ? '✓ Approve' : '✓ 通过'}</button>
+                    <button type="button" data-reject-spend="${r.id}" class="btn-3d btn-white px-2.5 py-1.5 text-xs font-bold text-[#FF4B4B]">${lang === 'en' ? '✕ Refund' : '✕ 退分'}</button>
+                    <button type="button" data-approve-spend="${r.id}" class="btn-3d btn-green px-3 py-1.5 text-xs font-bold">${lang === 'en' ? 'Approve' : '通过'}</button>
                   </div>
                 </div>
               `).join('')}
@@ -394,7 +394,7 @@
         ` : ''}
 
         <div class="pop-card p-4">
-          <h3 class="text-sm font-black mb-2.5">🧾 ${lang === 'en' ? 'Recent Redemptions' : '最近兑换记录'}</h3>
+          <h3 class="text-sm font-bold mb-2.5">${lang === 'en' ? 'Recent Redemptions' : '最近兑换记录'}</h3>
           ${recentHistory.length === 0
             ? `<p class="text-xs font-bold text-muted py-4 text-center">${lang === 'en' ? 'No redemptions yet.' : '还没有兑换记录。'}</p>`
             : `<div class="space-y-2">
@@ -403,10 +403,10 @@
                   return `
                     <div class="p-2.5 rounded-xl surface-alt border flex items-center justify-between gap-2">
                       <div class="min-w-0">
-                        <div class="font-black text-xs sm:text-sm truncate">${r.assetIcon || (r.type === 'ST' ? '🎮' : '💵')} ${lbl}</div>
-                        <div class="text-[11px] font-bold text-muted">${formatTime(r.fulfilledAt || r.createdAt)}</div>
+                        <div class="font-bold text-xs sm:text-sm truncate">${r.assetIcon || (r.type === 'ST' ? '🎮' : '💵')} ${lbl}</div>
+                        <div class="text-xs font-bold text-muted">${formatTime(r.fulfilledAt || r.createdAt)}</div>
                       </div>
-                      <span class="text-xs font-black tabular-nums shrink-0" style="color:#EF4444;">-${(r.pointsSpent || 0).toLocaleString()}</span>
+                      <span class="text-xs font-bold tabular-nums shrink-0" style="color:#EF4444;">-${(r.pointsSpent || 0).toLocaleString()}</span>
                     </div>
                   `;
                 }).join('')}
@@ -440,10 +440,10 @@
     details.innerHTML = `
       <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
         <div>
-          <h3 class="text-lg font-black">⚙️ ${isEn ? 'Advanced Settings · Exchange Rates & Assets' : '高级进阶设置 · 汇率与可兑换资产'}</h3>
+          <h3 class="text-lg font-bold">${isEn ? 'Advanced Settings · Exchange Rates & Assets' : '高级进阶设置 · 汇率与可兑换资产'}</h3>
           <p class="text-xs font-bold text-muted mt-0.5">${isEn ? 'Configure exchange rates and up to 3 redeemable assets (bilingual presets or custom).' : '设置 C Coin 汇率，以及最多 3 种可兑换资产（内置中英双语选项与图标，也支持自定义）。'}</p>
         </div>
-        <span class="px-2.5 py-1 rounded-xl surface-alt border text-xs font-black shrink-0">${isEn ? 'Expand ▾' : '展开 ▾'}</span>
+        <span class="px-2.5 py-1 rounded-xl surface-alt border text-xs font-bold shrink-0">${isEn ? 'Expand ▾' : '展开 ▾'}</span>
       </summary>
 
       <div class="mt-4 pt-4 border-t border-[var(--border)] space-y-3.5">
@@ -456,22 +456,22 @@
               <div class="flex items-center justify-between gap-2">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" data-slot-enabled="${idx}" ${slot.enabled ? 'checked' : ''} class="w-4 h-4 accent-blue-600">
-                  <span class="font-black text-sm">${isEn ? `Asset ${idx + 1}` : `资产 ${idx + 1}`} ${resolved.icon}</span>
+                  <span class="font-bold text-sm">${isEn ? `Asset ${idx + 1}` : `资产 ${idx + 1}`} ${resolved.icon}</span>
                 </label>
-                <span class="text-[11px] font-bold text-muted">${slot.enabled ? (isEn ? 'Enabled' : '已启用') : (isEn ? 'Hidden' : '未启用')}</span>
+                <span class="text-xs font-bold text-muted">${slot.enabled ? (isEn ? 'Enabled' : '已启用') : (isEn ? 'Hidden' : '未启用')}</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-[11px] font-black text-muted mb-1">${isEn ? 'Asset Type (Bilingual Preset)' : '资产类型（下拉选项 · 自动中英翻译）'}</label>
-                  <select data-slot-preset="${idx}" class="theme-input w-full px-3 py-2 text-xs font-black">
+                  <label class="block text-xs font-bold text-muted mb-1">${isEn ? 'Asset Type (Bilingual Preset)' : '资产类型（下拉选项 · 自动中英翻译）'}</label>
+                  <select data-slot-preset="${idx}" class="theme-input w-full px-3 py-2 text-xs font-bold">
                     ${presetOptions.map(po => `<option value="${po.preset}" ${slot.preset === po.preset ? 'selected' : ''}>${po.icon} ${po.nameZh} / ${po.nameEn}</option>`).join('')}
-                    <option value="custom" ${isCustom ? 'selected' : ''}>✨ ${isEn ? 'Custom Asset...' : '自定义资产…'}</option>
+                    <option value="custom" ${isCustom ? 'selected' : ''}>${isEn ? 'Custom Asset...' : '自定义资产…'}</option>
                   </select>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-black text-muted mb-1">${isEn ? `Exchange Rate (C Coins per 1 ${unitHint})` : `汇率（多少 C Coins = 1 ${unitHint}）`}</label>
-                  <input type="number" min="1" max="100000" data-slot-rate="${idx}" value="${slot.coinsPerUnit}" class="theme-input w-full px-3 py-2 text-xs font-black">
+                  <label class="block text-xs font-bold text-muted mb-1">${isEn ? `Exchange Rate (C Coins per 1 ${unitHint})` : `汇率（多少 C Coins = 1 ${unitHint}）`}</label>
+                  <input type="number" min="1" max="100000" data-slot-rate="${idx}" value="${slot.coinsPerUnit}" class="theme-input w-full px-3 py-2 text-xs font-bold">
                 </div>
               </div>
 
@@ -479,21 +479,21 @@
                 <div class="oura-collapse-inner space-y-2 pt-2 border-t border-[var(--border)]">
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
-                      <label class="block text-[10px] font-black text-muted mb-1">${isEn ? 'Icon' : '图标'}</label>
+                      <label class="block text-xs font-bold text-muted mb-1">${isEn ? 'Icon' : '图标'}</label>
                       <input type="hidden" data-slot-cicon="${idx}" value="${slot.customIcon || '⭐'}">
-                      <button type="button" data-slot-cicon-btn="${idx}" class="theme-input w-full px-2.5 py-1.5 text-base font-black flex items-center justify-center">${slot.customIcon || '⭐'}</button>
+                      <button type="button" data-slot-cicon-btn="${idx}" class="theme-input w-full px-2.5 py-1.5 text-base font-bold flex items-center justify-center">${slot.customIcon || '⭐'}</button>
                     </div>
                     <div>
-                      <label class="block text-[10px] font-black text-muted mb-1">中文名称</label>
-                      <input type="text" data-slot-czh="${idx}" value="${slot.customNameZh || ''}" placeholder="如：乐高基金" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+                      <label class="block text-xs font-bold text-muted mb-1">中文名称</label>
+                      <input type="text" data-slot-czh="${idx}" value="${slot.customNameZh || ''}" placeholder="如：乐高基金" class="theme-input w-full px-2.5 py-1.5 text-xs font-bold">
                     </div>
                     <div>
-                      <label class="block text-[10px] font-black text-muted mb-1">English Name</label>
-                      <input type="text" data-slot-cen="${idx}" value="${slot.customNameEn || ''}" placeholder="e.g. LEGO Fund" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+                      <label class="block text-xs font-bold text-muted mb-1">English Name</label>
+                      <input type="text" data-slot-cen="${idx}" value="${slot.customNameEn || ''}" placeholder="e.g. LEGO Fund" class="theme-input w-full px-2.5 py-1.5 text-xs font-bold">
                     </div>
                     <div>
-                      <label class="block text-[10px] font-black text-muted mb-1">${isEn ? 'Unit (e.g. $, min)' : '单位（如 $、分钟）'}</label>
-                      <input type="text" maxlength="8" data-slot-cunit="${idx}" value="${slot.customUnit || ''}" placeholder="$ / min / 次" class="theme-input w-full px-2.5 py-1.5 text-xs font-black">
+                      <label class="block text-xs font-bold text-muted mb-1">${isEn ? 'Unit (e.g. $, min)' : '单位（如 $、分钟）'}</label>
+                      <input type="text" maxlength="8" data-slot-cunit="${idx}" value="${slot.customUnit || ''}" placeholder="$ / min / 次" class="theme-input w-full px-2.5 py-1.5 text-xs font-bold">
                     </div>
                   </div>
                   <div data-slot-cicon-drawer="${idx}" class="oura-collapse">
@@ -510,8 +510,8 @@
         }).join('')}
 
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" id="save-advanced-assets-btn" class="btn-3d btn-blue px-4 py-2.5 text-xs font-black">💾 ${isEn ? 'Save & Sync to Firebase' : '保存进阶设置并同步到 Firebase'}</button>
-          <button type="button" id="reset-advanced-assets-btn" class="btn-3d btn-white px-3.5 py-2.5 text-xs font-black">${isEn ? '↺ Reset Defaults' : '↺ 恢复默认'}</button>
+          <button type="button" id="save-advanced-assets-btn" class="btn-3d btn-blue px-4 py-2.5 text-xs font-bold">💾 ${isEn ? 'Save & Sync to Firebase' : '保存进阶设置并同步到 Firebase'}</button>
+          <button type="button" id="reset-advanced-assets-btn" class="btn-3d btn-white px-3.5 py-2.5 text-xs font-bold">${isEn ? '↺ Reset Defaults' : '↺ 恢复默认'}</button>
         </div>
       </div>
     `;
@@ -652,7 +652,7 @@
       state.profile.redeemAssets = updated;
       saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
-      showToast(activeLang() === 'en' ? 'Exchange rates & assets saved to Firebase!' : '汇率与资产配置已保存并同步到 Firebase！', 'gold');
+      showToast(activeLang() === 'en' ? 'Exchange rates & assets saved to Firebase!' : '汇率与资产配置已保存并同步到 Firebase', 'gold');
       window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
       window.renderShell();
       return;
