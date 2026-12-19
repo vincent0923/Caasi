@@ -569,6 +569,8 @@
   }
 
   /* ===== 5. Delegated Event Listeners ===== */
+  const QUICK_TAP_COOLDOWN_MS = 300;
+  const lastQuickTapByAsset = Object.create(null);
   document.addEventListener('change', (e) => {
     const sel = e.target.closest('[data-slot-preset]');
     if (sel) {
@@ -609,10 +611,21 @@
     if (qBtn) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (qBtn.disabled) return;
       const aid = qBtn.getAttribute('data-parent-quick-redeem');
-      const qty = qBtn.getAttribute('data-redeem-qty');
+      const now = Date.now();
+      const lastAt = lastQuickTapByAsset[aid] || 0;
+      if (now - lastAt < QUICK_TAP_COOLDOWN_MS) return;
+      const addQty = Number(qBtn.getAttribute('data-redeem-qty'));
+      if (!Number.isFinite(addQty) || addQty <= 0) return;
+      lastQuickTapByAsset[aid] = now;
       const inp = document.querySelector(`[data-custom-redeem-input="${aid}"]`);
-      if (inp) inp.value = qty;
+      if (inp) {
+        const cur = Number(inp.value);
+        const base = Number.isFinite(cur) && cur > 0 ? cur : 0;
+        const next = Math.round((base + addQty) * 1000) / 1000;
+        inp.value = String(next);
+      }
       document.querySelectorAll(`[data-parent-quick-redeem="${aid}"]`).forEach(b => b.classList.remove('is-selected'));
       qBtn.classList.add('is-selected');
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
