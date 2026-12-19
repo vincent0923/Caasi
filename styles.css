@@ -937,3 +937,34 @@ body {
 
 /* Unslop v50: CJK weight & hierarchy restraint */
 .font-black { font-weight: 700; }
+
+/* Caasi v51: Parent Redeem Preset Selection & 1s Long-Press Hold Button */
+.caasi-hold-btn {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.caasi-hold-btn .hold-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #16A34A 0%, #22C55E 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 0;
+}
+.caasi-hold-btn .hold-label {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.caasi-hold-btn.is-holding {
+  transform: translateY(2px) scale(0.98);
+}
+[data-parent-quick-redeem].is-selected {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 5px #16A34A;
+  transform: translateY(1px) scale(0.98);
+}
