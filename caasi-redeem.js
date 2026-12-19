@@ -364,8 +364,9 @@
                   <input type="number" step="any" min="0.5" placeholder="${lang === 'en' ? `Custom (${unitLabel})` : `自定义 (${unitLabel})`}"
                     data-custom-redeem-input="${a.id}"
                     class="theme-input flex-1 min-w-0 px-3 py-2 text-xs font-bold">
-                  <button type="button" data-parent-custom-redeem="${a.id}" class="btn-3d btn-blue px-3.5 py-2 text-xs font-bold shrink-0">
-                    ${lang === 'en' ? 'Redeem' : '立即兑换'}
+                  <button type="button" data-parent-custom-redeem="${a.id}" class="btn-3d btn-blue caasi-hold-btn px-3.5 py-2 text-xs font-bold shrink-0" aria-label="${lang === 'en' ? 'Hold 1 second to confirm redeem' : '长按1秒确定兑换'}">
+                    <span class="hold-fill" aria-hidden="true"></span>
+                    <span class="hold-label">${lang === 'en' ? 'Confirm Redeem' : '确定兑换'}</span>
                   </button>
                 </div>
               </div>
@@ -608,7 +609,13 @@
     if (qBtn) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      performParentDirectRedeem(qBtn.getAttribute('data-parent-quick-redeem'), qBtn.getAttribute('data-redeem-qty'));
+      const aid = qBtn.getAttribute('data-parent-quick-redeem');
+      const qty = qBtn.getAttribute('data-redeem-qty');
+      const inp = document.querySelector(`[data-custom-redeem-input="${aid}"]`);
+      if (inp) inp.value = qty;
+      document.querySelectorAll(`[data-parent-quick-redeem="${aid}"]`).forEach(b => b.classList.remove('is-selected'));
+      qBtn.classList.add('is-selected');
+      if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
       return;
     }
 
@@ -616,9 +623,6 @@
     if (cBtn) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const aid = cBtn.getAttribute('data-parent-custom-redeem');
-      const inp = document.querySelector(`[data-custom-redeem-input="${aid}"]`);
-      performParentDirectRedeem(aid, inp ? inp.value : 0);
       return;
     }
 
@@ -671,6 +675,110 @@
       return;
     }
   }, true);
+
+
+  /* ===== 6. Long-Press (1s) Confirmation for Parent Direct Redeem ===== */
+  const HOLD_DURATION_MS = 1000;
+  let activeHold = null;
+
+  function cancelActiveHold(showHint = false) {
+    if (!activeHold) return;
+    const { btn, fill, timer, startAt } = activeHold;
+    clearTimeout(timer);
+    const elapsed = Date.now() - startAt;
+    activeHold = null;
+    if (btn) btn.classList.remove('is-holding');
+    if (fill) {
+      fill.style.transition = 'transform 180ms ease-out';
+      fill.style.transform = 'scaleX(0)';
+    }
+    if (showHint && elapsed >= 40 && elapsed < HOLD_DURATION_MS - 30) {
+      const lang = activeLang();
+      showToast(lang === 'en' ? 'Hold for 1 second to confirm' : '请长按 1 秒描满后兑换', 'info');
+    }
+  }
+
+  document.addEventListener('input', (e) => {
+    const inp = e.target.closest('[data-custom-redeem-input]');
+    if (!inp) return;
+    const aid = inp.getAttribute('data-custom-redeem-input');
+    const val = String(inp.value || '').trim();
+    document.querySelectorAll(`[data-parent-quick-redeem="${aid}"]`).forEach(b => {
+      b.classList.toggle('is-selected', val !== '' && Number(b.getAttribute('data-redeem-qty')) === Number(val));
+    });
+  }, true);
+
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('[data-parent-custom-redeem]')) {
+      e.preventDefault();
+    }
+  }, true);
+
+  document.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('[data-parent-custom-redeem]');
+    if (!btn || btn.disabled) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    const aid = btn.getAttribute('data-parent-custom-redeem');
+    const inp = document.querySelector(`[data-custom-redeem-input="${aid}"]`);
+    const qty = Number(inp ? inp.value : 0);
+    const asset = getResolvedAssets().find(a => a.id === aid);
+    const lang = activeLang();
+
+    if (!asset || !Number.isFinite(qty) || qty <= 0) {
+      e.preventDefault();
+      if (typeof AudioEngine !== 'undefined') AudioEngine.error();
+      showToast(lang === 'en' ? 'Select a preset or enter a valid amount' : '请先选择预设或输入有效的兑换数量', 'warn');
+      return;
+    }
+    const cost = Math.round(qty * asset.coinsPerUnit);
+    const pts = Number(state.profile.currentPoints) || 0;
+    if (cost <= 0 || pts < cost) {
+      e.preventDefault();
+      if (typeof AudioEngine !== 'undefined') AudioEngine.error();
+      showToast(
+        lang === 'en'
+          ? `Not enough C Coins (need ${cost.toLocaleString()}, have ${pts.toLocaleString()})`
+          : `C Coin 不足（需要 ${cost.toLocaleString()}，当前仅有 ${pts.toLocaleString()}）`,
+        'warn'
+      );
+      return;
+    }
+
+    cancelActiveHold(false);
+    const fill = btn.querySelector('.hold-fill');
+    btn.classList.add('is-holding');
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.transform = 'scaleX(0)';
+      void fill.offsetWidth;
+      fill.style.transition = `transform ${HOLD_DURATION_MS}ms linear`;
+      fill.style.transform = 'scaleX(1)';
+    }
+    if (navigator.vibrate) {
+      try { navigator.vibrate(12); } catch (err) {}
+    }
+
+    const startAt = Date.now();
+    const timer = setTimeout(() => {
+      activeHold = null;
+      btn.classList.remove('is-holding');
+      if (navigator.vibrate) {
+        try { navigator.vibrate([25, 35, 25]); } catch (err) {}
+      }
+      performParentDirectRedeem(aid, qty);
+    }, HOLD_DURATION_MS);
+
+    activeHold = { btn, fill, timer, startAt, pointerId: e.pointerId };
+  }, true);
+
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(evtName => {
+    document.addEventListener(evtName, (e) => {
+      if (!activeHold) return;
+      if (evtName === 'pointerleave' && e.target !== activeHold.btn) return;
+      cancelActiveHold(evtName === 'pointerup');
+    }, true);
+  });
 
   // Initial sync on boot
   ensureRedeemAssets();
