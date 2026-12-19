@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v50';
+  const APP_VER = 'v51';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -345,7 +345,7 @@
   }
   injectLayoutStyles();
 
-  async function forceRefreshPwaAndFirebase(customMsg) {
+  async function forceRefreshPwaAndFirebase(customMsg, isAuto = false) {
     const lang = activeLang();
     const msg = customMsg || (lang === 'en' ? 'Syncing Firebase & refreshing PWA...' : '正在刷新 Firebase 数据与最新 PWA 版本…');
     if (typeof showToast === 'function') showToast(msg, 'info');
@@ -357,7 +357,7 @@
         ]);
       }
     } catch (e) {}
-    try { sessionStorage.removeItem('caasi_auto_reloaded_v'); } catch (e) {}
+    if (!isAuto) { try { sessionStorage.removeItem('caasi_auto_reloaded_v'); } catch (e) {} }
     try {
       if ('caches' in window) {
         const keys = await caches.keys();
@@ -1091,7 +1091,7 @@
           if (sessionStorage.getItem('caasi_auto_reloaded_v') === remoteVer) return;
           sessionStorage.setItem('caasi_auto_reloaded_v', remoteVer);
         } catch (e) {}
-        await forceRefreshPwaAndFirebase(activeLang() === 'en' ? `Updating to ${remoteVer}...` : `发现新版本 ${remoteVer}，正在自动刷新…`);
+        await forceRefreshPwaAndFirebase(activeLang() === 'en' ? `Updating to ${remoteVer}...` : `发现新版本 ${remoteVer}，正在自动刷新…`, true);
       }
     } catch (e) {}
   }
