@@ -1,17 +1,18 @@
-const CACHE_NAME = 'caasi-v52';
+const CACHE_NAME = 'caasi-v53';
 const ASSET_CACHE = 'caasi-assets-v1';
 const CORE = [
   './',
   './index.html',
   './parent.html',
-  './styles.css?v=52',
-  './caasi-assets.js?v=52',
-  './caasi-data.js?v=52',
-  './caasi-core.js?v=52',
-  './caasi-ui.js?v=52',
-  './caasi-edition.js?v=52',
-  './caasi-redeem.js?v=52',
-  './caasi-parent-oura.js?v=52',
+  './styles.css?v=53',
+  './caasi-assets.js?v=53',
+  './caasi-data.js?v=53',
+  './caasi-core.js?v=53',
+  './caasi-ui.js?v=53',
+  './caasi-edition.js?v=53',
+  './caasi-redeem.js?v=53',
+  './caasi-parent-oura.js?v=53',
+  './caasi-adaptive.js?v=53',
   './manifest.webmanifest',
   './manifest-parent.webmanifest',
   './icon-c-coin.svg',
