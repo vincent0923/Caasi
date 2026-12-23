@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================
-   CAASI ADAPTIVE ENGINE (v53)
+   CAASI ADAPTIVE ENGINE (v54)
    - Toggleable ON/OFF per family, per-kid approved overrides
    - Prompts to analyze past 50 task requests (Yes/No) on enable
    - Visual-first Review Modal (flowchart, bars, icons, arrows)
@@ -255,6 +255,7 @@
     });
   }
 
+  // Export core API globally
   window.getAdaptiveEngineConfig = getAdaptiveEngineConfig;
   window.getAdaptiveKidId = getAdaptiveKidId;
   window.getAdaptiveEligibleClaims = getAdaptiveEligibleClaims;
@@ -264,6 +265,7 @@
   window.getAdaptiveTaskInfo = getAdaptiveTaskInfo;
   window.clearAdaptiveOverrideForTask = clearAdaptiveOverrideForTask;
 
+  // Hook getLiveTaskPoints cleanly
   const origGetLiveTaskPoints = window.getLiveTaskPoints;
   window.getLiveTaskPoints = function (q) {
     if (!q) return 0;
@@ -273,24 +275,118 @@
     return getAdaptiveTaskInfo(q).livePoints;
   };
 
+  // Hook Firebase pushToCloud / pullFromCloud + Realtime SSE so parent changes reflect on child immediately
+  function isParentClient() {
+    return (window.CAASI_APP_EDITION === 'parent') || (typeof state !== 'undefined' && state && state.mode === 'parent');
+  }
+
+  function normalizeRemoteAdaptive(remoteCfg) {
+    const norm = Object.assign(defaultAdaptiveConfig(), (remoteCfg && typeof remoteCfg === 'object') ? remoteCfg : {});
+    if (!norm.appliedByKid || typeof norm.appliedByKid !== 'object') norm.appliedByKid = {};
+    return norm;
+  }
+
+  function applyRemoteAdaptiveConfig(remoteCfg, force = false) {
+    if (!remoteCfg || typeof remoteCfg !== 'object') return false;
+    const current = getAdaptiveEngineConfig();
+    const norm = normalizeRemoteAdaptive(remoteCfg);
+    const localTs = Number(current.updatedAt) || 0;
+    const remoteTs = Number(norm.updatedAt) || 0;
+    const changedContent = JSON.stringify(norm) !== JSON.stringify(current);
+    // Child device never edits adaptiveEngine; treat cloud config as authoritative (immune to clock skew)
+    const shouldApply = isParentClient()
+      ? ((force && changedContent) || remoteTs > localTs)
+      : changedContent;
+    if (!shouldApply) return false;
+    state.adaptiveEngine = norm;
+    try {
+      if (typeof STORAGE_KEY !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      else if (typeof saveState === 'function') saveState(false);
+    } catch (e) {}
+    if (typeof isUserInteractingWithUI === 'function' && isUserInteractingWithUI()) {
+      window.__caasiPendingRender = true;
+    } else if (typeof renderShell === 'function') {
+      window.__caasiPendingRender = false;
+      renderShell();
+    }
+    return true;
+  }
+
+  async function pullAdaptiveConfigFromCloud(force = false) {
+    try {
+      if (typeof getCloudBaseParts !== 'function') return false;
+      const parts = getCloudBaseParts();
+      if (!parts) return false;
+      const r = await fetch(`${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`, { cache: 'no-store' });
+      if (!r.ok) return false;
+      const remoteCfg = await r.json();
+      return applyRemoteAdaptiveConfig(remoteCfg, force);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.pullAdaptiveConfigFromCloud = pullAdaptiveConfigFromCloud;
+
+  // Firebase RTDB REST SSE live stream for instant (<1s) adaptive sync to child devices
+  let adaptiveSSE = null;
+  let adaptiveSSEKey = '';
+  function ensureAdaptiveRealtimeStream() {
+    try {
+      if (typeof EventSource === 'undefined' || typeof getCloudBaseParts !== 'function') return;
+      const parts = getCloudBaseParts();
+      if (!parts) {
+        if (adaptiveSSE) { adaptiveSSE.close(); adaptiveSSE = null; adaptiveSSEKey = ''; }
+        return;
+      }
+      const key = `${parts.base}|${parts.code}`;
+      if (adaptiveSSE && adaptiveSSEKey === key && adaptiveSSE.readyState !== 2) return;
+      if (adaptiveSSE) { try { adaptiveSSE.close(); } catch (e) {} adaptiveSSE = null; }
+      adaptiveSSEKey = key;
+      const url = `${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`;
+      const es = new EventSource(url);
+      adaptiveSSE = es;
+      const handleStreamEvent = (ev) => {
+        try {
+          if (!ev || !ev.data) return;
+          const payload = JSON.parse(ev.data);
+          if (payload && payload.path === '/' && payload.data && typeof payload.data === 'object') {
+            applyRemoteAdaptiveConfig(payload.data, true);
+          } else {
+            pullAdaptiveConfigFromCloud(true);
+          }
+        } catch (e) {}
+      };
+      es.addEventListener('put', handleStreamEvent);
+      es.addEventListener('patch', handleStreamEvent);
+      es.onerror = () => {
+        // EventSource auto-reconnects; 5s pullFromCloud remains active as fallback
+      };
+    } catch (e) {}
+  }
+
   if (typeof window.pushToCloud === 'function') {
     const origPushToCloud = window.pushToCloud;
     window.pushToCloud = async function (silent = true, forceOverwrite = false, scope = 'all') {
-      const ok = await origPushToCloud.apply(this, arguments);
-      try {
-        if ((scope === 'config' || scope === 'all' || !scope) && typeof getCloudBaseParts === 'function') {
+      const shouldPushAdaptive = (scope === 'config' || scope === 'all' || !scope) && isParentClient();
+      const pushAdaptivePromise = (async () => {
+        if (!shouldPushAdaptive || typeof getCloudBaseParts !== 'function') return;
+        try {
           const parts = getCloudBaseParts();
-          if (parts) {
-            const url = `${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`;
-            await fetch(url, {
-              method: 'PUT',
-              cache: 'no-store',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(getAdaptiveEngineConfig())
-            });
-          }
-        }
-      } catch (e) {}
+          if (!parts) return;
+          const url = `${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`;
+          await fetch(url, {
+            method: 'PUT',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(getAdaptiveEngineConfig())
+          });
+        } catch (e) {}
+      })();
+      const [ok] = await Promise.all([
+        origPushToCloud.apply(this, arguments),
+        pushAdaptivePromise
+      ]);
       return ok;
     };
   }
@@ -298,36 +394,28 @@
   if (typeof window.pullFromCloud === 'function') {
     const origPullFromCloud = window.pullFromCloud;
     window.pullFromCloud = async function (silent = true, force = false) {
-      const res = await origPullFromCloud.apply(this, arguments);
-      try {
-        if (typeof getCloudBaseParts === 'function') {
-          const parts = getCloudBaseParts();
-          if (parts) {
-            const r = await fetch(`${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`, { cache: 'no-store' });
-            if (r.ok) {
-              const remoteCfg = await r.json();
-              if (remoteCfg && typeof remoteCfg === 'object') {
-                const localTs = Number(getAdaptiveEngineConfig().updatedAt) || 0;
-                const remoteTs = Number(remoteCfg.updatedAt) || 0;
-                if (force || remoteTs > localTs) {
-                  state.adaptiveEngine = Object.assign(defaultAdaptiveConfig(), remoteCfg);
-                  if (!state.adaptiveEngine.appliedByKid || typeof state.adaptiveEngine.appliedByKid !== 'object') {
-                    state.adaptiveEngine.appliedByKid = {};
-                  }
-                  if (typeof saveState === 'function') saveState(false);
-                  if (typeof isUserInteractingWithUI === 'function' && !isUserInteractingWithUI() && typeof renderShell === 'function') {
-                    renderShell();
-                  }
-                }
-              }
-            }
-          }
-        }
-      } catch (e) {}
+      ensureAdaptiveRealtimeStream();
+      const [res] = await Promise.all([
+        origPullFromCloud.apply(this, arguments),
+        pullAdaptiveConfigFromCloud(force)
+      ]);
       return res;
     };
   }
 
+  // Pull immediately on module boot & foreground return (caasi-ui.js initial pull ran before this script loaded)
+  setTimeout(() => {
+    pullAdaptiveConfigFromCloud(true);
+    ensureAdaptiveRealtimeStream();
+  }, 60);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      pullAdaptiveConfigFromCloud(true);
+      ensureAdaptiveRealtimeStream();
+    }
+  });
+
+  // Hook Kid submission & review flows so live adaptive points apply everywhere
   if (typeof window.openSubmitModal === 'function') {
     const origOpenSubmit = window.openSubmitModal;
     window.openSubmitModal = function (taskId) {
@@ -377,6 +465,7 @@
     };
   }
 
+  // Enhance Kid Quest list with boost badge when adaptive boosts a task
   if (typeof window.renderChildQuests === 'function') {
     const origRenderChildQuests = window.renderChildQuests;
     window.renderChildQuests = function (container) {
@@ -403,28 +492,83 @@
     };
   }
 
+  // Patch Child Today Review (Check-in) displayed points, badges, footer total, and batch submit values
   if (typeof window.renderChildTodayReview === 'function') {
     const origRenderReview = window.renderChildTodayReview;
     window.renderChildTodayReview = function (container) {
       const r = origRenderReview.apply(this, arguments);
       try {
         if (!container || !getAdaptiveEngineConfig().enabled) return r;
-        container.querySelectorAll('[data-toggle-review-task]').forEach(btn => {
-          const tid = btn.getAttribute('data-toggle-review-task');
-          const q = (state.tasks || []).find(x => x.id === tid);
+        const lang = typeof activeLang === 'function' ? activeLang() : 'zh';
+        const dailyTasks = (state.tasks || []).filter(q => {
+          if (!q || !q.enabled) return false;
+          const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
+          return cap.period === 'day' || cap.period === 'none';
+        });
+        const listWrap = container.querySelector('.space-y-2');
+        const rowBtns = listWrap ? Array.from(listWrap.querySelectorAll('button')) : [];
+        rowBtns.forEach((btn, idx) => {
+          const tid = btn.getAttribute('data-review-toggle');
+          const q = tid
+            ? (state.tasks || []).find(x => x.id === tid)
+            : dailyTasks[idx];
           if (!q) return;
           const info = getAdaptiveTaskInfo(q);
           if (!info.active) return;
           const firstPts = btn.querySelector('.text-muted span');
           if (firstPts && typeof cCoinImg === 'function') {
-            firstPts.innerHTML = `${info.livePoints} ${cCoinImg('w-3.5 h-3.5')}`;
+            const badge = info.delta > 0
+              ? ` <span class="caasi-adaptive-boost-pill text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">🔥 +${info.delta}</span>`
+              : '';
+            firstPts.innerHTML = `${info.livePoints} ${cCoinImg('w-3.5 h-3.5')}${badge}`;
           }
         });
+        // Update bottom total points to sum live adaptive points
+        const sel = window.__todayReviewSelected || new Set();
+        const selectedTasks = dailyTasks.filter(q => sel.has(q.id));
+        const liveTotal = selectedTasks.reduce((sum, q) => sum + (Number(window.getLiveTaskPoints(q)) || 0), 0);
+        const submitBtn = container.querySelector('[data-submit-today-review]');
+        const footerBar = submitBtn && submitBtn.parentElement;
+        const summaryEl = footerBar && footerBar.querySelector('.text-muted');
+        if (summaryEl && typeof cCoinImg === 'function') {
+          summaryEl.innerHTML = `${lang === 'en' ? `${selectedTasks.length} selected · +${liveTotal}` : `已选 ${selectedTasks.length} 项 · +${liveTotal}`} ${cCoinImg('w-3.5 h-3.5')}`;
+        }
       } catch (e) {}
       return r;
     };
   }
 
+  // Ensure Check-in batch submit records live adaptive points even if live caasi-ui.js used q.basePoints
+  let __preReviewSubmitIds = null;
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('[data-submit-today-review]')) {
+      __preReviewSubmitIds = new Set((state.submissions || []).map(s => s.id));
+    }
+  }, true);
+  document.addEventListener('click', (e) => {
+    if (!__preReviewSubmitIds) return;
+    if (!(e.target && e.target.closest && e.target.closest('[data-submit-today-review]'))) return;
+    const prevIds = __preReviewSubmitIds;
+    __preReviewSubmitIds = null;
+    if (!getAdaptiveEngineConfig().enabled) return;
+    let patched = false;
+    (state.submissions || []).forEach(sub => {
+      if (prevIds.has(sub.id)) return;
+      const q = (state.tasks || []).find(x => x.id === sub.taskId);
+      if (!q || q.isHomeworkLadder) return;
+      const live = window.getLiveTaskPoints(q);
+      if (sub.basePoints !== live || sub.finalPoints !== live) {
+        sub.basePoints = live;
+        sub.finalPoints = live;
+        patched = true;
+      }
+    });
+    if (patched && typeof saveState === 'function') {
+      saveState(true, false, 'kid');
+    }
+  }, false);
+
+  /* ===== Parent UI: Control Card + 50-Request Prompt + Visual Review Modal ===== */
   function renderAdaptiveEngineCard(lang) {
     const cfg = getAdaptiveEngineConfig();
     const kidId = getAdaptiveKidId();
@@ -806,6 +950,7 @@
     dlg.showModal();
   }
 
+  // Hook Parent Tasks view to inject Adaptive Card + annotate active adaptive rows
   if (typeof window.renderParentTasks === 'function') {
     const origRenderParentTasks = window.renderParentTasks;
     window.renderParentTasks = function (container) {
@@ -843,6 +988,7 @@
     };
   }
 
+  // Hook Parent Quick Award to display live points
   if (typeof window.renderParentQuickAward === 'function') {
     const origRenderQA = window.renderParentQuickAward;
     window.renderParentQuickAward = function (container) {
@@ -862,6 +1008,7 @@
     };
   }
 
+  // Delegated click listener for Adaptive Engine controls
   document.addEventListener('click', (e) => {
     const toggleBtn = e.target && e.target.closest && e.target.closest('[data-toggle-adaptive]');
     if (toggleBtn) {
