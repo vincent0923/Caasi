@@ -17,13 +17,14 @@ Read `ARCHITECTURE.md` before changing code, and `docs/KNOWN_ISSUES.md` before d
 - The family's tasks and points live in Firebase. `DEFAULT_TASKS` is only a seed, so changing it is not how to change their prices.
 - Config changes (tasks, caps, zones, kids): `saveState(true, false, 'config')`. Kid data: `saveState(true)`.
 - Every balance change needs a ledger entry with `id`, `type`, `points` and `time`.
+- Never write weekly progress or the bedtime streak directly; they are derived from history.
 - Show and record task prices with `getLiveTaskPoints(task)`, not `basePoints`.
 
 ## Release
 1. `node tools/release.mjs bump <N>` (it reports a missing changelog entry until step 2 is done)
 2. Add `## v<N> (YYYY-MM-DD)` to `CHANGELOG.md`.
 3. `node tools/release.mjs check`
-4. Open both editions in a browser and check the console.
+4. `node tools/smoke.cjs` (needs Playwright on `NODE_PATH`; uses a mock Firebase). Add a case for each sync or points bug you fix.
 5. Merge everything to `main` in one push. Partial pushes serve mixed versions to live devices.
 
 A new `caasi-*.js` module must be added to `sw.js`, `parent.html`, and `index.html` if the Kid Edition needs it.

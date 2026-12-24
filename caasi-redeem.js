@@ -105,11 +105,13 @@
 
   function ensureRedeemAssets() {
     if (!state || !state.profile) return getDefaultAssets();
-    if (!Array.isArray(state.profile.redeemAssets) || state.profile.redeemAssets.length !== 3) {
+    // The family config is the source of truth; the copy in the kid profile is a pre-v45 fallback
+    const saved = [state.redeemAssets, state.profile.redeemAssets].find(a => Array.isArray(a) && a.length === 3);
+    if (!saved) {
       state.profile.redeemAssets = getDefaultAssets();
     } else {
       const defs = getDefaultAssets();
-      state.profile.redeemAssets = state.profile.redeemAssets.map((a, idx) => Object.assign({}, defs[idx], a || {}));
+      state.profile.redeemAssets = saved.map((a, idx) => Object.assign({}, defs[idx], a || {}));
     }
     return state.profile.redeemAssets;
   }
@@ -231,11 +233,12 @@
     state.ledger = state.ledger || [];
     state.ledger.unshift({
       id: 'LDG-' + Date.now(),
+      type: 'spend',
       title: `${asset.icon} ${lang === 'en' ? 'Redeemed' : '已兑换'}：${displayLabel}`,
       titleEn: `${asset.icon} Redeemed: ${amountLabelEn}`,
       titleZh: `${asset.icon} 已兑换：${amountLabelZh}`,
-      subtitle: lang === 'en' ? 'Redeemed directly by parent' : '家长端直接兑换',
-      delta: -cost,
+      note: lang === 'en' ? 'Redeemed directly by parent' : '家长端直接兑换',
+      points: -cost,
       time: new Date().toISOString()
     });
 

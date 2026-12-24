@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================
-   CAASI ADAPTIVE ENGINE (v54)
+   CAASI ADAPTIVE ENGINE
    - Toggleable ON/OFF per family, per-kid approved overrides
    - Prompts to analyze past 50 task requests (Yes/No) on enable
    - Visual-first Review Modal (flowchart, bars, icons, arrows)
@@ -236,6 +236,10 @@
       return { active: false, basePoints: bp, livePoints: bp, delta: 0, mult: 1, rawClaims: null };
     }
     const ov = applied.overrides[q.id];
+    // A parent changed the base price after this adjustment was approved: the new price wins
+    if (Number(ov.basePoints) !== Math.max(25, bp)) {
+      return { active: false, basePoints: bp, livePoints: bp, delta: 0, mult: 1, rawClaims: null };
+    }
     const live = Math.max(25, Number(ov.points) || bp);
     return {
       active: live !== bp,
@@ -247,14 +251,6 @@
     };
   }
 
-  function clearAdaptiveOverrideForTask(taskId) {
-    const cfg = getAdaptiveEngineConfig();
-    if (!cfg.appliedByKid) return;
-    Object.values(cfg.appliedByKid).forEach(rec => {
-      if (rec && rec.overrides && rec.overrides[taskId]) delete rec.overrides[taskId];
-    });
-  }
-
   // Export core API globally
   window.getAdaptiveEngineConfig = getAdaptiveEngineConfig;
   window.getAdaptiveKidId = getAdaptiveKidId;
@@ -263,7 +259,6 @@
   window.getAppliedAdaptiveRecord = getAppliedAdaptiveRecord;
   window.hasPendingAdaptiveUpdates = hasPendingAdaptiveUpdates;
   window.getAdaptiveTaskInfo = getAdaptiveTaskInfo;
-  window.clearAdaptiveOverrideForTask = clearAdaptiveOverrideForTask;
 
   // Hook getLiveTaskPoints cleanly
   const origGetLiveTaskPoints = window.getLiveTaskPoints;
@@ -415,56 +410,6 @@
     }
   });
 
-  // Hook Kid submission & review flows so live adaptive points apply everywhere
-  if (typeof window.openSubmitModal === 'function') {
-    const origOpenSubmit = window.openSubmitModal;
-    window.openSubmitModal = function (taskId) {
-      const r = origOpenSubmit.apply(this, arguments);
-      const q = (state.tasks || []).find(x => x.id === taskId);
-      const el = document.getElementById('submit-base-pts');
-      if (q && el && typeof T === 'function') {
-        el.textContent = `${window.getLiveTaskPoints(q)} ${T().ptsUnit}`;
-      }
-      return r;
-    };
-  }
-
-  if (typeof window.confirmSubmit === 'function') {
-    const origConfirmSubmit = window.confirmSubmit;
-    window.confirmSubmit = function () {
-      const prevFirstId = state.submissions && state.submissions[0] ? state.submissions[0].id : null;
-      const r = origConfirmSubmit.apply(this, arguments);
-      const sub = state.submissions && state.submissions[0];
-      if (sub && sub.id !== prevFirstId && sub.taskId && sub.taskId !== 'ADHOC') {
-        const q = (state.tasks || []).find(x => x.id === sub.taskId);
-        if (q && !q.isHomeworkLadder) {
-          const live = window.getLiveTaskPoints(q);
-          if (sub.basePoints !== live) {
-            sub.basePoints = live;
-            sub.finalPoints = live;
-            if (typeof saveState === 'function') saveState(true, false, 'kid');
-          }
-        }
-      }
-      return r;
-    };
-  }
-
-  if (typeof window.openQuickAwardDialog === 'function') {
-    const origQuickAward = window.openQuickAwardDialog;
-    window.openQuickAwardDialog = function (taskId) {
-      const r = origQuickAward.apply(this, arguments);
-      const q = (state.tasks || []).find(x => x.id === taskId);
-      if (q && typeof activeApproveContext !== 'undefined' && activeApproveContext && activeApproveContext.mode === 'award') {
-        const live = window.getLiveTaskPoints(q);
-        activeApproveContext.basePoints = live;
-        activeApproveContext.currentPoints = live;
-        if (typeof syncApprovePointsUI === 'function') syncApprovePointsUI();
-      }
-      return r;
-    };
-  }
-
   // Enhance Kid Quest list with boost badge when adaptive boosts a task
   if (typeof window.renderChildQuests === 'function') {
     const origRenderChildQuests = window.renderChildQuests;
@@ -537,36 +482,6 @@
       return r;
     };
   }
-
-  // Ensure Check-in batch submit records live adaptive points even if live caasi-ui.js used q.basePoints
-  let __preReviewSubmitIds = null;
-  document.addEventListener('click', (e) => {
-    if (e.target && e.target.closest && e.target.closest('[data-submit-today-review]')) {
-      __preReviewSubmitIds = new Set((state.submissions || []).map(s => s.id));
-    }
-  }, true);
-  document.addEventListener('click', (e) => {
-    if (!__preReviewSubmitIds) return;
-    if (!(e.target && e.target.closest && e.target.closest('[data-submit-today-review]'))) return;
-    const prevIds = __preReviewSubmitIds;
-    __preReviewSubmitIds = null;
-    if (!getAdaptiveEngineConfig().enabled) return;
-    let patched = false;
-    (state.submissions || []).forEach(sub => {
-      if (prevIds.has(sub.id)) return;
-      const q = (state.tasks || []).find(x => x.id === sub.taskId);
-      if (!q || q.isHomeworkLadder) return;
-      const live = window.getLiveTaskPoints(q);
-      if (sub.basePoints !== live || sub.finalPoints !== live) {
-        sub.basePoints = live;
-        sub.finalPoints = live;
-        patched = true;
-      }
-    });
-    if (patched && typeof saveState === 'function') {
-      saveState(true, false, 'kid');
-    }
-  }, false);
 
   /* ===== Parent UI: Control Card + 50-Request Prompt + Visual Review Modal ===== */
   function renderAdaptiveEngineCard(lang) {
@@ -988,26 +903,6 @@
     };
   }
 
-  // Hook Parent Quick Award to display live points
-  if (typeof window.renderParentQuickAward === 'function') {
-    const origRenderQA = window.renderParentQuickAward;
-    window.renderParentQuickAward = function (container) {
-      const r = origRenderQA.apply(this, arguments);
-      try {
-        if (!container || !getAdaptiveEngineConfig().enabled) return r;
-        container.querySelectorAll('[data-quick-award]').forEach(btn => {
-          const tid = btn.getAttribute('data-quick-award');
-          const q = (state.tasks || []).find(x => x.id === tid);
-          if (!q) return;
-          const card = btn.closest('.rounded-xl');
-          const ptsEl = card && card.querySelector('.tabular-nums');
-          if (ptsEl) ptsEl.textContent = `+${window.getLiveTaskPoints(q)}`;
-        });
-      } catch (e) {}
-      return r;
-    };
-  }
-
   // Delegated click listener for Adaptive Engine controls
   document.addEventListener('click', (e) => {
     const toggleBtn = e.target && e.target.closest && e.target.closest('[data-toggle-adaptive]');
@@ -1034,12 +929,6 @@
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
       openAdaptiveReviewModal({ isInitialEnable: false });
       return;
-    }
-
-    const quickPtsBtn = e.target && e.target.closest && e.target.closest('[data-quick-pts]');
-    if (quickPtsBtn) {
-      const tid = quickPtsBtn.getAttribute('data-quick-pts');
-      if (tid) clearAdaptiveOverrideForTask(tid);
     }
   });
 })();

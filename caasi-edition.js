@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v54';
+  const APP_VER = 'v55';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -17,9 +17,7 @@
     : [];
 
   window.getManagedZones = function () {
-    const custom = state && state.profile && Array.isArray(state.profile.zones) && state.profile.zones.length > 0
-      ? state.profile.zones
-      : DEFAULT_ZONES_SNAPSHOT;
+    const custom = [state.zones, state.profile && state.profile.zones].find(z => Array.isArray(z) && z.length > 0) || DEFAULT_ZONES_SNAPSHOT;
     return custom.map(z => ({
       id: String(z.id || 'zone_' + Date.now()),
       icon: z.icon || '📍',
@@ -153,8 +151,8 @@
   window.getTaskClaimUsage = getTaskClaimUsage;
   window.formatCapLabel = formatCapLabel;
 
-  let didInitialTaskCloudPush = false;
-  function ensureDefaultTasksAndCaps(allowCloudPush) {
+  // Local only: pushing here could overwrite newer cloud settings before the first pull finishes
+  function ensureDefaultTasksAndCaps() {
     if (!Array.isArray(state.tasks)) return;
     let changed = false;
 
@@ -192,12 +190,7 @@
     });
 
     if (changed) {
-      if (allowCloudPush && !didInitialTaskCloudPush && typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
-        didInitialTaskCloudPush = true;
-        saveState(true, false, 'config');
-      } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
   }
 
@@ -698,7 +691,7 @@
 
   function applyEditionUI() {
     syncManagedZonesToGlobal();
-    ensureDefaultTasksAndCaps(false);
+    ensureDefaultTasksAndCaps();
     if (IS_KID_APP && state.mode !== 'child') {
       state.mode = 'child';
       saveState(false);
@@ -821,7 +814,7 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       AudioEngine.submit();
-      ensureDefaultTasksAndCaps(false);
+      ensureDefaultTasksAndCaps();
       if (typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
         saveState(true, false, 'config');
         showToast(activeLang() === 'en' ? `Synced all ${state.tasks.length} tasks to Firebase!` : `已将全部 ${state.tasks.length} 项任务存入 Firebase`, 'gold');
@@ -1059,7 +1052,7 @@
     };
   }
 
-  ensureDefaultTasksAndCaps(true);
+  ensureDefaultTasksAndCaps();
   if (IS_PARENT_APP) {
     state.mode = 'parent';
     saveState(false);

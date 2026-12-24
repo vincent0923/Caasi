@@ -2,9 +2,27 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
-## Unreleased
-- Docs brought up to v54; added `CLAUDE.md`, `docs/KNOWN_ISSUES.md`, `.gitignore` and `tools/release.mjs`.
-- Synced a stale `?v=49` in the unused fallback loader in `caasi-assets.js`. No behaviour change.
+## v55 (2026-12-24)
+**Sync**
+- Kids now receive task, point and cap changes. Family config has its own version (`configUpdatedAt`), so kid activity no longer hides newer settings.
+- Exchange rates and zones are read from the family config in Firebase, not from a stale copy in the kid profile.
+- Opening the app no longer pushes config on its own.
+- Approvals from a device with a slow clock reach the kid.
+- Parent edits to preset tasks (name, stars, category, zone) survive a restart.
+
+**Points**
+- Single submissions and surprise awards record the adaptive price. Changing a base price drops the old adjustment for that task.
+- Redemptions show the right amount in the kid ledger, including old entries.
+
+**Weekly progress and streaks**
+- Weekly points, chests and weekly tasks reset on Monday 00:00 local time, calculated from history.
+- A missed night breaks the bedtime streak. Check-ins before noon count for the previous night. Every new run of 5 nights earns the bonus.
+
+**Notifications**
+- ntfy messages with Chinese or emoji titles are sent; Check-in now notifies parents.
+
+**Maintenance**
+- Docs brought up to date; added `CLAUDE.md`, `docs/KNOWN_ISSUES.md`, `docs/firebase-rules.json`, `.gitignore`, `tools/release.mjs` and `tools/smoke.cjs`.
 
 ## v54 (2026-12-23)
 - Check-in tab shows and submits adaptive points; adaptive config syncs live over Firebase SSE.

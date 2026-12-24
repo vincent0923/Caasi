@@ -1,4 +1,4 @@
-# Caasi Technical Architecture (`v54`)
+# Caasi Technical Architecture (`v55`)
 
 Static PWA: plain HTML/CSS/JS, no build step, no npm dependencies. GitHub Pages serves `main`.
 Tailwind, Lucide, canvas-confetti and Google Fonts load from CDNs and are not cached by the service worker.
@@ -50,6 +50,7 @@ One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 - **Family config**: `kids`, `deviceBindings`, `tasks`, `security`, `zones`, `redeemAssets`, `adaptiveEngine`.
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
+- **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `bedtimeStreak` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. Manual resets set `weekResetAt` or `streakResetAt`.
 - **Local only**: UI filters, language, notification settings, `cloudSync`. The device ID is stored separately in `caasi_device_id_v1`.
 
 Lifecycles:
@@ -68,7 +69,7 @@ Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest
 | `{code}_kids/{kidId}` | one kid's bucket | kid and parent |
 | `{code}_devices/{deviceId}` | device label, last seen | kid |
 
-There is no login; the family code is the only secret the app uses. Database rules are not stored in this repo.
+There is no login; the family code is the only secret the app uses. Recommended rules: `docs/firebase-rules.json`. The deployed rules live in the Firebase console.
 
 `saveState(syncCloud, pushAllKids, scope)`:
 
@@ -82,7 +83,7 @@ There is no login; the family code is the only secret the app uses. Database rul
 A task, cap, zone or kid-list change **must** use `config`, or it never leaves the device.
 
 - **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing or a dialog is open.
-- **Config merge**: last write wins on `updatedAt`. `docs/KNOWN_ISSUES.md` #1 describes a flaw in this.
+- **Config merge**: the whole config is one version. Locally it is `state.configUpdatedAt`, in the cloud `{code}/updatedAt`. Parents take a newer version; kids take any different one. `state.updatedAt` tracks kid activity only, so never compare it with the config. Nothing pushes config at boot.
 - **Kid merge** (`mergeKidBuckets`): submissions and redemptions by ID, furthest status wins; ledger is a union by ID. The balance starts from the newer side and adds ledger entries found only on the other, so every balance change needs a ledger entry with a unique `id`.
 - `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
 - A kid device not bound to a kid does not push when the family has several kids.
@@ -97,7 +98,7 @@ A task, cap, zone or kid-list change **must** use `config`, or it never leaves t
 | balanced (default) | 0.60–1.50× |
 | strong | 0.45–1.75× |
 
-Nothing applies until a parent approves it. Approved values are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints` stays untouched. The homework ladder (`DDL-HW`) is excluded. Read the effective price with `getLiveTaskPoints(task)`.
+Nothing applies until a parent approves it. Approved values are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints` stays untouched, and changing it voids that task's adjustment. The homework ladder (`DDL-HW`) is excluded. Read the effective price with `getLiveTaskPoints(task)`.
 
 ## 6. Caching and updates
 

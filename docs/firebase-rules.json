@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "starquest_families": {
+      "$family": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

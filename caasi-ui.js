@@ -393,7 +393,7 @@ function openSubmitModal(taskId, adhoc = false) {
       document.getElementById('submit-base-pts').textContent = `${getHomeworkTier(selectedHwDay).pts} ${t.ptsUnit}`;
     } else {
       hwWrap.classList.add('hidden');
-      document.getElementById('submit-base-pts').textContent = `${q.basePoints} ${t.ptsUnit}`;
+      document.getElementById('submit-base-pts').textContent = `${getLiveTaskPoints(q)} ${t.ptsUnit}`;
     }
     const tipEl = document.getElementById('submit-anti-gaming-tip');
     tipEl.textContent = t.commonTip;
@@ -442,12 +442,12 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
     return;
   }
   const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
-  const subPts = hwTier ? hwTier.pts : q.basePoints;
+  const subPts = hwTier ? hwTier.pts : getLiveTaskPoints(q);
   const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
   state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
   saveState(); document.getElementById('submit-dialog').close(); AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
   showToast(activeLang() === 'en' ? `Sent "${taskTitle(q)}" for approval!` : `已提交「${taskTitle(q)}」给爸爸妈妈审核`, 'success');
-  sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${q.basePoints} pts)`);
+  sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${subPts} pts)`);
   renderShell();
 });
 
@@ -470,22 +470,19 @@ function openNextLootModal() {
 document.getElementById('open-loot-btn').addEventListener('click', () => { AudioEngine.tap(); openNextLootModal(); });
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
   const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
+  const night = loot.taskId === 'DDL-03' ? getNightIndex(loot.createdAt) : null;
+  const runBefore = night === null ? 0 : getBedtimeRun(night);
   loot.status = 'claimed';
   loot.claimedAt = new Date().toISOString();
-  if ((loot.taskId.startsWith('UPK-') || loot.taskId === 'DDL-HW') && !state.profile.weeklyClaimedIds.includes(loot.taskId)) {
-    state.profile.weeklyClaimedIds.push(loot.taskId);
-  }
   const prevLevel = getLevelInfo().level;
   const masteryGain = getMasteryGainForTask(loot.taskId, loot.rarity);
   state.profile.currentPoints += loot.finalPoints;
   state.profile.totalXP = (state.profile.totalXP || 0) + loot.finalPoints;
-  state.profile.weeklyPoints += loot.finalPoints;
   state.profile.completedQuests = (state.profile.completedQuests || 0) + 1;
   state.profile.masteryXP = (state.profile.masteryXP || 0) + masteryGain;
-  if (loot.taskId === 'DDL-03') {
-    state.profile.bedtimeStreak += 1;
-    if (state.profile.bedtimeStreak === 5) {
-      state.profile.currentPoints += 100; state.profile.totalXP += 100; state.profile.weeklyPoints += 100;
+  if (night !== null) {
+    if (runBefore < 5 && getBedtimeRun(night) >= 5) {
+      state.profile.currentPoints += 100; state.profile.totalXP += 100;
       state.ledger.unshift({ id: 'L-STR5-' + Date.now(), type: 'earn', title: '5-Night Bedtime Streak Bonus!', points: 100, note: '5 nights in a row on time', time: new Date().toISOString() });
       if (!state.profile.badges.includes('5-Night Streak')) state.profile.badges.push('5-Night Streak');
     }
@@ -500,6 +497,7 @@ document.getElementById('claim-loot-confirm-btn').addEventListener('click', () =
 });
 
 function claimWeeklyChest(tier) {
+  syncDerivedProgress();
   if (tier === 'silver' && !state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) {
     const prevLevel = getLevelInfo().level; state.profile.silverClaimed = true; state.profile.currentPoints += 100; state.profile.totalXP += 100;
     if (!state.profile.badges.includes('🥈 Silver Chest')) state.profile.badges.push('🥈 Silver Chest');
@@ -596,7 +594,8 @@ function openApproveModalForSubmission(subId) {
 }
 function openQuickAwardModal(taskId) {
   const q = state.tasks.find(x => x.id === taskId); if (!q) return;
-  activeApproveContext = { mode: 'award', taskId: q.id, taskTitle: `🎁 ${q.titleEn || q.title}`, basePoints: q.basePoints, currentPoints: q.basePoints };
+  const pts = q.isHomeworkLadder ? q.basePoints : getLiveTaskPoints(q);
+  activeApproveContext = { mode: 'award', taskId: q.id, taskTitle: `🎁 ${q.titleEn || q.title}`, basePoints: pts, currentPoints: pts };
   document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? '🎁 Surprise Parent Award' : '🎁 家长主动惊喜发奖';
   document.getElementById('approve-dialog-title').textContent = taskTitle(q);
   document.getElementById('approve-parent-note').value = 'Mum & Dad noticed your awesome habit all week!';
@@ -658,7 +657,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const basePoints = Math.max(25, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 100) / 25) * 25);
   const deadlineType = document.getElementById('edit-task-dl').value;
   const photoPolicy = document.getElementById('edit-task-photo').value;
-  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
+  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, ex.zone !== zone ? { zones: [zone] } : {}, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
   else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
   saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved', 'success'); renderShell();
 });
@@ -817,6 +816,7 @@ document.addEventListener('click', (e) => {
       const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
       const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { reached: false };
       if (cap.period === 'day' && usage.reached) return;
+      const pts = getLiveTaskPoints(q);
       state.submissions.unshift({
         id: 'SUB-' + Date.now() + '-' + idx + '-' + Math.random().toString(36).slice(2, 5),
         taskId: q.id,
@@ -825,9 +825,9 @@ document.addEventListener('click', (e) => {
         rarity: q.rarity,
         initiatedBy: 'child',
         status: 'pending',
-        basePoints: q.basePoints,
+        basePoints: pts,
         parentAdjustment: 0,
-        finalPoints: q.basePoints,
+        finalPoints: pts,
         childNote: lang === 'en' ? "Today's Review" : '今日回顾',
         checkedSubItems: [],
         beforePhoto: null,
@@ -843,6 +843,7 @@ document.addEventListener('click', (e) => {
       AudioEngine.submit();
       Juice.vibrate(15);
       showToast(lang === 'en' ? `Sent ${count} quests to parent!` : `已发送 ${count} 项任务给家长审批`, 'success');
+      sendPushNotification('Caasi Approval Needed!', `Kid sent ${count} quests from Today's Review`);
     }
     renderShell();
     return;
@@ -1096,14 +1097,9 @@ document.addEventListener('click', (e) => {
     state.profile.baseLevel = 0;
     state.profile.masteryXP = 0;
     state.profile.currentPoints = 0;
-    state.profile.weeklyPoints = 0;
     state.profile.completedQuests = 0;
-    state.profile.bedtimeStreak = 0;
     state.profile.selectedFormTier = 1;
-    state.profile.silverClaimed = false;
-    state.profile.goldClaimed = false;
-    state.profile.weeklyClaimedIds = [];
-    state.profile.calibratedAt = Date.now();
+    state.profile.calibratedAt = state.profile.weekResetAt = state.profile.streakResetAt = Date.now();
     lastRenderedPoints = 0;
     saveState(true, false, 'kid_force');
     AudioEngine.submit();
@@ -1111,7 +1107,7 @@ document.addEventListener('click', (e) => {
     renderShell();
     return;
   }
-  if (e.target.closest('#reset-week-btn')) { state.profile.weeklyPoints = 0; state.profile.silverClaimed = false; state.profile.goldClaimed = false; state.profile.weeklyClaimedIds = []; saveState(true, false, 'kid_force'); AudioEngine.submit(); renderShell(); return; }
+  if (e.target.closest('#reset-week-btn')) { state.profile.weekResetAt = Date.now(); saveState(true, false, 'kid_force'); AudioEngine.submit(); renderShell(); return; }
   if (e.target.closest('#factory-reset-btn')) { state = getDefaultState(); state.mode = 'parent'; saveState(true, true, 'kid_force'); lastRenderedPoints = state.profile.currentPoints; renderShell(); return; }
 });
 

@@ -1093,7 +1093,7 @@
                   <div class="p-3 rounded-xl surface-alt border flex items-center justify-between gap-3">
                     <div class="min-w-0">
                       <div class="text-sm font-medium truncate">${taskTitle(q)}</div>
-                      <div class="text-xs tabular-nums" style="color:var(--accent-gold);">+${q.basePoints}</div>
+                      <div class="text-xs tabular-nums" style="color:var(--accent-gold);">+${q.isHomeworkLadder ? q.basePoints : getLiveTaskPoints(q)}</div>
                     </div>
                     <button type="button" data-quick-award="${q.id}" class="btn-3d btn-gold shrink-0 px-3 py-1.5 text-xs">+</button>
                   </div>

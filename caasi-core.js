@@ -15,6 +15,7 @@ function getDefaultState() {
     zoneFilter: 'all',
     openFilterMenu: null,
     updatedAt: 0,
+    configUpdatedAt: 0, // version of the family config last pulled or saved; separate from kid activity
     swapFrom: 'points',
     swapTo: 'st',
     swapUnits: 1,
@@ -57,12 +58,12 @@ function loadState() {
     merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
     merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
     if (!merged.cloudSync.dbUrl) merged.cloudSync.dbUrl = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
-    // Refresh preset task Simplified Chinese titles & subItems without losing user progress
+    // Fill fields missing from older saves; values edited by parents always win
     if (Array.isArray(merged.tasks)) {
       const defMap = {};
       DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
       merged.tasks = merged.tasks.map(t => defMap[t.id]
-        ? Object.assign({}, t, { title: defMap[t.id].title, titleEn: defMap[t.id].titleEn, domain: defMap[t.id].domain, stars: defMap[t.id].stars, zone: defMap[t.id].zone, zones: defMap[t.id].zones, subItems: defMap[t.id].subItems, subItemsEn: defMap[t.id].subItemsEn })
+        ? Object.assign({}, defMap[t.id], t)
         : Object.assign({ stars: getTaskStars(t), zone: t.zone || 'kid_room' }, t));
       // Auto-add newly introduced preset tasks (e.g. Milk, WuKong HW, Garden) if not present
       const existingIds = new Set(merged.tasks.map(x => x.id));
@@ -198,6 +199,52 @@ function loadActiveKidIntoState() {
   state.submissions = Array.isArray(bucket.submissions) ? bucket.submissions : [];
   state.redemptions = Array.isArray(bucket.redemptions) ? bucket.redemptions : [];
   state.ledger = Array.isArray(bucket.ledger) ? bucket.ledger : [];
+  syncDerivedProgress();
+}
+
+// --- Weekly progress & bedtime streak are derived from history, so they roll over without a reset job ---
+function getWeekStart(d = new Date()) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
+}
+// Bedtime check-ins before noon count for the previous night
+function getNightIndex(value) {
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return null;
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) - (d.getHours() < 12 ? 1 : 0);
+}
+// Claimed nights in the unbroken run containing `night`. Nights awaiting approval or claim do not break it.
+function getBedtimeRun(night) {
+  const since = Number(state.profile.streakResetAt) || 0;
+  const nights = new Map();
+  state.submissions.forEach(s => {
+    if (!s || s.taskId !== 'DDL-03' || !['pending', 'approved_unclaimed', 'claimed'].includes(s.status)) return;
+    if (new Date(s.createdAt).getTime() <= since) return;
+    const n = getNightIndex(s.createdAt);
+    if (n !== null) nights.set(n, nights.get(n) || s.status === 'claimed');
+  });
+  if (!nights.has(night)) return 0;
+  let first = night;
+  while (nights.has(first - 1)) first--;
+  let count = 0;
+  for (let n = first; nights.has(n); n++) if (nights.get(n)) count++;
+  return count;
+}
+function syncDerivedProgress() {
+  const p = state.profile;
+  const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
+  const inWeek = iso => new Date(iso || 0).getTime() >= since;
+  const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
+  const hasPrefix = (i, list) => list.some(x => String(i.id || '').startsWith(x));
+  p.weeklyPoints = weekLedger
+    .filter(i => !hasPrefix(i, ['L-SC-', 'L-GC-', 'L-CXL-', 'L-REJ-']))
+    .reduce((sum, i) => sum + (Number(i.points) || 0), 0);
+  p.silverClaimed = weekLedger.some(i => hasPrefix(i, ['L-SC-']));
+  p.goldClaimed = weekLedger.some(i => hasPrefix(i, ['L-GC-']));
+  p.weeklyClaimedIds = Array.from(new Set(state.submissions
+    .filter(s => s && s.status === 'claimed' && (String(s.taskId).startsWith('UPK-') || s.taskId === 'DDL-HW') && inWeek(s.createdAt))
+    .map(s => s.taskId)));
+  const tonight = getNightIndex(Date.now());
+  p.bedtimeStreak = getBedtimeRun(tonight) || getBedtimeRun(tonight - 1);
 }
 
 function getCloudBaseParts() {
@@ -351,6 +398,8 @@ function mergeKidBuckets(localB, remoteB) {
 
   const mergedProfile = Object.assign({}, baseP, {
     calibratedAt: calTs,
+    weekResetAt: Math.max(Number(lP.weekResetAt) || 0, Number(rP.weekResetAt) || 0),
+    streakResetAt: Math.max(Number(lP.streakResetAt) || 0, Number(rP.streakResetAt) || 0),
     currentPoints: Math.max(0, (Number(baseP.currentPoints) || 0) + ptsDelta),
     totalXP: Math.max(0, (Number(baseP.totalXP) || 0) + earnXpDelta),
     masteryXP: Math.max(0, (Number(baseP.masteryXP) || 0) + extraMastery),
@@ -389,6 +438,8 @@ async function pushKidBucketToCloud(kidId, forceOverwrite = false) {
         const remoteKid = await rRes.json();
         if (remoteKid && typeof remoteKid === 'object') {
           bucket = mergeKidBuckets(bucket, remoteKid);
+          // Always move past the remote version, or a device with a slow clock pushes changes nobody pulls
+          bucket.updatedAt = Math.max(Number(bucket.updatedAt) || 0, (Number(remoteKid.updatedAt) || 0) + 1);
           state.kidData[kidId] = bucket;
           if (kidId === getEffectiveKidId()) loadActiveKidIntoState();
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
@@ -437,7 +488,7 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
 
     if (effectiveScope === 'config' || effectiveScope === 'all') {
       const configPayload = {
-        updatedAt: state.updatedAt || Date.now(),
+        updatedAt: state.configUpdatedAt || Date.now(),
         kids: state.kids,
         deviceBindings: state.deviceBindings,
         tasks: state.tasks,
@@ -507,9 +558,10 @@ async function pullFromCloud(silent = true, force = false) {
     }
     let changed = false;
     const remoteTs = Number(remote.updatedAt) || 0;
-    const localTs = Number(state.updatedAt) || 0;
-    if (force || remoteTs > localTs) {
-      state.updatedAt = remoteTs || Date.now();
+    const localTs = Number(state.configUpdatedAt) || 0;
+    // Kid devices never edit the config, so the cloud copy is authoritative for them
+    if (force || (isParent ? remoteTs > localTs : remoteTs !== localTs)) {
+      state.configUpdatedAt = remoteTs;
       if (Array.isArray(remote.kids) && remote.kids.length) state.kids = remote.kids;
       if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
       if (remote.tasks) state.tasks = remote.tasks;
@@ -647,7 +699,7 @@ async function connectAndSyncCloud() {
     if (remote && (remote.tasks || remote.kids || remote.profile)) {
       await pullFromCloud(false, true);
     } else {
-      state.updatedAt = Date.now();
+      state.updatedAt = state.configUpdatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       const ok = await pushToCloud(false, true, 'all');
       renderShell();
@@ -660,6 +712,9 @@ async function connectAndSyncCloud() {
 
 function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
   if (syncCloud) state.updatedAt = Date.now();
+  if (syncCloud && (scope === 'config' || scope === 'all')) {
+    state.configUpdatedAt = Math.max(Date.now(), (Number(state.configUpdatedAt) || 0) + 1);
+  }
   if (scope !== 'config') {
     commitActiveKidState(syncCloud, scope === 'kid_force');
   }
@@ -670,10 +725,16 @@ function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
 
 // Auto-poll cloud every 5s + pull immediately on startup and when returning to foreground
 let cloudPollTimer = null;
+let lastRenderedDay = new Date().toDateString();
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
   cloudPollTimer = setInterval(() => {
-    if (getCloudEndpoint() && !isUserInteractingWithUI()) pullFromCloud(true, false);
+    if (isUserInteractingWithUI()) return;
+    if (window.__caasiPendingRender || lastRenderedDay !== new Date().toDateString()) {
+      window.__caasiPendingRender = false;
+      renderShell();
+    }
+    if (getCloudEndpoint()) pullFromCloud(true, false);
   }, 5000);
 }
 startCloudPolling();
@@ -729,9 +790,10 @@ async function sendPushNotification(title, body, targetRole = 'all') {
 
   for (const tp of topics) {
     try {
-      const headers = { 'Title': title };
-      if (targetRole === 'dad' || targetRole === 'mum') headers['Priority'] = 'high';
-      await fetch(`https://ntfy.sh/${encodeURIComponent(tp)}`, { method: 'POST', headers, body });
+      // JSON body: HTTP headers cannot carry emoji or Chinese titles
+      const msg = { topic: tp, title, message: body };
+      if (targetRole === 'dad' || targetRole === 'mum') msg.priority = 4;
+      await fetch('https://ntfy.sh/', { method: 'POST', body: JSON.stringify(msg) });
     } catch (e) {}
   }
   const hook = (state.notifications.webhookUrl || '').trim();
@@ -880,6 +942,7 @@ function getCountdownText(dl) {
   if (dl === 'daily_2130') { target.setHours(21, 30, 0, 0); if (target <= now) target.setDate(target.getDate() + 1); }
   else if (dl === 'weekly_thu') { target.setDate(now.getDate() + ((4 - now.getDay() + 7) % 7)); target.setHours(21, 0, 0, 0); if (target <= now) target.setDate(target.getDate() + 7); }
   else if (dl === 'weekly_sun') { target.setDate(now.getDate() + ((7 - now.getDay()) % 7)); target.setHours(21, 0, 0, 0); if (target <= now) target.setDate(target.getDate() + 7); }
+  else if (dl === 'weekly_reset') target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - ((now.getDay() + 6) % 7));
   const diffMs = target - now, totalHrs = Math.floor(diffMs / 3600000), days = Math.floor(totalHrs / 24), hrs = totalHrs % 24, mins = Math.floor((diffMs % 3600000) / 60000);
   if (lang === 'en') return days > 0 ? `${days}d ${hrs}h left` : `${hrs}h ${mins}m left`;
   return days > 0 ? `剩 ${days} 天 ${hrs} 小时` : `剩 ${hrs} 小时 ${mins} 分`;
@@ -974,6 +1037,8 @@ let lastRenderedPoints = state.profile.currentPoints;
 let parentAdhocPoints = 200;
 
 function renderShell() {
+  lastRenderedDay = new Date().toDateString();
+  syncDerivedProgress();
   applyTheme(state.profile.activeTheme);
   const t = T();
   const lang = activeLang();
@@ -1062,7 +1127,7 @@ function renderShell() {
     }).join('') + `<button type="button" data-goto-theme-shop="1" class="btn-3d btn-white shrink-0 px-2.5 py-1 text-xs font-bold text-muted">${t.moreThemes}</button>`;
 
     /* kept inline */
-    document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Sun 9 PM · ' : '周日 21:00 · '}${getCountdownText('weekly_sun')}`;
+    document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Resets Mon · ' : '周一 0 点重置 · '}${getCountdownText('weekly_reset')}`;
     document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
     document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
     document.getElementById('silver-chest-label').textContent = '🥈 1,500';
@@ -1605,7 +1670,10 @@ function renderChildHistory(container) {
         <div class="pop-card p-4">
           <h3 class="text-base font-bold mb-3">${t.ledgerTitle}</h3>
           <div class="space-y-2.5">
-            ${state.ledger.length === 0 ? `<div class="text-center py-8 surface-alt rounded-2xl border-2 border-dashed text-xs font-bold text-muted">${lang === 'en' ? 'No coin records yet' : '暂无积分记录'}</div>` : state.ledger.slice(0, 60).map(item => `
+            ${state.ledger.length === 0 ? `<div class="text-center py-8 surface-alt rounded-2xl border-2 border-dashed text-xs font-bold text-muted">${lang === 'en' ? 'No coin records yet' : '暂无积分记录'}</div>` : state.ledger.slice(0, 60).map(raw => {
+              // Redemptions saved before v55 used delta/subtitle
+              const item = { time: raw.time, points: Number(raw.points ?? raw.delta) || 0, note: raw.note || raw.subtitle, title: (lang === 'en' ? raw.titleEn : raw.titleZh) || raw.title };
+              return `
               <div class="flex items-start justify-between gap-3 p-3 rounded-2xl surface-alt border">
                 <div>
                   <p class="font-bold text-sm">${item.title}</p>
@@ -1614,7 +1682,7 @@ function renderChildHistory(container) {
                 </div>
                 <span class="font-bold text-base shrink-0 tabular-nums" style="color:${item.points >= 0 ? 'var(--accent-3)' : 'var(--accent-1)'};">${item.points >= 0 ? '+' : ''}${item.points} ${t.ptsUnit}</span>
               </div>
-            `).join('')}
+            `; }).join('')}
           </div>
         </div>
       `}
