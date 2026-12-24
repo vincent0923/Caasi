@@ -17,7 +17,7 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 | `forms` | 1–12 heroes, small to big: `img`, `nameEn`, `nameZh`, `gearEn`, `gearZh`, `level` (first is 0; without levels: 0/5/15); optional `hats`: `party`, `santa`, `wealth` pictures shown on holidays (`caasiSky.hat()`) |
 | `stageImg`, `campImg`, `chestImg` | pictures: a file in this folder, or `asset:<name>` from the old image bundle |
 | `swatches`, `confetti` | at least 3 `#RRGGBB` colours |
-| `phrasesEn`, `phrasesZh` | what the hero says when tapped |
+| `phrasesEn`, `phrasesZh` | optional, not shown since v65: nobody talks when tapped |
 | `sounds` | `tap submit coin fanfare redeem error evolve`: optional, otherwise the app's own sounds. Notes as `[frequency, start, duration, wave, volume, slideTo]`; the wave picks the instrument: `triangle` string, `sine` bell, `square` kazoo, `sawtooth` growl |
 | `aura: false`, `growEn`, `growZh`, `coinChar` | optional: no glow, level-up title, floating symbol |
 | `scene` | optional live scene, see below |
@@ -26,11 +26,11 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 `"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` share one source, so both have the same movements, taps and skies. `chad_poly` draws it with WebGL. `chad` (`style: "pixel"`) places flat sprites with its own small painter and needs no WebGL.
 
 - `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused, visit, won, shown, woke })`. It returns `set({ form, stage, caught, chase, loot, still, hour, awake, sky, ufo, show })`, `start()`, `heroTap()`, `poke()`, `tap(x, y)`, `asleep()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
-- `tap(x, y)` (css pixels) lets the thing at that place answer and returns its name. `poke()` counts every touch of the hero: three in a row and the keeper picks him up. `say(topic)` is only called after a tap or when the UFO comes; topics are `line, morning, sing, share, care, won` (`SAYINGS` in `caasi-keeper.js`).
+- `tap(x, y)` (css pixels) lets the thing at that place answer and returns its name. `poke()` counts every touch of the hero: three in a row and the keeper picks him up. `say(topic)` is only called for the UFO: `ufo`, `fight`, `won` (`SAYINGS` in `caasi-keeper.js`). Nobody talks after a tap.
 - `hour` is the family's time (22 to 6 asleep, 6 to 8 can be woken, 8 awake). `awake` lists who was woken this morning, `woke(id)` reports a new one.
 - `ufo: true` lets the saucer come once; the scene calls `visit()` when it is there and `won()` when it was chased away. `show: 1 | 2` asks for one fireworks show; `shown()` is called when it starts.
 - `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9): `alt` and `az` place the sun (the picture looks west), `cover` is lying snow, `flag` is `cn`, `au` or empty.
-- Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
+- Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh` (not shown since v65, but apps before v65 refuse a theme without them).
 - Without WebGL the theme shows its still pictures and the portrait.
 
 The scripts are generated, do not edit them in the theme folder. The source is `tools/theme-art/scene3d.js`; the constant `FLAT` in it is true for the pixel theme, which adds `pixel/paint.js` (sprites, light, shadows, snow) and the sprite sheet `pixel/atlas.png`:

@@ -405,8 +405,7 @@ body {
 .finch-stage-bg.is-loading :is(#stage-hero-btn, #stage-chest-btn) { visibility: hidden; }
 .finch-stage-bg:not(.is-flat) .keeper-actor { background-image: none !important; }
 .finch-stage-bg.is-flat .keeper-actor { top: auto; bottom: 0.7rem; left: 26%; width: 3.4rem; height: 5.1rem; }
-.finch-stage-bg.is-live :is(#stage-hero-btn, #stage-chest-btn) > :not(#hero-speech-bubble, #stage-chest-dot) { visibility: hidden; }
-.finch-stage-bg.is-live #hero-speech-bubble { top: auto !important; bottom: calc(100% + 4px); left: 50% !important; transform: translateX(-50%) !important; }
+.finch-stage-bg.is-live :is(#stage-hero-btn, #stage-chest-btn) > :not(#stage-chest-dot) { visibility: hidden; }
 .stage-tapped { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); pointer-events: none; z-index: 2; animation: stageTap 0.4s ease-out forwards; }
 @keyframes stageTap { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 .keeper-bubble { position: absolute; top: 0; left: 0; min-width: max-content; padding: 0.15rem 0.55rem; border-radius: 1rem; background: #fff; color: #2F2A44; font-size: 0.7rem; font-weight: 700; box-shadow: 0 3px 10px rgba(24, 66, 100, 0.25); z-index: 3; pointer-events: none; }

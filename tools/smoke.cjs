@@ -1027,8 +1027,8 @@ const pushes = [];
       const layers = document.querySelectorAll('.chest-layer').length, over = layers && document.elementFromPoint(innerWidth / 2, innerHeight - 40).closest('.chest-layer') !== null;
       for (let i = 0; i < 80 && !document.getElementById('loot-dialog').open; i++) await new Promise((r) => setTimeout(r, 50));
       const open = document.querySelectorAll('dialog[open]').length; document.getElementById('loot-dialog').close(); state.submissions = saved;
-      return [jumps, clucks <= 1, layers, over, open];
-    }), [1, true, 1, true, 1]);
+      return [jumps, clucks <= 1, layers, over, open, document.querySelectorAll('.keeper-bubble:not(.hidden), #hero-speech-bubble').length];
+    }), [1, true, 1, true, 1, 0]);
     await p.locator('#mobile-app-icon-refresh-btn').click({ delay: 2600 });
     eq('a long press on the icon opens pairing and does not reload', await p.evaluate(() => { const d = document.getElementById('kid-sync-dialog'), open = Boolean(d && d.open); if (open) d.close(); return open; }), true);
     eq('the parent looking at the kid view can go back', await parent.evaluate(() => {
@@ -1079,15 +1079,15 @@ const pushes = [];
       return [...res, fell, grass, beast, !st().critter.on, ['rustle', 'thock', 'knock', 'tink'].every((n) => heard.includes(n))];
     }), ['tree', true, 'pumpkin', true, 'barn', true, 'can', true, true, 'grass', true, true, true]);
     const abed = (x) => [x.hens.every((h) => h.asleep), x.chad.asleep, x.man.home];
-    eq('Joe leaves the kid alone; a tap makes him feed, three taps pick the same bird up, the can brings water', await stage3d({}, ({ s, st, heard, go, tap }) => {
+    eq('Joe leaves the kid alone; a tap makes him feed, three taps pick the same bird up, the can brings water, and nobody talks', await stage3d({}, ({ s, st, heard, go, tap }) => {
       const did = (name) => { for (let t = 0; t < 20; t += 0.5) { let yes = false; go(0.5, (x) => { yes ||= x.doing === name; }); if (yes) { go(4); return true; } } return false; } /* he first ends what he is doing */, res = [];
       go(60); res.push(heard.some((h) => h.startsWith('say'))); go(4);
       s.poke(); s.heroTap(); res.push(did('feed')); go(12);
-      for (let i = 0; i < 3; i++) { s.poke(); s.heroTap(); go(0.35); } res.push(did('cuddle'), heard.includes('say care')); go(14);
+      for (let i = 0; i < 3; i++) { s.poke(); s.heroTap(); go(0.35); } res.push(did('cuddle')); go(14);
       st().hens.forEach((h) => { if (h !== st().hens[0]) h.away = true; }); st().hens[0].pos.x = 0.4; st().hens[0].pos.z = 1.5; go(0.05); for (let i = 0; i < 3; i++) { tap(st().hens[0].root); go(0.35); } res.push(did('cuddle')); go(14);
-      st().hens.forEach((h) => { h.away = true; }); const can = st().farm.pieces.find((o) => o.kind === 'can'); res.push(tap(can.g, can.h), did('water'));
+      st().hens.forEach((h) => { h.away = true; }); const can = st().farm.pieces.find((o) => o.kind === 'can'); res.push(tap(can.g, can.h), did('water'), heard.some((h) => h.startsWith('say')));
       return res;
-    }), [false, true, true, true, true, 'can', true]);
+    }), [false, true, true, true, 'can', true, false]);
     const sky = (more) => ({ alt: 40, az: 0, track: 0.5, south: true, moon: 0.5, cloud: 0, rain: 0, snow: 0, cover: 0, fog: 0, storm: false, wind: 0.2, flag: '', ...more });
     eq('the picture looks west: the sun sets behind the hills, rises behind us, and the shadows follow', [await stage3d({ hour: 7, sky: sky({ alt: 5, az: 100 }) }, ({ st, go }) => { go(1); return [st().sunAt.z > 0, st().sun.z > 0]; }), ...await Promise.all([8, 2, -4].map((alt) => stage3d({ hour: 19, sky: sky({ alt, az: -110 }) }, ({ st, go }) => { go(1); return [st().sunAt.z < 0, st().sunAt.y > 0, st().sun.z < 0]; })))], [[true, true], [true, true, true], [true, false, true], [true, false, true]]);
     if (LOOK === 'chad_poly') eq('sunset in the low-poly theme: the sun goes down on the left, light and shade part into warm and cool, the golden edge is there only then', await Promise.all([[5, -110, 0], [5, -110, 1], [40, -110, 0], [5, 100, 0], [-12, -110, 0]].map(([alt, az, cloud]) => stage3d({ hour: 18, sky: sky({ alt, az, cloud }) }, ({ st, go, s }) => { go(3); s.draw(); const x = st(); return [x.golden, x.sunAt.x < -0.1, x.warm.r > x.warm.b * 2.5 && x.shade.b > x.shade.r * 1.25]; }))), [[true, true, true], [false, true, false], [false, false, false], [false, false, false], [false, true, false]]);

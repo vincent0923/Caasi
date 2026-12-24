@@ -616,27 +616,18 @@ document.getElementById('mobile-lang-btn').addEventListener('click', toggleRoleL
 document.getElementById('kid-lang-btn').addEventListener('click', toggleRoleLanguage);
 
 // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
-const heroPhrasesEn = ['Let\'s go!', '🚀 Here we go!', '⭐ Ready', 'One more quest!'];
-const heroPhrasesZh = ['出发冒险', '🚀 冲呀', '⭐ 准备好了', '再做一个任务'];
 // Kids tap like a machine gun: every tap rings softly, but a new move starts only when the last one is over
 const stageBusy = {};
 function stageOnce(what, ms) { const now = performance.now(); if (now < (stageBusy[what] || 0)) return false; stageBusy[what] = now + ms; return true; }
 document.querySelector('.finch-stage-bg').addEventListener('click', (e) => { if (!e.target.closest('.ufo-actor')) AudioEngine.plink(); }, true);
 document.getElementById('stage-hero-btn').addEventListener('click', (e) => {
   if (!stageOnce('hero', 1500)) { e.stopImmediatePropagation(); return; } // also keeps the live scene quiet (caasi-keeper.js)
-  const asleep = Boolean(window.stageAsleep && window.stageAsleep());
   const av = document.getElementById('stage-hero-avatar');
-  const bubble = document.getElementById('hero-speech-bubble');
   av.classList.remove('hero-jump');
   void av.offsetWidth;
   av.classList.add('hero-jump');
-  const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
   Juice.vibrate(15);
-  const list = activeLang() === 'en' ? (th.phrasesEn || heroPhrasesEn) : (th.phrasesZh || heroPhrasesZh);
-  bubble.textContent = asleep ? '💤' : list[Math.floor(Math.random() * list.length)];
-  bubble.classList.remove('hidden');
   setTimeout(() => { av.classList.remove('hero-jump'); }, 500);
-  setTimeout(() => { bubble.classList.add('hidden'); }, 1500);
 });
 
 document.getElementById('stage-chest-btn').addEventListener('click', (e) => {

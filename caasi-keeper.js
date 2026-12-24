@@ -90,20 +90,15 @@
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
-  // What he says besides the lines of the theme, by mood: [Chinese, English], or lists to choose from
+  // Nobody on the farm talks, also not when tapped. Only the UFO makes him call out. By mood: [Chinese, English]
   const SAYINGS = {
     ufo: [['那是什么呀？', 'What is that?'], ['它在找吃的吗？', 'Is it hungry too?'], ['谁来抢我的鸡？', 'Who wants my chicken?']],
     fight: [['离我的鸡远一点！', 'Hands off my hens!'], ['走开！吃我一石头！', 'Shoo! Have a rock!'], ['那是我的晚餐！', 'That is MY dinner!']],
-    morning: [['早上好！睡得真香。', 'Good morning! I slept well.'], ['早……有早饭吗？', 'Morning... any breakfast?'], ['早啊，小鸡……', 'Morning, little chicken...']],
-    sing: [['♪ 小鸡小鸡，咯咯哒… ♪', '♪ Cluck, cluck, little star ♪'], ['♪ 肚子饿，咕噜噜… ♪', '♪ Rumble, rumble, tummy ♪'], ['♪ 嘿嘿嘿… ♪', '♪ Heh heh heh ♪']],
-    share: [['来，分你一块棉花糖！', 'Here, have some marshmallow!'], ['这块是我的。', 'This one is mine.'], ['吃吧，吃胖点……', 'Eat up, eat up...']],
-    care: [[['乖乖，我在呢。', '羽毛真软呀。', '摸摸头，不怕不怕。', '今天过得好吗，小家伙？', '你是我的小宝贝。'], ['I am right here, little one.', 'Your feathers are so soft.', 'There, there.', 'Did you have a nice day?', 'You are so dear to me.']], [['嗯……抱着真暖和。', '我不会吃你的……真的。'], ['Mmm... so warm to hold.', 'I will not eat you... I promise.']], [['乖乖别动……'], ['Hold still...']]],
     won: [['大家都安全啦！', 'Everyone is safe!'], ['哼，别再来了！', 'And stay away!'], ['哈！跑得真快！', 'Ha! Look at it run!']]
   };
-  function say(topic = 'line', ms = 2600) {
-    if (!scene) return;
-    const k = scene.caught ? scene.th.scene.keeper.caught : keeperSheet();
-    keeperBubble.textContent = SAYINGS[topic] ? [L(...SAYINGS[topic][scene.stage - 1])].flatMap((x) => (Array.isArray(x) ? pick(x) : x))[0] : pick(en() ? k.linesEn : k.linesZh);
+  function say(topic, ms = 2600) {
+    if (!scene || !SAYINGS[topic]) return;
+    keeperBubble.textContent = L(...SAYINGS[topic][scene.stage - 1]);
     keeperBubble.classList.remove('hidden');
     clearTimeout(say.timer);
     say.timer = setTimeout(() => keeperBubble.classList.add('hidden'), ms);
@@ -212,7 +207,6 @@
   ufoBtn.addEventListener('click', () => { if (live && live.play && live.play.ufoTap && live.play.ufoTap()) { Juice.vibrate([20, 30, 40]); ufoBtn.classList.add('hidden'); } });
   heroBtn.addEventListener('click', () => { if (live && live.play) live.play.heroTap(); });
   heroBtn.addEventListener('pointerdown', () => { if (live && live.play && live.play.poke) live.play.poke(); }); // every tap counts, also the quick ones
-  window.stageAsleep = () => Boolean(live && live.play && live.play.asleep && live.play.asleep());
   // Everything else in the picture answers a tap too (see tap() in the scene)
   stageEl.addEventListener('click', (e) => {
     if (!live || !live.play || !live.play.tap || e.target.closest('button')) return;
@@ -239,10 +233,6 @@
     ufoBtn.setAttribute('aria-label', L('飞碟', 'Flying saucer'));
     if (!live || live.src !== th.scene.live) { const old = before && before.th.id === th.id && live && live.play ? live : null; if (!old) stopLive(); startLive(old); } else if (live.play) live.play.set(mood());
     if (before && before.th.id === th.id && k.mood > 0 && (before.caught && !k.caught || before.stage > k.stage)) {
-      const bubble = document.getElementById('hero-speech-bubble');
-      bubble.textContent = before.caught ? L('自由啦！谢谢你！', 'I am free! Thank you!') : L('呼！谢谢你！', 'Phew! Thank you!');
-      bubble.classList.remove('hidden');
-      setTimeout(() => bubble.classList.add('hidden'), 3000);
       Juice.confettiBurst();
     }
   }
