@@ -93,7 +93,6 @@
       pop(o, t, 260, 0.9); whistle(o, t + 0.04, 0.62, (x) => mix(480, 1750, (x / 0.62) ** 1.4) * (1 + 0.02 * sin(x * 44)), (x) => hump(0.62, 0.04, 0.08)(x) * 0.3);
       [523, 659, 784, 1046].forEach((f, i) => pluck(o, t + 0.68 + i * 0.03, f, 1, 0.45, 0.8)); crow(o, t + 0.74, 0.75, 0.95); return room(o, 0.22);
     },
-    kick() { const o = make(0.5); thump(o, 0, 95, 0.2, 1); air(o, 0, 0.05, flat(1500), 1, (t) => exp(-t * 90) * 0.8); air(o, 0.05, 0.3, line([0, 1400], [0.3, 500]), 1.5, (t) => hump(0.3, 0.05, 0.2)(t) * 0.25); return room(o, 0.12); },
     // The farm
     cluck() { const o = make(0.6), f = rnd(380, 500), n = 1 + floor(rand() * 3); let t = 0; for (let i = 0; i < n; i++) { bok(o, t, f * rnd(0.94, 1.06), rnd(0.07, 0.1), 0.8); t += rnd(0.11, 0.17); } return room(o, 0.12); },
     squawk() { const o = make(0.75); const l = cackle(o, 0, rnd(520, 640), 0.8); cackle(o, l * 0.85, rnd(560, 700), 0.7); return room(o, 0.14); },

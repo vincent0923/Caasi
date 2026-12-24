@@ -31,7 +31,6 @@
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-192.png">
 </head>
 <body>
-  <button id="pwa-version-refresh-btn" type="button" title="Tap to force refresh" class="fixed right-2.5 z-50 px-1.5 py-0.5 rounded text-xs font-mono font-bold tracking-tight opacity-45 hover:opacity-95 active:scale-95 transition-opacity" style="top:max(10px,calc(env(safe-area-inset-top) + 6px));color:var(--ink-muted);background:var(--surface-alt);border:1px solid var(--border);">v61</button>
   <div id="toast-container" class="fixed top-4 right-4 left-4 lg:left-auto lg:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <div class="max-w-7xl mx-auto lg:flex lg:gap-6 lg:px-6 lg:py-6">
@@ -67,15 +66,12 @@
         <div class="flex items-center gap-2">
           <span class="flex items-center text-muted" id="mobile-theme-icon"><i data-lucide="shield" class="w-4 h-4"></i></span>
           <span class="font-bold text-base" id="mobile-mode-tag">家长管理端</span>
-          <span id="mobile-theme-name" class="hidden"></span>
         </div>
         <div class="flex items-center gap-1.5">
           <button id="mobile-lang-btn" type="button" class="btn-3d btn-white px-3 h-9 text-xs font-bold">EN</button>
           <button id="mobile-mode-btn" type="button" class="btn-3d btn-blue px-3 h-9 font-bold text-xs flex items-center gap-1">
             <span id="mobile-mode-btn-text">回小孩端</span>
-            <span id="mobile-pending-dot" class="hidden">0</span>
           </button>
-          <button id="mobile-sound-btn" type="button" class="hidden"></button>
         </div>
       </header>
 
@@ -96,10 +92,6 @@
                       <div id="hud-xp-bar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:#58CC02;"></div>
                     </div>
                   </div>
-                  <span id="hud-title" class="hidden"></span>
-                  <span id="hud-xp-text" class="hidden"></span>
-                  <span id="hud-xp-pill" class="hidden"></span>
-                  <span id="hud-level-prog-label" class="hidden"></span>
                 </button>
               </div>
 
@@ -127,13 +119,9 @@
           </div>
 
           <!-- Clean Single-Currency C Coin Bar -->
-          <button id="coin-target-anchor" type="button" data-goto-shop-st="1" class="w-full flex items-center justify-center gap-2 border-b py-2.5 px-3 cursor-pointer active:opacity-85 transition-opacity" style="background:var(--surface-alt);border-color:var(--border);">
+          <button id="coin-target-anchor" type="button" class="w-full flex items-center justify-center gap-2 border-b py-2.5 px-3 cursor-pointer active:opacity-85 transition-opacity" style="background:var(--surface-alt);border-color:var(--border);">
             <img src="./c-coin.svg" alt="C Coin" class="w-6 h-6 shrink-0 inline-block">
             <span id="hud-points" class="text-lg sm:text-xl font-bold tabular-nums">0</span>
-            <span id="hud-pts-unit" class="hidden"></span>
-            <span id="hud-equiv" class="hidden"></span>
-            <span id="hud-st-mins" class="hidden"></span>
-            <span id="hud-pm-aud" class="hidden"></span>
           </button>
 
           <div class="px-3.5 py-2.5" style="background:var(--surface);">
@@ -155,9 +143,6 @@
             </div>
           </div>
         </div>
-        <!-- Hidden theme switcher container kept for state sync; real switcher lives in Menu Drawer & Themes Tab -->
-        <div id="hud-themes-label" class="hidden"></div>
-        <div id="hud-theme-switcher" class="hidden"></div>
       </section>
 
       <!-- Unclaimed Loot Banner -->
@@ -210,28 +195,10 @@
         <div id="drawer-themes-list" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Compact Rate Reference -->
-      <div class="p-3 rounded-2xl surface-alt border text-xs font-bold space-y-1">
-        <div class="flex justify-between"><span>Screen Time</span><span class="font-bold">15m:150 · 1h:400 · Day:2500</span></div>
-        <div class="flex justify-between"><span>Pocket Money</span><span class="font-bold">100 = $1 AUD</span></div>
-        <div class="flex justify-between"><span>New Theme</span><span class="font-bold">500</span></div>
-      </div>
+      <!-- What coins are worth, filled by caasi-redeem.js -->
+      <div id="drawer-rates" class="p-3 rounded-2xl surface-alt border text-xs font-bold space-y-1"></div>
 
-      <button id="drawer-parent-btn" type="button" class="btn-3d btn-purple w-full py-3 font-bold text-sm flex items-center justify-center gap-2">🔐 Parent 6-Digit PIN / 家长后台</button>
-    </div>
-  </dialog>
-
-  <!-- DIALOG 7: Game Shop Purchase Celebration -->
-  <dialog id="shop-buy-dialog" aria-labelledby="shop-buy-title">
-    <div class="pop-card-gold p-6 text-center relative overflow-hidden">
-      <div class="relative w-28 h-28 mx-auto mb-3 flex items-center justify-center">
-        <div class="absolute inset-0 rounded-full sunburst-bg"></div>
-        <div id="shop-buy-emoji" class="relative w-24 h-24 rounded-3xl bg-white border-4 border-white shadow-xl flex items-center justify-center text-5xl chest-wobble">🎮</div>
-      </div>
-      <span class="inline-block px-3 py-1 rounded-full text-white text-xs font-bold mb-2" style="background:var(--accent-3);">UNLOCKED!</span>
-      <h3 id="shop-buy-title" class="text-3xl font-bold mb-1">15 min ST</h3>
-      <p id="shop-buy-sub" class="text-xs font-bold text-muted mb-4">Show Mum or Dad to claim</p>
-      <button type="button" data-close-dialog="shop-buy-dialog" class="btn-3d btn-green w-full py-3.5 font-bold text-lg">Done</button>
+      <button id="drawer-parent-btn" type="button" class="btn-3d btn-purple w-full py-3 font-bold text-sm flex items-center justify-center gap-2">☁️ Sync</button>
     </div>
   </dialog>
 
@@ -322,48 +289,6 @@
       </div>
 
       <button id="claim-loot-confirm-btn" type="button" class="btn-3d btn-green w-full py-3.5 font-bold text-lg">✨ CLAIM COINS!</button>
-    </div>
-  </dialog>
-
-  <!-- DIALOG 3: 6-Digit Parent PIN -->
-  <dialog id="pin-dialog" aria-labelledby="pin-dialog-title">
-    <div class="pop-card p-6">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-xl text-white flex items-center justify-center" style="background:var(--accent-purple);"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
-          <h3 id="pin-dialog-title" class="text-lg font-bold">爸妈暗门 · 6 位暗号</h3>
-        </div>
-        <button type="button" data-close-dialog="pin-dialog" class="w-8 h-8 rounded-xl surface-alt font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-
-      <div id="pin-entry-view">
-        <p class="text-xs font-bold text-muted mb-3">Enter 6-Digit Parent PIN · 请输入 6 位数家长密码</p>
-        <div id="pin-dots" class="flex justify-center gap-2.5 my-4">
-          <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-bold"></div>
-          <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-bold"></div>
-          <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-bold"></div>
-          <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-bold"></div>
-          <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-bold"></div>
-          <div class="w-10 h-12 rounded-xl border-2 surface-alt flex items-center justify-center text-xl font-bold"></div>
-        </div>
-        <p id="pin-error-msg" class="text-center text-xs font-bold text-[#FF4B4B] min-h-5 mb-2"></p>
-        <div id="pin-keypad" class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto mb-4"></div>
-        <div class="text-center">
-          <button id="show-pin-reset-btn" type="button" class="text-xs font-semibold underline" style="color:var(--accent-2);">忘记密码？重设密码 / Forgot PIN?</button>
-        </div>
-      </div>
-
-      <div id="pin-reset-view" class="hidden space-y-3">
-        <p class="text-xs font-bold text-muted">回答安全问题重设 6 位数密码 / Answer security question to reset:</p>
-        <div class="p-3 rounded-xl surface-alt border text-sm font-bold" id="reset-question-text"></div>
-        <input id="reset-answer-input" type="text" placeholder="Answer / 请输入安全答案" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
-        <input id="reset-new-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="输入新的 6 位数密码 / New 6-digit PIN" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold tracking-widest">
-        <p id="reset-error-msg" class="text-xs font-bold text-[#FF4B4B]"></p>
-        <div class="flex gap-2">
-          <button id="back-to-pin-btn" type="button" class="btn-3d btn-white flex-1 py-2.5 font-bold text-xs">返回 / Back</button>
-          <button id="confirm-reset-pin-btn" type="button" class="btn-3d btn-purple flex-1 py-2.5 font-bold text-xs">确认重设 / Reset</button>
-        </div>
-      </div>
     </div>
   </dialog>
 

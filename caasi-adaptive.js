@@ -1,10 +1,10 @@
 'use strict';
 /* =========================================================
    CAASI ADAPTIVE ENGINE
-   - Toggleable ON/OFF per family, per-kid approved overrides
-   - Prompts to analyze past 50 task requests (Yes/No) on enable
-   - Visual-first Review Modal (flowchart, bars, icons, arrows)
-   - Never mutates q.basePoints (turning OFF reverts 100% cleanly)
+   - ON: once a day a parent device moves the prices one step towards the proposal (autoReview)
+   - Review button: a parent looks at the proposal and applies it at once. ON or OFF, that is the fast way
+   - OFF: nothing moves by itself, the prices in force stay until a review or "restore"
+   - Never changes q.basePoints; the prices are stored per kid in adaptiveEngine.appliedByKid
    ========================================================= */
 (function initCaasiAdaptiveEngine() {
   if (window.__caasiAdaptiveLoaded) return;
@@ -19,7 +19,8 @@
 
   function defaultAdaptiveConfig() {
     return {
-      enabled: false,
+      enabled: false, // the daily automatic review
+      rules: 2,
       mode: 'retroactive',
       lookbackLimit: 50,
       startedAt: 0,
@@ -29,12 +30,21 @@
     };
   }
 
+  // Until v60 "off" meant base prices, whatever had been approved before
+  function upgradeRules(cfg) {
+    if (cfg.rules !== 2) {
+      if (!cfg.enabled) cfg.appliedByKid = {};
+      cfg.rules = 2;
+    }
+    return cfg;
+  }
+
   function getAdaptiveEngineConfig() {
     if (typeof state === 'undefined' || !state) return defaultAdaptiveConfig();
     if (!state.adaptiveEngine || typeof state.adaptiveEngine !== 'object') {
       state.adaptiveEngine = defaultAdaptiveConfig();
     }
-    const cfg = state.adaptiveEngine;
+    const cfg = upgradeRules(state.adaptiveEngine);
     if (!cfg.appliedByKid || typeof cfg.appliedByKid !== 'object') cfg.appliedByKid = {};
     if (!ADAPTIVE_STRENGTH_PRESETS[cfg.strength]) cfg.strength = 'balanced';
     if (!cfg.lookbackLimit || cfg.lookbackLimit < 5) cfg.lookbackLimit = 50;
@@ -199,10 +209,9 @@
     cooled.sort((a, b) => a.delta - b.delta || b.rawClaims - a.rawClaims);
 
     const poolDeltaPct = basePool > 0 ? Math.round(((finalPool - basePool) / basePool) * 100) : 0;
-    const newestClaimTs = claims.length ? claims[0].ts : 0;
 
     return {
-      kidId, mode, strength, lookbackLimit, analyzedCount, totalAvailable, newestClaimTs,
+      kidId, mode, strength, lookbackLimit, analyzedCount, totalAvailable,
       confidence: Number(confidence.toFixed(2)),
       basePool: Math.round(basePool),
       proposedPool: Math.round(finalPool),
@@ -215,7 +224,6 @@
 
   function getAppliedAdaptiveRecord(kidId) {
     const cfg = getAdaptiveEngineConfig();
-    if (!cfg.enabled) return null;
     const id = getAdaptiveKidId(kidId);
     return (cfg.appliedByKid && cfg.appliedByKid[id]) || null;
   }
@@ -236,19 +244,51 @@
     };
   }
 
-  function hasPendingAdaptiveUpdates(kidId) {
-    const cfg = getAdaptiveEngineConfig();
-    if (!cfg.enabled) return false;
-    const id = getAdaptiveKidId(kidId);
-    const applied = getAppliedAdaptiveRecord(id);
-    const proposal = computeAdaptiveProposal({ kidId: id });
-    if (proposal.analyzedCount === 0) return false;
-    if (!applied) return proposal.changedCount > 0;
-    if (proposal.newestClaimTs <= (Number(applied.appliedAt) || 0)) return false;
-    const skipped = applied.skipped || {};
-    const { up, down } = compareWithLive(proposal, applied);
-    return [...up, ...down].some((x) => skipped[x.taskId] !== x.points);
+  // `prices`: Map of task id -> [proposal item, new price]. Everything else keeps the price it has now.
+  function storePrices(kidId, prices, more) {
+    const cfg = getAdaptiveEngineConfig(); // may have been replaced by a sync in the meantime
+    const old = cfg.appliedByKid[kidId] || {};
+    const overrides = Object.assign({}, old.overrides);
+    prices.forEach(([item, points], id) => {
+      if (points === item.basePoints) delete overrides[id];
+      else overrides[id] = { points, basePoints: item.basePoints, delta: points - item.basePoints, mult: Number((points / item.basePoints).toFixed(2)), rawClaims: item.rawClaims };
+    });
+    cfg.appliedByKid[kidId] = Object.assign({ skipped: {} }, old, { overrides, autoAt: Date.now() }, more);
+    touchAdaptiveConfig(cfg);
   }
+
+  // ON: once a day per kid, each price moves one step towards the proposal. Days on which no parent opened the app
+  // are made up for. A price a parent turned down stays. A review by hand counts as the review of that day.
+  const MIN_CLAIMS = 3;
+  const dayNo = (v) => { const d = new Date(v); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+  let engineLoaded = false; // the cloud copy has been read since this page opened
+  function autoReview() {
+    if (!isParentClient() || !getAdaptiveEngineConfig().enabled || (getCloudBaseParts() && !engineLoaded)) return false;
+    if (document.querySelector('#adaptive-review-dialog[open]')) return false;
+    let done = false;
+    state.kids.forEach(({ id }) => {
+      const rec = getAppliedAdaptiveRecord(id) || {};
+      const days = rec.autoAt ? Math.min(7, dayNo(Date.now()) - dayNo(rec.autoAt)) : 1;
+      if (days < 1) return;
+      const proposal = computeAdaptiveProposal({ kidId: id });
+      if (proposal.analyzedCount < MIN_CLAIMS) return; // says too little yet
+      const { up, down } = compareWithLive(proposal, rec);
+      const prices = new Map();
+      [...up, ...down].forEach((x) => {
+        if (rec.skipped && rec.skipped[x.taskId] === x.points) return;
+        const step = days * Math.max(25, Math.round(x.basePoints / 250) * 25); // about a tenth of the price
+        prices.set(x.taskId, [x, x.current + Math.max(-step, Math.min(step, x.points - x.current))]);
+      });
+      storePrices(id, prices, { autoCount: prices.size });
+      done = true;
+    });
+    if (!done) return false;
+    saveState(false);
+    pushEngine();
+    if (isUserInteractingWithUI()) window.__caasiPendingRender = true; else renderShell();
+    return true;
+  }
+  window.adaptiveAutoReview = autoReview;
 
   function getAdaptiveTaskInfo(q, kidId) {
     const bp = Number(q && q.basePoints) || 0;
@@ -284,7 +324,6 @@
   window.getAdaptiveEligibleClaims = getAdaptiveEligibleClaims;
   window.computeAdaptiveProposal = computeAdaptiveProposal;
   window.getAppliedAdaptiveRecord = getAppliedAdaptiveRecord;
-  window.hasPendingAdaptiveUpdates = hasPendingAdaptiveUpdates;
   window.getAdaptiveTaskInfo = getAdaptiveTaskInfo;
 
   // Hook getLiveTaskPoints cleanly
@@ -305,7 +344,7 @@
   function normalizeRemoteAdaptive(remoteCfg) {
     const norm = Object.assign(defaultAdaptiveConfig(), (remoteCfg && typeof remoteCfg === 'object') ? remoteCfg : {});
     if (!norm.appliedByKid || typeof norm.appliedByKid !== 'object') norm.appliedByKid = {};
-    return norm;
+    return upgradeRules(norm);
   }
 
   function applyRemoteAdaptiveConfig(remoteCfg, force = false) {
@@ -342,6 +381,7 @@
       const r = await fetch(`${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`, { cache: 'no-store' });
       if (!r.ok) return false;
       const remoteCfg = await r.json();
+      engineLoaded = true;
       return applyRemoteAdaptiveConfig(remoteCfg, force);
     } catch (e) {
       return false;
@@ -387,38 +427,25 @@
     } catch (e) {}
   }
 
-  if (typeof window.pushToCloud === 'function') {
-    const origPushToCloud = window.pushToCloud;
-    window.pushToCloud = async function (silent = true, forceOverwrite = false, scope = 'all') {
-      const shouldPushAdaptive = (scope === 'config' || scope === 'all' || !scope) && isParentClient();
-      const pushAdaptivePromise = (async () => {
-        if (!shouldPushAdaptive || typeof getCloudBaseParts !== 'function') return;
-        try {
-          const parts = getCloudBaseParts();
-          if (!parts) return;
-          const url = `${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`;
-          const local = getAdaptiveEngineConfig();
-          if (!Number(local.updatedAt)) return;
-          // Config saves that have nothing to do with this engine must not undo another parent's change
-          const remoteRes = await fetch(url, { cache: 'no-store' });
-          if (!remoteRes.ok) return;
-          const remote = await remoteRes.json();
-          if (remote && Number(remote.updatedAt) >= Number(local.updatedAt)) return;
-          await fetch(url, {
-            method: 'PUT',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(getAdaptiveEngineConfig())
-          });
-        } catch (e) {}
-      })();
-      const [ok] = await Promise.all([
-        origPushToCloud.apply(this, arguments),
-        pushAdaptivePromise
-      ]);
-      return ok;
-    };
+  async function pushEngine() {
+    try {
+      const parts = getCloudBaseParts();
+      const local = getAdaptiveEngineConfig();
+      if (!parts || !isParentClient() || !Number(local.updatedAt)) return;
+      const url = `${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`;
+      // Config saves that have nothing to do with this engine must not undo another parent's change
+      const remoteRes = await fetch(url, { cache: 'no-store' });
+      if (!remoteRes.ok) return;
+      const remote = await remoteRes.json();
+      if (remote && Number(remote.updatedAt) >= Number(local.updatedAt)) return;
+      await fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getAdaptiveEngineConfig()) });
+    } catch (e) {}
   }
+  const origPushToCloud = window.pushToCloud;
+  window.pushToCloud = async function (silent = true, pushAllKids = false, scope = 'auto') {
+    const [ok] = await Promise.all([origPushToCloud.apply(this, arguments), scope === 'config' || scope === 'all' ? pushEngine() : null]);
+    return ok;
+  };
 
   if (typeof window.pullFromCloud === 'function') {
     const origPullFromCloud = window.pullFromCloud;
@@ -428,6 +455,7 @@
         origPullFromCloud.apply(this, arguments),
         pullAdaptiveConfigFromCloud(force)
       ]);
+      if (res) autoReview();
       return res;
     };
   }
@@ -436,6 +464,7 @@
   setTimeout(() => {
     pullAdaptiveConfigFromCloud();
     ensureAdaptiveRealtimeStream();
+    if (!getCloudBaseParts()) autoReview(); // without a cloud family there is no pull to wait for
   }, 60);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
@@ -444,86 +473,18 @@
     }
   });
 
-  // Enhance Kid Quest list with boost badge when adaptive boosts a task
-  if (typeof window.renderChildQuests === 'function') {
-    const origRenderChildQuests = window.renderChildQuests;
-    window.renderChildQuests = function (container) {
-      const r = origRenderChildQuests.apply(this, arguments);
-      try {
-        if (!container || !getAdaptiveEngineConfig().enabled) return r;
-        container.querySelectorAll('[data-open-submit]').forEach(el => {
-          const tid = el.getAttribute('data-open-submit');
-          if (!tid || el.tagName === 'BUTTON') return;
-          const q = (state.tasks || []).find(x => x.id === tid);
-          if (!q) return;
-          const info = getAdaptiveTaskInfo(q);
-          if (!info.active || info.delta <= 0 || getRepeatInfo(q).mult < 1) return;
-          const ptsSpan = el.querySelector('.tabular-nums');
-          if (ptsSpan && !el.querySelector('.caasi-adaptive-boost-pill')) {
-            const pill = document.createElement('span');
-            pill.className = 'caasi-adaptive-boost-pill text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
-            pill.textContent = `🔥 +${info.delta}`;
-            ptsSpan.insertAdjacentElement('afterend', pill);
-          }
-        });
-      } catch (e) {}
-      return r;
-    };
-  }
-
-  // Patch Child Today Review (Check-in) displayed points, badges, footer total, and batch submit values
-  if (typeof window.renderChildTodayReview === 'function') {
-    const origRenderReview = window.renderChildTodayReview;
-    window.renderChildTodayReview = function (container) {
-      const r = origRenderReview.apply(this, arguments);
-      try {
-        if (!container || !getAdaptiveEngineConfig().enabled) return r;
-        const lang = typeof activeLang === 'function' ? activeLang() : 'zh';
-        const dailyTasks = (state.tasks || []).filter(q => {
-          if (!q || !q.enabled) return false;
-          const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
-          return cap.period === 'day' || cap.period === 'none';
-        });
-        const listWrap = container.querySelector('.space-y-2');
-        const rowBtns = listWrap ? Array.from(listWrap.querySelectorAll('button')) : [];
-        rowBtns.forEach((btn, idx) => {
-          const tid = btn.getAttribute('data-review-toggle');
-          const q = tid
-            ? (state.tasks || []).find(x => x.id === tid)
-            : dailyTasks[idx];
-          if (!q) return;
-          const info = getAdaptiveTaskInfo(q);
-          if (!info.active || getRepeatInfo(q).mult < 1) return;
-          const firstPts = btn.querySelector('.text-muted span');
-          if (firstPts && typeof cCoinImg === 'function') {
-            const badge = info.delta > 0
-              ? ` <span class="caasi-adaptive-boost-pill text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">🔥 +${info.delta}</span>`
-              : '';
-            firstPts.innerHTML = `${info.livePoints} ${cCoinImg('w-3.5 h-3.5')}${badge}`;
-          }
-        });
-        // Update bottom total points to sum live adaptive points
-        const sel = window.__todayReviewSelected || new Set();
-        const selectedTasks = dailyTasks.filter(q => sel.has(q.id));
-        const liveTotal = selectedTasks.reduce((sum, q) => sum + (Number(window.getLiveTaskPoints(q)) || 0), 0);
-        const submitBtn = container.querySelector('[data-submit-today-review]');
-        const footerBar = submitBtn && submitBtn.parentElement;
-        const summaryEl = footerBar && footerBar.querySelector('.text-muted');
-        if (summaryEl && typeof cCoinImg === 'function') {
-          summaryEl.innerHTML = `${lang === 'en' ? `${selectedTasks.length} selected · +${liveTotal}` : `已选 ${selectedTasks.length} 项 · +${liveTotal}`} ${cCoinImg('w-3.5 h-3.5')}`;
-        }
-      } catch (e) {}
-      return r;
-    };
-  }
-
   /* ===== Parent UI: Control Card + 50-Request Prompt + Visual Review Modal ===== */
   function renderAdaptiveEngineCard(lang) {
     const cfg = getAdaptiveEngineConfig();
     const kidId = getAdaptiveKidId();
     const applied = getAppliedAdaptiveRecord(kidId);
-    const hasPending = hasPendingAdaptiveUpdates(kidId);
     const preset = ADAPTIVE_STRENGTH_PRESETS[cfg.strength] || ADAPTIVE_STRENGTH_PRESETS.balanced;
+    const L = (zh, en) => (lang === 'en' ? en : zh);
+    const ago = applied && applied.autoAt ? dayNo(Date.now()) - dayNo(applied.autoAt) : null;
+    const when = ago === null ? '' : ago < 1 ? L('今天', 'today') : ago === 1 ? L('昨天', 'yesterday') : L(`${ago} 天前`, `${ago} days ago`);
+    const status = !cfg.enabled ? L('不会自己调。点「检查」手动调分。', 'Prices stay as they are. Tap Review to adjust them by hand.')
+      : when ? L(`每天自动检查，一次走一小步。上次检查：${when}。`, `Checked every day, one small step at a time. Last check: ${when}.`)
+        : L(`每天自动检查，一次走一小步。孩子再交 ${MIN_CLAIMS} 次任务就开始。`, `Checked every day, one small step at a time. Starts after ${MIN_CLAIMS} claims.`);
 
     let upCnt = 0, downCnt = 0;
     if (applied && applied.overrides) {
@@ -532,10 +493,6 @@
         else if (ov.delta < 0) downCnt++;
       });
     }
-    const modeTag = cfg.mode === 'forward'
-      ? (lang === 'en' ? 'Forward' : '从开启起')
-      : (lang === 'en' ? 'Past 50' : '回溯50次');
-
     return `
       <div id="caasi-adaptive-card" class="pop-card p-3.5 sm:p-4 space-y-2.5" style="${cfg.enabled ? 'border-color:rgba(37,99,235,0.35);' : ''}">
         <div class="flex items-center justify-between gap-2">
@@ -544,33 +501,25 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-bold truncate">Adaptive Engine</span>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.enabled ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'surface-alt text-muted'}">${cfg.enabled ? `ON · ${modeTag}` : (lang === 'en' ? 'OFF · Default' : 'OFF · 默认分值')}</span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${cfg.enabled ? 'bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'surface-alt text-muted'}">${cfg.enabled ? L('自动 · 每天', 'Auto · daily') : L('手动', 'Manual')}</span>
               </div>
-              ${cfg.enabled ? `
+              ${upCnt + downCnt ? `
                 <div class="flex items-center gap-1.5 mt-1 flex-wrap text-xs tabular-nums">
-                  ${applied ? `
-                    <span class="px-1.5 py-0.5 rounded-md font-semibold" style="background:rgba(16,185,129,0.13);color:#059669;">🔥 ↑${upCnt}</span>
-                    <span class="px-1.5 py-0.5 rounded-md font-semibold" style="background:rgba(245,158,11,0.14);color:#d97706;">❄️ ↓${downCnt}</span>
-                    <span class="text-muted">· ${lang === 'en' ? preset.labelEn : preset.labelZh}</span>
-                  ` : `
-                    <span class="text-muted">⏳ ${lang === 'en' ? 'Waiting for new claims' : '等待新申请记录'}</span>
-                  `}
+                  <span class="px-1.5 py-0.5 rounded-md font-semibold" style="background:rgba(16,185,129,0.13);color:#059669;">🔥 ↑${upCnt}</span>
+                  <span class="px-1.5 py-0.5 rounded-md font-semibold" style="background:rgba(245,158,11,0.14);color:#d97706;">❄️ ↓${downCnt}</span>
+                  <span class="text-muted">· ${lang === 'en' ? preset.labelEn : preset.labelZh}</span>
                 </div>
               ` : ''}
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            ${cfg.enabled ? `
-              <button type="button" data-open-adaptive-review class="btn-3d ${hasPending ? 'btn-blue' : 'btn-white'} px-2.5 h-8 text-xs font-semibold relative flex items-center gap-1">
-                ${hasPending ? '<span class="w-2 h-2 rounded-full bg-amber-300 inline-block"></span>' : ''}
-                <span>📊 ${lang === 'en' ? 'Review' : '审核调分'}</span>
-              </button>
-            ` : ''}
+            <button type="button" data-open-adaptive-review class="btn-3d btn-white px-2.5 h-8 text-xs font-semibold whitespace-nowrap">📊 ${L('检查', 'Review')}</button>
             <button type="button" data-toggle-adaptive role="switch" aria-checked="${cfg.enabled ? 'true' : 'false'}" class="btn-3d ${cfg.enabled ? 'btn-green' : 'btn-white'} px-3 h-8 text-xs font-bold">
-              ${cfg.enabled ? (lang === 'en' ? 'ON' : '已开') : (lang === 'en' ? 'OFF' : '开启')}
+              ${cfg.enabled ? L('已开', 'ON') : L('已关', 'OFF')}
             </button>
           </div>
         </div>
+        <p id="adaptive-status" class="text-xs text-muted">⏱️ ${status}${!cfg.enabled && upCnt + downCnt ? ` <button type="button" data-adaptive-restore class="underline font-semibold">${L('恢复原分值', 'Back to the set prices')}</button>` : ''}</p>
         <p class="text-xs text-muted">${lang === 'en' ? '🔁 Always on for health tasks: 2nd time in a day pays half, 3rd and later a quarter. Each recent day it was done takes off 5% (up to 30%).' : '🔁 吃饭类任务一直自动递减：同一任务当天第 2 次半价，第 3 次起 1/4；最近 6 天每做过一天再少 5%（最多少 30%）。'}</p>
       </div>
     `;
@@ -649,11 +598,10 @@
       cfg.mode = 'forward';
       cfg.startedAt = Date.now();
       touchAdaptiveConfig(cfg);
-      if (cfg.appliedByKid && cfg.appliedByKid[kidId]) delete cfg.appliedByKid[kidId];
       if (typeof saveState === 'function') saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
       dlg.close();
-      if (typeof showToast === 'function') showToast(lang === 'en' ? 'Adaptive Engine ON (tracking from now)' : '智能调分已开启 · 将从现在的新申请开始分析', 'ok');
+      if (typeof showToast === 'function') showToast(lang === 'en' ? 'Automatic: checked every day, counting from now' : '已开启：每天自动调分，从现在的新申请开始算', 'ok');
       if (typeof renderShell === 'function') renderShell();
     };
 
@@ -665,10 +613,10 @@
     const cfg = getAdaptiveEngineConfig();
     const kidId = getAdaptiveKidId();
     const kid = (state.kids || []).find(k => k.id === kidId) || { name: 'Caasi', avatar: '🦁' };
-    const mode = opts.mode || cfg.mode || 'retroactive';
+    const mode = opts.mode || (cfg.enabled ? cfg.mode : 'retroactive'); // by hand: always the last 50 requests
     const isInitialEnable = !!opts.isInitialEnable;
     let activeStrength = opts.strength || cfg.strength || 'balanced';
-    const applied = isInitialEnable ? null : getAppliedAdaptiveRecord(kidId);
+    const applied = getAppliedAdaptiveRecord(kidId);
     const picked = new Map(); // task id -> ticked by hand; otherwise ticked, unless this very price was turned down before
     const isPicked = (x) => picked.get(x.taskId) ?? !(applied && applied.skipped && applied.skipped[x.taskId] === x.points);
 
@@ -794,6 +742,7 @@
               ${proposal.newCount ? `<div class="text-xs text-muted">🆕 ${lang === 'en' ? `${proposal.newCount} new tasks keep their set price for the first 7 days` : `${proposal.newCount} 项新任务前 7 天保持原分值`}</div>` : ''}
             </div>
 
+            ${cfg.enabled && (up.length || down.length) ? `<p class="text-xs text-muted px-1">⏩ ${lang === 'en' ? 'The daily check takes small steps. Applying here goes all the way at once.' : '每天的自动检查只走一小步；在这里确定就一次调到位。'}</p>` : ''}
             ${proposal.analyzedCount === 0 ? `
               <div class="p-6 rounded-2xl border text-center space-y-1.5" style="background:var(--surface-alt);border-color:var(--border);">
                 <div class="text-3xl">📭</div>
@@ -872,30 +821,12 @@
         if (typeof renderShell === 'function') renderShell();
       };
       dlg.querySelector('#adaptive-review-apply').onclick = () => {
-        const cfg = getAdaptiveEngineConfig(); // may have been replaced by a sync while the dialog was open
-        // Whatever is not ticked keeps the price it has now
-        const finalOverrides = Object.assign({}, applied && applied.overrides);
-        const skipped = {};
-        [...up, ...down].forEach(item => {
-          if (isPicked(item)) {
-            if (item.points === item.basePoints) delete finalOverrides[item.taskId];
-            else finalOverrides[item.taskId] = {
-              points: item.points, basePoints: item.basePoints,
-              delta: item.delta, mult: item.mult, rawClaims: item.rawClaims
-            };
-          } else skipped[item.taskId] = item.points;
-        });
-        cfg.enabled = true;
-        cfg.mode = mode;
+        const prices = new Map(), skipped = {};
+        [...up, ...down].forEach((x) => { if (isPicked(x)) prices.set(x.taskId, [x, x.points]); else skipped[x.taskId] = x.points; });
+        storePrices(kidId, prices, { appliedAt: Date.now(), skipped });
+        const cfg = getAdaptiveEngineConfig();
         cfg.strength = activeStrength;
-        if (!cfg.startedAt || isInitialEnable) cfg.startedAt = Date.now();
-        touchAdaptiveConfig(cfg);
-        if (!cfg.appliedByKid || typeof cfg.appliedByKid !== 'object') cfg.appliedByKid = {};
-        cfg.appliedByKid[kidId] = {
-          appliedAt: Date.now(), analyzedCount: proposal.analyzedCount,
-          mode, strength: activeStrength, poolDeltaPct: nextPct - 100,
-          overrides: finalOverrides, skipped
-        };
+        if (isInitialEnable) Object.assign(cfg, { enabled: true, mode, startedAt: Date.now() });
         if (typeof saveState === 'function') saveState(true, false, 'config');
         if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
         dlg.close();
@@ -925,7 +856,7 @@
             wrapper.children[0].insertAdjacentElement('afterend', cardEl);
           }
         }
-        if (getAdaptiveEngineConfig().enabled) {
+        {
           container.querySelectorAll('[data-edit-task]').forEach(editBtn => {
             const tid = editBtn.getAttribute('data-edit-task');
             const q = (state.tasks || []).find(x => x.id === tid);
@@ -957,7 +888,7 @@
         if (typeof saveState === 'function') saveState(true, false, 'config');
         if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
         if (typeof showToast === 'function') {
-          showToast((typeof activeLang === 'function' && activeLang() === 'en') ? 'Adaptive Engine OFF · Reverted to default points' : '智能调分已关闭 · 已恢复默认分值', 'info');
+          showToast((typeof activeLang === 'function' && activeLang() === 'en') ? 'Automatic adjusting is off. Prices stay as they are.' : '自动调分已关，现在的分值保留', 'info');
         }
         if (typeof renderShell === 'function') renderShell();
       } else {
@@ -967,6 +898,16 @@
       return;
     }
 
+    if (e.target.closest('[data-adaptive-restore]')) {
+      const cfg = getAdaptiveEngineConfig();
+      delete cfg.appliedByKid[getAdaptiveKidId()];
+      touchAdaptiveConfig(cfg);
+      saveState(true, false, 'config');
+      AudioEngine.tap();
+      showToast(activeLang() === 'en' ? 'All tasks are back to their set prices' : '已恢复原分值', 'info');
+      renderShell();
+      return;
+    }
     const reviewBtn = e.target && e.target.closest && e.target.closest('[data-open-adaptive-review]');
     if (reviewBtn) {
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();

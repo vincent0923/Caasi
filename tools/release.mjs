@@ -14,9 +14,8 @@ const read = (f) => readFileSync(join(root, f), 'utf8');
 const ASSET = [/(\.(?:js|css)\?v=)(\d+)/g, 'asset ?v='];
 const MARKERS = {
   'sw.js': [ASSET, [/(CACHE_NAME = 'caasi-v)(\d+)/g, 'CACHE_NAME']],
-  'index.html': [ASSET, [/(id="pwa-version-refresh-btn"[^>]*>\s*v)(\d+)/g, 'version badge']],
+  'index.html': [ASSET],
   'parent.html': [ASSET],
-  'caasi-assets.js': [ASSET],
   'caasi-edition.js': [[/(APP_VER = 'v)(\d+)/g, 'APP_VER']],
 };
 

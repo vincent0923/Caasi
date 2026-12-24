@@ -255,54 +255,52 @@
   }
 
   /* ===== 1. Kid Edition: Equivalent Value Showcase (NO Conversion UI) ===== */
-  if (typeof window.renderChildShop === 'function' && !window.__CAASI_CHILD_SHOP_V40_WRAPPED__) {
-    window.__CAASI_CHILD_SHOP_V40_WRAPPED__ = true;
-    const origRenderChildShop = window.renderChildShop;
-    window.renderChildShop = function (container) {
-      if (state.shopSubTab === 'themes') {
-        return origRenderChildShop.apply(this, arguments);
-      }
-      const lang = activeLang();
-      const pts = Number(state.profile.currentPoints) || 0;
-      const assets = getEnabledAssets();
+  window.renderDrawerRates = function () {
+    const lang = activeLang();
+    document.getElementById('drawer-rates').innerHTML = getEnabledAssets().map(a => `<div class="flex justify-between gap-2"><span>${a.icon} ${assetName(a, lang)}</span><span>${formatRateBadge(a, lang)}</span></div>`).join('');
+  };
 
-      container.innerHTML = `
-        <div class="space-y-3.5">
-          <div class="pop-card-gold p-4 sm:p-5 text-center">
-            <div class="text-xs font-bold uppercase tracking-wider opacity-80">${lang === 'en' ? 'My C Coin Balance' : '我的 C Coin 余额'}</div>
-            <div class="mt-1.5 text-3xl sm:text-4xl font-bold tabular-nums inline-flex items-center justify-center gap-2">
-              ${cCoinImg('w-8 h-8')} <span>${pts.toLocaleString()}</span>
-            </div>
-            <p class="text-xs font-bold text-muted mt-1.5">${lang === 'en' ? 'Here is what your C Coins are worth right now!' : '看看你现在的 C Coin 可以换多少奖励吧'}</p>
-          </div>
+  window.renderChildShop = function (container) {
+    const lang = activeLang();
+    const pts = Number(state.profile.currentPoints) || 0;
+    const assets = getEnabledAssets();
 
-          <div class="grid grid-cols-1 sm:grid-cols-${Math.min(3, assets.length)} gap-3">
-            ${assets.map(a => {
-              const equivUnits = pts / a.coinsPerUnit;
-              const equivText = formatAssetValue(a, equivUnits, lang);
-              return `
-                <div class="pop-card p-4 flex flex-col items-center text-center gap-2">
-                  <div class="w-14 h-14 rounded-2xl surface-alt border-2 flex items-center justify-center text-3xl">${a.icon}</div>
-                  <div class="text-sm font-bold">${assetName(a, lang)}</div>
-                  <div class="text-2xl font-bold tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
-                  <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-bold text-muted">${formatRateBadge(a, lang)}</span>
-                </div>
-              `;
-            }).join('')}
+    container.innerHTML = `
+      <div class="space-y-3.5">
+        <div class="pop-card-gold p-4 sm:p-5 text-center">
+          <div class="text-xs font-bold uppercase tracking-wider opacity-80">${lang === 'en' ? 'My C Coin Balance' : '我的 C Coin 余额'}</div>
+          <div class="mt-1.5 text-3xl sm:text-4xl font-bold tabular-nums inline-flex items-center justify-center gap-2">
+            ${cCoinImg('w-8 h-8')} <span>${pts.toLocaleString()}</span>
           </div>
-
-          <div class="pop-card p-3.5 flex items-center gap-3 surface-alt">
-            <span class="text-2xl shrink-0">💡</span>
-            <p class="text-xs font-bold text-muted leading-relaxed">
-              ${lang === 'en'
-                ? 'Want to redeem your C Coins? Just tell Mum or Dad — they can redeem it directly for you on the Parent app!'
-                : '想兑换奖励吗？告诉爸爸妈妈，他们直接在家长端帮你兑换就好啦，不用自己操作'}
-            </p>
-          </div>
+          <p class="text-xs font-bold text-muted mt-1.5">${lang === 'en' ? 'Here is what your C Coins are worth right now!' : '看看你现在的 C Coin 可以换多少奖励吧'}</p>
         </div>
-      `;
-    };
-  }
+
+        <div class="grid grid-cols-1 sm:grid-cols-${Math.min(3, assets.length)} gap-3">
+          ${assets.map(a => {
+            const equivUnits = pts / a.coinsPerUnit;
+            const equivText = formatAssetValue(a, equivUnits, lang);
+            return `
+              <div class="pop-card p-4 flex flex-col items-center text-center gap-2">
+                <div class="w-14 h-14 rounded-2xl surface-alt border-2 flex items-center justify-center text-3xl">${a.icon}</div>
+                <div class="text-sm font-bold">${assetName(a, lang)}</div>
+                <div class="text-2xl font-bold tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
+                <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-bold text-muted">${formatRateBadge(a, lang)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="pop-card p-3.5 flex items-center gap-3 surface-alt">
+          <span class="text-2xl shrink-0">💡</span>
+          <p class="text-xs font-bold text-muted leading-relaxed">
+            ${lang === 'en'
+              ? 'Want to redeem your C Coins? Just tell Mum or Dad — they can redeem it directly for you on the Parent app!'
+              : '想兑换奖励吗？告诉爸爸妈妈，他们直接在家长端帮你兑换就好啦，不用自己操作'}
+          </p>
+        </div>
+      </div>
+    `;
+  };
 
   /* ===== 2. Parent Edition: Simplified Direct Redeem Panel ===== */
   window.renderParentRedemptions = function (container) {
@@ -524,16 +522,6 @@
   }
 
   /* ===== 4. Dynamic Kid HUD Equivalent Value + Bilingual Ledger Polish ===== */
-  function syncHudEquivalentValue() {
-    const equivEl = document.getElementById('hud-equiv');
-    if (!equivEl) return;
-    const lang = activeLang();
-    const pts = Number(state.profile.currentPoints) || 0;
-    const assets = getEnabledAssets();
-    const parts = assets.map(a => `${a.icon} ${formatAssetValue(a, pts / a.coinsPerUnit, lang)} ${assetName(a, lang)}`);
-    equivEl.textContent = lang === 'en' ? `≈ ${parts.join('  or  ')}` : `约值 ${parts.join(' 或 ')}`;
-  }
-
   function localizeV40Ledger() {
     const container = document.getElementById('view-container');
     if (!container) return;
@@ -563,7 +551,6 @@
       ensureRedeemAssets();
       const res = prevRenderShell.apply(this, args);
       try {
-        syncHudEquivalentValue();
         injectAdvancedSettingsPanel();
         localizeV40Ledger();
       } catch (e) {}

@@ -339,7 +339,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   }
 
   // --- Backup & restore ---
-  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'keeper', 'security', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
 
   async function exportBackup() {
     commitActiveKidState(false);

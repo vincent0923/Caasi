@@ -272,7 +272,7 @@ const pushes = [];
   // A v55 family with its own prices, zones and tasks gets the zone tasks once
   async function zoneTests() {
     const seed = await device('seed', 'parent.html', 'SEED');
-    const old = await seed.evaluate(() => ({ kids: state.kids, security: state.security, tasks: state.tasks.filter((t) => !t.id.startsWith('ZONE-')) }));
+    const old = await seed.evaluate(() => ({ kids: state.kids, tasks: state.tasks.filter((t) => !t.id.startsWith('ZONE-')) }));
     old.tasks.find((t) => t.id === 'FIX-01').enabled = true;
     old.tasks.find((t) => t.id === 'HLT-MILK').basePoints = 325;
     old.tasks.push({ id: 'CST-1', title: '自定义', titleEn: 'Custom', domain: 'extra', rarity: 'rare', stars: 2, zone: 'pool', basePoints: 125, enabled: true });
@@ -332,7 +332,7 @@ const pushes = [];
     const dog = { title: '喂狗', titleEn: 'Feed the dog', desc: '早上 <8 点', points: 50, category: 'housekeeping', zone: '花园', limit: '1/day' };
 
     // What the AI receives
-    await dad.evaluate(() => { state.security.pin = '918273'; navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
+    await dad.evaluate(() => { state.notifications.ntfyTopic = '918273'; navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
     await show('tasks');
     await dad.locator('[data-tool-ai]').click();
     await dad.locator('#ai-copy-btn').click();
@@ -497,7 +497,7 @@ const pushes = [];
     const kid = await device('adaptive kid', '', 'ADAPT');
     await kid.waitForTimeout(300);
     eq('kid gets the adjusted price', await kid.evaluate(() => getLiveTaskPoints(state.tasks.find((t) => t.id === 'RAR-02'))), ov['RAR-02'].points);
-    eq('no new suggestion right after approval', await dad.evaluate(() => hasPendingAdaptiveUpdates()), false);
+    eq('no automatic change on the day of an approval', await dad.evaluate(() => adaptiveAutoReview()), false);
     // Reviewing again compares with the prices in force, not with the base prices
     const review = async (strength) => {
       await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
@@ -517,24 +517,48 @@ const pushes = [];
     eq('another strength shows changes from the current price', (await review('strong')).length > 0, true);
     if (process.env.SHOT_DIR) { await shot(dad, 'adaptive-strong'); }
     await close();
-    // One more claim that does not change any price
-    eq('reminder only shows when a price would change', await dad.evaluate(() => {
+    // ON: once a day one small step towards the proposal, without anybody approving
+    const live = (p, id) => p.evaluate((x) => getLiveTaskPoints(state.tasks.find((t) => t.id === x)), id);
+    const before = await dad.evaluate(() => {
       const rec = getAppliedAdaptiveRecord();
-      state.submissions.unshift({ id: 'S-new', taskId: 'RAR-02', status: 'pending', initiatedBy: 'child', createdAt: new Date(Date.now() + 1000).toISOString() });
+      rec.overrides = {}; rec.skipped = { 'HLT-MILK': computeAdaptiveProposal().overrides['HLT-MILK'].points };
+      rec.autoAt = Date.now() - 86400000;
       const p = computeAdaptiveProposal();
-      const differs = Object.entries(p.overrides).some(([id, o]) => (rec.overrides[id]?.points ?? o.basePoints) !== o.points && rec.skipped[id] !== o.points);
-      return hasPendingAdaptiveUpdates() === differs;
-    }), true);
+      return Object.fromEntries([...p.boosted, ...p.cooled].map((x) => [x.taskId, [x.basePoints, x.points]]));
+    });
+    await dad.evaluate(() => pullFromCloud(true, false));
+    await settle(dad);
+    const day1 = engine().appliedByKid.kid_1;
+    const stepOk = Object.entries(before).filter(([id]) => id !== 'HLT-MILK').every(([id, [from, to]]) => { const now = day1.overrides[id]?.points ?? from; return Math.sign(now - from) === Math.sign(to - from) && Math.abs(now - from) <= Math.max(25, Math.round(from / 250) * 25); });
+    eq('the daily check moves every price one step by itself', [Object.keys(before).length > 3, stepOk], [true, true]);
+    eq('it leaves a price the parent turned down', 'HLT-MILK' in day1.overrides, false);
+    await dad.evaluate(() => pullFromCloud(true, false)); await settle(dad);
+    eq('only once a day', engine().updatedAt, engine().appliedByKid.kid_1 && await dad.evaluate(() => { adaptiveAutoReview(); return getAdaptiveEngineConfig().updatedAt; }));
+    await dad.evaluate(() => { for (let d = 0; d < 12; d++) { getAppliedAdaptiveRecord().autoAt = Date.now() - 86400000; adaptiveAutoReview(); } });
+    await settle(dad);
+    eq('after some days it reaches the proposal and stays there', Object.entries(before).filter(([id, [, to]]) => id !== 'HLT-MILK' && engine().appliedByKid.kid_1.overrides[id]?.points !== to).map(([id]) => id), []);
+    await kid.evaluate(() => pullFromCloud(true, false));
+    eq('the kid sees the new price and never changes it', [await live(kid, 'RAR-02'), await kid.evaluate(() => { getAppliedAdaptiveRecord().autoAt = 0; return adaptiveAutoReview(); })], [before['RAR-02'][1], false]);
 
     // A parent device that has not loaded the engine settings yet saves something else
     const mum = await device('adaptive mum', 'parent.html', 'ADAPT');
     await mum.evaluate(() => { state.adaptiveEngine = null; saveState(true, false, 'config'); });
     await settle(mum);
     eq('an unrelated save does not switch the engine off', engine().enabled, true);
+    // OFF: prices stay, nothing moves by itself, a review by hand still works
+    await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
     await dad.locator('[data-toggle-adaptive]').click();
     await settle(dad);
-    await kid.evaluate(() => pullFromCloud(true, false));
-    eq('turning it off restores the normal price', [engine().enabled, await kid.evaluate(() => { const t = state.tasks.find((x) => x.id === 'RAR-02'); return getLiveTaskPoints(t) === t.basePoints; })], [false, true]);
+    if (process.env.SHOT_DIR) await shot(dad, 'adaptive-off');
+    eq('off keeps the prices and stops the daily check', [engine().enabled, await live(dad, 'RAR-02'), await dad.evaluate(() => { getAppliedAdaptiveRecord().autoAt = 0; return adaptiveAutoReview(); })], [false, before['RAR-02'][1], false]);
+    await review('strong');
+    await dad.locator('#adaptive-review-apply').evaluate((b) => b.click());
+    await settle(dad); await kid.evaluate(() => pullFromCloud(true, false));
+    eq('a review by hand works while it is off', [engine().enabled, engine().strength, await live(kid, 'RAR-02') < before['RAR-02'][1]], [false, 'strong', true]);
+    await dad.evaluate(() => document.querySelector('[data-adaptive-restore]').click());
+    await settle(dad); await kid.evaluate(() => pullFromCloud(true, false));
+    eq('restore brings back the set price', await live(kid, 'RAR-02'), before['RAR-02'][0]);
+    eq('prices approved before v61 do not come back when it was off', await kid.evaluate(() => { state.adaptiveEngine = { enabled: false, appliedByKid: { kid_1: { overrides: { 'RAR-02': { points: 25, basePoints: 200 } } } } }; return getAppliedAdaptiveRecord('kid_1'); }), null);
   }
 
   async function chadTests() {
