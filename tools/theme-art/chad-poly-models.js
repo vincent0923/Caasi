@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const C = {
   white: 0xfffaf0, belly: 0xffefd6, yellow: 0xffd65c, red: 0xf0493e, beak: 0xffa826, leg: 0xf58a2c, ink: 0x2b2430,
-  black: 0x453b52, shell: 0xfff1dc, wood: 0xb9763f, gold: 0xffc53a, blue: 0x4fb4e8, green: 0x7cc65a,
+  black: 0x453b52, shell: 0xfff1dc, wood: 0xb9763f, gold: 0xffc53a, coat: 0xffd866, feather: 0xf3c044, hair: 0x4b352c, blue: 0x4fb4e8, green: 0x7cc65a,
 };
 const hash = (x, y, z, s = 0) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.3) * 43758.5453; return v - Math.floor(v); };
 
@@ -65,7 +65,7 @@ function comb(s = 1) {
   g.scale.setScalar(s);
   return g;
 }
-function face(g, body, y, { gap = 0.24, eye = 0.075, s = 1, lens = 0 } = {}) {
+function face(g, body, y, { gap = 0.24, eye = 0.075, s = 1, lens = 0, wattle = true } = {}) {
   for (const x of [-gap, gap]) {
     const z = front(body, x, y), e = at(new THREE.Group(), x, y, z);
     e.userData = { part: 'eye' };
@@ -83,7 +83,7 @@ function face(g, body, y, { gap = 0.24, eye = 0.075, s = 1, lens = 0 } = {}) {
   const beak = cone(0.13 * s, 0.3 * s, 4, C.beak, { jitter: 0 });
   beak.scale.y = 1; beak.scale.x = 1.15;
   g.add(at(beak, 0, by, bz + 0.09 * s, Math.PI / 2, 0, 0));
-  g.add(at(ball(0.065 * s, 0.12 * s, 0.05 * s, C.red, { detail: 1 }), 0, by - 0.17 * s, bz + 0.05 * s));
+  if (wattle) g.add(at(ball(0.065 * s, 0.12 * s, 0.05 * s, C.red, { detail: 1 }), 0, by - 0.17 * s, bz + 0.05 * s));
 }
 function leg(x, top, z = 0) {
   const g = new THREE.Group();
@@ -96,7 +96,7 @@ function leg(x, top, z = 0) {
   return at(g, x, top + Math.max(0, swing(side + 0.25)) * 0.13, z, -swing(side) * 0.75);
 }
 /** Wing made of three overlapping feathers. side: -1 left, 1 right. lift: 0 hanging, 1 raised. */
-function wing(side, x, y, z, { s = 1, lift = 0, color = C.white } = {}) {
+function wing(side, x, y, z, { s = 1, lift = 0, color = C.feather } = {}) {
   const g = new THREE.Group();
   [[0, 0, 0.34], [-0.13, -0.1, 0.27], [-0.24, -0.17, 0.2]].forEach(([dz, dy, h], i) => {
     g.add(at(ball(0.09, h, 0.16, color, { detail: 1 }), 0.02 * i, dy - 0.12, dz, 0.35 + i * 0.12, 0, 0));
@@ -181,21 +181,26 @@ function movable(part, pieces, x, y, z) {
   return at(g, x, y, z);
 }
 
-// --- Chad growing up, smallest to biggest. Chick and teen fill gaps between the drawings ---
+// --- Chad growing up, smallest to biggest. Chick, cool and flyer fill gaps between the drawings ---
 const forms = {
   // Too young to walk: the bird is a part of its own, so it can lean out and duck while the shell stays put
   egg() {
     const g = new THREE.Group(), bird = new THREE.Group();
     const body = at(ball(0.56, 0.68, 0.54, C.yellow), 0, 0.86, 0);
-    bird.add(body, crest(0.72, 0, 1.53, 0, 1.31, 0.98));
+    bird.add(body);
+    if (hat) bird.add(crest(0.72, 0, 1.53, 0, 1.31, 0.98));
+    else { // the top of the shell is still on his head
+      const lid = new THREE.LatheGeometry([[0.6, 1.24], [0.61, 1.36], [0.5, 1.6], [0.3, 1.78], [0, 1.86]].map(([r, y]) => new THREE.Vector2(r, y)), 14), q = lid.attributes.position;
+      for (let i = 0; i < q.count; i++) if (q.getY(i) < 1.3) q.setY(i, 1.27 + (Math.floor(i / 5) % 2 ? 0.1 : -0.1));
+      bird.add(at(facet(lid, C.shell, { jitter: 0.015, extra: { side: THREE.DoubleSide } }), 0.03, 0.05, -0.05, -0.12, 0, -0.07));
+    }
     const pts = [[0, 0.02], [0.36, 0.06], [0.6, 0.26], [0.71, 0.52], [0.7, 0.78]];
     const shell = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 14);
     const p = shell.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.7) p.setY(i, 0.74 + (Math.floor(i / pts.length) % 2 ? 0.17 : -0.09));
     g.add(facet(shell, C.shell, { jitter: 0.015, extra: { side: THREE.DoubleSide } }));
-    shades(bird, body, 1.1);
-    const bz = front(body, 0, 0.92);
-    bird.add(at(cone(0.11, 0.24, 4, C.beak, { jitter: 0 }), 0, 0.93, bz + 0.08, Math.PI / 2));
+    face(bird, body, 1.08, { gap: 0.21, lens: 0.155, s: 0.82, wattle: false });
+    [[0.24, 0.74], [0.3, 0.6], [0.2, 0.48], [0.27, 0.34]].reduce((a, b) => { const on = ([x, y]) => [x, y, front(g, x, y) + 0.004]; g.add(rod(on(a), on(b), 0.013, 0xb99a78, 4)); return b; });
     g.add(movable('sit', bird, 0, 0.5, 0));
     g.userData.seated = true;
     return g;
@@ -204,7 +209,9 @@ const forms = {
   chick() {
     const g = new THREE.Group(), top = new THREE.Group();
     const head = at(ball(0.45, 0.42, 0.42, 0xffdf66), 0, 1.36, 0.08);
-    top.add(head, crest(0.62, 0, 1.76, 0.08, 1.6, 0.88));
+    top.add(head);
+    if (hat) top.add(crest(0.62, 0, 1.76, 0.08, 1.6, 0.88));
+    else for (const a of [-0.55, -0.05, 0.45]) top.add(rod([a * 0.08, 1.74, 0.06], [a * 0.2, 1.93, 0.04], 0.02, C.hair, 4), rod([a * 0.2, 1.93, 0.04], [a * 0.48, 2.05, 0.08], 0.015, C.hair, 4));
     shades(top, head, 1.42, 0.84);
     top.add(at(cone(0.1, 0.22, 4, C.beak, { jitter: 0 }), 0, 1.25, front(head, 0, 1.25) + 0.07, Math.PI / 2));
     g.add(at(ball(0.5, 0.46, 0.5, C.yellow), 0, 0.78, 0), movable('neck', top, 0, 1.05, 0.05));
@@ -223,29 +230,37 @@ const forms = {
     g.add(tail(0, 0.84, -0.36, C.yellow, 0.42));
     return g;
   },
-  // The awkward age: white feathers push through the yellow down
-  teen() {
+  // Between the drawings: spiky hair, sunglasses, wings on his hips
+  cool() {
     const g = new THREE.Group();
-    const body = turnedAt([[0, 0], [0.34, 0.03], [0.53, 0.22], [0.52, 0.46], [0.33, 0.72], [0.23, 0.96], [0.33, 1.2], [0.32, 1.42], [0.16, 1.6], [0, 1.63]], C.white, 0.6, 12);
-    g.add(body, crest(0.82, 0, 2.26, 0, 2.1, 0.74));
-    const tuft = (x, y, s, tilt = 0) => g.add(at(ball(0.13 * s, 0.17 * s, 0.05, C.yellow, { detail: 1, jitter: 0.03 }), x, y, front(body, x, y) - 0.015, -0.1, x, tilt));
-    tuft(-0.24, 1.16, 1.15, 0.3); tuft(0.27, 0.95, 1.2, -0.3); tuft(0.06, 1.36, 0.85, 0.2); tuft(-0.09, 0.84, 0.9, -0.2);
-    if (!hat) for (const [x, z, a] of [[-0.24, 0, 0.7], [0.24, 0, -0.7], [-0.13, -0.17, 0.35], [0.15, -0.15, -0.35]]) g.add(at(cone(0.08, 0.26, 4, C.yellow), x, 2.12, z, 0, 0, a));
-    g.add(wing(-1, 0.5, 1.12, 0, { s: 0.8, color: C.yellow, lift: 0.1 }), wing(1, 0.5, 1.12, 0, { s: 0.8, color: C.yellow, lift: 0.1 }), tail(0.04, 1.12, -0.42, C.white, 0.6), leg(-0.2, 0.68), leg(0.2, 0.68));
-    face(g, body, 1.98, { gap: 0.15, eye: 0.068, s: 0.85 });
+    const body = turnedAt([[0, 0], [0.36, 0.02], [0.6, 0.2], [0.64, 0.45], [0.55, 0.72], [0.49, 0.95], [0.5, 1.18], [0.43, 1.42], [0.24, 1.58], [0, 1.62]], C.coat, 0.48, 12);
+    g.add(body, tail(0, 0.95, -0.5, C.feather, 0.45), leg(-0.22, 0.52), leg(0.22, 0.52));
+    if (hat) g.add(crest(1, 0, 2.1, 0, 1.92, 1));
+    else for (const [x, z, h, lean] of [[0, 0.3, 0.5, 0.35], [0, 0.12, 0.72, 0.12], [0.02, -0.08, 0.78, -0.12], [0, -0.28, 0.6, -0.45], [-0.17, 0.2, 0.42, 0.2], [0.17, 0.2, 0.46, 0.2], [-0.2, 0, 0.5, 0], [0.2, 0, 0.56, 0], [-0.17, -0.2, 0.46, -0.3], [0.18, -0.2, 0.46, -0.3], [-0.32, 0.06, 0.28, 0.1], [0.32, 0.06, 0.3, 0.1]]) {
+      g.add(at(cone(0.17, h, 4, C.hair, { jitter: 0.03, tint: 0.16 }), x * 1.12 + 0.03, 2.0 - Math.abs(x) * 0.45 - Math.abs(z) * 0.3 + h * 0.36, z, lean, 0.5, -x * 1.5 - 0.12));
+    }
+    shades(g, body, 1.66, 0.98);
+    g.add(at(cone(0.12, 0.26, 4, C.beak, { jitter: 0 }), 0, 1.44, front(body, 0, 1.44) + 0.08, Math.PI / 2));
+    for (const side of [-1, 1]) {
+      const w = new THREE.Group(), long = (a, b, r, c) => { const m = rodTaper(a, b, r, r * 0.75, c); m.scale.z = 0.6; return m; };
+      w.add(long([0, 0.04, 0], [side * 0.3, -0.26, 0.02], 0.13, C.feather), at(ball(0.13, 0.13, 0.1, C.feather, { detail: 1 }), side * 0.31, -0.27, 0.02), long([side * 0.31, -0.27, 0.02], [side * 0.06, -0.46, 0.2], 0.12, C.feather));
+      for (const k of [-0.05, 0.03, 0.1]) w.add(rod([side * 0.08, -0.45, 0.2], [side * -0.03, -0.49 - k, 0.27], 0.035, C.feather, 5));
+      w.userData = { part: 'wing', side };
+      g.add(at(w, side * 0.47, 1.3, 0));
+    }
     return g;
   },
   puff() {
     const g = new THREE.Group();
-    const body = at(ball(0.98, 0.76, 0.8, C.white), 0, 1.13, 0);
+    const body = at(ball(0.98, 0.76, 0.8, C.coat), 0, 1.13, 0);
     g.add(body, crest(0.95, 0, 1.92, 0, 1.76, 1.15), wing(-1, 0.93, 1.2, 0, { s: 0.95, lift: 0.12 }), wing(1, 0.93, 1.2, 0, { s: 0.95, lift: 0.12 }));
-    g.add(tail(0.2, 1.5, -0.62, C.white, 0.8), leg(-0.3, 0.5), leg(0.3, 0.5));
+    g.add(tail(0.2, 1.5, -0.62, C.coat, 0.8), leg(-0.3, 0.5), leg(0.3, 0.5));
     face(g, body, 1.28, { gap: 0.36, lens: 0.23, s: 1.15 });
     return g;
   },
   tall() {
     const g = new THREE.Group();
-    const body = turnedAt([[0, 0], [0.42, 0.03], [0.66, 0.24], [0.68, 0.5], [0.52, 0.78], [0.38, 1.05], [0.34, 1.4], [0.34, 1.7], [0.28, 1.95], [0.14, 2.09], [0, 2.12]], C.white, 0.44, 12);
+    const body = turnedAt([[0, 0], [0.42, 0.03], [0.66, 0.24], [0.68, 0.5], [0.52, 0.78], [0.38, 1.05], [0.34, 1.4], [0.34, 1.7], [0.28, 1.95], [0.14, 2.09], [0, 2.12]], C.coat, 0.44, 12);
     g.add(body, crest(0.95, 0, 2.58, 0, 2.31, 0.76), wing(-1, 0.62, 1.12, 0), wing(1, 0.62, 1.12, 0), tail(0.12, 1.16, -0.52, C.black, 1.05), leg(-0.24, 0.55), leg(0.24, 0.55));
     face(g, body, 2.12, { gap: 0.17, s: 0.95 });
     return g;
@@ -253,8 +268,8 @@ const forms = {
   runner() {
     const g = new THREE.Group();
     const bird = new THREE.Group();
-    const body = at(ball(0.56, 0.52, 0.86, C.white), 0, 1.1, -0.1);
-    const neck = turned([[0.42, 0], [0.33, 0.35], [0.27, 0.7], [0.29, 0.95], [0.25, 1.15], [0.12, 1.28], [0, 1.3]], C.white, 10);
+    const body = at(ball(0.56, 0.52, 0.86, C.coat), 0, 1.1, -0.1);
+    const neck = turned([[0.42, 0], [0.33, 0.35], [0.27, 0.7], [0.29, 0.95], [0.25, 1.15], [0.12, 1.28], [0, 1.3]], C.coat, 10);
     at(neck, 0, 1.18, 0.38, 0.38);
     bird.add(body, neck, crest(0.95, 0, 2.42, 0.86, 2.3, 0.68, 0.3), wing(-1, 0.52, 1.36, 0.05, { s: 1.1, lift: 0.3 }), wing(1, 0.52, 1.36, 0.05, { s: 1.1, lift: 0.3 }), tail(0, 1.35, -0.84, C.black, 1.1));
     for (const x of [-0.24, 0.24]) {
@@ -275,11 +290,32 @@ const forms = {
     g.userData.turn = 0;
     return g;
   },
+  // He found out what his wings are for: eyes wide open, feet off the ground
+  flyer() {
+    const g = new THREE.Group(), bird = new THREE.Group();
+    const body = turnedAt([[0, 0], [0.34, 0.03], [0.57, 0.22], [0.6, 0.5], [0.48, 0.82], [0.4, 1.1], [0.42, 1.36], [0.35, 1.6], [0.18, 1.74], [0, 1.77]], C.coat, 0.44, 12);
+    bird.add(body, crest(1, 0, 2.27, 0, 2.04, 0.84), tail(0, 1.0, -0.5, C.feather, 0.9), leg(-0.22, 0.52), leg(0.22, 0.52));
+    face(bird, body, 1.86, { gap: 0.24, lens: 0.17, s: 0.01 });
+    const z = front(body, 0, 1.66);
+    bird.add(at(cone(0.14, 0.32, 4, C.beak, { jitter: 0 }), 0, 1.71, z + 0.1, Math.PI / 2 - 0.25), at(cone(0.11, 0.24, 4, C.beak, { jitter: 0 }), 0, 1.53, z + 0.06, Math.PI / 2 + 0.45), at(ball(0.09, 0.06, 0.06, 0x8f2622, { detail: 1 }), 0, 1.62, z + 0.03));
+    for (const x of [-0.06, 0.06]) bird.add(at(ball(0.06, 0.14, 0.06, C.red, { detail: 1 }), x, 1.36, z + 0.04));
+    for (const side of [-1, 1]) {
+      const w = new THREE.Group(); // hangs along -y; spread out, the feathers fan from the tip to the body
+      w.add(at(ball(0.12, 0.42, 0.1, C.coat, { detail: 1 }), 0, -0.34, 0));
+      for (let i = 0; i < 7; i++) { const a = i * 0.24, h = 0.46 - i * 0.035; w.add(at(ball(0.1, h, 0.045, i % 2 ? C.feather : C.coat, { detail: 1 }), side * -Math.sin(a) * h * 0.75, -0.72 + i * 0.1 - Math.cos(a) * h * 0.65, -0.02 * i, 0, 0, side * -a)); }
+      w.userData = { part: 'wing', side };
+      bird.add(at(w, side * 0.42, 1.36, 0, 0, 0, side * (pose ? 0.2 : 1.72)));
+    }
+    if (!pose) { bird.scale.setScalar(0.86); bird.position.y = 0.5; }
+    g.add(bird); if (pose) g.add(...[...bird.children].filter((c) => c.userData.part === 'leg'));
+    g.userData.turn = -0.2;
+    return g;
+  },
   // Grown up. The party and Santa drawings are this one on a holiday
   big() {
     const g = pear(1.0);
     face(g, g.userData.body, 1.62, { gap: 0.21 });
-    g.add(crest(1, 0, 2.1, 0, 1.93, 0.96), tail(-0.1, 1.05, -0.72, C.white, 0.95));
+    g.add(crest(1, 0, 2.1, 0, 1.93, 0.96), tail(-0.1, 1.05, -0.72, C.coat, 0.95));
     return g;
   },
   king() {
@@ -315,7 +351,7 @@ function star(r, color) {
 /** Big round chicken shared by the party and king forms. */
 function pear(k) {
   const g = new THREE.Group();
-  const body = turnedAt([[0, 0], [0.5, 0.03], [0.82, 0.26], [0.86, 0.55], [0.68, 0.88], [0.5, 1.12], [0.46, 1.4], [0.38, 1.62], [0.2, 1.76], [0, 1.79]].map(([r, y]) => [r * k, y * k]), C.white, 0.3, 13);
+  const body = turnedAt([[0, 0], [0.5, 0.03], [0.82, 0.26], [0.86, 0.55], [0.68, 0.88], [0.5, 1.12], [0.46, 1.4], [0.38, 1.62], [0.2, 1.76], [0, 1.79]].map(([r, y]) => [r * k, y * k]), C.coat, 0.3, 13);
   g.add(body, wing(-1, 0.8 * k, 0.98 * k, 0.12, { s: k }), wing(1, 0.8 * k, 0.98 * k, 0.12, { s: k }), leg(-0.3 * k, 0.42), leg(0.3 * k, 0.42));
   g.userData.body = body;
   return g;

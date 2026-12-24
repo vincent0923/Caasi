@@ -2,6 +2,12 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## Themes (2026-12-24)
+- Chad art after the new concept pictures: warm yellow at every age, so he stands out from the white hens. The top of the shell stays on his head until he hatches.
+- New forms: Cool Chad (LV.6, spiky hair, sunglasses, wings on his hips; replaces Patchy Chad) and Flying Chad (LV.25).
+- From LV.25 Chad flies a round over the yard, also to get away from the cook. Every hatched Chad leads the hens once around the yard, so he can be seen from all sides.
+- The keeper has softer colours and new hair, holds his stomach when hungry, and has bloodshot eyes when angry.
+
 ## v62 (2026-12-24)
 - **Chad grows up step by step.** In his shell (LV.0) he stays put: he rocks, leans out to eat and ducks when scared. At LV.2 he hatches, wears his sunglasses and is bigger than the other chicks. New in between: Patchy Chad (LV.6). He gets a little taller with every form.
 - The bucket is a toy now: round Chad hops in for a nap. Party and Santa Chad became one form, Big Chad (LV.30).

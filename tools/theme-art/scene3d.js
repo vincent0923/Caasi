@@ -215,7 +215,7 @@ function chickModel() {
 }
 const FORMS = Object.keys(forms);
 // He gets a little taller with every form
-const SIZE = { egg: 0.4, chick: 0.385, noodle: 0.335, teen: 0.365, puff: 0.42, tall: 0.375, runner: 0.415, big: 0.45, king: 0.45 };
+const SIZE = { egg: 0.4, chick: 0.385, noodle: 0.335, cool: 0.38, puff: 0.42, tall: 0.375, runner: 0.415, flyer: 0.425, big: 0.45, king: 0.45 };
 function chadModel(i, hat) {
   setPose({ act: 'idle', t: 0 }); setHat(hat);
   const name = FORMS[i] || FORMS[0], g = forms[name]();
@@ -238,7 +238,7 @@ class Bird {
     this.root.traverse((o) => { if (o.userData.part) this.p[o.userData.part].push(o); });
     this.scale = s * size; this.root.scale.setScalar(this.scale);
     this.height = new THREE.Box3().setFromObject(this.root).max.y;
-    Object.assign(this, { hop: hop || !this.p.leg.length, pos: V(), h: 0, v: 0, phase: random(), peck: 0, flap: 0, joy: 0, blink: rnd(1, 4), goal: null, held: false, y: 0, vy: 0, want: 0, shake: 0, think: rnd(0, 3), squash: 0, startled: 0, gaze: 0, wob: 0, duck: 0, tub: false, perch: 0, doze: 0 });
+    Object.assign(this, { hop: hop || !this.p.leg.length, pos: V(), h: 0, v: 0, phase: random(), peck: 0, flap: 0, joy: 0, blink: rnd(1, 4), goal: null, held: false, y: 0, vy: 0, want: 0, shake: 0, think: rnd(0, 3), squash: 0, startled: 0, gaze: 0, wob: 0, duck: 0, sail: 0, glide: 0, tub: false, perch: 0, doze: 0 });
   }
   go(x, z, speed) { if (!this.seated && !this.tub) this.goal = { x, z, speed }; }
   get busy() { return Boolean(this.goal); }
@@ -250,15 +250,17 @@ class Bird {
     }
     if (!this.goal) this.v = damp(this.v, 0, 12, dt);
     if (!this.held) { const lim = max(0, cos(0)); this.pos.x += sin(this.h) * this.v * dt * lim; this.pos.z += cos(this.h) * this.v * dt * lim; }
-    if (this.y > 0 || this.vy > 0) { this.vy -= 9 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.squash = 1; } }
+    this.glide = damp(this.glide, this.sail ? 1 : 0, 6, dt);
+    if (this.sail && !this.held) { this.y = damp(this.y, this.sail + sin(time * 2.6) * 0.07, 1.9, dt); this.vy = 0; } // carried by his wings
+    else if (this.y > 0 || this.vy > 0) { this.vy -= 9 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.squash = 1; } }
     this.squash = damp(this.squash, 0, 9, dt);
-    const run = clamp(this.v / 0.6), fast = clamp((this.v - 1) / 1.5);
+    const run = clamp(this.v / 0.6) * (1 - this.glide), fast = clamp((this.v - 1) / 1.5);
     this.phase += (this.v * dt) / (this.hop ? 0.55 : 0.62 * max(0.6, this.scale / 0.4));
     const w = this.phase * PI * 2;
     this.p.leg.forEach((l) => { const a = w + (l.userData.side > 0 ? PI : 0); l.rotation.x = l.userData.base.x + (this.held ? 0.5 + sin(time * 5 + l.userData.side) * 0.12 : -sin(a) * (0.65 + fast * 0.35) * run); l.position.y = (l.userData.y ??= l.position.y) + max(0, cos(a)) * 0.1 * run; });
     this.peck = damp(this.peck, this.want, 12, dt);
     const flap = max(this.flap, fast * 0.8, this.y > 0.02 ? 0.9 : 0, this.joy * 0.5);
-    this.p.wing.forEach((o) => { const s = o.userData.side; o.rotation.z = o.userData.base.z + s * (flap * (0.75 + 0.6 * sin(time * 26)) + 0.05 * sin(time * 2.2)); });
+    this.p.wing.forEach((o) => { const s = o.userData.side; o.rotation.z = o.userData.base.z + s * mix(flap * (0.75 + 0.6 * sin(time * 26)) + 0.05 * sin(time * 2.2), 1.45 + 0.28 * sin(time * 6), this.glide); });
     this.p.tail.forEach((o) => { o.rotation.z = o.userData.base.z + sin(time * (3 + run * 9)) * (0.06 + this.joy * 0.25); });
     this.p.neck.forEach((o) => { o.rotation.x = o.userData.base.x + this.peck * 1.45 + fast * 0.35 + (run ? sin(w * 2) * 0.12 * run : 0); });
     this.blink -= dt; if (this.blink < 0) this.blink = rnd(1.8, 5);
@@ -267,7 +269,7 @@ class Bird {
     const hopY = this.hop ? abs(sin(w / 2)) * 0.32 * run : abs(sin(w)) * 0.05 * run, breathe = sin(time * 2.4 + this.scale * 9) * 0.014;
     const nod = this.p.neck.length ? 0.45 : this.hop ? 0.4 : 0.72;
     this.up = damp(this.up || 0, this.gaze, 5, dt);
-    this.tilt.rotation.set(this.peck * nod - this.up * 0.42 + fast * 0.22 - this.joy * 0.08, 0, (this.hop ? 0 : sin(w) * this.waddle * run) + sin(time * 40) * this.shake * 0.06 + sin(time * 7) * this.joy * 0.09);
+    this.tilt.rotation.set(this.peck * nod - this.up * 0.42 + fast * 0.22 - this.joy * 0.08, 0, (this.hop ? 0 : sin(w) * this.waddle * run) + sin(time * 40) * this.shake * 0.06 + sin(time * 7) * this.joy * 0.09 - this.glide * 0.16 * sin(time * 1.7));
     this.tilt.position.y = this.hip + hopY - this.peck * (this.p.neck.length ? 0.03 : 0.06);
     if (this.seated) { // rocks like a roly-poly, leans over the rim to eat, ducks when scared
       this.wob = damp(this.wob, this.joy * 0.45, 1.3, dt); this.duck = damp(this.duck, this.startled && !this.held ? 1 : 0, 9, dt);
@@ -282,7 +284,7 @@ class Bird {
 }
 
 // ---------- The keeper ----------
-const SKIN = [0xf7c39d, 0xf3bd97, 0xf09a78], HAIR = 0x4a3126;
+const SKIN = [0xf7c39d, 0xf3bd97, 0xf2a789], HAIR = 0x4a3126;
 const FACES = { // brow height, brow slant, eyelid (0 open, 1 shut), smile, mouth open, pupil size
   smile: [0.02, -0.12, 0.05, 0.9, 0, 1], laugh: [0.04, -0.15, 0.2, 1, 0.75, 1], love: [0.045, -0.3, 0.82, 1, 0, 1], care: [0.03, -0.3, 0.3, 0.7, 0.1, 1.05], wow: [0.07, -0.1, -0.1, 0.4, 0.6, 1.1],
   bored: [-0.015, 0.12, 0.42, -0.55, 0, 0.95], sly: [-0.01, 0.42, 0.45, 0.55, 0, 0.95], hungry: [0.03, -0.4, 0.3, -0.7, 0.15, 1], drool: [0.05, -0.05, 0, 0.25, 0.45, 1.25], sip: [0.03, 0, 0.75, 0, 0.12, 1],
@@ -290,9 +292,9 @@ const FACES = { // brow height, brow slant, eyelid (0 open, 1 shut), smile, mout
 };
 function plaid() {
   const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), x = c.getContext('2d');
-  x.fillStyle = '#c4713f'; x.fillRect(0, 0, 64, 64);
-  x.globalAlpha = 0.55; x.fillStyle = '#6e3a22'; for (const p of [4, 36]) { x.fillRect(p, 0, 14, 64); x.fillRect(0, p, 64, 14); }
-  x.globalAlpha = 0.8; x.fillStyle = '#f3c98d'; for (const p of [26, 58]) { x.fillRect(p, 0, 3, 64); x.fillRect(0, p, 64, 3); }
+  x.fillStyle = '#c04a36'; x.fillRect(0, 0, 64, 64);
+  x.globalAlpha = 0.55; x.fillStyle = '#66261f'; for (const p of [4, 36]) { x.fillRect(p, 0, 14, 64); x.fillRect(0, p, 64, 14); }
+  x.globalAlpha = 0.8; x.fillStyle = '#e8a37a'; for (const p of [26, 58]) { x.fillRect(p, 0, 3, 64); x.fillRect(0, p, 64, 3); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return (u, v) => { const k = t.clone(); k.repeat.set(u, v); return new THREE.MeshStandardMaterial({ map: k, roughness: 0.9 }); };
 }
@@ -316,7 +318,7 @@ class Man {
     const kind = stage === 1, evil = stage === 3, ink = 0.011, skin = SKIN[stage - 1];
     this.root = group(); this.fall = group(); this.root.add(this.fall);
     this.torso = group(); this.head = group(); this.fall.add(this.torso);
-    const cloth = plaid(), shirtC = 0xc3b7a4, denim = 0x4b7fb3, trousers = kind ? denim : 0x5a5659;
+    const cloth = plaid(), shirtC = 0xd8c9a6, denim = 0x47739f, trousers = kind ? denim : 0x454b5a;
     const shirtMat = (u, v) => (kind ? cloth(u, v) : null);
     const wear = (geo, u, v) => { const m = facet(geo, shirtC, { jitter: 0.008 }); if (kind) { const k = new THREE.Mesh(geo.index ? geo.toNonIndexed() : geo, shirtMat(u, v)); k.geometry.computeVertexNormals(); k.castShadow = k.receiveShadow = true; k.userData.keep = true; return k; } return m; };
     const tube = (r1, r2, len, c) => at(facet(new THREE.CylinderGeometry(r1, r2, len, 9), c, { jitter: 0.008 }), 0, -len / 2, 0);
@@ -332,7 +334,7 @@ class Man {
       for (const x of [-0.14, 0.14]) chest.add(rod([x, 0.42, 0.215], [x * 1.05, 0.6, 0.06], 0.028, 0x3a669a), rod([x * 1.05, 0.6, 0.06], [x * 0.7, 0.2, -0.215], 0.028, 0x3a669a), at(smooth(0.026, 0xffcf55), x, 0.42, 0.24));
     } else {
       wrap(0.226, 0.23, 0.12, 0.02, PI, 12, () => trousers);
-      const apron = 0xfaf4e8, shade = 0xe9dfce;
+      const apron = 0xfdfaf3, shade = 0xeee7da;
       wrap(0.268, 0.258, 0.32, 0.32, 0.72, 5, () => apron);
       for (const x of [-1, 1]) chest.add(rod([x * 0.16, 0.47, 0.2], [x * 0.09, 0.64, 0.02], 0.016, shade), rod([x * 0.2, 0.17, 0.155], [x * 0.05, 0.17, -0.215], 0.016, shade), at(ball(0.09, 0.04, 0.025, apron, { detail: 1 }), x * 0.08, 0.17, -0.235, 0, 0, x * 0.5));
       if (evil) chest.add(at(star(0.085, 0xe8412f), 0, 0.34, 0.235, 0.04));
@@ -373,7 +375,7 @@ class Man {
     item('bowl', 0, at(bowl, 0.05, -0.07, 0.07));
     const can = group(facet(new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10), 0x4fb4e8), rodTaper([0, -0.06, 0.12], [0, 0.15, 0.36], 0.036, 0.026, 0x4fb4e8), at(facet(new THREE.CylinderGeometry(0.065, 0.03, 0.05, 8), 0x3a94c8), 0, 0.17, 0.38, 0.85)); can.add(at(facet(new THREE.TorusGeometry(0.1, 0.016, 5, 10, PI), 0x3a94c8, { jitter: 0 }), 0, 0.11, 0, 0, PI / 2)); item('can', 1, at(can, 0, -0.2, 0.02));
     const worm = group(); for (let i = 0; i < 6; i++) worm.add(at(ball(0.032, 0.032, 0.032, i % 2 ? 0xf39393 : 0xe87878, { detail: 1 }), sin(i * 1.1) * 0.03, -0.05 - i * 0.042, 0.02)); item('worm', 1, worm);
-    item('spoon', 1, at(group(rod([0, -0.12, 0], [0, 0.3, 0], 0.018, 0xa8713f), at(ball(0.062, 0.088, 0.03, 0xbd8850, { detail: 1 }), 0, 0.36, 0)), 0, 0, 0.03));
+    item('spoon', 1, at(group(rod([0, -0.12, 0], [0, 0.3, 0], 0.018, 0xa8713f), at(ball(0.062, 0.088, 0.03, 0xbd8850, { detail: 1 }), 0, 0.36, 0)), 0, 0, 0.03, 0, 0, -2.6));
     item('cup', 1, at(group(facet(new THREE.CylinderGeometry(0.065, 0.055, 0.14, 10), 0xe85a4a, { jitter: 0.004 }), at(facet(new THREE.CylinderGeometry(0.055, 0.055, 0.01, 10), 0xbfe8fb, { jitter: 0 }), 0, 0.068, 0)), 0, 0.02, 0.075));
     const book = group(at(box(0.2, 0.28, 0.03, 0xc8443a), -0.1, 0, 0, 0, 0.3), at(box(0.2, 0.28, 0.03, 0xc8443a), 0.1, 0, 0, 0, -0.3), at(box(0.18, 0.25, 0.03, 0xfff8e8), -0.095, 0, 0.018, 0, 0.3), at(box(0.18, 0.25, 0.03, 0xfff8e8), 0.095, 0, 0.018, 0, -0.3)); // red cookbook, a chicken on the cover
     book.add(at(ball(0.045, 0.04, 0.012, 0xffffff, { detail: 1 }), 0.1, 0.0, -0.022, 0, -0.3), at(ball(0.025, 0.025, 0.012, 0xffffff, { detail: 1 }), 0.128, 0.05, -0.028), at(ball(0.012, 0.016, 0.01, 0xffd84d, { detail: 0 }), 0.15, 0.048, -0.034));
@@ -402,10 +404,10 @@ class Man {
     for (const x of [-1, 1]) still.add(at(ball(0.04, 0.072, 0.052, skin, { detail: 2, jitter: 0.003 }), x * 0.278, 0.28, 0, 0, 0, x * -0.15), at(ball(0.02, 0.042, 0.02, 0xe39a78, { detail: 1, jitter: 0 }), x * 0.292, 0.28, 0.025));
     // Hair: a cap with overlapping locks
     still.add(at(ball(0.285, 0.21, 0.275, HAIR, { detail: 2, jitter: 0.015 }), 0, 0.42, -0.035), at(ball(0.268, 0.25, 0.17, HAIR, { detail: 2, jitter: 0.015 }), 0, 0.31, -0.13));
-    const lock = (dir, base, len, r) => { const m = cone(r, len, 5, new THREE.Color(HAIR).offsetHSL(0, 0, (hash(len, r, base.x) - 0.4) * 0.06).getHex(), { jitter: 0.006 }); m.position.copy(base).addScaledVector(dir, len * 0.3); m.quaternion.setFromUnitVectors(V(0, 1, 0), dir); still.add(m); };
-    const rows = kind ? [] : evil ? [[0.5, 0.21, 11, 0.3, 0.75], [0.57, 0.14, 8, 0.34, 1.3], [0.42, 0.265, 12, 0.22, 0.4]] : [[0.5, 0.2, 11, 0.17, 0.35], [0.57, 0.12, 8, 0.19, 0.8], [0.42, 0.262, 12, 0.13, 0]];
-    rows.forEach(([y, r, n, len, up], k) => { for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2 + k * 0.4; if (k === 2 && cos(a) > 0.45) continue; lock(V(sin(a) + (hash(i, k, 1) - 0.5) * 0.7, up + (hash(i, k, 2) - 0.5) * 0.4, cos(a) + (hash(i, k, 3) - 0.5) * 0.5).normalize(), V(sin(a) * r, y, cos(a) * r - 0.03), len * (0.8 + hash(i, k, 4) * 0.5), 0.058); } });
-    for (let i = 0; i < 7; i++) { const x = -0.2 + i * 0.066, side = i < 3 ? -0.5 : 0.35; lock(V(side + (hash(i, 6, 1) - 0.5) * 0.5, evil ? -0.35 : -1, evil ? 0.75 : 0.3).normalize(), V(x, 0.5, sqrt(max(0.01, 0.07 - x * x)) - 0.02), 0.15 + hash(i, 6, 2) * 0.05, 0.05); }
+    const lock = (dir, base, len, r) => { const m = cone(r, len, 4, new THREE.Color(HAIR).offsetHSL(0, 0, (hash(len, r, base.x) - 0.4) * 0.06).getHex(), { jitter: 0.006 }); m.position.copy(base).addScaledVector(dir, len * 0.3); m.quaternion.setFromUnitVectors(V(0, 1, 0), dir); still.add(m); };
+    const rows = kind ? [] : evil ? [[0.5, 0.2, 9, 0.3, 1.5], [0.56, 0.11, 6, 0.36, 2.2], [0.42, 0.255, 11, 0.24, 0.8]] : [[0.51, 0.19, 9, 0.17, -0.15], [0.58, 0.1, 6, 0.2, 0.12], [0.42, 0.255, 11, 0.14, -0.7]], sweep = evil ? 0.25 : 0.75, fat = evil ? 0.085 : 0.08;
+    rows.forEach(([y, r, n, len, up], k) => { for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2 + k * 0.4; if (k === 2 && cos(a) > 0.45) continue; lock(V(sin(a) + sweep + (hash(i, k, 1) - 0.5) * 0.7, up + (hash(i, k, 2) - 0.5) * 0.4, cos(a) + (hash(i, k, 3) - 0.5) * 0.5).normalize(), V(sin(a) * r, y, cos(a) * r - 0.03), len * (0.8 + hash(i, k, 4) * 0.5), fat); } });
+    for (let i = 0; i < 7; i++) { const x = -0.2 + i * 0.066, side = i < 3 ? -0.5 : 0.35; lock(V(side + (hash(i, 6, 1) - 0.5) * 0.5, evil ? -0.35 : -1, evil ? 0.75 : 0.3).normalize(), V(x, 0.5, sqrt(max(0.01, 0.07 - x * x)) - 0.02), 0.15 + hash(i, 6, 2) * 0.05, kind ? 0.05 : 0.062); }
     // Nose, cheeks, glasses
     fine.add(at(ball(0.036, 0.042, 0.05, new THREE.Color(skin).offsetHSL(0, 0.03, -0.045).getHex(), { detail: 2, jitter: 0 }), 0, 0.215, front(0, 0.215) + 0.02));
     for (const x of [-0.165, 0.165]) fine.add(at(ball(0.042, 0.027, 0.012, evil ? 0xd9553f : 0xf59a86, { detail: 2, jitter: 0 }), x, 0.17, front(x, 0.17) - 0.002, 0, x * 3));
@@ -428,7 +430,11 @@ class Man {
     // Moving face
     this.eyes = [-1, 1].map((s) => {
       const e = at(group(), s * EX, EY, ez - 0.012); e.rotation.y = s * 0.2; e.scale.z = 0.62;
-      const white = smooth(0.079, 0xffffff, 0.3); e.add(white);
+      const white = smooth(0.079, evil ? 0xfff0ec : 0xffffff, 0.3); e.add(white);
+      if (evil) for (let i = 0; i < 7; i++) { // he has not slept for days
+        const a = i * 0.9 + s, on = (r, b) => { const x = cos(b) * r, y = sin(b) * r; return [x, y, sqrt(max(0, 0.0063 - x * x - y * y))]; };
+        e.add(rod(on(0.074, a), on(0.056, a + 0.12), 0.0028, 0xd8362c, 4), rod(on(0.056, a + 0.12), on(0.042, a - 0.05), 0.002, 0xd8362c, 4));
+      }
       const pupil = group(at(smooth(0.04, 0x6b3f26, 0.3), 0, 0, 0.0), at(smooth(0.029, 0x1d1216, 0.2), 0, 0, 0.022), at(new THREE.Mesh(new THREE.SphereGeometry(0.0125, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })), 0.016, 0.02, 0.043)); e.add(pupil);
       const lidMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(skin).offsetHSL(0, 0, -0.03), side: THREE.DoubleSide, roughness: 0.8 });
       const lid = new THREE.Mesh(new THREE.SphereGeometry(0.0865, 18, 10, 0, PI * 2, 0, PI / 2), lidMat), low = new THREE.Mesh(lid.geometry, lidMat); e.add(lid, low);
@@ -485,7 +491,7 @@ class Man {
       case 'lift': q.hip = mix(0.42, HIPS, ease(t / 0.9 - 0.45)); q.kneel = 1 - ease(t / 0.9 - 0.45); q.lean = 0.35 * q.kneel; q.L.set(-0.22, 0.16, 0.36); q.R.set(0.22, 0.14, 0.38); break;
       case 'cuddle': q.L.set(-0.17, 0.12, 0.34); q.R.set(0.2, 0.22, 0.4); q.roll = sin(t * 1.9) * 0.09; q.hz = sin(t * 1.9) * 0.12 - 0.12; q.hx = 0.16 + (sin(t * 0.95) > 0.55 ? 0.14 : 0); q.hip += abs(sin(t * 1.9)) * 0.012; q.lean = -0.06; break;
       case 'wave': q.R.set(0.44 + sin(t * 9) * 0.08, 0.92, 0.12); q.hz = 0.1; break;
-      case 'rub': q.R.set(0.08 + cos(t * 4) * 0.07, 0.14 + sin(t * 4) * 0.05, 0.29); q.L.set(-0.3, 0.1, 0.12); q.lean = 0.13; q.hx = 0.25; q.roll = wob * 0.02; break;
+      case 'rub': q.L.set(-0.06 + cos(t * 4) * 0.07, 0.14 + sin(t * 4) * 0.05, 0.29); q.R.set(0.35, 0.06, 0.15); q.lean = 0.13; q.hx = 0.25; q.roll = wob * 0.02; break;
       case 'drink': { const k = ease(t / 0.7) * (t > 2.6 ? 1 - ease((t - 2.6) / 0.6) : 1); q.R.set(mix(0.3, 0.05, k), mix(0.18, 0.72, k), mix(0.3, 0.33, k)); q.hx = -0.28 * k; q.lean = -0.05 * k; break; }
       case 'read': { q.L.set(-0.12, 0.36, 0.36); q.R.set(0.16, 0.34, 0.34); const peek = sin(t * 1.3) > 0.1; q.hx = peek ? 0.02 : 0.32; this.face = peek ? 'sly' : 'drool'; break; }
       case 'hide': q.L.set(-0.16, 0.14, -0.26); q.R.set(0.18, 0.16, -0.24); q.lean = -0.06; q.hy = 0.5; q.hx = -0.15; q.roll = sin(t * 3) * 0.04; break;
@@ -500,7 +506,7 @@ class Man {
       case 'down': q.L.set(-0.46, 0.7, 0.16); q.R.set(0.46, 0.66, 0.18); q.hx = -0.5 + sin(t * 3) * 0.06; break;
       case 'dance': { const b = t * 5.2; q.hip = HIPS - 0.05 - abs(sin(b)) * 0.05; q.roll = sin(b) * 0.14; q.twist = sin(b / 2) * 0.35; q.L.set(-0.4, 0.62 + sin(b) * 0.25, 0.16); q.R.set(0.4, 0.62 - sin(b) * 0.25, 0.16); q.hz = -sin(b) * 0.16; break; }
       case 'key': q.R.set(0.32 + sin(t * 6) * 0.03, 0.62, 0.32); q.L.set(-0.3, 0.12, 0.14); q.hz = 0.12; q.roll = wob * 0.03; break;
-      default: q.hz = sin(time * 0.7) * 0.03; if (this.items.spoon.visible) q.R.set(0.3, 0.3, 0.3); if (this.items.pan.visible) { q.L.set(-0.36, 0.3, 0.26); q.R.set(0.36, 0.24, 0.3); }
+      default: q.hz = sin(time * 0.7) * 0.03; if (this.items.spoon.visible) { q.R.set(0.35, 0.06, 0.15); q.L.set(-0.05, 0.13, 0.29); } if (this.items.pan.visible) { q.L.set(-0.36, 0.3, 0.26); q.R.set(0.36, 0.24, 0.3); }
     }
     const c = this.cur, r = q.rate;
     for (const k of ['hip', 'lean', 'twist', 'roll', 'hx', 'hy', 'hz', 'kneel']) c[k] = damp(c[k], q[k], r, dt);
@@ -687,7 +693,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const plays = () => tub.visible && !st.caught;
 
   function setChad(i) {
-    const old = chad; chad = new Bird(chadModel(i, st.hat), { hop: false }); chad.chad = true; tub.visible = FORMS[i] === 'puff';
+    const old = chad; chad = new Bird(chadModel(i, st.hat), { hop: false }); chad.chad = true; tub.visible = FORMS[i] === 'puff'; chad.flies = i >= FORMS.indexOf('flyer');
     if (old) { chad.pos.copy(old.pos); chad.h = old.h; old.root.removeFromParent(); puff(old.pos, 12, 'star'); } else { chad.pos.set(0.75, 0, 0.55); chad.h = -0.1; }
     if (chad.seated) { chad.pos.copy(EGG); chad.h = 0.25; }
     if (pixel) markFigure(chad.root); scene.add(chad.root);
@@ -760,10 +766,33 @@ void main(){ vec3 n = normalize(d); float h = n.y;
         for (let i = 0; i < 4; i++) { man.do('wave', i % 2 ? 'smile' : 'laugh'); chad.wob = 1; chad.joy = 1; yield 0.9; } chad.joy = 0; return;
       }
       man.hold(); man.do('wave', 'laugh'); man.look = chad.root.position; yield* runLap(1.9); man.do('idle', 'smile'); },
+    *parade() {
+      if (chad.seated) { yield* this.lap(); return; }
+      man.hold(); man.go(0.05, -0.1, 0.8); man.do('idle', 'smile'); yield arrived(man); man.faceH = 0.1; man.look = chad.root.position; man.do('wave', 'laugh'); say('line'); yield* parade(0.85); man.do('idle', 'smile');
+    },
+    *fly() {
+      if (!chad.flies) { yield* this.parade(); return; }
+      man.hold(); man.go(0.05, 0.1, 0.8); yield arrived(man); man.faceH = 0.1; man.look = chad.root.position; man.do('wave', 'wow'); yield* flight(1.7); man.do('wave', 'laugh'); say('line'); chad.joy = 1; yield 1.2; chad.joy = 0;
+    },
     *stroll() { man.hold(); man.do('idle', 'smile'); man.go(rnd(-2.4, -0.6), rnd(-0.6, 0.6), 0.7); chad.go(rnd(-0.6, 1.9), rnd(0.2, 1.1), 0.55); yield arrived(man, chad); man.faceH = 0.3; man.do('wave', 'smile'); chad.want = 1; yield 0.4; chad.want = 0; yield 0.3; chad.want = 1; yield 0.4; chad.want = 0; yield 1; }
   };
   const ring = (a, k = 1) => [0.05 + sin(a) * 2.25 * k, 0.15 + cos(a) * 0.95 * k];
   function* runLap(speed) { let a = atan2((chad.pos.x - 0.05) / 2.25, (chad.pos.z - 0.15) / 0.95); const end = a + PI * 2; while (a < end) { a += 0.45; chad.go(...ring(a), speed); yield () => !chad.goal || hypot(chad.goal.x - chad.pos.x, chad.goal.z - chad.pos.z) < 0.4; } }
+  function* parade(speed) { // once around the yard with the others in a row, so everybody can be seen from all sides
+    let a = atan2((chad.pos.x - 0.05) / 2.25, (chad.pos.z - 0.15) / 0.95); const end = a + PI * 2 + 0.3;
+    const spot = (i) => ring(a - 0.36 - i * 0.3);
+    line = hens.filter((b) => !b.away); line.forEach((b) => { b.eat = null; b.want = 0; });
+    while (a < end) {
+      const ahead = hypot(chad.pos.x - ring(a)[0], chad.pos.z - ring(a)[1]);
+      if (ahead < 0.5) a += (speed * step) / hypot(cos(a) * 2.25, sin(a) * 0.95);
+      chad.go(...ring(a + 0.12), speed * (ahead > 0.3 ? 1.35 : 1)); line.forEach((b, i) => { const [x, z] = spot(i), d = hypot(x - b.pos.x, z - b.pos.z); if (d > 0.12) b.go(x, z, clamp(d * 2.2, 0.5, 1.5)); }); yield 0;
+    }
+    line = null; chad.goal = null;
+  }
+  function* flight(speed) { // run-up, a round over the yard, landing
+    toCamera(chad, 1.2); chad.want = 1; yield 0.3; chad.want = 0; chad.jump(2.6); feathers(chad, 5); sound('squawk', 0.4); yield 0.2; chad.sail = 0.85; yield* runLap(speed); chad.sail = 0.12; yield 0.7; chad.sail = 0; puff(chad.pos, 6);
+  }
+  let line = null;
   const hungry = {
     nap,
     *rumble() { man.hold('spoon'); man.do('rub', 'hungry'); man.look = null; man.faceH = 0.35; yield 0.8; say('line'); for (let i = 0; i < 6; i++) { man.shiver = 0.25; yield 0.35; } yield 1.2; },
@@ -771,7 +800,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     *drink() { man.hold('cup'); man.faceH = 0.4; man.look = null; man.do('drink', 'sip'); yield 3.4; man.do('idle', 'bored'); say('line'); yield 1.6; },
     *stare() { man.hold('spoon'); man.do('stir', 'bored'); const x = chad.pos.x; man.go(clamp(x - 0.95, -2.4, 1), 0.45, 0.5); yield arrived(man); faceTo(man, chad.pos.x, chad.pos.z); man.look = chad.root.position; man.do('stir', 'drool'); zoomTo = 0.6; yield 0.8; say('line'); yield 1.6; faceTo(chad, man.pos.x, man.pos.z); chad.startled = 1; yield 0.6; man.face = 'sly'; chad.go(clamp(x + 1, 0, 2.1), 0.7, 1.4); yield 1.6; chad.startled = 0; zoomTo = 0; man.look = null; },
     *stroll() { man.hold('spoon'); man.do('idle', 'bored'); man.go(rnd(-2.4, 0), rnd(-0.6, 0.6), 0.5); chad.go(rnd(-0.4, 1.9), rnd(0.2, 1.1), 0.55); yield arrived(man, chad); man.faceH = 0.2; yield 1; },
-    *lap() { if (chad.seated) { yield* this.stare(); return; } man.look = chad.root.position; man.hold('spoon'); man.do('stir', 'sly'); yield* runLap(1.7); }
+    *lap() { if (chad.seated) { yield* this.stare(); return; } man.look = chad.root.position; man.hold('spoon'); man.do('stir', 'sly'); yield* (chad.flies && random() < 0.5 ? flight(1.6) : runLap(1.7)); },
+    *parade() { if (chad.seated) { yield* this.stare(); return; } man.hold('spoon'); man.go(0.05, -0.1, 0.6); man.do('idle', 'bored'); yield arrived(man); man.faceH = 0.1; man.look = chad.root.position; man.do('rub', 'drool'); say('line'); yield* parade(0.85); }
   };
   const evil = {
     *chase() {
@@ -786,9 +816,10 @@ void main(){ vec3 n = normalize(d); float h = n.y;
         a += (dir * v * step) / hypot(cos(a) * 2.25, sin(a) * 0.95); const t2 = a + dir * 0.35; chad.go(...ring(t2), v * 1.15);
         const b = a - dir * (gap / 1.55); man.go(...ring(b, 0.98), clamp(speed * (0.85 + (d - gap) * 0.6), 1.2, 3));
         if (random() < step * 5) feathers(chad, 1); if (random() < step * 9) puff(V(man.pos.x, 0, man.pos.z), 1); if (random() < step * 6) puff(V(chad.pos.x, 0, chad.pos.z), 1, 'dust', 0.7);
+        if (chad.flies) chad.sail = sin((a - start) * 1.1) * dir > 0.25 ? 0.62 : 0;
         if (stumble && dir * (a - stumble) > 0) { yield* trip(dir); break; }
       }
-      panic = false; chad.startled = 0; man.goal = null; chad.go(chad.pos.x > 0 ? 1.7 : -1.2, 0.8, 1.6); man.do('idle', 'rage'); yield 1.2; man.do('shout', 'rage'); say('line'); yield 1; man.do('idle', 'sneak'); yield 1.6;
+      panic = false; chad.startled = 0; chad.sail = 0; man.goal = null; chad.go(chad.pos.x > 0 ? 1.7 : -1.2, 0.8, 1.6); man.do('idle', 'rage'); yield 1.2; man.do('shout', 'rage'); say('line'); yield 1; man.do('idle', 'sneak'); yield 1.6;
     },
     *siege() { // Chad cannot run yet, so he hides in his shell while the cook sneaks around it
       man.hold('pan', 'knife'); man.do('sneak', 'sneak'); man.look = V(EGG.x, 0.4, EGG.z); man.go(-0.75, 0.5, 0.45 + st.chase * 0.25); yield arrived(man);
@@ -801,7 +832,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   };
   let panic = false, step = 0;
   function* trip(dir) { // slapstick: he falls over his own feet
-    man.goal = null; man.do('down', 'wow'); for (let k = 0; k < 1; k += step / 0.32) { man.down = ease(k); man.pos.x += sin(man.h) * step * 1.6; yield 0; } man.down = 1; puff(V(man.pos.x + sin(man.h) * 0.8, 0, man.pos.z + cos(man.h) * 0.8), 16, 'dust', 1.6); shakeT = 0.35; man.face = 'dizzy'; panic = false; chad.go(...ring(atan2(chad.pos.x / 2.25, chad.pos.z / 0.95) + dir * 1.2), 1.8);
+    man.goal = null; man.do('down', 'wow'); for (let k = 0; k < 1; k += step / 0.32) { man.down = ease(k); man.pos.x += sin(man.h) * step * 1.6; yield 0; } man.down = 1; puff(V(man.pos.x + sin(man.h) * 0.8, 0, man.pos.z + cos(man.h) * 0.8), 16, 'dust', 1.6); shakeT = 0.35; man.face = 'dizzy'; panic = false; chad.sail = 0; chad.go(...ring(atan2(chad.pos.x / 2.25, chad.pos.z / 0.95) + dir * 1.2), 1.8);
     for (let i = 0; i < 12; i++) { const a = i * 1.1; bits.add('star', man.pos.x + sin(man.h) * 1.25 + sin(a) * 0.3, 0.75, man.pos.z + cos(man.h) * 1.25 + cos(a) * 0.3, 0, 0.12, 0, 0.8, { g: 0, spin: 4, flat: true }); if (i === 5) { chad.startled = 0; faceTo(chad, man.pos.x, man.pos.z); chad.joy = 1; } yield 0.2; }
     chad.joy = 0; for (let k = 1; k > 0; k -= step / 0.6) { man.down = ease(k); yield 0; } man.down = 0;
   }
@@ -815,7 +846,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
   function* release() { let v = 0; caged = false; puff(V(0.45, 0.5, 0.45), 18, 'star'); chad.joy = 1; while (cageY < 7) { v += 9 * step; cageY += v * step; yield 0; } cage.visible = false; chad.jump(2.6); hearts(chad.pos, 1); yield 0.8; chad.joy = 0; }
   let caged = false;
-  const SETS = { 1: [kind, ['feed', 'cuddle', 'pet', 'feed', 'water', 'worm', 'cuddle', 'lap', 'stroll']], 2: [hungry, ['rumble', 'book', 'stare', 'drink', 'stroll', 'book', 'lap']], 3: [evil, ['chase', 'chase', 'sulk']], 4: [caughtActs, ['dance', 'key', 'prowl']] };
+  const SETS = { 1: [kind, ['feed', 'cuddle', 'pet', 'feed', 'water', 'worm', 'cuddle', 'lap', 'parade', 'fly', 'stroll']], 2: [hungry, ['rumble', 'book', 'stare', 'drink', 'stroll', 'parade', 'book', 'lap']], 3: [evil, ['chase', 'chase', 'sulk']], 4: [caughtActs, ['dance', 'key', 'prowl']] };
   function* direct() {
     let last = '';
     if (st.caught && !caged) yield* capture(); if (!st.caught && caged) yield* release();
@@ -826,7 +857,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       first = false; last = n; yield* set[n](); man.look = null; man.faceH = undefined; yield* idleBits();
     }
   }
-  function restart() { panic = false; zoomTo = 0; if (chad) { chad.held = chad.lower = chad.tub = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = direct(); waitFor = 0; }
+  function restart() { panic = false; line = null; zoomTo = 0; if (chad) { chad.sail = 0; chad.held = chad.lower = chad.tub = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = direct(); waitFor = 0; }
 
   // ----- A visitor from space: sneaks up and beams up a hen or an egg. A tap on it makes the keeper fight back -----
   const saucer = group(), hull = group(turned([[0, -0.16], [0.3, -0.15], [0.52, -0.07], [0.86, 0.0], [0.88, 0.035], [0.52, 0.11], [0.36, 0.17], [0, 0.17]], 0xb9c4d8, 18), at(facet(new THREE.TorusGeometry(0.87, 0.035, 6, 20), 0x7d6fd0, { jitter: 0 }), 0, 0.015, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.2, 0.26, 0.07, 12), 0x6a5fb8, { jitter: 0 }), 0, -0.18, 0));
@@ -954,6 +985,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       if (d < 1.25 && b.think < time) { b.think = time + 0.5; b.go(clamp(b.pos.x + (dx / d) * 1.4 + rnd(-0.4, 0.4), -3.4, 2.4), clamp(b.pos.z + (dz / d) * 1.1 + rnd(-0.4, 0.4), -1.3, 1.5), 1.9); feathers(b, 2); b.startled = 1; if (random() < 0.4) b.jump(1.8); }
       return;
     }
+    if (line && line.includes(b)) { b.startled = 0; return; } // walks behind Chad
     if (!b.chad) b.startled = 0; // his fright belongs to the scripts
     if (b.seated && !b.held && !caged) {
       if (b.eat && time > b.eat.until) b.eat = null;

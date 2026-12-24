@@ -600,10 +600,10 @@ const pushes = [];
     await kid.evaluate(() => pullFromCloud(true, true));
     eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'minecraft'; renderShell(); const r = [getPendingGift(), state.profile.unlockedThemes.includes('chad_poly')]; state.profile.activeTheme = 'chad_poly'; renderShell(); return r; }), [null, true]);
     const levels = [0, 2, 3, 6, 10, 15, 20, 30, 40, 50, 99];
-    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 2, 2, 4, 5, 6, 7, 8, 8, 9, 9]);
+    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 2, 2, 4, 5, 6, 7, 9, 9, 10, 10]);
     eq('other themes keep their three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'minecraft').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
     await kid.evaluate(() => openEvoArmoryModal());
-    eq('album shows nine forms, seven unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [9, 7]);
+    eq('album shows ten forms, seven unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [10, 7]);
     await kid.locator('[data-select-evo="2"]').evaluate((b) => b.click());
     eq('an earlier Chad can be worn', (await look())[1], './themes/chad_poly/form-chick.webp');
     await kid.evaluate(() => { document.getElementById('evo-armory-dialog').close(); state.profile.baseLevel = 30; checkEvolutionUnlock(22); renderShell(); });
@@ -626,7 +626,7 @@ const pushes = [];
       for (const id of ['chad', 'chad_poly']) { useThemeStyles(id); for (const f of document.fonts) if (/Jersey|Fredoka/.test(f.family)) await f.load().catch(() => bad.push(f.family)); }
       useThemeStyles('chad_poly');
       return [urls.length, bad];
-    }), [22, []]);
+    }), [24, []]);
     for (const f of ['manifest.webmanifest', 'manifest-parent.webmanifest']) {
       const sizes = await kid.evaluate(async (m) => {
         const { icons } = await (await fetch(m)).json();
@@ -692,7 +692,7 @@ const pushes = [];
     await page.waitForFunction(() => window.__caasiKeeperLoaded && window.caasiEvening && THEMES.chad_poly);
     await page.evaluate(() => { caasiEvening.paused = true; }); // the evening suite asks by hand
     await page.evaluate(() => { claimGift(THEMES.chad_poly); });
-    await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 12);
+    await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 13);
     await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).some((k) => k.url.includes('chad_poly/scene3d.js')));
     await ctx.setOffline(true);
     await page.reload();
@@ -818,6 +818,18 @@ const pushes = [];
       }
       return res;
     }), [true, true, true, false]);
+    eq('grown Chad flies a round over the yard and lands, a younger one stays on the ground', await p.evaluate(async () => {
+      const res = [];
+      for (const form of [7, 3]) {
+        const host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
+        const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say() {}, sound() {}, layout() {}, paused: () => true, debug: { act: 'fly', visit: 999 } });
+        s.set({ form, stage: 1, caught: false, chase: 0, loot: false, still: false, sky: null }); s.start();
+        let top = 0, landed = false; const sides = new Set();
+        for (let t = 0; t < 24; t += 0.05) { s.advance(0.05); const c = s.state.chad; top = Math.max(top, c.y); if (top > 0.6 && c.y === 0) landed = true; sides.add(((Math.round(c.h / (Math.PI / 2)) % 4) + 4) % 4); }
+        res.push([top > 0.6, landed, sides.size]); s.destroy(); host.remove();
+      }
+      return res;
+    }), [[true, true, 4], [false, false, 4]]);
     const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
       const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(l), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });

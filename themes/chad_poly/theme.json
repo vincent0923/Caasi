@@ -44,10 +44,10 @@
     {
       "level": 0,
       "img": "form-1.webp",
-      "nameEn": "Cool Egg",
-      "nameZh": "墨镜蛋",
-      "gearEn": "Hatched with shades on",
-      "gearZh": "还没出壳就很酷"
+      "nameEn": "Hatching Chad",
+      "nameZh": "破壳 Chad",
+      "gearEn": "Peeking out of his shell",
+      "gearZh": "从蛋壳里往外看"
     },
     {
       "level": 2,
@@ -67,11 +67,11 @@
     },
     {
       "level": 6,
-      "img": "form-teen.webp",
-      "nameEn": "Patchy Chad",
-      "nameZh": "换毛 Chad",
-      "gearEn": "White feathers are coming in",
-      "gearZh": "白羽毛一片一片长出来"
+      "img": "form-cool.webp",
+      "nameEn": "Cool Chad",
+      "nameZh": "酷帅 Chad",
+      "gearEn": "Spiky hair, shades, wings on hips",
+      "gearZh": "刺头、墨镜、双手叉腰"
     },
     {
       "level": 8,
@@ -96,6 +96,14 @@
       "nameZh": "飞毛腿 Chad",
       "gearEn": "Too fast to catch",
       "gearZh": "谁也追不上"
+    },
+    {
+      "level": 25,
+      "img": "form-fly.webp",
+      "nameEn": "Flying Chad",
+      "nameZh": "滑翔 Chad",
+      "gearEn": "He found out what wings are for",
+      "gearZh": "终于知道翅膀是干什么用的"
     },
     {
       "level": 30,

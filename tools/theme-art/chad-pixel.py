@@ -20,6 +20,7 @@ BEAK, BEAK2 = (255, 190, 48), (232, 138, 32)
 LEG = (240, 140, 40)
 BLACK, BLACK2 = (58, 48, 62), (36, 28, 38)
 YELLOW, YELLOW2 = (255, 222, 104), (238, 184, 60)
+HAIR, HAIR2 = (98, 70, 58), (62, 42, 36)
 SHELL, SHELL2 = (250, 232, 200), (222, 190, 146)
 
 
@@ -102,17 +103,24 @@ def black_tail(s, x, y, flip=False):
     s.shape(s.poly(*pts), BLACK, BLACK2, 1)
 
 
-# --- Chad from smallest to biggest: the drawings, plus chick and teen in between. d = 1 lowers the body for the breathing frame ---
+# --- Chad from smallest to biggest: the drawings, plus chick, cool and flyer in between. d = 1 lowers the body for the breathing frame ---
+def round_eyes(s, x0, x1, y, blink):
+    for x in (x0, x1):
+        if blink:
+            s.line(INK, (x, y + 3), (x + 5, y + 3))
+        else:
+            s.shape(s.ell(x, y, x + 5, y + 5), WHITE)
+            s.put(s.rect(x + 2, y + 2, x + 3, y + 3), INK)
+
+
 def egg(s, d, blink):
     s.shape(s.ell(20, 27 + d, 40, 56), YELLOW, YELLOW2)
-    s.bitmap(27, 22 + d, COMB_S, PAL)
-    # Sunglasses; the "blink" frame is a glint
-    s.put(s.rect(20, 34 + d, 40, 35 + d), INK)
-    s.put(s.rect(21, 35 + d, 28, 39 + d) | s.rect(32, 35 + d, 39, 39 + d), INK)
-    s.dots((120, 190, 232) if not blink else WHITE, (23, 36 + d), (24, 36 + d), (34, 36 + d), (35, 36 + d))
-    if blink:
-        s.dots(WHITE, (22, 37 + d), (23, 37 + d), (33, 37 + d), (34, 37 + d))
-    s.bitmap(28, 38 + d, ['.kk.', 'kyyk', 'kook', '.kk.'], PAL)
+    round_eyes(s, 22, 33, 34 + d, blink)
+    s.bitmap(28, 39 + d, ['.kk.', 'kyyk', 'kook', '.kk.'], PAL)
+    # The top of the shell is still on his head
+    lid = s.ell(17, 15 + d, 43, 47 + d) & s.poly((15, 30 + d), (20, 34 + d), (24, 29 + d), (28, 33 + d), (32, 29 + d), (36, 33 + d), (40, 29 + d), (45, 32 + d), (45, 10 + d), (15, 10 + d))
+    s.shape(lid, SHELL, SHELL2, 3)
+    s.dots(WHITE, (22, 22 + d), (22, 23 + d), (23, 21 + d))
     shell = s.ell(16, 32, 44, FLOOR) & s.poly((14, 47), (18, 43), (22, 48), (26, 44), (30, 48), (35, 44), (38, 48), (42, 43), (46, 47), (46, 63), (14, 63))
     s.shape(shell, SHELL, SHELL2, 3)
     s.line(SHELL2, (24, 48), (27, 51), (25, 54), (28, 57))
@@ -126,7 +134,8 @@ def chick(s, d, blink):
     s.shape(s.ell(15, 43 + d, 21, 51 + d) | s.ell(39, 43 + d, 45, 51 + d), YELLOW, YELLOW2, 1)
     s.shape(s.ell(18, 39 + d, 42, 56 + d), YELLOW, YELLOW2)
     s.shape(s.ell(18, 23 + d, 42, 44 + d), YELLOW, YELLOW2)
-    s.bitmap(27, 18 + d, COMB_S, PAL)
+    for pts in ((30, 22, 30, 17), (28, 22, 26, 18, 24, 17), (32, 22, 34, 18, 36, 18)):
+        s.line(HAIR2, *[(pts[k], pts[k + 1] + d) for k in range(0, len(pts), 2)])
     s.put(s.rect(18, 30 + d, 42, 31 + d), INK)
     s.put(s.rect(20, 31 + d, 28, 36 + d) | s.rect(32, 31 + d, 40, 36 + d), INK)
     glint = WHITE if blink else (120, 190, 232)
@@ -136,18 +145,41 @@ def chick(s, d, blink):
     s.bitmap(28, 36 + d, ['.kk.', 'kyyk', 'kook', '.kk.'], PAL)
 
 
-def teen(s, d, blink):
-    leg(s, 26, 50, 25)
-    leg(s, 34, 50, 35)
-    s.shape(s.ell(14, 36 + d, 20, 47 + d) | s.ell(40, 36 + d, 46, 47 + d), YELLOW, YELLOW2, 1)
-    s.shape(s.ell(17, 33 + d, 43, 54 + d) | s.rect(25, 27 + d, 35, 38 + d) | s.ell(21, 14 + d, 39, 31 + d), WHITE, CREAM)
-    for box in ((20, 38, 25, 42), (33, 43, 39, 47), (28, 34, 32, 37), (24, 47, 28, 50)):
-        s.put(s.ell(box[0], box[1] + d, box[2], box[3] + d), YELLOW)
-    s.shape(s.poly((23, 18 + d), (19, 14 + d), (24, 14 + d), (28, 12 + d), (32, 12 + d), (36, 14 + d), (41, 14 + d), (37, 18 + d), (30, 15 + d)), YELLOW, YELLOW2, 1)
-    s.bitmap(26, 9 + d, COMB_S, PAL)
-    eye(s, 25, 21 + d, blink)
-    eye(s, 34, 21 + d, blink)
-    s.bitmap(28, 24 + d, MOUTH_S, PAL)
+def cool(s, d, blink):
+    leg(s, 25, 52, 24)
+    leg(s, 35, 52, 36)
+    for spikes in ([(18, 24), (15, 17), (21, 19), (20, 10), (26, 15), (28, 6), (32, 13), (37, 6), (37, 14), (44, 11), (41, 18), (46, 19), (42, 25)],):
+        s.shape(s.poly(*[(x, y + d) for x, y in spikes]), HAIR, HAIR2, 2)
+    s.shape(s.ell(17, 33 + d, 43, 56 + d) | s.ell(19, 17 + d, 41, 44 + d), YELLOW, YELLOW2, 3)
+    s.shape(s.poly((18, 24 + d), (19, 19 + d), (24, 16 + d), (36, 16 + d), (41, 19 + d), (42, 24 + d), (37, 21 + d), (34, 24 + d), (30, 21 + d), (26, 24 + d), (23, 21 + d)), HAIR, HAIR2, 1, outline=False)
+    # Wings on his hips
+    for side in (-1, 1):
+        at = lambda x, y: (30 + side * x, y + d)
+        s.shape(s.poly(at(12, 34), at(20, 40), at(20, 43), at(11, 49), at(9, 46), at(15, 42), at(11, 39)), YELLOW, YELLOW2, 1)
+    s.put(s.rect(18, 26 + d, 42, 27 + d), INK)
+    s.put(s.rect(20, 27 + d, 28, 32 + d) | s.rect(32, 27 + d, 40, 32 + d), INK)
+    glint = WHITE if blink else (120, 190, 232)
+    s.dots(glint, (22, 28 + d), (23, 28 + d), (34, 28 + d), (35, 28 + d))
+    if blink:
+        s.dots(WHITE, (21, 29 + d), (22, 29 + d), (33, 29 + d), (34, 29 + d))
+    s.bitmap(28, 32 + d, ['.kk.', 'kyyk', 'kook', '.kk.'], PAL)
+
+
+def flyer(s, d, blink):
+    up = 3 if blink else 0  # he flaps instead of blinking
+    for side in (-1, 1):
+        at = lambda x, y: (30 + side * x, y + d)
+        s.shape(s.poly(at(7, 27), at(16, 19 - up), at(28, 14 - up * 2), at(26, 19 - up), at(28, 21 - up), at(24, 24 - up), at(25, 28 - up), at(20, 29), at(20, 33), at(15, 33), at(13, 37), at(7, 37)), YELLOW, YELLOW2, 2)
+        s.line(YELLOW2, at(13, 27), at(21, 23 - up))
+        s.line(YELLOW2, at(12, 31), at(18, 28 - up // 2))
+        x = 30 + side * 5
+        s.line(INK, (x, 46 + d), (x, 54 + d), width=3)
+        s.line(LEG, (x, 46 + d), (x, 54 + d))
+        s.bitmap(x - 3, 53 + d, ['.kokok.', 'kokokok', '.k.k.k.'], {'k': INK, 'o': LEG})
+    s.shape(s.ell(18, 26 + d, 42, 50 + d) | s.ell(21, 11 + d, 39, 42 + d), YELLOW, YELLOW2, 3)
+    s.bitmap(25, 5 + d, COMB, PAL)
+    round_eyes(s, 22, 33, 16 + d, False)
+    s.bitmap(27, 21 + d, ['.kkkk.', 'kyyyyk', 'kyddyk', 'kddddk', 'koooyk', '.kkkk.', '.krrk.', '.krdk.', '..kk..'], PAL)
 
 
 def noodle(s, d, blink):
@@ -167,9 +199,9 @@ def noodle(s, d, blink):
 def puff(s, d, blink):
     leg(s, 24, 48)
     leg(s, 36, 48)
-    s.shape(s.poly((43, 30 + d), (48, 24 + d), (49, 28 + d), (54, 25 + d), (53, 29 + d), (57, 30 + d), (50, 34 + d), (44, 35 + d)), WHITE, CREAM, 1)
-    s.shape(s.ell(7, 31 + d, 18, 43 + d) | s.ell(42, 33 + d, 53, 44 + d), WHITE, CREAM, 2)
-    s.shape(s.ell(12, 22 + d, 48, 51 + d), WHITE, CREAM, 3)
+    s.shape(s.poly((43, 30 + d), (48, 24 + d), (49, 28 + d), (54, 25 + d), (53, 29 + d), (57, 30 + d), (50, 34 + d), (44, 35 + d)), YELLOW, YELLOW2, 1)
+    s.shape(s.ell(7, 31 + d, 18, 43 + d) | s.ell(42, 33 + d, 53, 44 + d), YELLOW, YELLOW2, 2)
+    s.shape(s.ell(12, 22 + d, 48, 51 + d), YELLOW, YELLOW2, 3)
     s.bitmap(25, 17 + d, COMB, PAL)
     for x in (18, 34):
         if blink:
@@ -186,8 +218,8 @@ def tall(s, d, blink):
     leg(s, 34, 50)
     black_tail(s, 39, 27 + d)
     body = s.ell(17, 34 + d, 41, 54 + d) | s.poly((22, 42 + d), (23, 18 + d), (26, 12 + d), (32, 12 + d), (35, 18 + d), (37, 42 + d))
-    s.shape(s.ell(12, 38 + d, 19, 49 + d) | s.ell(40, 38 + d, 47, 49 + d), WHITE, CREAM, 1)
-    s.shape(body, WHITE, CREAM, 3)
+    s.shape(s.ell(12, 38 + d, 19, 49 + d) | s.ell(40, 38 + d, 47, 49 + d), YELLOW, YELLOW2, 1)
+    s.shape(body, YELLOW, YELLOW2, 3)
     s.bitmap(24, 6 + d, COMB, PAL)
     eye(s, 25, 18 + d, blink)
     eye(s, 33, 18 + d, blink)
@@ -204,8 +236,8 @@ def runner(s, d, blink):
     leg(s, 32, 50, 31)
     black_tail(s, 13, 32 + d, True)
     body = s.ell(10, 33 + d, 42, 53 + d) | s.poly((32, 37 + d), (42, 19 + d), (46, 15 + d), (52, 18 + d), (52, 24 + d), (41, 47 + d))
-    s.shape(body, WHITE, CREAM, 3)
-    s.shape(s.poly((19, 43 + d), (25, 39 + d), (33, 40 + d), (32, 46 + d), (27, 48 + d), (26, 45 + d)), WHITE, CREAM, 1)
+    s.shape(body, YELLOW, YELLOW2, 3)
+    s.shape(s.poly((19, 43 + d), (25, 39 + d), (33, 40 + d), (32, 46 + d), (27, 48 + d), (26, 45 + d)), YELLOW, YELLOW2, 1)
     s.bitmap(42, 9 + d, COMB, PAL)
     if blink:
         s.line(INK, (44, 21 + d), (48, 21 + d))
@@ -220,9 +252,9 @@ def runner(s, d, blink):
 def big(s, d, blink, hat=None):
     leg(s, 27, 52)
     leg(s, 37, 52)
-    s.shape(s.poly((15, 40 + d), (7, 34 + d), (8, 38 + d), (3, 38 + d), (6, 42 + d), (3, 46 + d), (9, 46 + d), (16, 47 + d)), WHITE, CREAM, 1)
-    s.shape(s.ell(12, 36 + d, 50, 56 + d) | s.ell(21, 23 + d, 41, 45 + d), WHITE, CREAM, 3)
-    s.shape(s.poly((19, 46 + d), (24, 43 + d), (31, 44 + d), (30, 49 + d), (25, 51 + d), (24, 48 + d)), WHITE, CREAM, 1)
+    s.shape(s.poly((15, 40 + d), (7, 34 + d), (8, 38 + d), (3, 38 + d), (6, 42 + d), (3, 46 + d), (9, 46 + d), (16, 47 + d)), YELLOW, YELLOW2, 1)
+    s.shape(s.ell(12, 36 + d, 50, 56 + d) | s.ell(21, 23 + d, 41, 45 + d), YELLOW, YELLOW2, 3)
+    s.shape(s.poly((19, 46 + d), (24, 43 + d), (31, 44 + d), (30, 49 + d), (25, 51 + d), (24, 48 + d)), YELLOW, YELLOW2, 1)
     eye(s, 26, 29 + d, blink)
     eye(s, 35, 29 + d, blink)
     s.bitmap(29, 31 + d, MOUTH, PAL)
@@ -270,9 +302,9 @@ def king(s, d, blink):
     s.shape(s.poly((15, 32 + d), (45, 32 + d), (57, 58), (3, 58)), RED, RED2, 3)
     s.put(s.rect(4, 56, 56, 58), WHITE)
     s.dots(INK, (6, 57), (10, 57), (50, 57), (54, 57))
-    s.shape(s.ell(11, 38 + d, 19, 50 + d) | s.ell(41, 38 + d, 49, 50 + d), WHITE, CREAM, 1)
-    s.shape(s.ell(13, 34 + d, 47, 59 + d) | s.ell(18, 16 + d, 42, 44 + d), WHITE, CREAM, 3)
-    s.line(CREAM, (17, 50 + d), (21, 52 + d), (25, 50 + d), (30, 52 + d), (35, 50 + d), (39, 52 + d), (43, 50 + d))
+    s.shape(s.ell(11, 38 + d, 19, 50 + d) | s.ell(41, 38 + d, 49, 50 + d), YELLOW, YELLOW2, 1)
+    s.shape(s.ell(13, 34 + d, 47, 59 + d) | s.ell(18, 16 + d, 42, 44 + d), YELLOW, YELLOW2, 3)
+    s.line(YELLOW2, (17, 50 + d), (21, 52 + d), (25, 50 + d), (30, 52 + d), (35, 50 + d), (39, 52 + d), (43, 50 + d))
     eye(s, 24, 25 + d, blink, 2)
     eye(s, 35, 25 + d, blink, 2)
     s.bitmap(28, 27 + d, MOUTH, PAL)
@@ -290,7 +322,7 @@ def wear(hat):
     return lambda s, d, blink: big(s, d, blink, hat)
 
 
-FORMS = {'1': egg, 'chick': chick, '2': noodle, 'teen': teen, '3': puff, '5': tall, '6': runner, 'big': big, '7': wear(party_hat), '8': wear(santa_hat), 'wealth': wear(wealth_hat), '9': king}
+FORMS = {'1': egg, 'chick': chick, '2': noodle, 'cool': cool, '3': puff, '5': tall, '6': runner, 'fly': flyer, 'big': big, '7': wear(party_hat), '8': wear(santa_hat), 'wealth': wear(wealth_hat), '9': king}
 
 
 def icon(bg, stripe):
