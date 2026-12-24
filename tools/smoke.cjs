@@ -257,14 +257,196 @@ const pushes = [];
     await open(dad, 'parent.html');
     eq('later parent edits are not overwritten', [byId('ZONE-car').basePoints, byId('FIX-01').enabled, zoneTasks(cloud().tasks).length], [25, true, 4]);
     eq('new family gets nine zone tasks', await seed.evaluate(async () => { await connectAndSyncCloud(); return state.tasks.filter((t) => t.id.startsWith('ZONE-') && t.enabled).length; }), 9);
-    if (process.env.SHOT) {
-      await kid.evaluate(() => { state.childTab = 'quests'; renderShell(); });
-      await kid.waitForTimeout(1500);
-      await kid.screenshot({ path: process.env.SHOT, fullPage: true });
-    }
   }
 
-  await Promise.all([syncTests(), weekTests(), zoneTests()]);
+  async function toolTests() {
+    const dad = await device('tools dad', 'parent.html', 'TOOL');
+    await dad.evaluate(() => connectAndSyncCloud());
+    await settle(dad);
+    const kid = await device('tools kid', '', 'TOOL');
+    const cloud = () => dbGet(['starquest_families', 'TOOL']);
+    const byId = (id) => cloud().tasks.find((t) => t.id === id);
+    const show = (tab) => dad.evaluate((t) => { state.parentTab = t; renderShell(); }, tab);
+    const preview = async (text) => {
+      if (!await dad.evaluate(() => document.getElementById('ai-task-dialog')?.open)) { await show('tasks'); await dad.locator('[data-tool-ai]').click(); }
+      await dad.fill('#ai-import-text', text);
+      await dad.locator('#ai-preview-btn').click();
+      return dad.evaluate(() => [document.querySelectorAll('#ai-import-errors li').length, document.querySelectorAll('[data-plan-item]').length, !document.getElementById('ai-apply-btn').classList.contains('hidden')]);
+    };
+    const json = (...tasks) => JSON.stringify({ tasks });
+    const dog = { title: '喂狗', titleEn: 'Feed the dog', desc: '早上 <8 点', points: 50, category: 'housekeeping', zone: '花园', limit: '1/day' };
+
+    // What the AI receives
+    await dad.evaluate(() => { state.security.pin = '918273'; navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
+    await show('tasks');
+    await dad.locator('[data-tool-ai]').click();
+    await dad.locator('#ai-copy-btn').click();
+    const prompt = await dad.evaluate(() => window.copied);
+    eq('AI text has tasks and no secrets', [prompt.includes('"id":"HLT-MILK"'), prompt.includes('TOOL'), prompt.includes('918273'), prompt.includes('mock.test')], [true, false, false, false]);
+    eq('exported tasks import back without changes', await preview(prompt.slice(prompt.indexOf('{"tasks":[\n'))), [0, 0, false]);
+
+    const before = JSON.stringify(cloud().tasks);
+    const bad = [
+      ['not JSON', 'Sure! I changed it.'],
+      ['unknown id', json({ id: 'NOPE', points: 50 })],
+      ['odd points', json({ id: 'HLT-MILK', points: 60 })],
+      ['points as text', json({ id: 'HLT-MILK', points: '50' })],
+      ['unknown zone', json({ id: 'HLT-MILK', zone: 'moon' })],
+      ['unknown field', json({ id: 'HLT-MILK', delete: true })],
+      ['homework points', json({ id: 'DDL-HW', points: 50 })],
+      ['incomplete new task', json({ title: '新', titleEn: 'New' })],
+      ['same task twice', json({ id: 'HLT-MILK', points: 50 }, { id: 'HLT-MILK', points: 75 })],
+      ['one bad item blocks all', json(dog, { id: 'HLT-MILK', points: 1 })]
+    ];
+    const results = [];
+    for (const [name, text] of bad) { const [errors, , canApply] = await preview(text); if (!errors || canApply) results.push(name); }
+    eq('bad AI output is refused', [results, JSON.stringify(cloud().tasks) === before], [[], true]);
+
+    // Another parent changes a price after this device last synced
+    cloud().tasks.find((t) => t.id === 'RAR-02').basePoints = 275;
+    cloud().updatedAt += 1;
+    const reply = 'Here you go:\n```json\n{“tasks”:[' + [dog, { id: 'HLT-BRUSH-AM', points: 75, limit: '2/day' }, { id: 'RAR-TENNIS', enabled: false }, { id: 'DDL-HW', points: 'auto', stars: 3 }].map((t) => JSON.stringify(t)).join(',') + ',]}\n```\nDone';
+    eq('AI reply with prose, curly quotes and a trailing comma', await preview(reply), [0, 4, true]);
+    if (process.env.SHOT_DIR) { await shot(dad, 'import'); }
+    await dad.locator('#ai-apply-btn').click();
+    await dad.waitForFunction(() => !document.getElementById('ai-task-dialog').open);
+    await settle(dad);
+    const fed = cloud().tasks.find((t) => t.titleEn === 'Feed the dog');
+    eq('import adds, edits and turns off tasks in Firebase', [fed.basePoints, fed.zone, fed.cap, fed.desc, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('DDL-HW').rarity], [50, 'garden', { period: 'day', max: 1 }, '早上 ＜8 点', 75, 2, false, 'epic']);
+    eq("import keeps the other parent's newer price", byId('RAR-02').basePoints, 275);
+    eq('imported tasks are shown on top and can be edited', await dad.evaluate((id) => {
+      const first = document.querySelector('#view-container details');
+      first.querySelector(`[data-edit-task="${id}"]`).click();
+      const got = [first.querySelectorAll('[data-edit-task]').length, document.getElementById('edit-task-title').value, document.getElementById('edit-task-zone').value];
+      document.getElementById('edit-task-icon').value = '🐕';
+      document.getElementById('edit-task-desc').value = '加水';
+      document.getElementById('edit-task-points').value = 100;
+      document.querySelector('#task-editor-form [type=submit]').click();
+      return got;
+    }, fed.id), [4, '喂狗', 'garden']);
+    await settle(dad);
+    eq('task editor saves icon, notes and points', [byId(fed.id).icon, byId(fed.id).desc, byId(fed.id).basePoints], ['🐕', '加水', 100]);
+    await kid.evaluate(() => pullFromCloud(true, false));
+    eq('kid sees the imported task', await kid.evaluate(() => { state.childTab = 'quests'; renderShell(); return document.getElementById('view-container').innerText.includes('Feed the dog'); }), true);
+    eq('importing the same reply again changes only what differs', await preview(json(dog)), [0, 1, true]);
+    await dad.evaluate(() => document.getElementById('ai-task-dialog').close());
+    await show('tasks');
+    if (process.env.SHOT_DIR) { await shot(dad, 'tasks'); }
+    await dad.locator('[data-tool-undo]').click();
+    await dad.waitForFunction(() => !document.querySelector('[data-tool-undo]'));
+    await settle(dad);
+    eq('undo removes new tasks and restores old values', [byId(fed.id) === undefined, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('RAR-02').basePoints], [true, 50, 1, true, 275]);
+
+    // Rates from the Tasks tab
+    await dad.locator('[data-tool-rates]').click();
+    await dad.fill('[data-slot-rate="1"]', '80');
+    await dad.locator('#save-advanced-assets-btn').click();
+    await settle(dad);
+    eq('exchange rate can be edited from the Tasks tab', cloud().redeemAssets[1].coinsPerUnit, 80);
+
+    // Backup and restore
+    const earn = (id, points) => kid.evaluate(async ([i, p]) => { state.profile.currentPoints += p; state.ledger.unshift({ id: i, type: 'earn', title: 'x', points: p, time: new Date().toISOString() }); saveState(true); }, [id, points]);
+    await earn('L-before', 400);
+    await settle(kid);
+    await show('settings');
+    const [download] = await Promise.all([dad.waitForEvent('download'), dad.locator('[data-tool-backup]').click()]);
+    const text = fs.readFileSync(await download.path(), 'utf8');
+    const saved = JSON.parse(text);
+    eq('backup has the latest points and no family code', [saved.data.kidData.kid_1.profile.currentPoints, saved.data.redeemAssets[1].coinsPerUnit, text.includes('TOOL'), text.includes('mock.test')], [400, 80, false, false]);
+    if (process.env.SHOT_DIR) { await shot(dad, 'settings'); }
+    await earn('L-after', 1000);
+    await dad.evaluate(() => { state.tasks.find((t) => t.id === 'HLT-MILK').basePoints = 999; saveState(true, false, 'config'); });
+    await settle(dad);
+    const restore = async (buffer) => {
+      const [chooser] = await Promise.all([dad.waitForEvent('filechooser'), dad.locator('[data-tool-restore]').click()]);
+      await chooser.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(buffer) });
+      await settle(dad);
+    };
+    await restore('{"caasiBackup":1,"data":{}}');
+    eq('damaged backup is refused', await dad.evaluate(() => Boolean(document.getElementById('restore-dialog')?.open)), false);
+    await restore(text);
+    if (process.env.SHOT_DIR) { await shot(dad, 'restore'); }
+    await dad.locator('#restore-confirm').click();
+    await dad.waitForFunction(() => !document.getElementById('restore-dialog').open);
+    await kid.evaluate(() => pullFromCloud(true, false));
+    await kid.evaluate(() => saveState(true));
+    await settle(kid);
+    await dad.evaluate(() => pullFromCloud(true, false));
+    const kidCloud = dbGet(['starquest_families', 'TOOL_kids', 'kid_1']);
+    eq('restore wins on every device', [byId('HLT-MILK').basePoints, kidCloud.profile.currentPoints, await kid.evaluate(() => state.profile.currentPoints), await dad.evaluate(() => state.profile.currentPoints), kidCloud.ledger.some((l) => l.id === 'L-after')], [100, 400, 400, 400, false]);
+    const empty = await device('new firebase', 'parent.html', 'TOOL2');
+    await empty.evaluate(() => { state.parentTab = 'settings'; renderShell(); });
+    const [chooser] = await Promise.all([empty.waitForEvent('filechooser'), empty.locator('[data-tool-restore]').click()]);
+    await chooser.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await empty.locator('#restore-confirm').click();
+    await empty.waitForFunction(() => !document.getElementById('restore-dialog').open);
+    eq('backup restores into an empty Firebase', [dbGet(['starquest_families', 'TOOL2']).redeemAssets[1].coinsPerUnit, dbGet(['starquest_families', 'TOOL2_kids', 'kid_1']).profile.currentPoints], [80, 400]);
+  }
+
+  async function adaptiveTests() {
+    const dad = await device('adaptive dad', 'parent.html', 'ADAPT');
+    await dad.evaluate(async () => {
+      state.tasks.forEach((t) => { if (t.id !== 'ZONE-car') t.addedAt = 0; });
+      for (let d = 1; d < 9; d++) for (const id of ['HLT-MILK', 'HLT-BRUSH-AM', 'RAR-02']) state.submissions.push({ id: `S-${id}-${d}`, taskId: id, status: 'claimed', initiatedBy: 'child', createdAt: new Date(Date.now() - d * 86400000).toISOString() });
+      saveState(false);
+      await connectAndSyncCloud();
+    });
+    await settle(dad);
+    const engine = () => dbGet(['starquest_families', 'ADAPT', 'adaptiveEngine']);
+    const res = await dad.evaluate(() => ['gentle', 'balanced', 'strong'].map((strength) => {
+      const p = computeAdaptiveProposal({ mode: 'retroactive', strength });
+      const lim = ADAPTIVE_STRENGTH_PRESETS[strength];
+      const moved = [...p.boosted, ...p.cooled];
+      return [p.boosted.length > 0, p.cooled.some((x) => x.taskId === 'RAR-02'), moved.filter((x) => x.points > x.basePoints * lim.maxMult + 0.01 || x.points < x.basePoints * lim.minMult - 0.01).length, moved.some((x) => x.taskId === 'ZONE-car')];
+    }));
+    eq('adjustments go the right way, stay in limits and skip new tasks', res, Array(3).fill([true, true, 0, false]));
+
+    await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
+    await dad.locator('[data-toggle-adaptive]').click();
+    await dad.locator('#adaptive-choice-yes').click();
+    const picks = dad.locator('[data-adaptive-pick]');
+    const skippedId = await picks.first().getAttribute('data-adaptive-pick');
+    await picks.first().click();
+    eq('a suggestion can be unticked', [await picks.first().isChecked(), await dad.evaluate(() => (window.__todayReviewSelected || new Set()).size)], [false, 0]);
+    if (process.env.SHOT_DIR) { await shot(dad, 'adaptive'); }
+    await dad.locator('#adaptive-review-apply').evaluate((b) => b.click()); // off-screen without the CDN styles
+    await settle(dad);
+    const ov = engine().appliedByKid.kid_1.overrides;
+    eq('approved adjustments reach Firebase without the unticked one', [engine().enabled, 'RAR-02' in ov, skippedId in ov], [true, true, false]);
+    const kid = await device('adaptive kid', '', 'ADAPT');
+    await kid.waitForTimeout(300);
+    eq('kid gets the adjusted price', await kid.evaluate(() => getLiveTaskPoints(state.tasks.find((t) => t.id === 'RAR-02'))), ov['RAR-02'].points);
+    eq('no new suggestion right after approval', await dad.evaluate(() => hasPendingAdaptiveUpdates()), false);
+    // One more claim that does not change any price
+    eq('reminder only shows when a price would change', await dad.evaluate(() => {
+      const rec = getAppliedAdaptiveRecord();
+      state.submissions.unshift({ id: 'S-new', taskId: 'RAR-02', status: 'pending', initiatedBy: 'child', createdAt: new Date(Date.now() + 1000).toISOString() });
+      const p = computeAdaptiveProposal();
+      const differs = Object.entries(p.overrides).some(([id, o]) => (rec.overrides[id]?.points ?? o.basePoints) !== o.points && rec.skipped[id] !== o.points);
+      return hasPendingAdaptiveUpdates() === differs;
+    }), true);
+
+    // A parent device that has not loaded the engine settings yet saves something else
+    const mum = await device('adaptive mum', 'parent.html', 'ADAPT');
+    await mum.evaluate(() => { state.adaptiveEngine = null; saveState(true, false, 'config'); });
+    await settle(mum);
+    eq('an unrelated save does not switch the engine off', engine().enabled, true);
+    await dad.locator('[data-toggle-adaptive]').click();
+    await settle(dad);
+    await kid.evaluate(() => pullFromCloud(true, false));
+    eq('turning it off restores the normal price', [engine().enabled, await kid.evaluate(() => { const t = state.tasks.find((x) => x.id === 'RAR-02'); return getLiveTaskPoints(t) === t.basePoints; })], [false, true]);
+  }
+
+  // SHOT_DIR=<dir> saves screenshots; TAILWIND=<css file> replaces the blocked CDN styles
+  async function shot(page, name) {
+    if (process.env.TAILWIND) await page.addStyleTag({ path: process.env.TAILWIND });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(process.env.SHOT_DIR, `${name}.png`) });
+    await page.setViewportSize({ width: 1100, height: 900 });
+  }
+
+  await Promise.all([syncTests(), weekTests(), zoneTests(), toolTests(), adaptiveTests()]);
   await browser.close();
   server.close();
   console.log(failed ? `\n${failed} failed` : '\nAll passed');

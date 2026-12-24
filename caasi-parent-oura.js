@@ -1159,6 +1159,9 @@
         }));
       }
 
+      const imported = tasks.filter(q => (window.__caasiImportedIds || []).includes(q.id));
+      if (imported.length) groups.unshift({ key: '_imported', icon: '🆕', title: lang === 'en' ? 'Just imported' : '刚导入', addAttr: '', items: imported });
+
       container.innerHTML = `
         <div class="space-y-3">
           <!-- Top Header + Mode Switcher -->
@@ -1728,7 +1731,9 @@
   function renderParentKidSwitcher() {
     const vc = document.getElementById('view-container');
     if (!vc || !Array.isArray(state.kids) || state.kids.length <= 1) return;
-    if (state.parentTab === 'approvals' || state.parentTab === 'tasks') return;
+    if (state.parentTab === 'approvals') return;
+    // Task prices only differ between kids while the adaptive engine is on
+    if (state.parentTab === 'tasks' && !getAdaptiveEngineConfig().enabled) return;
     const bar = document.createElement('div');
     bar.className = 'flex items-center gap-1.5 overflow-x-auto pb-1 mb-3';
     bar.innerHTML = state.kids.map(k => {

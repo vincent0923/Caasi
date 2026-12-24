@@ -190,7 +190,8 @@
         deadlineType: 'none',
         photoPolicy: 'optional',
         enabled: true,
-        cap: { period: 'day', max: 1 }
+        cap: { period: 'day', max: 1 },
+        addedAt: Date.now()
       });
     });
     const old = state.tasks.find(t => t.id === 'FIX-01');

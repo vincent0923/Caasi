@@ -432,7 +432,19 @@
             <input id="edit-task-title" type="text" placeholder="例如：帮忙摆放餐具" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label for="edit-task-desc" class="block text-xs font-bold text-muted mb-1">任务说明 / Notes（中文）</label>
+          <input id="edit-task-desc" type="text" maxlength="500" placeholder="怎样才算完成" class="theme-input w-full px-3.5 py-2.5 text-sm">
+        </div>
+        <div>
+          <label for="edit-task-desc-en" class="block text-xs font-bold text-muted mb-1">Notes (English)</label>
+          <input id="edit-task-desc-en" type="text" maxlength="500" placeholder="What counts as done" class="theme-input w-full px-3.5 py-2.5 text-sm">
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label for="edit-task-icon" class="block text-xs font-bold text-muted mb-1">图标 / Icon</label>
+            <input id="edit-task-icon" type="text" maxlength="12" class="theme-input w-full px-2.5 py-2.5 text-sm">
+          </div>
           <div>
             <label for="edit-task-rarity" class="block text-xs font-bold text-muted mb-1">⭐ 星级 / Stars</label>
             <select id="edit-task-rarity" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">

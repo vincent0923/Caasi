@@ -1,0 +1,500 @@
+'use strict';
+/* Parent Edition only: AI task import/export, and full backup/restore to a local file. */
+(function initCaasiParentTools() {
+  if (window.__caasiParentToolsLoaded) return;
+  window.__caasiParentToolsLoaded = true;
+
+  const UNDO_KEY = 'caasi_last_import';
+  const BACKUP_KEY = 'caasi_last_backup';
+  const en = () => activeLang() === 'en';
+  const L = (zh, enText) => (en() ? enText : zh);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // --- Task format shared with the AI ---
+  const STARS_TO_RARITY = { 1: 'common', 2: 'rare', 3: 'epic', 4: 'legendary' };
+  const CATEGORIES = ['study', 'housekeeping', 'health', 'extra'];
+  const DEADLINES = ['none', 'daily_2130', 'weekly_thu', 'weekly_sun'];
+  const PHOTOS = ['none', 'optional', 'required'];
+  const FIELD_LABELS = {
+    title: ['中文名称', 'Chinese name'], titleEn: ['英文名称', 'English name'], desc: ['中文说明', 'Chinese note'], descEn: ['英文说明', 'English note'],
+    icon: ['图标', 'Icon'], points: ['分值', 'Points'], stars: ['星级', 'Stars'], category: ['类别', 'Category'], zone: ['分区', 'Zone'],
+    limit: ['次数上限', 'Limit'], deadline: ['截止', 'Deadline'], photo: ['拍照', 'Photo'], enabled: ['启用', 'Enabled']
+  };
+
+  function capToLimit(cap) {
+    if (!cap || cap.period === 'none' || !(cap.max > 0)) return 'unlimited';
+    return `${cap.max}/${cap.period === 'days' ? `${cap.intervalDays || 3}days` : cap.period}`;
+  }
+  function limitToCap(limit) {
+    if (limit === 'unlimited') return { period: 'none', max: 0 };
+    const m = /^([1-9]\d?)\/(?:(day|week)|([2-9]|[1-9]\d)days)$/.exec(String(limit).replace(/\s/g, ''));
+    if (!m) return null;
+    return m[2] ? { period: m[2], max: Number(m[1]) } : { period: 'days', max: Number(m[1]), intervalDays: Number(m[3]) };
+  }
+  function toSimple(q) {
+    return {
+      id: q.id, title: q.title || '', titleEn: q.titleEn || '', desc: q.desc || '', descEn: q.descEn || '', icon: q.icon || '⭐',
+      points: q.isHomeworkLadder ? 'auto' : q.basePoints, stars: getTaskStars(q), category: q.domain, zone: q.zone,
+      limit: capToLimit(getTaskCap(q)), deadline: q.deadlineType || 'none', photo: q.photoPolicy || 'none', enabled: q.enabled !== false
+    };
+  }
+
+  function buildAiPrompt() {
+    return `你是我们家「Caasi」家务积分 App 的任务助手。我会用口语告诉你想怎么改任务，请把它转换成下面的 JSON，我再贴回 App 导入。
+
+规则：
+1. 只输出一个 JSON 代码块，格式是 {"tasks":[ ... ]}，不要加注释或多余栏位。
+2. 只写需要新增或修改的任务。没写到的任务会保持不变。
+3. 修改：写上原来的 id，再写有变化的栏位即可。
+4. 新增：不要写 id。title、titleEn、points、category、zone、limit 必填。
+5. 不能删除任务。我说「删除」时，用 "enabled": false 停用。
+6. 任务要具体、孩子自己能判断有没有做到，例如「今天没有在电视厅留下我的杂物」，不要写「打扫一下」。
+7. 我说得不清楚时，先问我，不要猜。
+
+栏位：
+- title / titleEn：中文 / 英文名称，简短
+- desc / descEn：中文 / 英文说明，写清楚怎样才算完成
+- icon：一个 emoji
+- points：分值，25 的倍数，25 到 5000（"auto" 表示由 App 自动计算，不能改）
+- stars：难度 1 到 4
+- category：study 学习、housekeeping 家务、health 健康、extra 课外活动
+- zone：只能用这些 id：${getManagedZones().map((z) => `${z.id} ${z.labelZh}`).join('、')}
+- limit：次数上限，写法 "unlimited"、"1/day"、"2/week"、"1/3days"（每 3 天 1 次）
+- deadline：none、daily_2130 每天 21:30、weekly_thu 周四 21:00、weekly_sun 周日 21:00
+- photo：none 不用、optional 选填、required 必须
+- enabled：true 或 false
+
+现有任务：
+{"tasks":[
+${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
+]}
+
+我想这样改：
+`;
+  }
+
+  function parseAiText(text) {
+    const start = text.search(/[[{]/);
+    const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'));
+    if (start < 0 || end < start) return null;
+    const raw = text.slice(start, end + 1);
+    // Phones and chat apps like to add curly quotes, and AIs like trailing commas
+    for (const s of [raw, raw.replace(/,(\s*[\]}])/g, '$1'), raw.replace(/[“”]/g, '"').replace(/,(\s*[\]}])/g, '$1')]) {
+      try {
+        const data = JSON.parse(s);
+        const list = Array.isArray(data) ? data : data && data.tasks;
+        if (Array.isArray(list)) return list;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  // Returns { errors, items: [{ id, isNew, name, before, after }] }; before/after hold only changed fields
+  function planImport(text) {
+    const list = parseAiText(text);
+    if (!list) return { errors: [L('找不到可导入的内容。请让 AI 只输出 {"tasks":[...]} 的 JSON，并完整复制。', 'No importable content found. Ask the AI for {"tasks":[...]} JSON only and copy all of it.')], items: [] };
+    const errors = [];
+    const items = [];
+    const seen = new Set();
+    const zones = getManagedZones();
+    list.forEach((input, i) => {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) { errors.push(L(`第 ${i + 1} 项不是任务`, `Item ${i + 1} is not a task`)); return; }
+      const label = `${i + 1}. ${input.title || input.titleEn || input.id || '?'}`;
+      const fail = (zh, enText) => errors.push(`${label}：${L(zh, enText)}`);
+      const norm = (s) => String(s || '').trim().toLowerCase();
+      const existing = input.id
+        ? state.tasks.find((q) => q.id === input.id)
+        : state.tasks.find((q) => (input.title && norm(q.title) === norm(input.title)) || (input.titleEn && norm(q.titleEn) === norm(input.titleEn)));
+      if (input.id && !existing) { fail(`找不到 id「${input.id}」。新任务请不要写 id`, `unknown id "${input.id}". Leave id out for new tasks`); return; }
+      const key = existing ? existing.id : `new:${norm(input.titleEn || input.title)}`;
+      if (seen.has(key)) { fail('重复出现', 'appears twice'); return; }
+      seen.add(key);
+
+      const next = {};
+      Object.entries(input).forEach(([field, value]) => {
+        if (field === 'id') return;
+        if (!FIELD_LABELS[field]) { fail(`不认识的栏位「${field}」`, `unknown field "${field}"`); return; }
+        if (['title', 'titleEn', 'desc', 'descEn', 'icon'].includes(field)) {
+          const max = field === 'icon' ? 12 : field.startsWith('title') ? 120 : 500;
+          // Task text is shown through innerHTML elsewhere in the app
+          const v = typeof value === 'string' ? value.trim().replace(/</g, '＜').replace(/>/g, '＞') : null;
+          if (v === null || v.length > max || (!v && !field.startsWith('desc'))) fail(`「${field}」是空的或太长`, `"${field}" is empty or too long`);
+          else next[field] = v;
+        } else if (field === 'points') {
+          if (existing && existing.isHomeworkLadder) {
+            if (value !== 'auto') fail('这个任务的分值由 App 自动计算，不能改', 'points for this task are calculated by the app');
+          } else if (!Number.isInteger(value) || value < 25 || value > 5000 || value % 25) fail(`分值「${value}」要是 25 到 5000 之间、25 的倍数`, `points "${value}" must be a multiple of 25 from 25 to 5000`);
+          else next.points = value;
+        } else if (field === 'zone') {
+          const z = zones.find((x) => [x.id, x.labelZh, x.labelEn].some((n) => norm(n) === norm(value)));
+          if (z) next.zone = z.id;
+          else fail(`没有分区「${value}」，请先在「管理分区」新增`, `no zone "${value}"; add it in Zones first`);
+        } else if (field === 'limit') {
+          const cap = limitToCap(value);
+          if (cap) next.limit = capToLimit(cap);
+          else fail(`看不懂次数上限「${value}」`, `cannot read limit "${value}"`);
+        } else {
+          const allowed = { stars: [1, 2, 3, 4], category: CATEGORIES, deadline: DEADLINES, photo: PHOTOS, enabled: [true, false] }[field];
+          // A task may already hold a value outside the list; sending it back unchanged is fine
+          if (allowed.includes(value) || (existing && toSimple(existing)[field] === value)) next[field] = value;
+          else fail(`「${field}」不能是「${value}」，可用：${allowed.join('、')}`, `"${field}" cannot be "${value}"; use ${allowed.join(', ')}`);
+        }
+      });
+
+      if (existing) {
+        const cur = toSimple(existing);
+        const before = {};
+        const after = {};
+        Object.keys(next).forEach((f) => { if (next[f] !== cur[f]) { before[f] = cur[f]; after[f] = next[f]; } });
+        items.push({ id: existing.id, isNew: false, name: taskTitle(existing), before, after });
+      } else {
+        const missing = ['title', 'titleEn', 'points', 'category', 'zone', 'limit'].filter((f) => !(f in input));
+        if (missing.length) fail(`新任务缺少：${missing.join('、')}`, `new task is missing: ${missing.join(', ')}`);
+        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ desc: '', descEn: '', icon: '⭐', stars: 1, deadline: 'none', photo: 'optional', enabled: true }, next) });
+      }
+    });
+    if (!list.length) errors.push(L('里面没有任务', 'It contains no tasks'));
+    return { errors, items };
+  }
+
+  function applyFields(q, f) {
+    ['title', 'titleEn', 'desc', 'descEn', 'icon', 'enabled'].forEach((k) => { if (k in f) q[k] = f[k]; });
+    if ('points' in f && f.points !== 'auto') q.basePoints = f.points;
+    if ('stars' in f) { q.stars = f.stars; q.rarity = STARS_TO_RARITY[f.stars]; }
+    if ('category' in f) q.domain = f.category;
+    if ('zone' in f) { q.zone = f.zone; q.zones = [f.zone]; }
+    if ('limit' in f) q.cap = limitToCap(f.limit);
+    if ('deadline' in f) q.deadlineType = f.deadline;
+    if ('photo' in f) q.photoPolicy = f.photo;
+  }
+
+  // Edit on top of the newest family config, never a stale copy
+  async function pullLatest() {
+    return !getCloudEndpoint() || pullFromCloud(true, false);
+  }
+  const offlineMsg = () => L('连不上云端，没有改动任何任务。请检查网络后再试。', 'Cannot reach the cloud. Nothing was changed. Check your network and try again.');
+  async function saveConfig() {
+    const ok = await saveState(true, false, 'config');
+    return ok || !getCloudEndpoint();
+  }
+  const unsyncedMsg = () => L('已改好，但还没存到云端。联网后点任务页的 ☁️ 再同步一次。', 'Changed here but not saved to the cloud. Tap ☁️ on the Tasks tab once online.');
+
+  async function applyImport(text) {
+    if (!await pullLatest()) return { errors: [offlineMsg()] };
+    const plan = planImport(text);
+    const items = plan.items.filter((x) => x.isNew || Object.keys(x.after).length);
+    if (plan.errors.length || !items.length) return plan;
+    const now = Date.now();
+    items.forEach((x, i) => {
+      if (x.isNew) {
+        x.id = `CST-${now}-${i}`;
+        const q = { id: x.id, addedAt: now };
+        applyFields(q, x.after);
+        state.tasks.unshift(q);
+      } else applyFields(state.tasks.find((q) => q.id === x.id), x.after);
+    });
+    try { localStorage.setItem(UNDO_KEY, JSON.stringify({ at: now, items: items.map(({ id, before }) => ({ id, before })) })); } catch (e) {}
+    window.__caasiImportedIds = items.map((x) => x.id);
+    return { errors: [], count: items.length, synced: await saveConfig() };
+  }
+
+  function getUndo() {
+    try { return JSON.parse(localStorage.getItem(UNDO_KEY)); } catch (e) { return null; }
+  }
+  async function undoImport() {
+    const undo = getUndo();
+    if (!undo) return;
+    if (!await pullLatest()) { showToast(offlineMsg(), 'warn'); return; }
+    const used = new Set(Object.values(state.kidData).flatMap((b) => (b.submissions || []).map((s) => s.taskId)));
+    undo.items.forEach(({ id, before }) => {
+      const q = state.tasks.find((x) => x.id === id);
+      if (!q) return;
+      if (before) applyFields(q, before);
+      else if (used.has(id)) q.enabled = false; // the kid already claimed it, so keep the record
+      else state.tasks = state.tasks.filter((x) => x.id !== id);
+    });
+    localStorage.removeItem(UNDO_KEY);
+    window.__caasiImportedIds = null;
+    const ok = await saveConfig();
+    showToast(ok ? L('已撤销上次导入', 'Last import undone') : unsyncedMsg(), ok ? 'success' : 'warn');
+    renderShell();
+  }
+
+  // --- Dialogs ---
+  function openDialog(id, html) {
+    let dlg = document.getElementById(id);
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = id;
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = `<div class="pop-card p-5 space-y-3.5">${html}</div>`;
+    dlg.querySelector('[data-tool-close]').onclick = () => dlg.close();
+    if (!dlg.open) dlg.showModal();
+    return dlg;
+  }
+  const header = (title) => `
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-base font-semibold">${title}</h3>
+      <button type="button" data-tool-close aria-label="${L('关闭', 'Close')}" class="btn-3d btn-white w-9 h-9 text-xs shrink-0">✕</button>
+    </div>`;
+
+  async function copyText(text, fallbackEl) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    fallbackEl.value = text;
+    fallbackEl.classList.remove('hidden');
+    fallbackEl.select();
+    try { return document.execCommand('copy'); } catch (e) { return false; }
+  }
+
+  function showValue(field, value) {
+    if (field === 'enabled') return value ? L('开', 'on') : L('关', 'off');
+    if (field === 'zone') return getZoneMeta(value).label;
+    if (field === 'category') return (QUEST_DOMAINS.find((d) => d.id === value) || {})[en() ? 'labelEn' : 'labelZh'] || value;
+    if (field === 'limit') return formatCapLabel(limitToCap(value), activeLang());
+    if (field === 'stars') return '★'.repeat(value);
+    const words = {
+      deadline: { none: ['无', 'none'], daily_2130: ['每天 21:30', 'daily 21:30'], weekly_thu: ['周四 21:00', 'Thu 21:00'], weekly_sun: ['周日 21:00', 'Sun 21:00'] },
+      photo: { none: ['不用', 'none'], optional: ['选填', 'optional'], required: ['必须', 'required'] }
+    }[field]?.[value];
+    return words ? words[en() ? 1 : 0] : value === '' ? L('（空）', '(empty)') : value;
+  }
+  function renderPlan(plan) {
+    if (plan.errors.length) {
+      return `
+        <div class="p-3 rounded-xl border space-y-1.5" style="border-color:var(--accent-red,#FF4B4B);">
+          <div class="text-sm font-semibold">${L('还不能导入，没有改动任何任务', 'Cannot import yet. Nothing was changed')}</div>
+          <ul id="ai-import-errors" class="text-xs space-y-1">${plan.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
+          <button type="button" id="ai-copy-errors" class="btn-3d btn-white px-3 py-2 text-xs">${L('复制问题，贴回给 AI', 'Copy for the AI')}</button>
+        </div>`;
+    }
+    const changed = plan.items.filter((x) => x.isNew || Object.keys(x.after).length);
+    const same = plan.items.length - changed.length;
+    const note = same ? `<div class="text-xs text-muted">${L(`另有 ${same} 项和现在一样，不会改动。`, `${same} more already match and stay as they are.`)}</div>` : '';
+    return changed.map((x) => {
+      const off = !x.isNew && x.after.enabled === false;
+      const tag = x.isNew ? L('🆕 新增', '🆕 New') : off ? L('⏸️ 停用', '⏸️ Turn off') : L('✏️ 修改', '✏️ Change');
+      const rows = Object.keys(x.after).filter((f) => !(x.isNew && (x.after[f] === '' || f === 'title' || f === 'titleEn' || f === 'icon' || f === 'enabled')));
+      return `
+        <div class="p-3 rounded-xl surface-alt border space-y-1" data-plan-item>
+          <div class="text-sm font-semibold">${tag}：${esc(x.isNew ? `${x.after.icon} ${x.after.title} / ${x.after.titleEn}` : x.name)}</div>
+          ${rows.map((f) => `<div class="text-xs"><span class="text-muted">${FIELD_LABELS[f][en() ? 1 : 0]}：</span>${x.isNew ? '' : `<span class="text-muted">${esc(showValue(f, x.before[f]))}</span> → `}<b>${esc(showValue(f, x.after[f]))}</b></div>`).join('')}
+        </div>`;
+    }).join('') + note;
+  }
+
+  function openAiDialog() {
+    const dlg = openDialog('ai-task-dialog', `
+      ${header(L('用 AI 改任务', 'Edit tasks with AI'))}
+      <div class="space-y-2">
+        <p class="text-sm">${L('1. 复制说明和现有任务，贴给任何 AI，再说出你想怎么改。', '1. Copy the guide and current tasks into any AI, then say what to change.')}</p>
+        <button type="button" id="ai-copy-btn" class="btn-3d btn-blue w-full py-2.5 text-sm">${L('复制给 AI', 'Copy for AI')}</button>
+        <textarea id="ai-copy-fallback" readonly aria-label="${L('要复制的内容', 'Text to copy')}" class="hidden theme-input w-full px-3 py-2 text-xs" rows="4"></textarea>
+      </div>
+      <div class="space-y-2">
+        <label for="ai-import-text" class="block text-sm">${L('2. 把 AI 的回复贴在这里。', "2. Paste the AI's reply here.")}</label>
+        <textarea id="ai-import-text" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{"tasks":[ ... ]}' class="theme-input w-full px-3 py-2 text-xs font-mono"></textarea>
+        <button type="button" id="ai-preview-btn" class="btn-3d btn-white w-full py-2.5 text-sm">${L('查看改动', 'Preview changes')}</button>
+      </div>
+      <div id="ai-import-plan" class="space-y-2" aria-live="polite"></div>
+      <button type="button" id="ai-apply-btn" class="btn-3d btn-green w-full py-2.5 text-sm hidden"></button>`);
+    const $ = (id) => dlg.querySelector('#' + id);
+    const input = $('ai-import-text');
+    const applyBtn = $('ai-apply-btn');
+
+    function show(plan) {
+      $('ai-import-plan').innerHTML = renderPlan(plan);
+      const count = plan.errors.length ? 0 : plan.items.filter((x) => x.isNew || Object.keys(x.after).length).length;
+      applyBtn.classList.toggle('hidden', !count);
+      applyBtn.textContent = L(`确认导入 ${count} 项`, `Import ${count}`);
+      const copyErr = $('ai-copy-errors');
+      if (copyErr) {
+        copyErr.onclick = async () => {
+          const ok = await copyText(`导入失败，请修正后重新输出完整的 JSON：\n${plan.errors.join('\n')}`, $('ai-copy-fallback'));
+          showToast(ok ? L('已复制', 'Copied') : L('请长按文字手动复制', 'Select the text to copy it'), ok ? 'success' : 'warn');
+        };
+      }
+      (count ? applyBtn : $('ai-import-plan')).scrollIntoView({ block: 'nearest' });
+    }
+    $('ai-copy-btn').onclick = async () => {
+      AudioEngine.tap();
+      const ok = await copyText(buildAiPrompt(), $('ai-copy-fallback'));
+      showToast(ok ? L('已复制，去贴给 AI 吧', 'Copied. Paste it into your AI') : L('请长按文字手动复制', 'Select the text to copy it'), ok ? 'success' : 'warn');
+    };
+    $('ai-preview-btn').onclick = () => { AudioEngine.tap(); show(planImport(input.value)); };
+    input.oninput = () => { $('ai-import-plan').innerHTML = ''; applyBtn.classList.add('hidden'); };
+    applyBtn.onclick = async () => {
+      applyBtn.disabled = true;
+      const res = await applyImport(input.value);
+      applyBtn.disabled = false;
+      if (!res.count) { show(Object.assign({ items: [] }, res)); return; }
+      dlg.close();
+      AudioEngine.submit();
+      showToast(res.synced ? L(`已导入 ${res.count} 项并同步`, `Imported and synced ${res.count}`) : unsyncedMsg(), res.synced ? 'success' : 'warn');
+      state.parentTab = 'tasks';
+      renderShell();
+      window.scrollTo({ top: 0 });
+    };
+  }
+
+  // --- Backup & restore ---
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'security', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+
+  async function exportBackup() {
+    commitActiveKidState(false);
+    const fresh = await pullLatest();
+    commitActiveKidState(false);
+    // The family code and ntfy topic stay out: whoever has them can change the live data
+    const data = {};
+    BACKUP_FIELDS.forEach((k) => { data[k] = state[k] ?? null; });
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const name = `caasi-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+    const file = new File([JSON.stringify({ caasiBackup: 1, createdAt: now.toISOString(), data })], name, { type: 'application/json' });
+
+    // Home-screen apps on iPhone and iPad cannot download, but can save through the share sheet
+    const isIOS = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let shared = false;
+    if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); shared = true; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    if (!shared) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    localStorage.setItem(BACKUP_KEY, String(now.getTime()));
+    showToast(fresh ? L('备份文件已生成', 'Backup file created') : L('云端连不上，备份的是这台设备上的资料', 'Cloud unreachable. Backed up the data on this device'), fresh ? 'success' : 'warn');
+    renderShell();
+  }
+
+  function readBackup(text) {
+    try {
+      const { caasiBackup, createdAt, data } = JSON.parse(text);
+      const ok = caasiBackup === 1 && Array.isArray(data.tasks) && data.tasks.length && Array.isArray(data.kids) && data.kids.length
+        && data.kids.every((k) => k && k.id && data.kidData[k.id] && data.kidData[k.id].profile);
+      return ok ? { createdAt, data } : null;
+    } catch (e) { return null; }
+  }
+
+  async function restoreBackup(data) {
+    BACKUP_FIELDS.forEach((k) => { state[k] = data[k] ?? getDefaultState()[k]; });
+    const now = Date.now();
+    // forceResetAt makes other devices take this copy instead of merging their newer records back in
+    Object.values(state.kidData).forEach((b) => { b.updatedAt = b.forceResetAt = now; });
+    if (state.adaptiveEngine) state.adaptiveEngine.updatedAt = now;
+    if (!state.kids.some((k) => k.id === state.activeKidId)) state.activeKidId = state.kids[0].id;
+    loadActiveKidIntoState();
+    window.syncManagedZonesToGlobal();
+    let ok = await saveConfig();
+    if (getCloudEndpoint()) {
+      const kids = await Promise.all(state.kids.map((k) => pushKidBucketToCloud(k.id, true).catch(() => false)));
+      ok = ok && kids.every(Boolean);
+    }
+    localStorage.removeItem(UNDO_KEY);
+    window.__caasiImportedIds = null;
+    renderShell();
+    return ok;
+  }
+
+  function openRestoreDialog(backup) {
+    const rows = backup.data.kids.map((k) => {
+      const now = state.kidData[k.id];
+      const pts = (b) => (b ? Number(b.profile.currentPoints) || 0 : 0).toLocaleString();
+      return `<div class="flex justify-between gap-3 text-sm"><span>${esc(k.avatar || '')} ${esc(k.name)}</span><span class="tabular-nums">${now ? pts(now) : '—'} → <b>${pts(backup.data.kidData[k.id])}</b> C</span></div>`;
+    }).join('');
+    const dlg = openDialog('restore-dialog', `
+      ${header(L('从备份恢复', 'Restore a backup'))}
+      <p class="text-sm">${L('备份时间', 'Backed up')}：<b>${esc(new Date(backup.createdAt).toLocaleString(en() ? 'en-AU' : 'zh-CN'))}</b></p>
+      <div class="p-3 rounded-xl surface-alt border space-y-1.5">
+        ${rows}
+        <div class="flex justify-between gap-3 text-sm"><span>${L('任务', 'Tasks')}</span><span class="tabular-nums">${state.tasks.length} → <b>${backup.data.tasks.length}</b></span></div>
+      </div>
+      <p class="text-sm">${L('备份之后的积分、任务和记录都会丢失，所有设备都会换成这份资料。', 'Points, tasks and records from after the backup will be lost. Every device switches to this copy.')}</p>
+      <button type="button" id="restore-backup-first" class="btn-3d btn-white w-full py-2.5 text-sm">${L('先备份现在的资料', 'Back up current data first')}</button>
+      <button type="button" id="restore-confirm" class="btn-3d btn-red w-full py-2.5 text-sm">${L('确认恢复', 'Restore')}</button>`);
+    dlg.querySelector('#restore-backup-first').onclick = exportBackup;
+    dlg.querySelector('#restore-confirm').onclick = async (e) => {
+      e.target.disabled = true;
+      const ok = await restoreBackup(backup.data);
+      dlg.close();
+      showToast(ok ? L('已恢复备份', 'Backup restored') : L('已恢复到这台设备，但还没完全存到云端。联网后请再恢复一次。', 'Restored on this device, but not fully saved to the cloud. Restore again once online.'), ok ? 'success' : 'warn');
+    };
+  }
+
+  function pickBackupFile() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.id = 'restore-file-input';
+    input.accept = '.json,application/json';
+    input.onchange = async () => {
+      const file = input.files[0];
+      const backup = file && readBackup(await file.text());
+      input.remove();
+      if (backup) openRestoreDialog(backup);
+      else if (file) showToast(L('这不是 Caasi 的备份文件，或文件已损坏', 'Not a Caasi backup, or the file is damaged'), 'warn');
+    };
+    document.getElementById('restore-file-input')?.remove();
+    input.className = 'hidden';
+    document.body.appendChild(input);
+    input.click();
+  }
+
+  // --- Buttons on the Tasks and Settings tabs ---
+  const prevTasks = window.renderParentTasks;
+  window.renderParentTasks = function (container) {
+    const r = prevTasks.apply(this, arguments);
+    const addBtn = container.querySelector('#add-new-task-btn');
+    if (addBtn) {
+      addBtn.insertAdjacentHTML('beforebegin', `
+        <button type="button" data-tool-rates title="${L('兑换汇率', 'Exchange rates')}" class="btn-3d btn-white px-3 h-9 text-xs">${L('汇率', 'Rates')}</button>
+        <button type="button" data-tool-ai class="btn-3d btn-white px-3 h-9 text-xs">${L('AI 改任务', 'AI edit')}</button>`);
+    }
+    if (getUndo() && container.firstElementChild) {
+      container.firstElementChild.firstElementChild.insertAdjacentHTML('beforeend', `
+        <button type="button" data-tool-undo class="btn-3d btn-white px-3 py-2 text-xs">↩ ${L('撤销上次导入', 'Undo last import')}</button>`);
+    }
+    return r;
+  };
+
+  const prevSettings = window.renderParentSettings;
+  window.renderParentSettings = function (container) {
+    const r = prevSettings.apply(this, arguments);
+    const last = Number(localStorage.getItem(BACKUP_KEY));
+    const days = Math.floor((Date.now() - last) / 86400000);
+    const when = !last ? L('这台设备还没备份过', 'Never backed up on this device') : days < 1 ? L('今天备份过', 'Backed up today') : L(`上次备份：${days} 天前`, `Last backup: ${days}d ago`);
+    container.firstElementChild.insertAdjacentHTML('beforeend', `
+      <div id="caasi-backup-card" class="pop-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-semibold">${L('备份与恢复', 'Backup & restore')}</h3>
+          <span class="text-xs text-muted">${when}</span>
+        </div>
+        <p class="text-xs text-muted">${L('包含任务、积分、记录、照片和 PIN，不含家庭代码。请自己收好文件。', 'Includes tasks, points, records, photos and the PIN, but not the family code. Keep the file private.')}</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-tool-backup class="btn-3d btn-blue px-3.5 py-2 text-xs">${L('备份到本地', 'Back up to file')}</button>
+          <button type="button" data-tool-restore class="btn-3d btn-white px-3.5 py-2 text-xs">${L('从文件恢复', 'Restore from file')}</button>
+        </div>
+      </div>`);
+    return r;
+  };
+
+  document.addEventListener('click', (e) => {
+    const hit = (name) => e.target.closest(`[data-tool-${name}]`);
+    if (hit('ai')) { AudioEngine.tap(); openAiDialog(); }
+    else if (hit('undo')) { hit('undo').disabled = true; undoImport(); }
+    else if (hit('backup')) { AudioEngine.tap(); exportBackup(); }
+    else if (hit('restore')) { AudioEngine.tap(); pickBackupFile(); }
+    else if (hit('rates')) {
+      AudioEngine.tap();
+      window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
+      state.parentTab = 'settings';
+      renderShell();
+      document.getElementById('caasi-advanced-settings-panel')?.scrollIntoView({ block: 'start' });
+    }
+  });
+
+  renderShell();
+})();

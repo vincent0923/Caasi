@@ -13,6 +13,7 @@ const CORE = [
   './caasi-redeem.js?v=56',
   './caasi-parent-oura.js?v=56',
   './caasi-adaptive.js?v=56',
+  './caasi-parent-tools.js?v=56',
   './manifest.webmanifest',
   './manifest-parent.webmanifest',
   './icon-c-coin.svg',

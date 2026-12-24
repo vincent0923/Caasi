@@ -732,7 +732,8 @@ function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
   }
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   catch (e) { showToast('Storage nearly full', 'warn'); }
-  if (syncCloud) pushToCloud(true, pushAllKids, scope);
+  // Resolves to true once the cloud write succeeded
+  return syncCloud ? pushToCloud(true, pushAllKids, scope) : Promise.resolve(false);
 }
 
 // Auto-poll cloud every 5s + pull immediately on startup and when returning to foreground

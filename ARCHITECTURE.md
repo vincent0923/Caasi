@@ -27,6 +27,7 @@ Order matters: later files wrap or replace globals defined earlier.
 6. `caasi-redeem.js`: parent direct redeem, kid equivalent-value view, reward settings.
 7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
 8. `caasi-adaptive.js`: Adaptive Engine and its sync.
+9. `caasi-parent-tools.js` (parent only): AI task import/export and file backup/restore. Imported text is validated in `planImport()`; a new task field must be added there and in `toSimple()`/`applyFields()`. A new family-config field must be added to `BACKUP_FIELDS`.
 
 Where the live version of a function comes from:
 

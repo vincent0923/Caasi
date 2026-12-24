@@ -7,6 +7,10 @@ Entries for v35–v54 were reconstructed from the git history.
 - New zones: Dad's Room and Mum's Room.
 - Existing families are upgraded once, by the first parent device that opens v56. Custom prices, tasks and zones are kept; rooms a parent removed do not get a task.
 - Removing a zone disables its daily task.
+- **AI task editing** (Tasks → AI edit): copy a guide plus the current tasks, paste the AI's reply back, preview and import. One mistake blocks the whole import; tasks not mentioned stay as they are; the last import can be undone.
+- **Backup and restore** (Settings): save all family data to a file and restore it, also into an empty Firebase. The family code is not included.
+- The task editor also edits the icon and notes; the Tasks tab links to the exchange rates.
+- Adaptive Engine fixes: suggestions stay within the chosen strength; new tasks keep their price for 7 days; unrelated saves no longer overwrite its settings; the reminder only shows when a price would change; the review dialog is no longer see-through.
 
 ## v55 (2026-12-24)
 **Sync**

@@ -64,12 +64,20 @@
     return 0.5;
   }
 
+  // New tasks keep their set price for a week; "never claimed" says nothing about them yet
+  const NEW_TASK_MS = 7 * 86400000;
+  function isNewTask(q) { return Date.now() - (Number(q.addedAt) || 0) < NEW_TASK_MS; }
+  function isAdaptiveEligible(q) { return Boolean(q) && q.enabled !== false && !q.isHomeworkLadder && !isNewTask(q); }
+
+  // Strictly newer than the last version, even if this device's clock is slow
+  function touchAdaptiveConfig(cfg) { cfg.updatedAt = Math.max(Date.now(), (Number(cfg.updatedAt) || 0) + 1); }
+
   function getAdaptiveEligibleClaims(kidId, opts = {}) {
     const cfg = getAdaptiveEngineConfig();
     const mode = opts.mode || cfg.mode || 'retroactive';
     const lookbackLimit = Math.max(5, Number(opts.lookbackLimit || cfg.lookbackLimit) || 50);
     const startedAt = opts.startedAt !== undefined ? Number(opts.startedAt) || 0 : (Number(cfg.startedAt) || 0);
-    const eligibleTaskIds = new Set((state.tasks || []).filter(q => q && q.enabled !== false && !q.isHomeworkLadder).map(q => q.id));
+    const eligibleTaskIds = new Set((state.tasks || []).filter(isAdaptiveEligible).map(q => q.id));
     const rawSubs = getAdaptiveSubmissionsForKid(kidId);
     const filtered = [];
     for (const sub of rawSubs) {
@@ -91,7 +99,7 @@
     const strength = ADAPTIVE_STRENGTH_PRESETS[opts.strength] ? opts.strength : cfg.strength;
     const lookbackLimit = Math.max(5, Number(opts.lookbackLimit || cfg.lookbackLimit) || 50);
     const preset = ADAPTIVE_STRENGTH_PRESETS[strength];
-    const eligibleTasks = (state.tasks || []).filter(q => q && q.enabled !== false && !q.isHomeworkLadder);
+    const eligibleTasks = (state.tasks || []).filter(isAdaptiveEligible);
     const { totalAvailable, claims } = getAdaptiveEligibleClaims(kidId, { mode, lookbackLimit, startedAt: opts.startedAt });
     const analyzedCount = claims.length;
     const confidence = Math.min(1, analyzedCount / 6);
@@ -161,6 +169,10 @@
         if (mult >= 1.12) nextPts = bp + 25;
         else if (mult <= 0.85 && bp > 25) nextPts = Math.max(25, bp - 25);
       }
+      // Rounding to 25 must not break the limits of the chosen strength
+      const highest = Math.max(bp, Math.floor((bp * preset.maxMult) / 25 + 1e-9) * 25);
+      const lowest = Math.min(bp, Math.max(25, Math.ceil((bp * preset.minMult) / 25 - 1e-9) * 25));
+      nextPts = Math.min(highest, Math.max(lowest, nextPts));
       const delta = nextPts - bp;
       finalPool += nextPts * cadences[idx];
       const item = {
@@ -195,6 +207,7 @@
       proposedPool: Math.round(finalPool),
       poolDeltaPct, boosted, cooled, unchanged,
       changedCount: boosted.length + cooled.length,
+      newCount: (state.tasks || []).filter(q => q && q.enabled !== false && isNewTask(q)).length,
       overrides
     };
   }
@@ -213,12 +226,14 @@
     const applied = getAppliedAdaptiveRecord(id);
     const proposal = computeAdaptiveProposal({ kidId: id });
     if (proposal.analyzedCount === 0 || proposal.changedCount === 0) return false;
-    if (!applied || !applied.overrides) return true;
-    if (proposal.newestClaimTs > (Number(applied.appliedAt) || 0)) {
-      for (const [tid, ov] of Object.entries(proposal.overrides)) {
-        const cur = applied.overrides[tid];
-        if (!cur || cur.points !== ov.points) return true;
-      }
+    if (!applied) return true;
+    if (proposal.newestClaimTs <= (Number(applied.appliedAt) || 0)) return false;
+    const overrides = applied.overrides || {};
+    const skipped = applied.skipped || {};
+    for (const [tid, ov] of Object.entries(proposal.overrides)) {
+      const cur = overrides[tid];
+      const livePoints = cur && cur.basePoints === ov.basePoints ? cur.points : ov.basePoints;
+      if (livePoints !== ov.points && skipped[tid] !== ov.points) return true;
     }
     return false;
   }
@@ -346,9 +361,9 @@
           if (!ev || !ev.data) return;
           const payload = JSON.parse(ev.data);
           if (payload && payload.path === '/' && payload.data && typeof payload.data === 'object') {
-            applyRemoteAdaptiveConfig(payload.data, true);
+            applyRemoteAdaptiveConfig(payload.data);
           } else {
-            pullAdaptiveConfigFromCloud(true);
+            pullAdaptiveConfigFromCloud();
           }
         } catch (e) {}
       };
@@ -370,6 +385,13 @@
           const parts = getCloudBaseParts();
           if (!parts) return;
           const url = `${parts.base}/starquest_families/${parts.code}/adaptiveEngine.json`;
+          const local = getAdaptiveEngineConfig();
+          if (!Number(local.updatedAt)) return;
+          // Config saves that have nothing to do with this engine must not undo another parent's change
+          const remoteRes = await fetch(url, { cache: 'no-store' });
+          if (!remoteRes.ok) return;
+          const remote = await remoteRes.json();
+          if (remote && Number(remote.updatedAt) >= Number(local.updatedAt)) return;
           await fetch(url, {
             method: 'PUT',
             cache: 'no-store',
@@ -400,12 +422,12 @@
 
   // Pull immediately on module boot & foreground return (caasi-ui.js initial pull ran before this script loaded)
   setTimeout(() => {
-    pullAdaptiveConfigFromCloud(true);
+    pullAdaptiveConfigFromCloud();
     ensureAdaptiveRealtimeStream();
   }, 60);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      pullAdaptiveConfigFromCloud(true);
+      pullAdaptiveConfigFromCloud();
       ensureAdaptiveRealtimeStream();
     }
   });
@@ -551,7 +573,7 @@
       dlg = document.createElement('dialog');
       dlg.id = 'adaptive-enable-prompt-dialog';
       dlg.className = 'p-0 rounded-3xl shadow-2xl border max-w-md w-[92vw] backdrop:bg-black/55';
-      dlg.style.background = 'var(--surface)';
+      dlg.style.setProperty('background', 'var(--surface)', 'important'); // the parent style sheet makes dialogs transparent
       dlg.style.color = 'var(--ink)';
       dlg.style.borderColor = 'var(--border)';
       document.body.appendChild(dlg);
@@ -613,7 +635,7 @@
       cfg.enabled = true;
       cfg.mode = 'forward';
       cfg.startedAt = Date.now();
-      cfg.updatedAt = Date.now();
+      touchAdaptiveConfig(cfg);
       if (cfg.appliedByKid && cfg.appliedByKid[kidId]) delete cfg.appliedByKid[kidId];
       if (typeof saveState === 'function') saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
@@ -640,7 +662,7 @@
       dlg = document.createElement('dialog');
       dlg.id = 'adaptive-review-dialog';
       dlg.className = 'p-0 rounded-3xl shadow-2xl border max-w-xl w-[95vw] max-h-[88vh] overflow-hidden backdrop:bg-black/60';
-      dlg.style.background = 'var(--surface)';
+      dlg.style.setProperty('background', 'var(--surface)', 'important'); // the parent style sheet makes dialogs transparent
       dlg.style.color = 'var(--ink)';
       dlg.style.borderColor = 'var(--border)';
       document.body.appendChild(dlg);
@@ -662,7 +684,6 @@
         kidId, mode, strength: activeStrength, lookbackLimit: 50,
         startedAt: mode === 'forward' ? (cfg.startedAt || Date.now()) : 0
       });
-      const assets = typeof window.getManagedRedeemAssets === 'function' ? window.getManagedRedeemAssets() : [];
       const selectedBoosted = proposal.boosted.filter(x => !excludedIds.has(x.taskId));
       const selectedCooled = proposal.cooled.filter(x => !excludedIds.has(x.taskId));
       const selectedCount = selectedBoosted.length + selectedCooled.length;
@@ -678,7 +699,7 @@
         return `
           <label class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border cursor-pointer transition-opacity ${checked ? '' : 'opacity-45'}" style="background:var(--surface-alt);border-color:var(--border);">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <input type="checkbox" data-review-toggle="${item.taskId}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded accent-blue-600 shrink-0">
+              <input type="checkbox" data-adaptive-pick="${item.taskId}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded accent-blue-600 shrink-0">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0 border" style="background:var(--surface);border-color:var(--border);">${item.icon}</div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs sm:text-sm font-bold truncate">${lang === 'en' ? item.titleEn : item.title}</div>
@@ -695,6 +716,7 @@
         `;
       };
 
+      const scrollTop = dlg.querySelector('.overflow-y-auto')?.scrollTop || 0;
       dlg.innerHTML = `
         <div class="flex flex-col max-h-[88vh]">
           <div class="px-4 py-3.5 border-b flex items-center justify-between gap-2 shrink-0" style="border-color:var(--border);">
@@ -751,16 +773,7 @@
                   <div class="h-full rounded-full" style="width:${Math.min(100, (newBarPct / 130) * 100)}%;background:#2563eb;"></div>
                 </div>
               </div>
-              ${assets.length ? `
-                <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t" style="border-color:var(--border);">
-                  <span class="text-[11px] font-bold text-muted">💱 ${lang === 'en' ? 'Rates:' : '汇率:'}</span>
-                  ${assets.map(a => `
-                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border tabular-nums" style="background:var(--surface);border-color:var(--border);">
-                      ${a.icon || '🎁'} ${a.rate}C = 1${lang === 'en' ? (a.unitEn || a.unit || '') : (a.unitZh || a.unit || '')} <span style="color:#059669;">✓</span>
-                    </span>
-                  `).join('')}
-                </div>
-              ` : ''}
+              ${proposal.newCount ? `<div class="text-xs text-muted">🆕 ${lang === 'en' ? `${proposal.newCount} new tasks keep their set price for the first 7 days` : `${proposal.newCount} 项新任务前 7 天保持原分值`}</div>` : ''}
             </div>
 
             ${proposal.analyzedCount === 0 ? `
@@ -811,6 +824,8 @@
         </div>
       `;
 
+      dlg.querySelector('.overflow-y-auto').scrollTop = scrollTop;
+
       dlg.querySelectorAll('[data-review-strength]').forEach(btn => {
         btn.onclick = () => {
           activeStrength = btn.getAttribute('data-review-strength');
@@ -818,9 +833,9 @@
           renderReviewBody();
         };
       });
-      dlg.querySelectorAll('[data-review-toggle]').forEach(cb => {
+      dlg.querySelectorAll('[data-adaptive-pick]').forEach(cb => {
         cb.onchange = () => {
-          const tid = cb.getAttribute('data-review-toggle');
+          const tid = cb.getAttribute('data-adaptive-pick');
           if (cb.checked) excludedIds.delete(tid);
           else excludedIds.add(tid);
           renderReviewBody();
@@ -834,24 +849,25 @@
       };
       dlg.querySelector('#adaptive-review-apply').onclick = () => {
         const finalOverrides = {};
+        const skipped = {};
         [...proposal.boosted, ...proposal.cooled].forEach(item => {
           if (!excludedIds.has(item.taskId)) {
             finalOverrides[item.taskId] = {
               points: item.points, basePoints: item.basePoints,
               delta: item.delta, mult: item.mult, rawClaims: item.rawClaims
             };
-          }
+          } else skipped[item.taskId] = item.points;
         });
         cfg.enabled = true;
         cfg.mode = mode;
         cfg.strength = activeStrength;
         if (!cfg.startedAt || isInitialEnable) cfg.startedAt = Date.now();
-        cfg.updatedAt = Date.now();
+        touchAdaptiveConfig(cfg);
         if (!cfg.appliedByKid || typeof cfg.appliedByKid !== 'object') cfg.appliedByKid = {};
         cfg.appliedByKid[kidId] = {
           appliedAt: Date.now(), analyzedCount: proposal.analyzedCount,
           mode, strength: activeStrength, poolDeltaPct: proposal.poolDeltaPct,
-          overrides: finalOverrides
+          overrides: finalOverrides, skipped
         };
         if (typeof saveState === 'function') saveState(true, false, 'config');
         if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
@@ -910,7 +926,7 @@
       const cfg = getAdaptiveEngineConfig();
       if (cfg.enabled) {
         cfg.enabled = false;
-        cfg.updatedAt = Date.now();
+        touchAdaptiveConfig(cfg);
         if (typeof saveState === 'function') saveState(true, false, 'config');
         if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
         if (typeof showToast === 'function') {

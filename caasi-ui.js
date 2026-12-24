@@ -637,6 +637,9 @@ function openTaskEditor(taskId = null) {
   document.getElementById('edit-task-id').value = q ? q.id : '';
   document.getElementById('edit-task-title-en').value = q ? (q.titleEn || q.title) : '';
   document.getElementById('edit-task-title').value = q ? (q.title || '') : '';
+  document.getElementById('edit-task-icon').value = q ? (q.icon || '⭐') : '⭐';
+  document.getElementById('edit-task-desc').value = q ? (q.desc || '') : '';
+  document.getElementById('edit-task-desc-en').value = q ? (q.descEn || '') : '';
   document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';
   document.getElementById('edit-task-rarity').value = q ? (q.rarity || 'rare') : 'rare';
   const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone || 'kid_room') : 'kid_room';
@@ -650,6 +653,9 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const id = document.getElementById('edit-task-id').value;
   const titleEn = document.getElementById('edit-task-title-en').value.trim();
   const title = document.getElementById('edit-task-title').value.trim() || titleEn;
+  const icon = document.getElementById('edit-task-icon').value.trim() || '⭐';
+  const desc = document.getElementById('edit-task-desc').value.trim();
+  const descEn = document.getElementById('edit-task-desc-en').value.trim();
   const domain = document.getElementById('edit-task-domain').value;
   const rarity = document.getElementById('edit-task-rarity').value;
   const stars = RARITY_TO_STARS[rarity] || 2;
@@ -657,8 +663,8 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const basePoints = Math.max(25, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 100) / 25) * 25);
   const deadlineType = document.getElementById('edit-task-dl').value;
   const photoPolicy = document.getElementById('edit-task-photo').value;
-  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, ex.zone !== zone ? { zones: [zone] } : {}, { titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
-  else state.tasks.unshift({ id: 'CST-' + Date.now(), titleEn, title, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true, descEn: 'Custom family quest', desc: '家长自定义任务' });
+  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, ex.zone !== zone ? { zones: [zone] } : {}, { titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy }); }
+  else state.tasks.unshift({ id: 'CST-' + Date.now(), addedAt: Date.now(), titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, enabled: true });
   saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved', 'success'); renderShell();
 });
 
