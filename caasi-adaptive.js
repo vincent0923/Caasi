@@ -183,6 +183,7 @@
         basePoints: bp,
         points: nextPts,
         delta,
+        cadence: cadences[idx],
         mult: Number(mult.toFixed(2)),
         rawClaims,
         maxRawClaims,
@@ -219,23 +220,34 @@
     return (cfg.appliedByKid && cfg.appliedByKid[id]) || null;
   }
 
+  // The proposal against the prices in force now: what approving it would really change.
+  // It is always worked out from the base price, so approving twice never adds up.
+  function compareWithLive(proposal, applied) {
+    const overrides = (applied && applied.overrides) || {};
+    const items = [...proposal.boosted, ...proposal.cooled, ...proposal.unchanged].map((item) => {
+      const cur = overrides[item.taskId];
+      return { ...item, current: cur && Number(cur.basePoints) === item.basePoints ? Number(cur.points) || item.basePoints : item.basePoints };
+    });
+    const step = (x) => Math.abs(x.points - x.current);
+    return {
+      up: items.filter((x) => x.points > x.current).sort((a, b) => step(b) - step(a)),
+      down: items.filter((x) => x.points < x.current).sort((a, b) => step(b) - step(a)),
+      same: items.filter((x) => x.points === x.current)
+    };
+  }
+
   function hasPendingAdaptiveUpdates(kidId) {
     const cfg = getAdaptiveEngineConfig();
     if (!cfg.enabled) return false;
     const id = getAdaptiveKidId(kidId);
     const applied = getAppliedAdaptiveRecord(id);
     const proposal = computeAdaptiveProposal({ kidId: id });
-    if (proposal.analyzedCount === 0 || proposal.changedCount === 0) return false;
-    if (!applied) return true;
+    if (proposal.analyzedCount === 0) return false;
+    if (!applied) return proposal.changedCount > 0;
     if (proposal.newestClaimTs <= (Number(applied.appliedAt) || 0)) return false;
-    const overrides = applied.overrides || {};
     const skipped = applied.skipped || {};
-    for (const [tid, ov] of Object.entries(proposal.overrides)) {
-      const cur = overrides[tid];
-      const livePoints = cur && cur.basePoints === ov.basePoints ? cur.points : ov.basePoints;
-      if (livePoints !== ov.points && skipped[tid] !== ov.points) return true;
-    }
-    return false;
+    const { up, down } = compareWithLive(proposal, applied);
+    return [...up, ...down].some((x) => skipped[x.taskId] !== x.points);
   }
 
   function getAdaptiveTaskInfo(q, kidId) {
@@ -656,7 +668,9 @@
     const mode = opts.mode || cfg.mode || 'retroactive';
     const isInitialEnable = !!opts.isInitialEnable;
     let activeStrength = opts.strength || cfg.strength || 'balanced';
-    const excludedIds = new Set();
+    const applied = isInitialEnable ? null : getAppliedAdaptiveRecord(kidId);
+    const picked = new Map(); // task id -> ticked by hand; otherwise ticked, unless this very price was turned down before
+    const isPicked = (x) => picked.get(x.taskId) ?? !(applied && applied.skipped && applied.skipped[x.taskId] === x.points);
 
     let dlg = document.getElementById('adaptive-review-dialog');
     if (!dlg) {
@@ -685,16 +699,19 @@
         kidId, mode, strength: activeStrength, lookbackLimit: 50,
         startedAt: mode === 'forward' ? (cfg.startedAt || Date.now()) : 0
       });
-      const selectedBoosted = proposal.boosted.filter(x => !excludedIds.has(x.taskId));
-      const selectedCooled = proposal.cooled.filter(x => !excludedIds.has(x.taskId));
+      const { up, down, same } = compareWithLive(proposal, applied);
+      const selectedBoosted = up.filter(isPicked);
+      const selectedCooled = down.filter(isPicked);
       const selectedCount = selectedBoosted.length + selectedCooled.length;
-      const newBarPct = Math.max(70, Math.min(130, 100 + proposal.poolDeltaPct));
-      const poolBadgeCol = Math.abs(proposal.poolDeltaPct) <= 6
+      const nothingToDo = Boolean(applied) && proposal.analyzedCount > 0 && !up.length && !down.length;
+      const pool = (price) => Math.round((100 * [...up, ...down, ...same].reduce((sum, x) => sum + price(x) * x.cadence, 0)) / (proposal.basePool || 1)) || 100;
+      const nowPct = pool(x => x.current), nextPct = pool(x => (isPicked(x) ? x.points : x.current)), poolDelta = nextPct - nowPct;
+      const poolBadgeCol = Math.abs(nextPct - 100) <= 6
         ? 'background:rgba(16,185,129,0.14);color:#059669;'
         : 'background:rgba(245,158,11,0.16);color:#d97706;';
 
       const renderRow = (item, isBoost) => {
-        const checked = !excludedIds.has(item.taskId);
+        const checked = isPicked(item), change = item.points - item.current;
         const pillStyle = isBoost ? 'background:rgba(16,185,129,0.15);color:#059669;' : 'background:rgba(245,158,11,0.16);color:#d97706;';
         const arrowCol = isBoost ? '#059669' : '#d97706';
         return `
@@ -703,15 +720,15 @@
               <input type="checkbox" data-adaptive-pick="${item.taskId}" ${checked ? 'checked' : ''} class="w-4 h-4 rounded accent-blue-600 shrink-0">
               <div class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shrink-0 border" style="background:var(--surface);border-color:var(--border);">${item.icon}</div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs sm:text-sm font-bold truncate">${lang === 'en' ? item.titleEn : item.title}</div>
+                <div class="text-xs sm:text-sm font-bold leading-snug">${lang === 'en' ? item.titleEn : item.title}</div>
                 ${renderDotMeter(item.rawClaims, item.maxRawClaims, isBoost)}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
-              <span class="text-xs font-semibold text-muted line-through">${item.basePoints}</span>
+              <span class="text-xs font-semibold text-muted line-through">${item.current}</span>
               <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true"><path d="M1 6H14M14 6L9.5 1.5M14 6L9.5 10.5" stroke="${arrowCol}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span class="text-sm font-extrabold" style="color:var(--ink);">${item.points}</span>
-              <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[42px] text-center" style="${pillStyle}">${isBoost ? '+' : ''}${item.delta}</span>
+              <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[42px] text-center" style="${pillStyle}">${isBoost ? '+' : ''}${change}</span>
             </div>
           </label>
         `;
@@ -756,7 +773,7 @@
               <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 6H14M14 6L10 2M14 6L10 10" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <div class="p-1.5 rounded-xl" style="background:var(--surface);">
                 <div class="text-base">⚖️</div>
-                <div class="text-sm font-extrabold tabular-nums" style="${Math.abs(proposal.poolDeltaPct) <= 6 ? 'color:#059669;' : 'color:#d97706;'}">${proposal.poolDeltaPct > 0 ? '+' : ''}${proposal.poolDeltaPct}%</div>
+                <div class="text-sm font-extrabold tabular-nums" style="${Math.abs(nextPct - 100) <= 6 ? 'color:#059669;' : 'color:#d97706;'}">${poolDelta > 0 ? '+' : ''}${poolDelta}%</div>
                 <div class="text-[10px] text-muted">${lang === 'en' ? 'Pool' : '总盘波动'}</div>
               </div>
             </div>
@@ -764,14 +781,14 @@
             <div class="p-3 rounded-2xl border space-y-2" style="background:var(--surface-alt);border-color:var(--border);">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold">⚖️ ${lang === 'en' ? 'Coin Economy' : '总分池平衡'}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums" style="${poolBadgeCol}">100% → ${newBarPct}%</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums" style="${poolBadgeCol}">${nowPct === nextPct ? '' : `${nowPct}% → `}${nextPct}%</span>
               </div>
               <div class="space-y-1">
                 <div class="h-2 rounded-full overflow-hidden" style="background:var(--border);">
-                  <div class="h-full rounded-full" style="width:${Math.min(100, (100 / 130) * 100)}%;background:rgba(148,163,184,0.75);"></div>
+                  <div class="h-full rounded-full" style="width:${Math.min(100, (nowPct / 130) * 100)}%;background:rgba(148,163,184,0.75);"></div>
                 </div>
                 <div class="h-2 rounded-full overflow-hidden" style="background:var(--border);">
-                  <div class="h-full rounded-full" style="width:${Math.min(100, (newBarPct / 130) * 100)}%;background:#2563eb;"></div>
+                  <div class="h-full rounded-full" style="width:${Math.min(100, (nextPct / 130) * 100)}%;background:#2563eb;"></div>
                 </div>
               </div>
               ${proposal.newCount ? `<div class="text-xs text-muted">🆕 ${lang === 'en' ? `${proposal.newCount} new tasks keep their set price for the first 7 days` : `${proposal.newCount} 项新任务前 7 天保持原分值`}</div>` : ''}
@@ -784,34 +801,41 @@
                 <div class="text-xs text-muted">${lang === 'en' ? 'All tasks stay at default points.' : '所有任务保持默认分值不变。'}</div>
               </div>
             ` : `
-              ${proposal.boosted.length ? `
+              ${nothingToDo ? `
+                <div id="adaptive-up-to-date" class="p-5 rounded-2xl border text-center space-y-1.5" style="background:var(--surface-alt);border-color:var(--border);">
+                  <div class="text-3xl">✅</div>
+                  <div class="text-sm font-bold">${lang === 'en' ? 'Prices are up to date' : '已经调好了，现在不用再调'}</div>
+                  <div class="text-xs text-muted">${lang === 'en' ? 'Your last adjustment is in force. New suggestions come after more tasks are done, or if you choose another strength above.' : '上次的调整正在生效。等孩子做了更多任务，或在上面换一个力度，才会有新的建议。'}</div>
+                </div>
+              ` : ''}
+              ${up.length ? `
                 <div class="space-y-2">
                   <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-extrabold uppercase tracking-wide" style="color:#059669;">🔥 ${lang === 'en' ? 'Boost · Reluctant Tasks' : '加分激励 · 较少做'}</span>
-                    <span class="text-xs font-bold tabular-nums text-muted">${selectedBoosted.length}/${proposal.boosted.length}</span>
+                    <span class="text-xs font-extrabold uppercase tracking-wide" style="color:#059669;">🔥 ${lang === 'en' ? (applied ? 'Goes up from now' : 'Boost · Reluctant Tasks') : (applied ? '比现在加分' : '加分激励 · 较少做')}</span>
+                    <span class="text-xs font-bold tabular-nums text-muted">${selectedBoosted.length}/${up.length}</span>
                   </div>
-                  <div class="space-y-1.5">${proposal.boosted.map(item => renderRow(item, true)).join('')}</div>
+                  <div class="space-y-1.5">${up.map(item => renderRow(item, true)).join('')}</div>
                 </div>
               ` : ''}
 
-              ${proposal.cooled.length ? `
+              ${down.length ? `
                 <div class="space-y-2">
                   <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-extrabold uppercase tracking-wide" style="color:#d97706;">❄️ ${lang === 'en' ? 'Cool Down · Frequent Tasks' : '常做降分 · 高频区'}</span>
-                    <span class="text-xs font-bold tabular-nums text-muted">${selectedCooled.length}/${proposal.cooled.length}</span>
+                    <span class="text-xs font-extrabold uppercase tracking-wide" style="color:#d97706;">❄️ ${lang === 'en' ? (applied ? 'Goes down from now' : 'Cool Down · Frequent Tasks') : (applied ? '比现在降分' : '常做降分 · 高频区')}</span>
+                    <span class="text-xs font-bold tabular-nums text-muted">${selectedCooled.length}/${down.length}</span>
                   </div>
-                  <div class="space-y-1.5">${proposal.cooled.map(item => renderRow(item, false)).join('')}</div>
+                  <div class="space-y-1.5">${down.map(item => renderRow(item, false)).join('')}</div>
                 </div>
               ` : ''}
 
-              ${proposal.unchanged.length ? `
-                <details class="rounded-2xl border px-3 py-2" style="background:var(--surface-alt);border-color:var(--border);">
+              ${same.length ? `
+                <details ${nothingToDo ? 'open' : ''} class="rounded-2xl border px-3 py-2" style="background:var(--surface-alt);border-color:var(--border);">
                   <summary class="cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-muted select-none">
-                    <span>✓ ${lang === 'en' ? `${proposal.unchanged.length} tasks unchanged` : `其余 ${proposal.unchanged.length} 项保持原分值`}</span>
+                    <span>✓ ${lang === 'en' ? (applied ? `${same.length} tasks keep their current price` : `${same.length} tasks unchanged`) : (applied ? `${same.length} 项保持现在的分值` : `其余 ${same.length} 项保持原分值`)}</span>
                     <span>▾</span>
                   </summary>
                   <div class="flex flex-wrap gap-1.5 mt-2 pt-2 border-t" style="border-color:var(--border);">
-                    ${proposal.unchanged.map(u => `<span class="text-[11px] px-2 py-0.5 rounded-lg border tabular-nums" style="background:var(--surface);border-color:var(--border);">${u.icon} ${lang === 'en' ? u.titleEn : u.title} · ${u.basePoints}</span>`).join('')}
+                    ${same.map(u => `<span class="text-[11px] px-2 py-0.5 rounded-lg border tabular-nums" style="background:var(--surface);border-color:var(--border);">${u.icon} ${lang === 'en' ? u.titleEn : u.title} · ${u.current === u.basePoints ? '' : `<s class="opacity-50">${u.basePoints}</s> `}${u.current}</span>`).join('')}
                   </div>
                 </details>
               ` : ''}
@@ -819,8 +843,8 @@
           </div>
 
           <div class="px-4 py-3 border-t flex items-center justify-between gap-2.5 shrink-0" style="border-color:var(--border);background:var(--surface);">
-            <button type="button" id="adaptive-review-reject" class="btn-3d btn-white flex-1 py-2.5 text-sm font-bold">✕ ${lang === 'en' ? 'Do Not Apply' : '不执行'}</button>
-            <button type="button" id="adaptive-review-apply" class="btn-3d btn-green flex-1 py-2.5 text-sm font-bold" ${proposal.analyzedCount === 0 && !isInitialEnable ? 'disabled' : ''}>✓ ${lang === 'en' ? `Apply (${selectedCount})` : `确定执行 (${selectedCount}项)`}</button>
+            <button type="button" id="adaptive-review-reject" class="btn-3d btn-white flex-1 py-2.5 text-sm font-bold">${nothingToDo ? (lang === 'en' ? 'Close' : '关闭') : `✕ ${lang === 'en' ? 'Do Not Apply' : '不执行'}`}</button>
+            <button type="button" id="adaptive-review-apply" class="btn-3d btn-green flex-1 py-2.5 text-sm font-bold ${nothingToDo ? 'hidden' : ''}" ${(applied ? selectedCount === 0 && up.length + down.length === 0 : proposal.analyzedCount === 0) && !isInitialEnable ? 'disabled' : ''}>✓ ${lang === 'en' ? `Apply (${selectedCount})` : `确定执行 (${selectedCount}项)`}</button>
           </div>
         </div>
       `;
@@ -837,23 +861,25 @@
       dlg.querySelectorAll('[data-adaptive-pick]').forEach(cb => {
         cb.onchange = () => {
           const tid = cb.getAttribute('data-adaptive-pick');
-          if (cb.checked) excludedIds.delete(tid);
-          else excludedIds.add(tid);
+          picked.set(tid, cb.checked);
           renderReviewBody();
         };
       });
       dlg.querySelector('#adaptive-review-reject').onclick = () => {
         if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
         dlg.close();
-        if (typeof showToast === 'function') showToast(lang === 'en' ? 'No changes applied' : '已取消，未执行任何调分', 'info');
+        if (!nothingToDo && typeof showToast === 'function') showToast(lang === 'en' ? 'No changes applied' : '已取消，未执行任何调分', 'info');
         if (typeof renderShell === 'function') renderShell();
       };
       dlg.querySelector('#adaptive-review-apply').onclick = () => {
-        const finalOverrides = {};
+        const cfg = getAdaptiveEngineConfig(); // may have been replaced by a sync while the dialog was open
+        // Whatever is not ticked keeps the price it has now
+        const finalOverrides = Object.assign({}, applied && applied.overrides);
         const skipped = {};
-        [...proposal.boosted, ...proposal.cooled].forEach(item => {
-          if (!excludedIds.has(item.taskId)) {
-            finalOverrides[item.taskId] = {
+        [...up, ...down].forEach(item => {
+          if (isPicked(item)) {
+            if (item.points === item.basePoints) delete finalOverrides[item.taskId];
+            else finalOverrides[item.taskId] = {
               points: item.points, basePoints: item.basePoints,
               delta: item.delta, mult: item.mult, rawClaims: item.rawClaims
             };
@@ -867,7 +893,7 @@
         if (!cfg.appliedByKid || typeof cfg.appliedByKid !== 'object') cfg.appliedByKid = {};
         cfg.appliedByKid[kidId] = {
           appliedAt: Date.now(), analyzedCount: proposal.analyzedCount,
-          mode, strength: activeStrength, poolDeltaPct: proposal.poolDeltaPct,
+          mode, strength: activeStrength, poolDeltaPct: nextPct - 100,
           overrides: finalOverrides, skipped
         };
         if (typeof saveState === 'function') saveState(true, false, 'config');

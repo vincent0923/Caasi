@@ -109,6 +109,8 @@ A task, cap, zone or kid-list change **must** use `config`, or it never leaves t
 | balanced (default) | 0.60–1.50× |
 | strong | 0.45–1.75× |
 
+The proposal is always worked out from `basePoints`, so approving repeatedly never compounds. The review dialog and the reminder show only the difference from the prices in force (`compareWithLive()`); an unticked task keeps its current price.
+
 Nothing applies until a parent approves it. Approved values are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints` stays untouched, and changing it voids that task's adjustment. The homework ladder (`DDL-HW`) is excluded. Read the effective price with `getLiveTaskPoints(task)`.
 
 ## 6. Caching and updates

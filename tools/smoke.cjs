@@ -422,6 +422,25 @@ const pushes = [];
     await kid.waitForTimeout(300);
     eq('kid gets the adjusted price', await kid.evaluate(() => getLiveTaskPoints(state.tasks.find((t) => t.id === 'RAR-02'))), ov['RAR-02'].points);
     eq('no new suggestion right after approval', await dad.evaluate(() => hasPendingAdaptiveUpdates()), false);
+    // Reviewing again compares with the prices in force, not with the base prices
+    const review = async (strength) => {
+      await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
+      await dad.locator('[data-open-adaptive-review]').click();
+      if (strength) await dad.locator(`[data-review-strength="${strength}"]`).evaluate((b) => b.click());
+      return dad.evaluate(() => [...document.querySelectorAll('[data-adaptive-pick]')].map((c) => [c.dataset.adaptivePick, c.checked]));
+    };
+    const close = () => dad.locator('#adaptive-review-reject').evaluate((b) => b.click());
+    eq('a second review lists only the price turned down before, unticked', await review(), [[skippedId, false]]);
+    await dad.locator(`[data-adaptive-pick="${skippedId}"]`).evaluate((b) => b.click());
+    await dad.locator('#adaptive-review-apply').evaluate((b) => b.click());
+    await settle(dad);
+    eq('approving the rest keeps the earlier adjustments', [engine().appliedByKid.kid_1.overrides['RAR-02'].points, skippedId in engine().appliedByKid.kid_1.overrides], [ov['RAR-02'].points, true]);
+    eq('nothing left to adjust: the dialog says so and offers no apply button', [await review(), await dad.evaluate(() => [Boolean(document.getElementById('adaptive-up-to-date')), document.getElementById('adaptive-review-apply').classList.contains('hidden')])], [[], [true, true]]);
+    if (process.env.SHOT_DIR) { await shot(dad, 'adaptive-done'); }
+    await close();
+    eq('another strength shows changes from the current price', (await review('strong')).length > 0, true);
+    if (process.env.SHOT_DIR) { await shot(dad, 'adaptive-strong'); }
+    await close();
     // One more claim that does not change any price
     eq('reminder only shows when a price would change', await dad.evaluate(() => {
       const rec = getAppliedAdaptiveRecord();

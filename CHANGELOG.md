@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v60 (2026-12-24)
+- Adaptive Engine: the review compares with the prices in force instead of the original ones, so an adjustment already applied is no longer offered again. When nothing needs changing it says so. Unticked tasks keep their current price, and full task names are shown.
+
 ## v59 (2026-12-24)
 - **The Chad scene is now real-time 3D**, like a game: a farm with a barn, windmill, moving grass and clouds, a small flock of hens and chicks, soft shadows and a moving camera. Figures are smaller, so the stage is no longer crowded.
 - **The keeper is a new character** with messy hair, round glasses and a face that moves (eyes, eyelids, brows, mouth). Kind: throws grain the hens really peck up, waters, gives a worm, pets Chad and picks him up for a cuddle. Hungry: rubs his tummy, stirs, drinks, secretly reads a chicken cookbook. Evil: sneaks, shouts, chases with pan and knife, trips over his own feet. Caught: a cage drops, he dances and swings the key.
