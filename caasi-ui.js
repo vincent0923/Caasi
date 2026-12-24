@@ -329,6 +329,10 @@ function renderParentSettings(container) {
 // ==========================================
 let activeSubmitTaskId = null, isAdhocSubmit = false, tempBeforePhoto = null, tempAfterPhoto = null, selectedHwDay = 4;
 
+function refuseLateClaim(q) {
+  AudioEngine.error();
+  showToast(`⏰ ${taskTitle(q)}: ${getCountdownText(q.deadlineType)}`, 'warn');
+}
 function openSubmitModal(taskId, adhoc = false) {
   const t = T(), lang = activeLang();
   isAdhocSubmit = adhoc; activeSubmitTaskId = taskId; tempBeforePhoto = null; tempAfterPhoto = null;
@@ -363,7 +367,7 @@ function openSubmitModal(taskId, adhoc = false) {
   } else {
     const q = state.tasks.find(x => x.id === taskId); if (!q) return;
     const zMeta = getZoneMeta(q.zone);
-    const dlText = q.deadlineType !== 'none' ? ` · ⏰ ${getCountdownText(q.deadlineType)}` : '';
+    const dlText = getDeadlineWindow(q.deadlineType) ? ` · ⏰ ${getCountdownText(q.deadlineType)}` : '';
     document.getElementById('submit-task-badge').textContent = `${getDomainMeta(q.domain).label}${q.zone === '' ? '' : ` · ${zMeta.label}`}${dlText}`;
     document.getElementById('submit-dialog-title').textContent = `${q.icon ? q.icon + ' ' : ''}${taskTitle(q)}`;
     const descEl = document.getElementById('submit-task-desc');
@@ -435,6 +439,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
     renderShell(); return;
   }
   const q = state.tasks.find(x => x.id === activeSubmitTaskId); if (!q) return;
+  if (isPastDeadline(q)) { document.getElementById('submit-dialog').close(); refuseLateClaim(q); renderShell(); return; }
   if (q.photoPolicy === 'required' && !tempBeforePhoto && !tempAfterPhoto) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Photo proof required!' : '此任务需要上传照片哦', 'warn'); return; }
   const checkedSubs = Array.from(document.querySelectorAll('.subitem-check:checked')).map(cb => cb.value);
   if (q.subSingleHint && checkedSubs.length === 0) {
@@ -719,7 +724,8 @@ function openTaskEditor(taskId = null) {
   document.getElementById('edit-task-rarity').value = q ? (q.rarity || 'rare') : 'rare';
   const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone ?? 'kid_room') : '';
   document.getElementById('edit-task-points').value = q ? q.basePoints : 200;
-  document.getElementById('edit-task-dl').value = q ? q.deadlineType : 'none';
+  document.getElementById('edit-task-dl').innerHTML = DEADLINES.map(([id]) => `<option value="${id}">${deadlineLabel(id)}</option>`).join('');
+  document.getElementById('edit-task-dl').value = q && getDeadlineWindow(q.deadlineType) ? q.deadlineType : 'none';
   document.getElementById('edit-task-photo').value = q ? q.photoPolicy : 'optional';
   document.getElementById('task-editor-dialog').showModal();
 }
@@ -872,7 +878,7 @@ document.addEventListener('click', (e) => {
       const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
       if (cap.period !== 'day' && cap.period !== 'none') return;
       const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { reached: false };
-      if (cap.period === 'day' && usage.reached) return;
+      if (isPastDeadline(q) || (cap.period === 'day' && usage.reached)) return;
       sel.add(q.id);
     });
     AudioEngine.tap();
@@ -896,6 +902,7 @@ document.addEventListener('click', (e) => {
       if (!q) return;
       const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
       const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { reached: false };
+      if (isPastDeadline(q)) { refuseLateClaim(q); return; }
       if (cap.period === 'day' && usage.reached) return;
       const pts = getLiveTaskPoints(q);
       state.submissions.unshift({

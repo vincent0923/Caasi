@@ -13,7 +13,7 @@
   // --- Task format shared with the AI ---
   const STARS_TO_RARITY = { 1: 'common', 2: 'rare', 3: 'epic', 4: 'legendary' };
   const CATEGORIES = ['study', 'housekeeping', 'health', 'active'];
-  const DEADLINES = ['none', 'daily_2130', 'weekly_thu', 'weekly_sun'];
+  const DEADLINE_IDS = DEADLINES.map((d) => d[0]);
   const PHOTOS = ['none', 'optional', 'required'];
   const FIELD_LABELS = {
     title: ['中文名称', 'Chinese name'], titleEn: ['英文名称', 'English name'], desc: ['中文说明', 'Chinese note'], descEn: ['英文说明', 'English note'],
@@ -60,7 +60,7 @@
 - category：study 学习（学校、悟空课、钢琴等）、housekeeping 家务收拾、health 吃饭喝奶、active 睡觉刷牙和运动（网球等）
 - zone：在哪里做。跟地方无关的任务（例如看书）写空字串 ""；其他只能用这些 id：${getManagedZones().map((z) => `${z.id} ${z.labelZh}`).join('、')}
 - limit：次数上限，写法 "unlimited"、"1/day"、"2/week"、"1/3days"（每 3 天 1 次）
-- deadline：none、daily_2130 每天 21:30、weekly_thu 周四 21:00、weekly_sun 周日 21:00
+- deadline：过了这个时间孩子就不能再申请（每天的隔天重新开放，其他的下周一重新开放）。只能用：${DEADLINES.map((d) => `${d[0]} ${d[1]}`).join('、')}
 - photo：none 不用、optional 选填、required 必须
 - critical：true 表示重点任务，一直没做的话 App 里的农场主会变成厨师追小鸡；一般是 false
 - enabled：true 或 false
@@ -135,7 +135,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
           if (cap) next.limit = capToLimit(cap);
           else fail(`看不懂次数上限「${value}」`, `cannot read limit "${value}"`);
         } else {
-          const allowed = { stars: [1, 2, 3, 4], category: CATEGORIES, deadline: DEADLINES, photo: PHOTOS, critical: [true, false], enabled: [true, false] }[field];
+          const allowed = { stars: [1, 2, 3, 4], category: CATEGORIES, deadline: DEADLINE_IDS, photo: PHOTOS, critical: [true, false], enabled: [true, false] }[field];
           // A task may already hold a value outside the list; sending it back unchanged is fine
           if (allowed.includes(value) || (existing && toSimple(existing)[field] === value)) next[field] = value;
           else fail(`「${field}」不能是「${value}」，可用：${allowed.join('、')}`, `"${field}" cannot be "${value}"; use ${allowed.join(', ')}`);
@@ -253,9 +253,9 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     if (field === 'zone') return getZoneMeta(value).label;
     if (field === 'category') return (QUEST_DOMAINS.find((d) => d.id === value) || {})[en() ? 'labelEn' : 'labelZh'] || value;
     if (field === 'limit') return formatCapLabel(limitToCap(value), activeLang());
+    if (field === 'deadline') return deadlineLabel(value);
     if (field === 'stars') return '★'.repeat(value);
     const words = {
-      deadline: { none: ['无', 'none'], daily_2130: ['每天 21:30', 'daily 21:30'], weekly_thu: ['周四 21:00', 'Thu 21:00'], weekly_sun: ['周日 21:00', 'Sun 21:00'] },
       photo: { none: ['不用', 'none'], optional: ['选填', 'optional'], required: ['必须', 'required'] }
     }[field]?.[value];
     return words ? words[en() ? 1 : 0] : value === '' ? L('（空）', '(empty)') : value;

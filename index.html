@@ -491,19 +491,10 @@
           <div id="edit-task-icon-groups" class="space-y-2 max-h-56 overflow-y-auto"></div>
           <div class="flex items-center gap-2 text-xs font-bold text-muted"><label for="edit-task-icon">其他 / Other</label><input id="edit-task-icon" type="text" maxlength="12" autocomplete="off" class="theme-input w-20 px-2 py-1.5 text-center"></div>
         </div>
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label for="edit-task-points" class="block text-xs font-bold text-muted mb-1">Points (×25)</label>
             <input id="edit-task-points" type="number" min="25" step="25" value="100" required class="theme-input w-full px-3 py-2.5 text-sm font-bold">
-          </div>
-          <div>
-            <label for="edit-task-dl" class="block text-xs font-bold text-muted mb-1">Deadline</label>
-            <select id="edit-task-dl" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
-              <option value="none">No DL</option>
-              <option value="weekly_sun">Sun 21:00</option>
-              <option value="weekly_thu">Thu 21:00</option>
-              <option value="daily_2130">Daily 21:30</option>
-            </select>
           </div>
           <div>
             <label for="edit-task-photo" class="block text-xs font-bold text-muted mb-1">Photo Proof</label>
@@ -511,6 +502,11 @@
               <option value="none">None</option>
               <option value="optional">Optional</option>
               <option value="required">Required</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label for="edit-task-dl" class="block text-xs font-bold text-muted mb-1">截止 / Deadline</label>
+            <select id="edit-task-dl" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
             </select>
           </div>
         </div>

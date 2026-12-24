@@ -262,29 +262,6 @@
     }
   }
 
-  if (typeof window.getCountdownText === 'function') {
-    const origGetCountdownText = window.getCountdownText;
-    window.getCountdownText = function (dl) {
-      if (dl === 'daily_2130') {
-        const now = new Date();
-        const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
-        let target = new Date(now);
-        target.setHours(isWeekend(target) ? 22 : 21, 30, 0, 0);
-        if (target <= now) {
-          target.setDate(target.getDate() + 1);
-          target.setHours(isWeekend(target) ? 22 : 21, 30, 0, 0);
-        }
-        const diffMs = Math.max(0, target.getTime() - now.getTime());
-        const hrs = Math.floor(diffMs / 3600000);
-        const mins = Math.floor((diffMs % 3600000) / 60000);
-        const lang = activeLang();
-        const timeStr = isWeekend(target) ? '10:30 PM' : '9:30 PM';
-        return lang === 'en' ? `${timeStr} · ${hrs}h ${mins}m left` : `${isWeekend(target) ? '周末 22:30' : '平日 21:30'} · 剩 ${hrs}小时${mins}分`;
-      }
-      return origGetCountdownText.apply(this, arguments);
-    };
-  }
-
   function getStartOfLocalDay(d) {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
   }
@@ -514,6 +491,7 @@
       if (!taskId) return;
       const usage = getTaskClaimUsage(taskId);
       if (usage.cap.period === 'none' || usage.cap.max <= 0) return;
+      if (!usage.reached && isPastDeadline(state.tasks.find(q => q.id === taskId))) return; // the row already says closed
 
       let periodTxt = '';
       if (usage.cap.period === 'day') periodTxt = lang === 'en' ? 'today' : '今日';
@@ -926,6 +904,14 @@
     if (openSubEl && state.mode === 'child') {
       const tid = openSubEl.getAttribute('data-open-submit');
       const usage = getTaskClaimUsage(tid);
+      const lateTask = usage.reached ? null : state.tasks.find(x => x.id === tid);
+      if (lateTask && isPastDeadline(lateTask)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        refuseLateClaim(lateTask);
+        window.renderShell();
+        return;
+      }
       if (usage.reached) {
         e.preventDefault();
         e.stopImmediatePropagation();

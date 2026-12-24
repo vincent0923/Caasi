@@ -1024,18 +1024,38 @@ function openEvoArmoryModal() {
   if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
 }
 
+// Deadlines a parent can pick. Weekly ones close at 21:00 on their day; a new week starts on Monday 00:00, like the caps.
+const DEADLINES = [
+  ['none', '无截止', 'No deadline'], ['daily_2130', '每天 21:30（周末 22:30）', 'Daily 21:30 (Sat, Sun 22:30)'], ['weekdays_2130', '周一到周五 21:30', 'Mon–Fri 21:30'],
+  ['weekly_mon', '周一 21:00', 'Mon 21:00'], ['weekly_tue', '周二 21:00', 'Tue 21:00'], ['weekly_wed', '周三 21:00', 'Wed 21:00'], ['weekly_thu', '周四 21:00', 'Thu 21:00'],
+  ['weekly_fri', '周五 21:00', 'Fri 21:00'], ['weekly_sat', '周六 21:00', 'Sat 21:00'], ['weekly_sun', '周日 21:00', 'Sun 21:00']
+];
+const deadlineLabel = (dl) => (DEADLINES.find((d) => d[0] === dl) || DEADLINES[0])[activeLang() === 'en' ? 2 : 1];
+// { end, opens }: after `end` the task cannot be claimed until `opens`. Claims sent before `end` stay valid however late a parent approves them.
+function getDeadlineWindow(dl, now = new Date()) {
+  const at = (days, h, m) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, h, m);
+  const day = (now.getDay() + 6) % 7; // Monday = 0
+  const week = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(String(dl).replace('weekly_', ''));
+  if (dl === 'daily_2130') return { end: at(0, day > 4 ? 22 : 21, 30), opens: at(1, 0, 0) };
+  if (dl === 'weekdays_2130') return { end: at(Math.min(0, 4 - day), 21, 30), opens: at(day < 4 ? 1 : 7 - day, 0, 0) };
+  if (week >= 0) return { end: at(week - day, 21, 0), opens: at(7 - day, 0, 0) };
+  return null;
+}
+function isPastDeadline(q, now = new Date()) {
+  const w = q && getDeadlineWindow(q.deadlineType, now);
+  return Boolean(w && now >= w.end);
+}
 function getCountdownText(dl) {
-  const lang = activeLang();
-  if (dl === 'none') return T().noDl;
-  const now = new Date();
-  let target = new Date(now);
-  if (dl === 'daily_2130') { target.setHours(21, 30, 0, 0); if (target <= now) target.setDate(target.getDate() + 1); }
-  else if (dl === 'weekly_thu') { target.setDate(now.getDate() + ((4 - now.getDay() + 7) % 7)); target.setHours(21, 0, 0, 0); if (target <= now) target.setDate(target.getDate() + 7); }
-  else if (dl === 'weekly_sun') { target.setDate(now.getDate() + ((7 - now.getDay()) % 7)); target.setHours(21, 0, 0, 0); if (target <= now) target.setDate(target.getDate() + 7); }
-  else if (dl === 'weekly_reset') target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - ((now.getDay() + 6) % 7));
-  const diffMs = target - now, totalHrs = Math.floor(diffMs / 3600000), days = Math.floor(totalHrs / 24), hrs = totalHrs % 24, mins = Math.floor((diffMs % 3600000) / 60000);
-  if (lang === 'en') return days > 0 ? `${days}d ${hrs}h left` : `${hrs}h ${mins}m left`;
-  return days > 0 ? `剩 ${days} 天 ${hrs} 小时` : `剩 ${hrs} 小时 ${mins} 分`;
+  const en = activeLang() === 'en', now = new Date();
+  const w = dl === 'weekly_reset' ? { end: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - ((now.getDay() + 6) % 7)) } : getDeadlineWindow(dl, now);
+  if (!w) return T().noDl;
+  if (now >= w.end) {
+    const tomorrow = w.opens - now <= 86400000;
+    return en ? `Closed · opens again ${tomorrow ? 'tomorrow' : 'on Monday'}` : `已截止 · ${tomorrow ? '明天' : '下周一'}再开放`;
+  }
+  const mins = Math.floor((w.end - now) / 60000), hrs = Math.floor(mins / 60), days = Math.floor(hrs / 24);
+  if (en) return days > 0 ? `${days}d ${hrs % 24}h left` : `${hrs}h ${mins % 60}m left`;
+  return days > 0 ? `剩 ${days} 天 ${hrs % 24} 小时` : `剩 ${hrs} 小时 ${mins % 60} 分`;
 }
 
 function getDomainMeta(domain) {
@@ -1324,13 +1344,14 @@ function renderChildTodayReview(container) {
     const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
     const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { used: 0, reached: false };
     const pendingToday = (state.submissions || []).filter(s => s.taskId === q.id && s.status === 'pending' && new Date(s.createdAt).toDateString() === todayStr).length;
-    const locked = cap.period === 'day' && usage.reached;
+    const isLate = isPastDeadline(q);
+    const locked = isLate || (cap.period === 'day' && usage.reached);
     if (locked && sel.has(q.id)) sel.delete(q.id);
     const checked = !locked && sel.has(q.id);
     return `
       <button type="button" ${locked ? 'disabled' : `data-review-toggle="${q.id}"`} class="w-full text-left p-3 rounded-2xl border-2 flex items-center justify-between gap-3 transition-all ${locked ? 'opacity-55 cursor-not-allowed surface-alt' : (checked ? 'border-[#1CB0F6] bg-[#1CB0F6]/10' : 'surface-alt border-[var(--border)]')}">
         <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-bold shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? '✓' : (checked ? '✓' : '')}</span>
+          <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-bold shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? (isLate && !usage.reached ? '' : '✓') : (checked ? '✓' : '')}</span>
           <span class="text-xl shrink-0">${q.icon || '⭐'}</span>
           <div class="min-w-0 flex-1">
             <div class="text-sm font-bold truncate">${taskTitle(q)}</div>
@@ -1340,7 +1361,7 @@ function renderChildTodayReview(container) {
             </div>
           </div>
         </div>
-        ${locked ? `<span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[var(--surface)] border text-muted shrink-0">${pendingToday > 0 ? (lang === 'en' ? 'Pending' : '待审批') : (lang === 'en' ? 'Done' : '今日已达上限')}</span>` : ''}
+        ${locked ? `<span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[var(--surface)] border text-muted shrink-0">${pendingToday > 0 ? (lang === 'en' ? 'Pending' : '待审批') : isLate && !usage.reached ? (lang === 'en' ? 'Closed' : '已截止') : (lang === 'en' ? 'Done' : '今日已达上限')}</span>` : ''}
       </button>
     `;
   }).join('');
@@ -1500,8 +1521,9 @@ function renderChildQuests(container) {
           const isEpic = stars === 3;
           const isDoneWk = (state.profile.weeklyClaimedIds || []).includes(q.id);
           const canTap = !isDoneWk && !isPending;
+          const isLate = canTap && isPastDeadline(q); // a tap says when it opens again
           return `
-            <div ${canTap ? `data-open-submit="${q.id}" role="button" tabindex="0"` : ''} class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden ${canTap ? 'cursor-pointer active:scale-[0.99] transition-transform' : 'opacity-75'}">
+            <div ${canTap ? `data-open-submit="${q.id}" role="button" tabindex="0"` : ''} class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden ${canTap ? 'cursor-pointer active:scale-[0.99] transition-transform' : 'opacity-75'}${isLate ? ' opacity-60' : ''}">
               <span aria-hidden="true" class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${dMeta.color};"></span>
               <div class="flex items-center gap-3 min-w-0 pl-1">
                 <div class="w-12 h-12 rounded-2xl surface-alt border flex items-center justify-center text-2xl shrink-0">${q.icon || '⭐'}</div>
@@ -1512,7 +1534,7 @@ function renderChildQuests(container) {
                     ${getRepeatInfo(q).mult < 1 ? `<span class="caasi-repeat-pill whitespace-nowrap text-xs font-bold text-muted" title="${getRepeatNote(q)}">🔁 ${Math.round(getRepeatInfo(q).mult * 100)}%</span>` : ''}
                     <span class="text-xs font-bold tracking-tight opacity-80">${'★'.repeat(stars)}</span>
                     ${q.photoPolicy === 'required' ? `<span class="text-xs" title="Photo required">📸</span>` : ''}
-                    ${q.deadlineType !== 'none' ? `<span class="text-xs opacity-75" title="${getCountdownText(q.deadlineType)}">⏰</span>` : ''}
+                    ${isLate ? `<span class="text-xs font-bold text-muted whitespace-nowrap">⏰ ${lang === 'en' ? 'Closed' : '已截止'}</span>` : getDeadlineWindow(q.deadlineType) ? `<span class="text-xs opacity-75" title="${getCountdownText(q.deadlineType)}">⏰</span>` : ''}
                   </div>
                 </div>
               </div>
@@ -1520,7 +1542,7 @@ function renderChildQuests(container) {
                 ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Done">✓</div>`
                 : (isPending
                   ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Pending">⏳</div>`
-                  : `<button type="button" data-open-submit="${q.id}" aria-label="Open Quest" class="btn-3d finch-check-btn shrink-0 btn-green">✓</button>`)
+                  : `<button type="button" data-open-submit="${q.id}" aria-label="Open Quest" class="btn-3d finch-check-btn shrink-0 ${isLate ? 'btn-white' : 'btn-green'}">${isLate ? '🔒' : '✓'}</button>`)
               }
             </div>
           `;

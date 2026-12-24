@@ -176,6 +176,56 @@ const pushes = [];
     eq('ledger shows redeem amounts, old and new', [text.includes('-100 '), text.includes('-50 '), /undefined|NaN/.test(text)], [true, true, false]);
   }
 
+  // After a deadline nothing new can be claimed, but claims sent in time can still be approved
+  async function deadlineTests() {
+    const syd = (d) => new Date(`2026-12-${d}+11:00`); // Fri 18, Sat 19, Sun 20, Mon 21
+    const kid = await device('deadline kid', '', 'LATE', syd('18T21:29:00'));
+    eq('when each deadline closes and opens again', await kid.evaluate(() => {
+      const at = (dl, t) => { const w = getDeadlineWindow(dl, new Date(t)), f = (d) => `${d.getDate()} ${d.getHours()}:${d.getMinutes()}`; return [f(w.end), f(w.opens)].join(); };
+      return [at('daily_2130', '2026-12-18T12:00'), at('daily_2130', '2026-12-19T12:00'), at('weekdays_2130', '2026-12-17T12:00'), at('weekdays_2130', '2026-12-18T12:00'), at('weekdays_2130', '2026-12-20T12:00'), at('weekly_mon', '2026-12-20T12:00'), at('weekly_sun', '2026-12-14T12:00')];
+    }), ['18 21:30,19 0:0', '19 22:30,20 0:0', '17 21:30,18 0:0', '18 21:30,21 0:0', '18 21:30,21 0:0', '14 21:0,21 0:0', '20 21:0,21 0:0']);
+    eq('every deadline in the list has a rule', await kid.evaluate(() => DEADLINES.filter((d) => !getDeadlineWindow(d[0])).map((d) => d[0])), ['none']);
+    const dad = await device('late dad', 'parent.html', 'LATE', syd('18T21:28:00'));
+    await dad.evaluate(async () => {
+      await connectAndSyncCloud();
+      const one = (id, deadlineType, period) => ({ id, icon: '📝', title: id, titleEn: id, domain: 'study', rarity: 'common', stars: 1, zone: '', basePoints: 100, deadlineType, photoPolicy: 'none', enabled: true, cap: { period, max: period === 'none' ? 0 : 2 } });
+      state.tasks = [one('WD', 'weekdays_2130', 'none'), one('WD2', 'weekdays_2130', 'day'), one('OPEN', 'none', 'none')];
+      await saveState(true, false, 'config');
+    });
+    await kid.evaluate(async () => {
+      await pullFromCloud(true, true);
+      Object.assign(state, { childTab: 'quests', starFilter: 'all', domainFilter: 'all', zoneFilter: 'all' });
+      renderShell();
+      openSubmitModal('WD'); document.getElementById('confirm-submit-btn').click();
+      openSubmitModal('WD2'); // still filling it in when the time runs out
+    });
+    await settle(kid);
+    await kid.clock.setFixedTime(syd('18T21:31:00'));
+    const sent = () => kid.evaluate(() => state.submissions.map((s) => s.taskId).join());
+    await kid.evaluate(() => document.getElementById('confirm-submit-btn').click());
+    eq('a form sent after the deadline is refused', [await sent(), await kid.evaluate(() => document.getElementById('submit-dialog').open)], ['WD', false]);
+    eq('the list shows it closed, a claim sent in time stays', await kid.evaluate(() => { const row = (id) => [...document.querySelectorAll('#view-container .finch-row')].find((r) => r.querySelector('h3').textContent === id).textContent; document.querySelector('#view-container [data-open-submit="WD2"]').click(); return [/Closed/.test(row('WD2')), /⏳/.test(row('WD')), document.getElementById('submit-dialog').open, /Closed · opens again on Monday/.test(document.getElementById('toast-container').textContent)]; }), [true, true, false, true]);
+    if (process.env.SHOT_DIR) await shot(kid, 'deadline');
+    await kid.evaluate(() => { state.childTab = 'review'; window.__todayReviewSelected = new Set(['WD2']); renderShell(); document.querySelector('[data-review-select-all]').click(); document.querySelector('[data-submit-today-review]').click(); });
+    eq("today's review leaves closed tasks out", (await sent()).split(',').filter((id) => /^(WD|OPEN)/.test(id)).sort(), ['OPEN', 'WD']);
+    await settle(kid);
+    // Two days later the parent finds the claim and approves it
+    await dad.clock.setFixedTime(syd('20T12:00:00'));
+    await dad.evaluate(async () => {
+      await pullFromCloud(true, true);
+      openApproveModalForSubmission(state.submissions.find((s) => s.taskId === 'WD').id);
+      document.getElementById('confirm-approve-btn').click();
+    });
+    await settle(dad);
+    await kid.clock.setFixedTime(syd('20T12:01:00'));
+    await kid.evaluate(() => pullFromCloud(true, true));
+    eq('it can be approved after the deadline', await kid.evaluate(() => { const s = state.submissions.find((x) => x.taskId === 'WD'); return [s.status, s.finalPoints]; }), ['approved_unclaimed', 100]);
+    await kid.clock.setFixedTime(syd('21T07:00:00'));
+    eq('it opens again on Monday', await kid.evaluate(() => { state.childTab = 'quests'; renderShell(); document.querySelector('#view-container [data-open-submit="WD2"]').click(); return document.getElementById('submit-dialog').open; }), true);
+    eq('parents can pick weekdays', await dad.evaluate(() => { openTaskEditor('WD2'); const s = document.getElementById('edit-task-dl'); return [s.value, s.options.length]; }), ['weekdays_2130', 10]);
+    if (process.env.SHOT_DIR) await shot(dad, 'deadline-editor');
+  }
+
   async function weekTests() {
     // Wednesday 16 Dec 2026, 20:00 Sydney
     const wed = Date.parse('2026-12-16T09:00:00Z');
@@ -806,7 +856,7 @@ const pushes = [];
   }
 
   // SUITES=chad,keeper runs only those, so several processes can share the work
-  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { sync: syncTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();

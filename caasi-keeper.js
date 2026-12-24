@@ -20,10 +20,10 @@
   const weight = (q) => getTaskStars(q) * (q.critical ? 2 : 1);
   function perDay(q) {
     const cap = getTaskCap(q);
-    if (cap.period === 'day') return Math.min(3, cap.max);
+    if (cap.period === 'day') return Math.min(3, cap.max) * (q.deadlineType === 'weekdays_2130' ? 5 / 7 : 1);
     if (cap.period === 'days') return cap.max / (cap.intervalDays || 3);
     if (cap.period === 'week') return cap.max / 7;
-    return q.deadlineType === 'daily_2130' ? 1 : 1 / 7;
+    return { daily_2130: 1, weekdays_2130: 5 / 7 }[q.deadlineType] || 1 / 7;
   }
   /* Each day compares the stars done in important tasks with a target.
      Reaching it gives +20 (more for extra work). Doing less than half costs 1/21 of the full mood, so it takes
@@ -65,7 +65,7 @@
     const last = {};
     state.submissions.forEach((s) => { if (s && DONE.includes(s.status)) last[s.taskId] = Math.max(last[s.taskId] || 0, new Date(s.createdAt).getTime()); });
     const waiting = new Set(state.submissions.filter((s) => s && s.status === 'pending').map((s) => s.taskId));
-    return state.tasks.filter((q) => isImportant(q, c) && !waiting.has(q.id) && !getTaskClaimUsage(q.id).reached)
+    return state.tasks.filter((q) => isImportant(q, c) && !waiting.has(q.id) && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q))
       .sort((a, b) => Number(b.critical === true) - Number(a.critical === true) || (last[a.id] || 0) - (last[b.id] || 0));
   }
   Object.assign(window, { getKeeperState, getKeeperTasks });
