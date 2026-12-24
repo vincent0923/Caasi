@@ -85,18 +85,19 @@
 
   function pickTile(q, i) {
     const open = canPick(q), on = open && picked().has(q.id), waiting = state.submissions.some((s) => s.taskId === q.id && s.status === 'pending' && isToday(s.createdAt));
-    const mark = on ? '✓' : !open ? (waiting ? '⏳' : getTaskClaimUsage(q.id).reached ? '✅' : '🔒') : waiting ? '⏳' : '';
+    // A box to tick wherever a tap ticks; a camera where the task needs a form of its own
+    const box = open && !needsForm(q), mark = !open ? (waiting ? '⏳' : getTaskClaimUsage(q.id).reached ? '✅' : '🔒') : needsForm(q) ? '📷' : '';
     return `
       <button type="button" ${!open ? 'disabled' : needsForm(q) ? `data-open-submit="${q.id}"` : `data-review-toggle="${q.id}"`} aria-pressed="${on}" class="kid-pick ${on ? 'on' : ''} ${open ? '' : 'kid-tile-off'}" style="--i:${i}">
         <span class="kid-pic">${q.icon || '⭐'}</span>
         <span class="kid-name">${esc(taskTitle(q))}</span>
         <span class="kid-coins">${cCoinImg('w-4 h-4')} ${getLiveTaskPoints(q)}</span>
-        ${mark ? `<span class="kid-mark ${on ? 'on' : ''}" aria-hidden="true">${mark}</span>` : ''}
+        ${box ? `<span class="kid-mark kid-box ${on ? 'on' : ''}" aria-hidden="true">${on ? '✓' : ''}</span>${waiting ? '<span class="kid-mark kid-again" aria-hidden="true">⏳</span>' : ''}` : mark ? `<span class="kid-mark" aria-hidden="true">${mark}</span>` : ''}
       </button>`;
   }
   function sendBar() {
     const sel = state.tasks.filter((q) => picked().has(q.id)), sum = sel.reduce((n, q) => n + (Number(getLiveTaskPoints(q)) || 0), 0);
-    return `<button type="button" data-submit-today-review ${sel.length ? '' : 'disabled'} class="btn-3d ${sel.length ? 'btn-green' : 'btn-white'} w-full py-3.5 text-base font-bold">${sel.length ? `💌 ${L(`送给爸妈（${sel.length} 个）`, `Send ${sel.length} to Mum & Dad`)} · ${cCoinImg('w-5 h-5')} ${sum}` : `👆 ${L('点一点你做过的', 'Tap what you did')}`}</button>`;
+    return `<button type="button" data-submit-today-review ${sel.length ? '' : 'disabled'} class="btn-3d ${sel.length ? 'btn-green' : 'btn-white'} w-full py-3.5 text-base font-bold">${sel.length ? `💌 ${L(`送给爸妈（${sel.length} 个）`, `Send ${sel.length} to Mum & Dad`)} · ${cCoinImg('w-5 h-5')} ${sum}` : `☑️ ${L('打勾，再一起送给爸妈', 'Tick, then send to Mum & Dad')}`}</button>`;
   }
   window.renderChildTodayReview = function (container) {
     const rank = (q) => (canPick(q) ? 0 : 1);
@@ -108,7 +109,7 @@
         <h2 class="text-xl font-bold">🙋 ${L('今天做了哪些？', 'What did you do today?')}</h2>
         ${picked().size ? `<button type="button" data-review-clear class="btn-3d btn-white px-3 py-2 text-xs font-bold">${L('重选', 'Clear')}</button>` : `<button type="button" data-review-select-all class="btn-3d btn-white px-3 py-2 text-xs font-bold">${L('全选', 'All')}</button>`}
       </div>
-      ${list.length ? `<div class="kid-picks">${list.map(pickTile).join('')}</div>${picked().size ? `<div class="kid-sendbar">${sendBar()}</div>` : ''}` : `<div class="pop-card">${note('🌈', L('今天没有任务', 'Nothing today'))}</div>`}
+      ${list.length ? `<div class="kid-picks">${list.map(pickTile).join('')}</div><div class="kid-sendbar ${picked().size ? '' : 'is-empty'}">${sendBar()}</div>` : `<div class="pop-card">${note('🌈', L('今天没有任务', 'Nothing today'))}</div>`}
     `;
   };
 
@@ -245,7 +246,7 @@
     try { parties[Juice.lastParty](); } catch (e) { Juice.confettiBurst(); }
   };
   /** Pages slide in from the side of the tab that was tapped */
-  const TAB_ORDER = ['quests', 'review', 'themes', 'shop', 'history'];
+  const TAB_ORDER = ['quests', 'review', 'themes', 'history'];
   let lastPage = null;
   function animatePage() {
     const page = `${state.childTab}/${window.__childHistoryTab || ''}/${state.domainFilter}/${state.zoneFilter}`, tab = state.childTab;

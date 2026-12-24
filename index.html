@@ -6,25 +6,18 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
   <title>Caasi — Family Quest PWA</title>
-  <meta name="theme-color" content="#FF4B4B">
+  <meta name="theme-color" content="#CFEAF8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Caasi">
   <link rel="icon" type="image/png" href="./chad/icon-192.png">
-  <style>
-    /* Cover while the page is being built or updated (removed by caasiBooted in caasi-ui.js) */
-    html.booting, html.booting body { background: #CFEAF8 !important; }
-    html.booting body { opacity: 0; pointer-events: none; }
-    html.booting::before { content: ''; position: fixed; inset: 0; z-index: 99999; background: #CFEAF8 url('./chad/icon-192.png') center / 112px no-repeat; }
-    html.booting::after { content: attr(data-boot); position: fixed; left: 0; right: 0; top: calc(50% + 76px); z-index: 99999; text-align: center; font: 600 15px system-ui, sans-serif; color: #24506B; }
-  </style>
-  <script>document.documentElement.classList.add('booting'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 9000);</script>
   <script>window.CAASI_APP_EDITION = 'kid';</script>
+  <script src="./caasi-boot.js?v=64"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=63">
-  <link rel="stylesheet" href="./vendor.css?v=63">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="./styles.css?v=64">
+  <link rel="stylesheet" href="./vendor.css?v=64">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-192.png">
 </head>
@@ -49,9 +42,6 @@
           <button id="sidebar-lang-btn" type="button" title="Language" aria-label="Switch Language" class="btn-3d btn-white w-12 h-10 font-bold text-xs flex items-center justify-center">
             <span id="sidebar-lang-text">中</span>
           </button>
-          <button id="sidebar-sound-btn" type="button" title="Sound" aria-label="Toggle Sound" class="btn-3d btn-white w-12 h-10 flex items-center justify-center">
-            <span id="sidebar-sound-icon" class="flex items-center justify-center"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
-          </button>
           <button id="sync-status-pill" type="button" title="Sync Status" class="flex items-center justify-center pt-0.5 opacity-85 active:scale-90 transition-transform cursor-pointer text-muted"><i data-lucide="cloud" class="w-4 h-4"></i></button>
         </div>
       </div>
@@ -59,7 +49,7 @@
 
     <!-- Main Column -->
     <main class="flex-1 min-w-0 px-3.5 pt-3 lg:px-0 lg:pt-0">
-      <!-- Minimal Mobile Parent Top Bar (ONLY shown in Parent Mode; Kid Mode uses Finch Stage ☰!) -->
+      <!-- Minimal Mobile Parent Top Bar (ONLY shown in Parent Mode; Kid Mode has #kid-top-bar) -->
       <header id="mobile-parent-header" class="hidden lg:hidden items-center justify-between gap-2 mb-3 px-1">
         <div class="flex items-center gap-2">
           <span class="flex items-center text-muted" id="mobile-theme-icon"><i data-lucide="shield" class="w-4 h-4"></i></span>
@@ -75,26 +65,22 @@
 
       <!-- Finch-Style Living Interactive Hero Stage + Compact Energy Bar -->
       <section id="child-hud" class="mb-3.5">
-        <div class="finch-stage">
-          <div class="finch-stage-bg stage-bg-nintendo relative h-56 sm:h-64 lg:h-72 w-full flex flex-col justify-between p-3 sm:p-4" data-bg-asset="watermarked_img_11975706977692050119">
-            <!-- Top Bar Overlaid Cleanly on Stage (Finch Style: ☰ + LV on left, ★ Coins on right) -->
-            <div class="flex items-center justify-between gap-2 z-10">
-              <div class="flex items-center gap-2">
-                <button id="open-menu-drawer-btn" type="button" aria-label="Menu" class="lg:hidden stage-pill w-10 h-10 rounded-2xl flex items-center justify-center font-bold text-base active:scale-95 transition-transform"><i data-lucide="menu" class="w-4 h-4"></i></button>
-                <button id="open-evo-armory-btn" type="button" title="Hero Evolution" class="stage-pill rounded-2xl px-2.5 h-10 flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-transform cursor-pointer">
-                  <span class="font-bold text-xs" style="color:var(--accent-2-dark);">LV.<span id="hud-level">1</span></span>
-                  <span id="hud-evo-pill" class="px-1.5 py-0.5 rounded-full bg-[#FF9600] text-[#1F1200] text-xs font-bold shadow-sm">I</span>
-                  <div class="hidden sm:block w-16 ml-1">
-                    <div class="h-1.5 rounded-full bg-[#E2DDD0] overflow-hidden">
-                      <div id="hud-xp-bar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:#58CC02;"></div>
-                    </div>
-                  </div>
-                </button>
+        <!-- Above the picture, so nothing covers the sky (the UFO has to be tapped there) -->
+        <div id="kid-top-bar" class="flex items-center gap-2 mb-2.5">
+          <button id="open-evo-armory-btn" type="button" title="Hero Evolution" class="stage-pill rounded-2xl px-2.5 h-10 flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-transform cursor-pointer">
+            <span class="font-bold text-xs" style="color:var(--accent-2-dark);">LV.<span id="hud-level">1</span></span>
+            <span id="hud-evo-pill" class="px-1.5 py-0.5 rounded-full bg-[#FF9600] text-[#1F1200] text-xs font-bold shadow-sm">I</span>
+            <div class="hidden sm:block w-16 ml-1">
+              <div class="h-1.5 rounded-full bg-[#E2DDD0] overflow-hidden">
+                <div id="hud-xp-bar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:#58CC02;"></div>
               </div>
-
-
             </div>
-
+          </button>
+          <span class="flex-1"></span>
+          <button id="kid-lang-btn" type="button" aria-label="Language / 语言" class="lg:hidden stage-pill h-10 px-3 rounded-2xl font-bold text-xs whitespace-nowrap active:scale-95 transition-transform">中文</button>
+        </div>
+        <div class="finch-stage">
+          <div class="finch-stage-bg stage-bg-nintendo relative h-56 sm:h-64 lg:h-72 w-full flex flex-col justify-end p-3 sm:p-4" data-bg-asset="watermarked_img_11975706977692050119">
             <!-- Stage Floor: Full-Body Transparent Game Sprites Standing Directly on the Ground! -->
             <div class="flex items-end justify-center gap-6 sm:gap-10 z-10 pb-0.5">
               <button id="stage-hero-btn" type="button" title="Tap Hero" class="relative focus:outline-none cursor-pointer flex flex-col items-center">
@@ -116,10 +102,10 @@
           </div>
 
           <!-- Clean Single-Currency C Coin Bar -->
-          <button id="coin-target-anchor" type="button" class="w-full flex items-center justify-center gap-2 border-b py-2.5 px-3 cursor-pointer active:opacity-85 transition-opacity" style="background:var(--surface-alt);border-color:var(--border);">
-            <img src="./c-coin.svg" alt="C Coin" class="w-6 h-6 shrink-0 inline-block">
-            <span id="hud-points" class="text-lg sm:text-xl font-bold tabular-nums">0</span>
-          </button>
+          <div id="coin-target-anchor" class="w-full flex items-center justify-evenly gap-2 border-b py-2.5 px-3 whitespace-nowrap" style="background:var(--surface-alt);border-color:var(--border);">
+            <span class="flex items-center gap-1.5"><img src="./c-coin.svg" alt="C Coin" class="w-6 h-6 shrink-0 inline-block"><span id="hud-points" class="text-lg sm:text-xl font-bold tabular-nums">0</span></span>
+            <span id="hud-worth" class="contents"></span>
+          </div>
 
           <div id="weekly-panel" class="px-3.5 py-2.5" style="background:var(--surface);">
             <div class="flex items-center justify-between gap-2 mb-1.5 text-xs font-bold whitespace-nowrap">
@@ -142,20 +128,6 @@
         </div>
       </section>
 
-      <!-- Unclaimed Loot Banner -->
-      <section id="loot-banner" class="hidden mb-4">
-        <button id="open-loot-btn" type="button" class="btn-3d btn-gold loot-pulse w-full p-4 flex items-center justify-between gap-3 text-left">
-          <div class="flex items-center gap-3">
-            <div class="w-14 h-14 shrink-0 chest-wobble flex items-center justify-center"><img data-asset="prop_chest" src="" alt="Loot Chest" class="w-full h-full object-contain" style="filter:drop-shadow(0 4px 6px rgba(0,0,0,0.3));"></div>
-            <div>
-              <p id="loot-banner-title" class="text-sm sm:text-base font-bold"></p>
-              <p id="loot-banner-sub" class="text-xs font-bold opacity-85"></p>
-            </div>
-          </div>
-          <span id="loot-banner-cta" class="px-3.5 py-2 rounded-xl text-white font-bold text-xs sm:text-sm shrink-0 shadow" style="background:var(--accent-1);">CLAIM!</span>
-        </button>
-      </section>
-
       <div id="view-container"></div>
     </main>
   </div>
@@ -165,39 +137,6 @@
     <div id="mobile-nav-items" class="max-w-lg mx-auto grid grid-cols-3 gap-1"></div>
   </nav>
 
-
-  <!-- DIALOG 6: Finch-Style Slide Menu (☰) -->
-  <dialog id="menu-drawer-dialog" aria-labelledby="menu-drawer-title">
-    <div class="pop-card p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="flex items-center justify-center w-8 h-8 rounded-lg surface-alt" id="drawer-theme-icon"><i data-lucide="gamepad-2" class="w-4 h-4"></i></span>
-          <div>
-            <h3 id="menu-drawer-title" class="text-lg font-bold leading-none">Caasi</h3>
-            <p id="drawer-theme-name" class="text-xs font-bold text-muted mt-0.5">Chad</p>
-          </div>
-        </div>
-        <button type="button" data-close-dialog="menu-drawer-dialog" class="w-9 h-9 rounded-xl surface-alt font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-
-      <!-- Quick Controls -->
-      <div class="grid grid-cols-2 gap-2.5">
-        <button id="drawer-lang-btn" type="button" class="btn-3d btn-white py-3 font-bold text-sm flex items-center justify-center gap-1.5">🌐 <span id="drawer-lang-text">中文 / EN</span></button>
-        <button id="drawer-sound-btn" type="button" class="btn-3d btn-white py-3 font-bold text-sm flex items-center justify-center gap-1.5">🔊 <span id="drawer-sound-text">SFX ON</span></button>
-      </div>
-
-      <!-- Owned Themes Quick Switcher -->
-      <div>
-        <p class="text-xs font-bold text-muted mb-2">My Themes / 切换主题</p>
-        <div id="drawer-themes-list" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- What coins are worth, filled by caasi-redeem.js -->
-      <div id="drawer-rates" class="p-3 rounded-2xl surface-alt border text-xs font-bold space-y-1"></div>
-
-      <button id="drawer-parent-btn" type="button" class="btn-3d btn-purple w-full py-3 font-bold text-sm flex items-center justify-center gap-2">☁️ Sync</button>
-    </div>
-  </dialog>
 
   <!-- DIALOG 1: Child Task Submission -->
   <dialog id="submit-dialog" aria-labelledby="submit-dialog-title">
@@ -499,19 +438,19 @@
     </div>
   </dialog>
 
-  <script src="./caasi-vendor.js?v=63"></script>
-  <script src="./caasi-assets.js?v=63"></script>
-  <script src="./caasi-data.js?v=63"></script>
-  <script src="./caasi-sound.js?v=63"></script>
-  <script src="./caasi-themes.js?v=63"></script>
-  <script src="./caasi-core.js?v=63"></script>
-  <script src="./caasi-ui.js?v=63"></script>
-  <script src="./caasi-edition.js?v=63"></script>
-  <script src="./caasi-redeem.js?v=63"></script>
-  <script src="./caasi-adaptive.js?v=63"></script>
-  <script src="./caasi-keeper.js?v=63"></script>
-  <script src="./caasi-weather.js?v=63"></script>
-  <script src="./caasi-kid.js?v=63"></script>
+  <script src="./caasi-vendor.js?v=64"></script>
+  <script src="./caasi-assets.js?v=64"></script>
+  <script src="./caasi-data.js?v=64"></script>
+  <script src="./caasi-sound.js?v=64"></script>
+  <script src="./caasi-themes.js?v=64"></script>
+  <script src="./caasi-core.js?v=64"></script>
+  <script src="./caasi-ui.js?v=64"></script>
+  <script src="./caasi-edition.js?v=64"></script>
+  <script src="./caasi-redeem.js?v=64"></script>
+  <script src="./caasi-adaptive.js?v=64"></script>
+  <script src="./caasi-keeper.js?v=64"></script>
+  <script src="./caasi-weather.js?v=64"></script>
+  <script src="./caasi-kid.js?v=64"></script>
   <script>caasiBooted();</script>
 
 </body>

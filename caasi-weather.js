@@ -26,7 +26,8 @@
     const l = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, e = (23.439 - 0.00000036 * d) * rad;
     const ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l));
     const h = (280.46062 + 360.98564737 * d + p.lon) * rad - ra; // hour angle
-    return { alt: Math.asin(Math.sin(p.lat * rad) * Math.sin(dec) + Math.cos(p.lat * rad) * Math.cos(dec) * Math.cos(h)) / rad, hour: Math.atan2(Math.sin(h), Math.cos(h)) / rad, dec };
+    const az = Math.atan2(-Math.cos(dec) * Math.sin(h), Math.sin(dec) * Math.cos(p.lat * rad) - Math.cos(dec) * Math.cos(h) * Math.sin(p.lat * rad)) / rad; // from north over east, afternoons are negative
+    return { az, alt: Math.asin(Math.sin(p.lat * rad) * Math.sin(dec) + Math.cos(p.lat * rad) * Math.cos(dec) * Math.cos(h)) / rad, hour: Math.atan2(Math.sin(h), Math.cos(h)) / rad, dec };
   }
   /** Sunrise and sunset of the solar day around ms. null where the sun does not rise or set that day. */
   function sunTimes(ms, p = place()) {
@@ -107,6 +108,16 @@
     if (m === 12 && day >= 12 && day <= 26) return 'santa';
     return holiday(ms) ? 'party' : '';
   }
+  /** National day: whose flag goes up behind the farmhouse */
+  const flagDay = (ms = Date.now()) => { const d = new Date(ms), k = (d.getMonth() + 1) * 100 + d.getDate(); return k === 1001 ? 'cn' : k === 126 ? 'au' : ''; };
+  /** How much snow lies on the farm, 0 to 1: what is measured there, or a guess for a cold winter place. Never in a Melbourne December. */
+  function snowCover(ms, p, w, falling) {
+    const m = new Date(ms).getUTCMonth(), winter = p.lat > 0 ? m === 11 || m < 2 : m > 4 && m < 8;
+    if (falling) return 1;
+    if (w && w.snow >= 0.01) return Math.min(1, 0.55 + w.snow * 2);
+    if (w) return winter && w.temp <= -3 ? 0.6 : 0;
+    return winter && Math.abs(p.lat) >= 50 ? 0.7 : 0; // no weather known
+  }
   /** What the scene needs to know right now. */
   function current(ms = Date.now()) {
     const p = place(), s = sunPosition(ms, p), w = data.weather && Math.abs(ms - data.weather.at) < STALE ? data.weather : null;
@@ -115,7 +126,7 @@
     const day = s.alt > -0.833, t = sunTimes(ms, p);
     let track = 0.5; // how far the sun or the moon is on its way across the sky
     if (t.rise && t.set) track = day ? (ms - t.rise) / (t.set - t.rise) : ((ms - t.set + DAY) % DAY) / (DAY - (t.set - t.rise));
-    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, hat: hat(ms) };
+    return { alt: s.alt, az: s.az, flag: flagDay(ms), track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, cover: snowCover(ms, p, w, snow), fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, hat: hat(ms) };
   }
 
   // ----- Sharing -----
@@ -141,10 +152,10 @@
   }
   async function askWeather() {
     const p = place();
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m`, { cache: 'no-store', referrerPolicy: 'no-referrer' });
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&hourly=snow_depth&forecast_hours=1`, { cache: 'no-store', referrerPolicy: 'no-referrer' });
     if (!res.ok) return false;
-    const c = (await res.json()).current || {};
-    const w = { at: Date.now(), code: c.weather_code, cloud: c.cloud_cover, rain: c.precipitation, wind: c.wind_speed_10m, temp: c.temperature_2m };
+    const all = await res.json(), c = all.current || {}, depth = Number(all.hourly && all.hourly.snow_depth && all.hourly.snow_depth[0]) || 0;
+    const w = { at: Date.now(), code: c.weather_code, cloud: c.cloud_cover, rain: c.precipitation, wind: c.wind_speed_10m, temp: c.temperature_2m, snow: depth };
     if (!okWeather(w)) return false;
     keep({ place: data.place, weather: w });
     return true;
@@ -212,7 +223,7 @@
     document.addEventListener('click', (e) => { if (e.target.closest('[data-sky-locate]')) { AudioEngine.tap(); locate(true); } });
   }
 
-  window.caasiSky = { current, sunTimes, moonPhase, holiday, fireworks, fired, hat, refresh, locate, get data() { return data; } };
+  window.caasiSky = { current, flagDay, snowCover, sunTimes, moonPhase, holiday, fireworks, fired, hat, refresh, locate, get data() { return data; } };
   const start = () => { if (!document.hidden) refresh(); };
   setInterval(start, CHECK);
   document.addEventListener('visibilitychange', start);

@@ -56,6 +56,7 @@ function loadState() {
     merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
     merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
     if (!merged.cloudSync.dbUrl) merged.cloudSync.dbUrl = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
+    if (merged.childTab === 'shop') merged.childTab = 'quests'; // a page of older versions
     // Fill fields missing from older saves; values edited by parents always win.
     // Tasks that came from the family's cloud stay exactly as they are there.
     if (Array.isArray(merged.tasks) && !merged.configUpdatedAt) {
@@ -963,7 +964,7 @@ function applyTheme(themeId) {
   document.documentElement.setAttribute('data-theme', t);
   document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-Hans';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', th.swatches[0]);
+  if (metaTheme && state.mode !== 'parent') metaTheme.setAttribute('content', th.swatches[0]);
   // Swap Home Stage backdrop & Home Hero character to match the active theme's full art style!
   const stageBgEl = document.querySelector('.finch-stage-bg');
   if (stageBgEl && th.stageImg) stageBgEl.style.backgroundImage = `url('${th.stageImg}')`;
@@ -1344,11 +1345,9 @@ function renderShell() {
     sbIcon.title = `Caasi · ${activeThemeObj.name}`;
   }
   document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;
-  const sbSoundIcon = document.getElementById('sidebar-sound-icon');
-  if (sbSoundIcon) sbSoundIcon.innerHTML = `<i data-lucide="${AudioEngine.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
   const sbLangText = document.getElementById('sidebar-lang-text');
   if (sbLangText) sbLangText.textContent = lang === 'en' ? '中' : 'EN';
-  document.getElementById('mobile-lang-btn').textContent = t.langToggle;
+  ['mobile-lang-btn', 'kid-lang-btn'].forEach((id) => { document.getElementById(id).textContent = t.langToggle; });
 
   document.getElementById('child-hud').classList.toggle('hidden', isParent);
   document.getElementById('mobile-mode-tag').textContent = isParent ? t.parentTag : t.kidTag;
@@ -1381,6 +1380,7 @@ function renderShell() {
       Juice.animateNumber(ptsEl, lastRenderedPoints, state.profile.currentPoints);
       lastRenderedPoints = state.profile.currentPoints;
     } else ptsEl.textContent = state.profile.currentPoints.toLocaleString();
+    if (window.coinWorth) document.getElementById('hud-worth').innerHTML = coinWorth();
 
     document.getElementById('weekly-panel').classList.toggle('hidden', state.childTab !== 'quests');
     document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''} left` : `还有 ${d} 天`))(7 - (familyDate().getDay() + 6) % 7)}`;
@@ -1397,17 +1397,11 @@ function renderShell() {
       document.getElementById(`${tier}-chest-status`).textContent = claimed ? '✓' : open ? `+${bonus}!` : '🔒';
     }
 
-    const lootBanner = document.getElementById('loot-banner');
     const gift = getPendingGift()?.gift;
     const hasGift = Boolean(gift);
-    lootBanner.classList.toggle('hidden', unclaimed.length === 0 && !hasGift);
-    document.getElementById('loot-banner-title').textContent = hasGift ? (lang === 'en' ? gift.bannerEn : gift.bannerZh) : t.lootBannerTitle(unclaimed.length);
-    document.getElementById('loot-banner-sub').textContent = hasGift ? (lang === 'en' ? gift.teaserEn : gift.teaserZh) : t.lootBannerSub;
-    document.getElementById('loot-banner-cta').textContent = t.lootBannerCta;
+    document.getElementById('stage-chest-btn').setAttribute('aria-label', hasGift ? (lang === 'en' ? gift.bannerEn : gift.bannerZh) : unclaimed.length ? t.chestsReady(unclaimed.length) : lang === 'en' ? 'Chest' : '宝箱');
     const chestReady = hasGift || unclaimed.length > 0 || (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) || (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400);
     document.getElementById('stage-chest-dot').classList.toggle('hidden', !chestReady);
-  } else {
-    document.getElementById('loot-banner').classList.add('hidden');
   }
 
   const mobParentHeader = document.getElementById('mobile-parent-header');
@@ -1419,7 +1413,6 @@ function renderShell() {
     { id: 'quests', label: lang === 'en' ? 'Quests' : '任务', emoji: '📋', icon: 'clipboard-list' },
     { id: 'review', label: lang === 'en' ? 'Today' : '今天', emoji: '🙋', icon: 'check-circle-2' },
     { id: 'themes', label: lang === 'en' ? 'Looks' : '换装', emoji: '🎨', icon: 'palette' },
-    { id: 'shop', label: lang === 'en' ? 'Prizes' : '换奖', emoji: '🎁', icon: 'shopping-bag' },
     { id: 'history', label: lang === 'en' ? 'My wins' : '成就', emoji: '🏆', icon: 'trophy' }
   ];
   const parentTabs = [
@@ -1440,7 +1433,7 @@ function renderShell() {
   `).join('');
 
   const mobNav = document.getElementById('mobile-nav-items');
-  mobNav.className = 'max-w-lg mx-auto grid gap-1 grid-cols-5';
+  mobNav.className = `max-w-lg mx-auto grid gap-1 ${isParent ? 'grid-cols-5' : 'grid-cols-4'}`;
   mobNav.innerHTML = activeTabs.map(tab => {
     const active = tab.id === currentTab;
     return `
@@ -1454,10 +1447,7 @@ function renderShell() {
   }).join('');
 
   renderMainView();
-  if (isParent && !sameView) {
-    const view = document.getElementById('view-container');
-    view.classList.remove('page-in', 'page-fade'); void view.offsetWidth; view.classList.add('page-fade');
-  }
+  if (isParent) document.getElementById('view-container').classList.remove('page-in'); // parents switch pages at once, without any fading
   drawIcons();
   if (sameView && prevScrollY > 0) {
     window.scrollTo(0, prevScrollY);
@@ -1485,10 +1475,10 @@ function boostPill(q) {
   return `<span class="caasi-adaptive-boost-pill text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15" style="color:#059669;">🔥 +${info.delta}</span>`;
 }
 
-// Views by tab. Quests, check-in and wins come from caasi-kid.js, the shop from caasi-redeem.js and the parent views from caasi-parent-oura.js and caasi-redeem.js,
+// Views by tab. Quests, check-in and wins come from caasi-kid.js and the parent views from caasi-parent-oura.js and caasi-redeem.js,
 // so a view whose file is not loaded yet is skipped; that file renders again when it arrives.
 const VIEWS = {
-  child: { quests: 'renderChildQuests', review: 'renderChildTodayReview', themes: 'renderChildThemes', shop: 'renderChildShop', other: 'renderChildHistory' },
+  child: { quests: 'renderChildQuests', review: 'renderChildTodayReview', themes: 'renderChildThemes', other: 'renderChildHistory' },
   parent: { approvals: 'renderParentApprovals', adhoc: 'renderParentAdhocAndAward', tasks: 'renderParentTasks', redeem: 'renderParentRedemptions', other: 'renderParentSettings' }
 };
 function renderMainView() {

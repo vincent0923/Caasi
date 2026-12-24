@@ -57,13 +57,9 @@ const I18N = {
     parentTag: 'Parent',
     openParentBtn: 'Parents\' Secret Door',
     backToKidBtn: 'Back to Kid Mode',
-    sfxOn: 'SFX ON',
-    sfxOff: 'Muted',
     langToggle: '中文',
     ptsUnit: 'coins',
-    lootBannerTitle: (n) => `${n} treasure chest${n > 1 ? 's' : ''} for you!`,
-    lootBannerSub: 'Mum & Dad said yes. Tap to open!',
-    lootBannerCta: 'OPEN!',
+    chestsReady: (n) => `${n} treasure chest${n > 1 ? 's' : ''} for you!`,
     tabsParent: { approvals: 'Stamp Desk', adhoc: 'Surprise Drop', tasks: 'Quest Board', redeem: 'Loot Claims', settings: 'Gear Room' },
     domains: { all: 'All Domains', housekeeping: '🏠 Housekeeping', study: '📚 Study', health: '💤 Health', adhoc: '⚡ Ad-hoc' },
     rarities: { all: 'All Rarities', legendary: '👑 Legendary · Prosocial', epic: '🟪 Epic · Upkeep/Helper', rare: '🟦 Rare · Self-Care', common: '⬜ Common · Fix-it' },
@@ -83,13 +79,9 @@ const I18N = {
     parentTag: '爸妈端',
     openParentBtn: '爸妈暗门 (6位密码)',
     backToKidBtn: '回到冒险世界',
-    sfxOn: '音效开',
-    sfxOff: '已静音',
     langToggle: 'EN',
     ptsUnit: '金币',
-    lootBannerTitle: (n) => `有 ${n} 个宝箱等你打开！`,
-    lootBannerSub: '爸爸妈妈点头了，点一下就开',
-    lootBannerCta: '打开！',
+    chestsReady: (n) => `有 ${n} 个宝箱等你打开！`,
     tabsParent: { approvals: '批奏折', adhoc: '随手发奖', tasks: '悬赏池', redeem: '发福利', settings: '机关房' },
     domains: { all: '全部', housekeeping: '🏠 整理家务', study: '📚 学习修炼', health: '💤 健康活力', adhoc: '⚡ 奇遇加餐' },
     rarities: { all: '全部稀有度', legendary: '👑 传说 · 帮家人做事', epic: '🟪 史诗 · 黄金坚持', rare: '🟦 稀有 · 自己的事自己做', common: '⬜ 普通 · 亡羊补牢' },
@@ -165,9 +157,8 @@ const BASE_THEME = {
 // 2. AUDIO & JUICE ENGINE
 // ==========================================
 const AudioEngine = {
-  ctx: null, muted: false,
+  ctx: null,
   ensure() {
-    if (this.muted) return null;
     if (!this.ctx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) this.ctx = new Ctx(); }
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return this.ctx;
@@ -176,9 +167,9 @@ const AudioEngine = {
   /** The samples come from caasi-sound.js. Short sounds have a few versions, so they never repeat exactly. */
   buffer(name, notes) {
     const versions = notes || ['fanfare', 'evolve'].includes(name) ? 1 : 3, n = 1 + Math.floor(Math.random() * versions);
-    const key = notes ? JSON.stringify(notes) : `${name}/${n}`;
+    const key = notes ? JSON.stringify(notes) : name.includes('/') ? name : `${name}/${n}`; // a name like plink/3 asks for one version
     if (!this.buffers.has(key)) {
-      const data = notes ? caasiSound.notes(notes) : caasiSound.make(name, n);
+      const data = notes ? caasiSound.notes(notes) : caasiSound.make(...key.split('/'));
       const buf = this.ctx.createBuffer(1, data.length, caasiSound.rate);
       buf.getChannelData(0).set(data);
       this.buffers.set(key, buf);
@@ -198,9 +189,19 @@ const AudioEngine = {
     this.start(name, th && th.sounds && th.sounds[name]); // a theme can bring its own notes in theme.json
     if (!this.warm) { this.warm = true; ['coin', 'submit', 'cluck', 'error', 'fanfare'].forEach((n, i) => setTimeout(() => this.buffer(n, THEMES[state?.profile?.activeTheme]?.sounds?.[n]), 400 + i * 150)); }
   },
-  /** Sounds the farm makes by itself: only once the user has touched the app, and never when muted. */
+  /** Taps on the farm: a soft music box that wanders over a scale, so even wild tapping sounds nice. */
+  plink() {
+    const now = performance.now(), gap = now - (this.lastPlink || -1e9);
+    if (gap < 70 || !window.caasiSound || !this.ensure()) return;
+    this.lastPlink = now;
+    this.note = this.note ?? 3;
+    const step = [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)], at = this.note + step;
+    this.note = at < 0 || at > 7 ? this.note - step : at;
+    this.start(`plink/${this.note + 1}`, null, gap < 400 ? 0.7 : 1);
+  },
+  /** Sounds the farm makes by itself: only once the user has touched the app. */
   ambient(name, volume = 1) {
-    if (!this.muted && window.caasiSound && this.ctx && this.ctx.state === 'running' && !document.hidden) this.start(name, null, volume);
+    if (window.caasiSound && this.ctx && this.ctx.state === 'running' && !document.hidden) this.start(name, null, volume);
   },
   tap() { this.play('tap'); },
   submit() { this.play('submit'); },

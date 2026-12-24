@@ -254,38 +254,10 @@
     window.renderShell();
   }
 
-  /* ===== 1. Kid Edition: Equivalent Value Showcase (NO Conversion UI) ===== */
-  window.renderDrawerRates = function () {
-    const lang = activeLang();
-    document.getElementById('drawer-rates').innerHTML = getEnabledAssets().map(a => `<div class="flex justify-between gap-2"><span>${a.icon} ${assetName(a, lang)}</span><span>${formatRateBadge(a, lang)}</span></div>`).join('');
-  };
-
-  window.renderChildShop = function (container) {
-    const lang = activeLang();
-    const pts = Number(state.profile.currentPoints) || 0;
-    const assets = getEnabledAssets();
-
-    container.innerHTML = `
-      <div class="space-y-3.5">
-        <h2 class="text-xl font-bold px-1">🎁 ${lang === 'en' ? 'You can get' : '现在可以换'}</h2>
-        <div class="grid ${['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-2 sm:grid-cols-3'][Math.min(3, assets.length)]} gap-3">
-          ${assets.map(a => {
-            const equivUnits = pts / a.coinsPerUnit;
-            const equivText = formatAssetValue(a, equivUnits, lang);
-            return `
-              <div class="pop-card p-4 flex flex-col items-center text-center gap-2">
-                <div class="kid-pic-big">${a.icon}</div>
-                <div class="text-sm font-bold">${assetName(a, lang)}</div>
-                <div class="text-3xl font-bold tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
-                <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-bold text-muted">${formatRateBadge(a, lang)}</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <p class="text-center text-sm font-bold text-muted">🙋 ${lang === 'en' ? 'Ask Mum or Dad when you want it' : '想换就跟爸爸妈妈说'}</p>
-      </div>
-    `;
+  /* ===== 1. Kid Edition: what the coins are worth, next to the coins (whole units, rounded down) ===== */
+  window.coinWorth = function () {
+    const lang = activeLang(), pts = Number(state.profile.currentPoints) || 0;
+    return getEnabledAssets().map((a) => `<span class="flex items-center gap-1 text-sm font-bold tabular-nums text-muted" title="${assetName(a, lang)}"><span class="text-lg leading-none" role="img" aria-label="${assetName(a, lang)}">${a.icon}</span>${formatAssetValue(a, Math.floor(pts / a.coinsPerUnit), lang)}</span>`).join('');
   };
 
   /* ===== 2. Parent Edition: Simplified Direct Redeem Panel ===== */

@@ -25,9 +25,11 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 ## Live scene
 `"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` use the same script; `style: "pixel"` draws it as pixel art.
 
-- `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused, visit, won, shown })`. It returns `set({ form, stage, caught, chase, loot, still, sky, ufo, show })`, `start()`, `heroTap()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused, visit, won, shown, woke })`. It returns `set({ form, stage, caught, chase, loot, still, hour, awake, sky, ufo, show })`, `start()`, `heroTap()`, `poke()`, `tap(x, y)`, `asleep()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `tap(x, y)` (css pixels) lets the thing at that place answer and returns its name. `poke()` counts every touch of the hero: three in a row and the keeper picks him up. `say(topic)` is only called after a tap or when the UFO comes; topics are `line, morning, sing, share, care, won` (`SAYINGS` in `caasi-keeper.js`).
+- `hour` is the family's time (22 to 6 asleep, 6 to 8 can be woken, 8 awake). `awake` lists who was woken this morning, `woke(id)` reports a new one.
 - `ufo: true` lets the saucer come once; the scene calls `visit()` when it is there and `won()` when it was chased away. `show: 1 | 2` asks for one fireworks show; `shown()` is called when it starts.
-- `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9).
+- `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9): `alt` and `az` place the sun (the picture looks west), `cover` is lying snow, `flag` is `cn`, `au` or empty.
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
 - Without WebGL the theme shows its still pictures and the portrait.
 

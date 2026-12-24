@@ -1,27 +1,29 @@
-const CACHE_NAME = 'caasi-v63';
+const CACHE_NAME = 'caasi-v64';
 const ASSET_CACHE = 'caasi-assets-v1';
+const FONT_CACHE = 'caasi-fonts-v1';
 const THEME_CACHE = 'caasi-themes-v1'; // themes have their own versions and survive app updates
 const CORE = [
   './',
   './index.html',
   './parent.html',
-  './styles.css?v=63',
-  './vendor.css?v=63',
-  './caasi-vendor.js?v=63',
-  './caasi-assets.js?v=63',
-  './caasi-data.js?v=63',
-  './caasi-sound.js?v=63',
-  './caasi-themes.js?v=63',
-  './caasi-core.js?v=63',
-  './caasi-ui.js?v=63',
-  './caasi-edition.js?v=63',
-  './caasi-redeem.js?v=63',
-  './caasi-parent-oura.js?v=63',
-  './caasi-adaptive.js?v=63',
-  './caasi-keeper.js?v=63',
-  './caasi-weather.js?v=63',
-  './caasi-kid.js?v=63',
-  './caasi-parent-tools.js?v=63',
+  './styles.css?v=64',
+  './vendor.css?v=64',
+  './caasi-boot.js?v=64',
+  './caasi-vendor.js?v=64',
+  './caasi-assets.js?v=64',
+  './caasi-data.js?v=64',
+  './caasi-sound.js?v=64',
+  './caasi-themes.js?v=64',
+  './caasi-core.js?v=64',
+  './caasi-ui.js?v=64',
+  './caasi-edition.js?v=64',
+  './caasi-redeem.js?v=64',
+  './caasi-parent-oura.js?v=64',
+  './caasi-adaptive.js?v=64',
+  './caasi-keeper.js?v=64',
+  './caasi-weather.js?v=64',
+  './caasi-kid.js?v=64',
+  './caasi-parent-tools.js?v=64',
   './manifest.webmanifest',
   './manifest-parent.webmanifest',
   './icon-c-coin.svg',
@@ -33,12 +35,18 @@ const CORE = [
   './chad/icon-parent-512.png'
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME), version = CACHE_NAME.replace('caasi-', '');
+    await cache.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })));
+    // Right after a release the server can still hand out old pages. Then this fails, the old version stays, and the browser tries again.
+    for (const u of ['./', './index.html', './parent.html']) if (!(await (await cache.match(u)).text()).includes(`caasi-core.js?${version.replace('v', 'v=')}`)) { await caches.delete(CACHE_NAME); throw new Error(`${u} is not ${version} yet`); }
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => ![CACHE_NAME, ASSET_CACHE, THEME_CACHE].includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ![CACHE_NAME, ASSET_CACHE, THEME_CACHE, FONT_CACHE].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -61,16 +69,33 @@ async function themeFile(request, url) {
     return (await cache.match(request, { ignoreSearch: true })) || Response.error();
   }
 }
+// The app opens from what is stored on the device, without asking the server first. All files of a version are stored
+// together when it is installed, so they always fit. The browser looks for a new sw.js at every start; the new version
+// is fetched in the background and the page reloads once (caasi-ui.js).
+const files = new Set(CORE.map((u) => new URL(u, self.location.href).href));
+async function appFile(request, url) {
+  const page = request.mode === 'navigate' || url.pathname.endsWith('.html');
+  if (page || files.has(url.href)) {
+    const hit = await (await caches.open(CACHE_NAME)).match(request, { ignoreSearch: page });
+    if (hit) return hit;
+  }
+  try {
+    const res = await fetch(request, { cache: 'no-cache' });
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(page ? url.origin + url.pathname : request, copy)); }
+    return res;
+  } catch (err) { return (await caches.match(request, { ignoreSearch: page })) || Response.error(); }
+}
+async function font(request) {
+  const cache = await caches.open(FONT_CACHE), hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) cache.put(request, res.clone());
+  return res;
+}
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
+  if (['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) { e.respondWith(font(e.request)); return; }
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/themes/')) { e.respondWith(themeFile(e.request, url)); return; }
-  e.respondWith(
-    fetch(e.request, { cache: 'no-cache' }).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
-      return res;
-    }).catch(() => caches.match(e.request))
-  );
+  e.respondWith(url.pathname.includes('/themes/') ? themeFile(e.request, url) : appFile(e.request, url));
 });

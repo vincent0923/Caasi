@@ -2,6 +2,23 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v64 (2026-12-25)
+- Kid home: the buttons moved from the sky to a row above the picture, so they no longer cover the UFO. The UFO also has a bigger target.
+- The menu is gone: one button changes the language, themes are changed under Looks, and sound is always on.
+- The yellow "treasure chests for you" banner is gone; the red mark on the golden egg is enough.
+- Wild tapping on the farm: a new move starts only when the last one is over, the chest takes one tap until its card is open, and extra taps only ring a soft music box.
+- **Opens at once.** The app starts from the files on the device and updates in the background; before, it asked the server for every file first. While the page is built, Chad rocks in his egg. A half-finished release can no longer mix two versions.
+- **The farm answers taps.** Trees, clouds, pumpkins, windmill, lantern, barn, fire, grass, moon and all animals react. A tap on a chicken: Joe feeds them. Three taps on the same one: he picks it up and strokes it. The milk can: he brings water. The fire at night: guitar or marshmallows, and a piece for the chickens.
+- **Joe is quiet.** He mostly stands or strolls and never starts to talk. Tap him to ask: what should I do now, what did I do well, what can I do more of, what do you do all day.
+- **Night.** From 22:00 Joe is in the house and the animals sleep and dream; taps do not wake them. From 6:00 a tap wakes them, at 8:00 they wake up alone.
+- **Sky.** Twelve skies between dawn and night. The picture looks west: the sun grows, turns yolk orange and sinks behind the hills, sunrise is behind us, and shadows follow the sun. The moon is smaller, in the middle, and shows its real phase. Darker nights with warm light from the farmhouse, a campfire, snow on roofs and trees in a cold winter.
+- The Chinese flag on 1 October and the Australian flag on 26 January.
+- Chad moves softly: the twitching is gone (it came from two movements fighting each other).
+- Today: tick boxes on every card, and the send bar is always there. Prizes tab removed; coins, minutes and pocket money are in one line.
+- The straw boxes are gone, and changing a theme no longer flashes a big Chad.
+- Parent app: pages change at once. The fading and the red bar at the top (the status bar took the colour of an old theme for a moment) are gone.
+- Pairing a kid device: a "Connect" button shows until it is paired; later, hold the app icon for 1.5 seconds.
+
 ## v63 (2026-12-25)
 - **Sync no longer depends on device clocks.** Devices take the time from the database; every save is newer than the version it was made on; two devices never use the same version number. Fixed with it:
   - A change on a device with a slow clock was undone by an older copy, and coins earned right after a calibration or reset got lost.

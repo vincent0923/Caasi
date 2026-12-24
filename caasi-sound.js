@@ -94,7 +94,25 @@
       [523, 659, 784, 1046].forEach((f, i) => pluck(o, t + 0.68 + i * 0.03, f, 1, 0.45, 0.8)); crow(o, t + 0.74, 0.75, 0.95); return room(o, 0.22);
     },
     // The farm
+    /** One key of a music box, n = 1..8 on a scale where any two notes fit together. */
+    plink(n) { const o = make(0.9), f = [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637][(n - 1) % 8]; strike(o, 0, [[f, 0.7, 1], [f * 2.01, 0.35, 0.18], [f * 5.4, 0.06, 0.14]], 0.6, 0.03); return room(o, 0.14); },
     cluck() { const o = make(0.6), f = rnd(380, 500), n = 1 + floor(rand() * 3); let t = 0; for (let i = 0; i < n; i++) { bok(o, t, f * rnd(0.94, 1.06), rnd(0.07, 0.1), 0.8); t += rnd(0.11, 0.17); } return room(o, 0.12); },
+    crow() { const o = make(1.5); crow(o, 0, 0.8, 0.85); return room(o, 0.16); },
+    peep() { const o = make(0.42); const n = 1 + floor(rand() * 2); for (let i = 0; i < n; i++) { const f = rnd(2500, 3100); whistle(o, i * 0.13, 0.1, line([0, f * 0.8], [0.04, f * 1.15], [0.1, f * 0.85]), (t) => hump(0.1, 0.012, 0.05)(t) * 0.5, 0.04); } return room(o, 0.12); },
+    chirp() { const o = make(0.9); for (let i = 0; i < 5; i++) { const f = rnd(3000, 4200), t = i * 0.13 + rnd(0, 0.03); whistle(o, t, 0.08, line([0, f], [0.03, f * 1.25], [0.08, f * 0.9]), (x) => hump(0.08, 0.01, 0.04)(x) * 0.45, 0.03); } return room(o, 0.2); },
+    moo() { const o = make(1.5); voice(o, 0, 1.25, line([0, 118], [0.25, 172], [0.8, 160], [1.25, 112]), [[line([0, 280], [0.3, 560], [1.25, 330]), 90, 1], [flat(980), 150, 0.4], [flat(2300), 260, 0.12]], (t) => hump(1.25, 0.16, 0.4)(t) * 0.8, { rough: 0.02, breath: 0.06 }); return room(o, 0.25, 1.4); },
+    ribbit() { const o = make(0.6); for (const t0 of [0, 0.2]) voice(o, t0, 0.15, line([0, 150], [0.15, 230]), [[line([0, 600], [0.15, 1300]), 120, 1], [flat(2200), 200, 0.4]], (t) => hump(0.15, 0.02, 0.05)(t) * (0.55 + 0.45 * sin(t * 260)), { rough: 0.04 }); return room(o, 0.12); },
+    snore() { const o = make(1.9); air(o, 0, 0.8, line([0, 260], [0.8, 420]), 2.4, (t) => hump(0.8, 0.3, 0.25)(t) * 0.5 * (0.7 + 0.3 * sin(t * 120))); whistle(o, 0.95, 0.7, line([0, 620], [0.7, 480]), (t) => hump(0.7, 0.15, 0.35)(t) * 0.16, 0.3); return room(o, 0.14); },
+    rustle() { const o = make(0.6); for (let i = 0; i < 16; i++) { const f = rnd(2800, 6200); air(o, rand() * 0.42, 0.05, flat(f), 1.4, (t) => exp(-t * 70) * rnd(0.3, 0.8)); } return o; },
+    thock() { const o = make(0.35); strike(o, 0, [[rnd(210, 260), 0.16, 1], [560, 0.07, 0.45], [980, 0.04, 0.2]], 0.8, 0.15); return room(o, 0.1); },
+    knock() { const o = make(0.6); for (const t of [0, 0.15, 0.3]) strike(o, t, wood(rnd(250, 290)), 0.7, 0.3); return room(o, 0.22); },
+    plop() { const o = make(0.6); for (const [t, f] of [[0, 330], [0.09, 520], [0.17, 430]]) whistle(o, t, 0.09, line([0, f], [0.09, f * 2.3]), (x) => hump(0.09, 0.006, 0.05)(x) * 0.5, 0.05); return room(o, 0.18); },
+    crackle() { const o = make(0.5); for (let i = 0; i < 9; i++) { const t = rand() * 0.38; air(o, t, 0.02, flat(rnd(1500, 4200)), 1.5, (x) => exp(-x * 320) * rnd(0.3, 1)); if (i % 3 === 0) strike(o, t, wood(rnd(380, 700)), 0.35, 0.3); } return room(o, 0.1); },
+    strum() { // four soft chords on the old guitar by the fire
+      const o = make(5.4); [[131, 196, 262, 330], [98, 196, 247, 392], [110, 165, 262, 330], [87, 175, 262, 349]].forEach((c, b) => [0, 1, 2, 3, 2, 1].forEach((n, i) => { const t = b * 1.2 + i * 0.2 + rnd(0, 0.012); pluck(o, t, c[n] * 1, 1.1, i ? 0.4 : 0.55, 0.45); if (!i) pluck(o, t + 0.02, c[3], 1.1, 0.3, 0.45); })); return room(o, 0.24);
+    },
+    boing() { const o = make(0.35); whistle(o, 0, 0.18, line([0, 320], [0.18, 720]), (t) => hump(0.18, 0.01, 0.1)(t) * 0.5, 0.03); return room(o, 0.1); },
+    sparkle() { const o = make(1.5); [2093, 2349, 2637, 3136, 3520].forEach((f, i) => strike(o, i * 0.07, [[f, 0.8 - i * 0.06, 1], [f * 2.02, 0.3, 0.15]], 0.5, 0.02)); return room(o, 0.25); },
     squawk() { const o = make(0.75); const l = cackle(o, 0, rnd(520, 640), 0.8); cackle(o, l * 0.85, rnd(560, 700), 0.7); return room(o, 0.14); },
     coo() { const o = make(0.7); voice(o, 0, 0.55, (t) => 330 + 60 * sin((t / 0.55) * PI) + 14 * sin(t * 150), [[flat(620), 110, 1], [flat(1500), 200, 0.25], [flat(2600), 300, 0.1]], (t) => hump(0.55, 0.1, 0.2)(t) * 0.7, { rough: 0.02, breath: 0.08 }); return room(o); },
     grumble() { const o = make(0.8); const f = rnd(95, 120); voice(o, 0, 0.62, (t) => f * (1 + 0.25 * sin(t * 13) + 0.2 * exp(-t * 9)), [[(t) => 480 + 220 * sin(t * 19), 100, 1], [(t) => 1150 + 350 * sin(t * 19 + 1), 150, 0.7], [flat(2500), 260, 0.3]], (t) => hump(0.62, 0.03, 0.12)(t) * (0.65 + 0.35 * sin(t * 26)) * 0.9, { rough: 0.05, breath: 0.12 }); return room(o); },
@@ -132,10 +150,10 @@
   }
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
-  const LOUD = { tap: 0.3, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  const LOUD = { tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
-    make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](), LOUD[name] || 0.55); },
+    make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || 0.55); },
     notes(list, n = 1) { seed = n * 7919; return finish(notes(list), min(0.55, max(...list.map((x) => x[4] || 0.15)) * 3.4)); }
   };
 })();

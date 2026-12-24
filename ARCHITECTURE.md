@@ -38,7 +38,6 @@ Where the live version of a function comes from:
 | --- | --- | --- |
 | `renderShell` | core | wrapped by edition, redeem, parent-oura, keeper, kid |
 | `renderChildQuests`, `renderChildTodayReview`, `renderChildHistory` | kid | – |
-| `renderChildShop` | redeem | – |
 | `renderParentApprovals`, `renderParentAdhocAndAward`, `renderParentSettings` | parent-oura | – |
 | `renderParentTasks` | parent-oura | wrapped by adaptive, keeper, weather, parent-tools (each fills its own sub page) |
 | `renderParentRedemptions` | redeem | – |
@@ -136,9 +135,10 @@ Prices in force are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints
 
 ## 6. Caching and updates
 
-- `caasi-v<N>`: app shell, network first with cache fallback; old versions are deleted on activate.
+- `caasi-v<N>`: app shell, **cache first**, so the app opens without waiting for the server. All files of a version are stored together at install; the install fails (and is tried again) while the server still hands out pages of an older version. Old versions are deleted on activate.
+- `caasi-fonts-v1`: Google Fonts, cache first. The page does not wait for them.
 - `caasi-assets-v1`: image bundle, kept across versions. On first run it is extracted from an old `index.html` pinned to commit `442df65` on raw.githubusercontent.com. **Rewriting git history or renaming the repo can break images on new devices.**
-- On open and on return to the foreground, `autoCheckAppVersion()` compares `APP_VER` with `CACHE_NAME` in the live `sw.js` and reloads if they differ, once per version per session. If a release leaves the two out of step, clients reload needlessly, so always bump with `tools/release.mjs`.
+- On open and on return to the foreground, `autoCheckAppVersion()` compares `APP_VER` with `CACHE_NAME` in the live `sw.js` and reloads if they differ, once per version per session. If a release leaves the two out of step, clients reload needlessly, so always bump with `tools/release.mjs`. It waits until the new service worker has stored its files; `controllerchange` calls it again.
 - Tapping the `vXX` badge forces a cloud pull, clears the shell cache and reloads.
 
 ## 7. Themes
@@ -173,7 +173,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 
 ## 11. Start and update
 
-Both pages start with `<html class="booting">`, a cover styled in the page head. `caasiBooted()` (`caasi-ui.js`) removes it when the theme list, styles and the live scene are ready; a timer in the head removes it after 9 seconds in any case. Only `caasiCheckVersion` reloads for an update, once. A new service worker alone does not.
+Both pages load `caasi-boot.js` in the head: it adds the class `booting` and a cover with Chad rocking in his egg. `caasiBooted()` (`caasi-ui.js`) removes it as soon as the page is drawn; only the very first start also waits for the theme list. After 9 seconds it goes in any case. The farm is built after that; until it is ready the stage shows the same egg (`is-loading`, `caasiEgg()`). The automatic update shows the cover too, with a line of text. Parent pages change without any animation.
 
 ## 12. Notifications
 

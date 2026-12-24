@@ -78,6 +78,7 @@
   // The theme brings the scene: a script that draws the farm and lets everybody act (tools/theme-art/scene3d.js).
   // The app tells it the mood. The buttons follow the figures on the picture.
   const host = add('div', 'scene-live', stageEl);
+  add('div', 'scene-wait', stageEl).innerHTML = window.caasiEgg ? caasiEgg() : '';
   const keeperBtn = add('button', 'keeper-actor hidden', stageEl);
   keeperBtn.id = 'stage-keeper-btn'; keeperBtn.type = 'button';
   const ufoBtn = add('button', 'keeper-actor ufo-actor hidden', stageEl);
@@ -89,16 +90,20 @@
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
-  // What he says about the visitor from space, by mood: [Chinese, English]
-  const UFO_LINES = {
+  // What he says besides the lines of the theme, by mood: [Chinese, English], or lists to choose from
+  const SAYINGS = {
     ufo: [['那是什么呀？', 'What is that?'], ['它在找吃的吗？', 'Is it hungry too?'], ['谁来抢我的鸡？', 'Who wants my chicken?']],
     fight: [['离我的鸡远一点！', 'Hands off my hens!'], ['走开！吃我一石头！', 'Shoo! Have a rock!'], ['那是我的晚餐！', 'That is MY dinner!']],
+    morning: [['早上好！睡得真香。', 'Good morning! I slept well.'], ['早……有早饭吗？', 'Morning... any breakfast?'], ['早啊，小鸡……', 'Morning, little chicken...']],
+    sing: [['♪ 小鸡小鸡，咯咯哒… ♪', '♪ Cluck, cluck, little star ♪'], ['♪ 肚子饿，咕噜噜… ♪', '♪ Rumble, rumble, tummy ♪'], ['♪ 嘿嘿嘿… ♪', '♪ Heh heh heh ♪']],
+    share: [['来，分你一块棉花糖！', 'Here, have some marshmallow!'], ['这块是我的。', 'This one is mine.'], ['吃吧，吃胖点……', 'Eat up, eat up...']],
+    care: [[['乖乖，我在呢。', '羽毛真软呀。', '摸摸头，不怕不怕。', '今天过得好吗，小家伙？', '你是我的小宝贝。'], ['I am right here, little one.', 'Your feathers are so soft.', 'There, there.', 'Did you have a nice day?', 'You are so dear to me.']], [['嗯……抱着真暖和。', '我不会吃你的……真的。'], ['Mmm... so warm to hold.', 'I will not eat you... I promise.']], [['乖乖别动……'], ['Hold still...']]],
     won: [['大家都安全啦！', 'Everyone is safe!'], ['哼，别再来了！', 'And stay away!'], ['哈！跑得真快！', 'Ha! Look at it run!']]
   };
   function say(topic = 'line', ms = 2600) {
     if (!scene) return;
     const k = scene.caught ? scene.th.scene.keeper.caught : keeperSheet();
-    keeperBubble.textContent = UFO_LINES[topic] ? L(...UFO_LINES[topic][scene.stage - 1]) : pick(en() ? k.linesEn : k.linesZh);
+    keeperBubble.textContent = SAYINGS[topic] ? [L(...SAYINGS[topic][scene.stage - 1])].flatMap((x) => (Array.isArray(x) ? pick(x) : x))[0] : pick(en() ? k.linesEn : k.linesZh);
     keeperBubble.classList.remove('hidden');
     clearTimeout(say.timer);
     say.timer = setTimeout(() => keeperBubble.classList.add('hidden'), ms);
@@ -108,10 +113,11 @@
     Object.assign(el.style, { width: `${Math.round(w)}px`, height: `${Math.round(h)}px`, transform: `translate(${Math.round(b.x - w / 2)}px, ${Math.round(b.y - h)}px)` });
   }
   function layout(at) {
-    follow(keeperBtn, at.man, 0.6); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
+    keeperBtn.style.visibility = at.man ? '' : 'hidden'; // asleep in the house
+    if (at.man) follow(keeperBtn, at.man, 0.6); else keeperBubble.classList.add('hidden'); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
     ufoBtn.classList.toggle('hidden', !at.ufo);
-    if (at.ufo) follow(ufoBtn, at.ufo, 2.2);
-    if (keeperBubble.offsetWidth) {
+    if (at.ufo) { const h = Math.max(72, at.ufo.h * 1.4); follow(ufoBtn, { x: at.ufo.x, y: at.ufo.y + (h - at.ufo.h) / 2, h }, 1.6); } // it moves and small fingers miss, so the target is bigger than the saucer
+    if (at.man && keeperBubble.offsetWidth) {
       const half = keeperBubble.offsetWidth / 2 + 6;
       const beside = at.guest == null ? 0 : (at.guest > at.man.x ? -1 : 1) * (half - 14); // do not cover the saucer
       const x = Math.max(half, Math.min(stageEl.clientWidth - half, at.man.x + beside));
@@ -162,7 +168,13 @@
     Juice.celebrate(icon, L(zh, eng), `🥚 ${L('彩蛋奖励', 'Easter egg')} +${EGG} C`);
     renderShell(); checkEvolutionUnlock(prevLevel);
   }
+  // Who was woken by a tap this morning, so nobody is back in bed when the app is opened again
+  const AWAKE = 'caasi_awake', morning = () => familyDate().toDateString();
+  const woken = () => { try { const w = JSON.parse(localStorage.getItem(AWAKE)); return w && w.day === morning() ? w.who : []; } catch (e) { return []; } };
+  const woke = (id) => { try { localStorage.setItem(AWAKE, JSON.stringify({ day: morning(), who: [...new Set([...woken(), id])] })); } catch (e) {} };
+  const hourNow = () => { const d = familyDate(); return d.getHours() + d.getMinutes() / 60; };
   const mood = () => ({
+    hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
     ufo: ufoDue(), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -171,7 +183,7 @@
     if (live) [live, live.old].forEach((l) => { if (l && l.play) l.play.destroy(); });
     live = null;
     ufoBtn.classList.add('hidden');
-    stageEl.classList.remove('is-live', 'is-flat');
+    stageEl.classList.remove('is-live', 'is-flat', 'is-loading');
     keeperBubble.classList.add('hidden');
     [heroBtn, chestBtn, keeperBtn].forEach((el) => el.removeAttribute('style'));
   }
@@ -179,22 +191,34 @@
   async function startLive(old) {
     const mine = { src: scene.th.scene.live, play: null, old };
     live = mine;
+    if (!old) stageEl.classList.add('is-loading'); // no still picture of Chad flashes up while the scene is prepared
     try {
-      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say, visit: ufoCame, won: ufoBeaten, shown: () => window.caasiSky.fired(), sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
+      // The page comes first and its cover fades out: building the farm keeps a phone busy for a moment
+      const html = document.documentElement.classList;
+      if (html.contains('booting')) { while (html.contains('booting')) await new Promise((r) => setTimeout(r, 40)); await new Promise((r) => setTimeout(r, 260)); }
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say, visit: ufoCame, won: ufoBeaten, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
       mine.play = play;
       play.set(mood()); play.start();
       if (old) { old.play.destroy(); mine.old = null; }
-      stageEl.classList.add('is-live');
+      stageEl.classList.remove('is-loading'); stageEl.classList.add('is-live');
       // Phones may take the graphics memory away while the app is in the background
       play.lost.then(() => { if (live !== mine) return; stopLive(); if (losses++ < 5) renderKeeper(); });
     } catch (e) { // no 3D on this device, or offline before the first download: the still pictures stay
       console.warn('keeper', e);
-      if (live === mine) { if (old) live = old; else stageEl.classList.add('is-flat'); }
+      if (live === mine) { if (old) live = old; else { stageEl.classList.remove('is-loading'); stageEl.classList.add('is-flat'); } }
     }
   }
   ufoBtn.addEventListener('click', () => { if (live && live.play && live.play.ufoTap && live.play.ufoTap()) { Juice.vibrate([20, 30, 40]); ufoBtn.classList.add('hidden'); } });
   heroBtn.addEventListener('click', () => { if (live && live.play) live.play.heroTap(); });
+  heroBtn.addEventListener('pointerdown', () => { if (live && live.play && live.play.poke) live.play.poke(); }); // every tap counts, also the quick ones
+  window.stageAsleep = () => Boolean(live && live.play && live.play.asleep && live.play.asleep());
+  // Everything else in the picture answers a tap too (see tap() in the scene)
+  stageEl.addEventListener('click', (e) => {
+    if (!live || !live.play || !live.play.tap || e.target.closest('button')) return;
+    const r = stageEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (live.play.tap(x, y)) { const ring = add('i', 'stage-tapped', stageEl); ring.style.left = `${x}px`; ring.style.top = `${y}px`; setTimeout(() => ring.remove(), 400); }
+  });
 
   function renderKeeper() {
     const th = THEMES[document.documentElement.dataset.theme];
@@ -223,7 +247,57 @@
     }
   }
 
-  // Tapping him explains what is going on
+  // Tapping him starts a little talk. The child asks, he answers from what is really in the app.
+  const QUESTIONS = [['todo', '📋', '我现在该做什么？', 'What should I do now?'], ['well', '🌟', '我最近哪里做得好？', 'What did I do well?'], ['more', '🌱', '还有什么可以多做一点？', 'What can I do more of?'], ['day', '🐔', '你白天都在干嘛？', 'What do you do all day?']];
+  const DAY_TALK = [
+    ['早上我打开鸡舍的门，数一数小鸡，再给它们倒水。你点一下水壶，我就去加水！', 'In the morning I open the barn, count the chickens and give them water. Tap the milk can and I will fetch some!'],
+    ['我喂鸡，也抱抱它们。小鸡被轻轻摸一摸，就不害怕了。你多点几下一只鸡，我就把它抱起来。', 'I feed the chickens and I cuddle them. A chicken that is stroked gently feels safe. Tap one a few times and I will pick it up.'],
+    ['我修篱笆，摘苹果，还要盯着天上，防着飞碟来偷鸡！', 'I mend the fence, pick apples and watch the sky, in case a UFO comes for my hens!'],
+    ['天黑了我就点起篝火，弹弹吉他，烤棉花糖。Chad 总能分到一块。晚上十点我就睡觉。', 'When it gets dark I light the fire, play my guitar and toast marshmallows. Chad always gets a piece. At ten I go to bed.'],
+    ['说实话？大部分时间我就站在这里，看看云，听听小鸡叫。挺好的！', 'To be honest? Mostly I stand here, watch the clouds and listen to the chickens. I like it!']
+  ];
+  let told = Math.floor(Math.random() * DAY_TALK.length);
+  const daysAgo = (s) => dayNo(familyNow()) - dayNo(s.createdAt), quote = (q) => L(`「${taskTitle(q)}」`, `"${taskTitle(q)}"`);
+  /** What went well in the last seven days: what was done most often, and what an adult wrote about it */
+  function wentWell() {
+    const n = new Map(), note = state.submissions.find((s) => s && s.parentNote && ['approved_unclaimed', 'claimed'].includes(s.status) && daysAgo(s) < 7);
+    state.submissions.forEach((s) => { if (s && ['approved_unclaimed', 'claimed'].includes(s.status) && daysAgo(s) < 7) n.set(s.taskId, (n.get(s.taskId) || 0) + 1); });
+    const top = [...n].map(([id, times]) => ({ q: state.tasks.find((x) => x.id === id), times })).filter((x) => x.q).sort((a, b) => b.times - a.times).slice(0, 3);
+    return { top, note: note ? note.parentNote : '' };
+  }
+  /** Can be claimed now, but was not done for a week: important ones first, then the longest pause */
+  function couldDoMore() {
+    const last = {}; state.submissions.forEach((s) => { if (s && DONE.includes(s.status)) last[s.taskId] = Math.max(last[s.taskId] || 0, new Date(s.createdAt).getTime()); });
+    const c = conf() || DEFAULT_KEEPER, now = familyNow();
+    return state.tasks.filter((q) => q.enabled !== false && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q) && now - (last[q.id] || 0) > 7 * 86400000)
+      .sort((a, b) => Number(isImportant(b, c)) - Number(isImportant(a, c)) || (last[a.id] || 0) - (last[b.id] || 0));
+  }
+  function answer(topic) {
+    const k = getKeeperState(), man = scene.th.scene.keeper, s = keeperSheet(), c = conf() || DEFAULT_KEEPER;
+    let list = [], text;
+    if (topic === 'hello') text = L('嘿，小朋友！想聊点什么？', 'Hey there! What shall we talk about?');
+    else if (topic === 'todo') {
+      list = getKeeperTasks().slice(0, 3);
+      const coins = Math.max(0, Number(c.fine) || 0);
+      if (!list.length && k.stage === 1 && !k.caught) list = state.tasks.filter((q) => q.enabled !== false && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q) && !state.submissions.some((x) => x && x.taskId === q.id && x.status === 'pending')).sort((a, b) => Number(Boolean(b.deadlineType && b.deadlineType !== 'none')) - Number(Boolean(a.deadlineType && a.deadlineType !== 'none'))).slice(0, 3);
+      text = !list.length ? L('今天能做的重点任务你都做完了，谢谢你！', 'You did every important quest you can do today. Thank you!') : k.caught ? L(man.caught.sayZh, man.caught.sayEn) : L(s.sayZh, s.sayEn);
+      text = text.replace('{tasks}', () => list.slice(0, 2).map(quote).join(L('和', ' or ')));
+      if (k.caught && coins) text += L(` 在那之前，每天要交 ${coins} C！`, ` Until then it costs ${coins} coins a day!`);
+    } else if (topic === 'well') {
+      const { top, note } = wentWell();
+      text = top.length ? L('我都看见啦！这七天你做了：', 'I saw it all! In the last seven days you did: ') + top.map(({ q, times }) => `${q.icon || '⭐'} ${quote(q)}${times > 1 ? L(` ${times} 次`, ` ${times} times`) : ''}`).join(L('，', ', ')) + L('。', '.') : L('这几天我还没看到新的。做完一件，爸妈点头以后再来问我！', 'Nothing new these days. Do one thing, and when Mum or Dad says yes, ask me again!');
+      if (note) text += L(` 爸妈还写了：“${note}”`, ` Mum or Dad wrote: "${note}"`);
+    } else if (topic === 'more') {
+      list = couldDoMore().slice(0, 3);
+      text = list.length ? L('这几件有一个星期没做了，挑一件试试？', 'These have been waiting for a week. Pick one and try?') : L('每件事你这个星期都做过了！', 'You did every one of them this week!');
+    } else { told = (told + 1) % DAY_TALK.length; text = L(...DAY_TALK[told]); }
+    document.getElementById('keeper-meter-bar').style.width = `${Math.round(k.mood)}%`;
+    dlg.querySelector('.keeper-meter').setAttribute('aria-label', L(`心情 ${Math.round(k.mood)}%`, `Mood ${Math.round(k.mood)}%`));
+    document.getElementById('keeper-say').textContent = text;
+    const button = (cls, key, value, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn-3d ${cls} w-full py-3 px-3 font-bold text-sm`; b.dataset[key] = value; b.textContent = label; return b; };
+    document.getElementById('keeper-tasks').replaceChildren(...list.map((q) => button('btn-green', 'keeperGoto', q.id, `${q.icon || '⭐'} ${taskTitle(q)} ➔`)));
+    document.getElementById('keeper-ask').replaceChildren(...QUESTIONS.filter(([id]) => id !== topic).map(([id, icon, zh, eng]) => button('btn-white', 'keeperAsk', id, `${icon} ${L(zh, eng)}`)));
+  }
   const dlg = add('dialog', '', document.body);
   dlg.id = 'keeper-dialog';
   dlg.setAttribute('aria-labelledby', 'keeper-name');
@@ -233,31 +307,21 @@
     <div class="keeper-meter mt-2" role="img"><span>😈</span><div><i id="keeper-meter-bar"></i></div><span>😊</span></div>
     <p id="keeper-say" class="text-sm font-bold mt-3 p-3 rounded-2xl surface-alt"></p>
     <div id="keeper-tasks" class="space-y-2 mt-3"></div>
+    <div id="keeper-ask" class="space-y-2 mt-3"></div>
     <button type="button" data-keeper-close class="btn-3d btn-white w-full py-3 mt-3 font-bold text-sm"></button></div>`;
   keeperBtn.addEventListener('click', () => {
     if (!scene) return;
-    const k = getKeeperState(), man = scene.th.scene.keeper, s = keeperSheet(), c = conf();
-    AudioEngine.tap(); Juice.vibrate(20);
-    const list = getKeeperTasks().slice(0, 3);
-    const names = list.slice(0, 2).map((q) => L(`「${taskTitle(q)}」`, `"${taskTitle(q)}"`));
-    const coins = Math.max(0, Number(c.fine) || 0);
-    let text = !list.length ? L('今天能做的重点任务你都做完了，谢谢你！', 'You did every important quest you can do today. Thank you!') : k.caught ? L(man.caught.sayZh, man.caught.sayEn) : L(s.sayZh, s.sayEn);
-    text = text.replace('{tasks}', () => names.join(L('和', ' or ')));
-    if (k.caught && coins) text += L(` 在那之前，每天要交 ${coins} C！`, ` Until then it costs ${coins} coins a day!`);
+    const s = keeperSheet();
+    Juice.vibrate(20);
     document.getElementById('keeper-face').src = s.portrait;
     document.getElementById('keeper-name').textContent = en() ? s.nameEn : s.nameZh;
-    document.getElementById('keeper-meter-bar').style.width = `${Math.round(k.mood)}%`;
-    dlg.querySelector('.keeper-meter').setAttribute('aria-label', L(`心情 ${Math.round(k.mood)}%`, `Mood ${Math.round(k.mood)}%`));
-    document.getElementById('keeper-say').textContent = text;
-    document.getElementById('keeper-tasks').replaceChildren(...list.map((q) => {
-      const b = add('button', 'btn-3d btn-green w-full py-3 px-3 font-bold text-sm', dlg);
-      b.type = 'button'; b.dataset.keeperGoto = q.id; b.textContent = `${q.icon || '⭐'} ${taskTitle(q)} ➔`;
-      return b;
-    }));
-    dlg.querySelector('[data-keeper-close]').textContent = L('知道啦！', 'OK, OK!');
+    dlg.querySelector('[data-keeper-close]').textContent = L('拜拜！', 'Bye!');
+    if (scene.stage === 1 && !scene.caught) answer('hello'); else answer('todo'); // in trouble he comes to the point
     dlg.showModal();
   });
   dlg.addEventListener('click', (e) => {
+    const topic = e.target.closest('[data-keeper-ask]')?.dataset.keeperAsk;
+    if (topic) { AudioEngine.tap(); answer(topic); return; }
     const id = e.target.closest('[data-keeper-goto]')?.dataset.keeperGoto;
     if (!id && !e.target.closest('[data-keeper-close]')) return;
     AudioEngine.tap();

@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v63';
+  const APP_VER = 'v64';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -383,7 +383,7 @@
   async function forceRefreshPwaAndFirebase(customMsg, isAuto = false) {
     const lang = activeLang();
     const msg = customMsg || (lang === 'en' ? 'Syncing Firebase & refreshing PWA...' : '正在刷新 Firebase 数据与最新 PWA 版本…');
-    if (isAuto) { document.documentElement.dataset.boot = msg; document.documentElement.classList.add('booting'); } else if (typeof showToast === 'function') showToast(msg, 'info');
+    if (isAuto) { document.getElementById('boot-text').textContent = msg; document.documentElement.classList.add('booting'); } else if (typeof showToast === 'function') showToast(msg, 'info');
     try {
       if (typeof getCloudEndpoint === 'function' && getCloudEndpoint() && typeof pullFromCloud === 'function') {
         await Promise.race([
@@ -394,9 +394,9 @@
     } catch (e) {}
     if (!isAuto) { try { sessionStorage.removeItem('caasi_auto_reloaded_v'); } catch (e) {} }
     try {
-      if ('caches' in window) {
+      if ('caches' in window && !isAuto) { // an update has already stored its files
         const keys = await caches.keys();
-        await Promise.all(keys.filter(k => !['caasi-assets-v1', 'caasi-themes-v1'].includes(k)).map(k => caches.delete(k)) /* themes have their own versions */);
+        await Promise.all(keys.filter(k => !['caasi-assets-v1', 'caasi-themes-v1', 'caasi-fonts-v1'].includes(k)).map(k => caches.delete(k)) /* themes have their own versions */);
       }
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
@@ -555,6 +555,16 @@
     dlg.showModal();
   }
 
+  /** The pairing dialog is for parents, so a paired kid does not see a button for it */
+  function longPressForPairing(btn) {
+    let timer = 0, done = false;
+    const stop = () => clearTimeout(timer);
+    btn.addEventListener('pointerdown', () => { stop(); done = false; timer = setTimeout(() => { done = true; Juice.vibrate(30); openKidSyncModal(); }, 1500); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => btn.addEventListener(n, stop));
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('click', (e) => { if (done && btn.contains(e.target)) { done = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
+
   function openKidSyncModal() {
     let dlg = document.getElementById('kid-sync-dialog');
     if (!dlg) {
@@ -637,8 +647,8 @@
       sbIcon.innerHTML = `<img src="${coinSrc}" alt="Caasi" class="w-8 h-8 rounded-lg"><span class="caasi-icon-ver-badge">${APP_VER}</span>`;
     }
 
-    const menuBtn = document.getElementById('open-menu-drawer-btn');
-    if (menuBtn && menuBtn.parentElement) {
+    const kidBar = document.getElementById('kid-top-bar');
+    if (kidBar) {
       let mobIconBtn = document.getElementById('mobile-app-icon-refresh-btn');
       if (!mobIconBtn) {
         mobIconBtn = document.createElement('button');
@@ -646,7 +656,22 @@
         mobIconBtn.type = 'button';
         mobIconBtn.setAttribute('data-caasi-refresh-trigger', '1');
         mobIconBtn.className = 'lg:hidden caasi-icon-ver-wrap stage-pill w-10 h-10 rounded-2xl active:scale-95 transition-transform';
-        menuBtn.parentElement.insertBefore(mobIconBtn, menuBtn);
+        kidBar.prepend(mobIconBtn);
+        if (IS_KID_APP) longPressForPairing(mobIconBtn);
+      }
+      // Only a device that is not paired yet shows this; later a long press on the icon opens the same dialog
+      let pairBtn = document.getElementById('kid-pair-btn');
+      if (IS_KID_APP && !pairBtn) {
+        pairBtn = document.createElement('button');
+        pairBtn.id = 'kid-pair-btn';
+        pairBtn.type = 'button';
+        pairBtn.className = 'lg:hidden stage-pill rounded-2xl px-2.5 h-10 font-bold text-xs active:scale-95 transition-transform';
+        pairBtn.addEventListener('click', () => { AudioEngine.tap(); openKidSyncModal(); });
+        kidBar.insertBefore(pairBtn, document.getElementById('kid-lang-btn'));
+      }
+      if (pairBtn) {
+        pairBtn.textContent = activeLang() === 'en' ? '☁️ Connect' : '☁️ 连接';
+        pairBtn.classList.toggle('hidden', Boolean(getCloudEndpoint()));
       }
       mobIconBtn.title = refreshTip;
       mobIconBtn.innerHTML = `<img src="${coinSrc}" alt="Caasi" class="w-7 h-7 rounded-lg"><span class="caasi-icon-ver-badge">${APP_VER}</span>`;
@@ -671,7 +696,7 @@
 
     let quickParentBtn = document.getElementById('parent-quick-return-btn');
     if (IS_PARENT_APP && !isParent) {
-      if (!quickParentBtn && menuBtn && menuBtn.parentElement) {
+      if (!quickParentBtn && kidBar) {
         quickParentBtn = document.createElement('button');
         quickParentBtn.id = 'parent-quick-return-btn';
         quickParentBtn.type = 'button';
@@ -684,26 +709,11 @@
           AudioEngine.tap();
           renderShell();
         });
-        menuBtn.parentElement.insertBefore(quickParentBtn, menuBtn.nextSibling);
+        kidBar.insertBefore(quickParentBtn, document.getElementById('kid-lang-btn'));
       }
       if (quickParentBtn) quickParentBtn.classList.remove('hidden');
     } else if (quickParentBtn) {
       quickParentBtn.classList.add('hidden');
-    }
-
-    const drawerBtn = document.getElementById('drawer-parent-btn');
-    if (drawerBtn) {
-      const lang = activeLang();
-      if (IS_KID_APP) {
-        const synced = Boolean(getCloudEndpoint());
-        drawerBtn.className = `btn-3d ${synced ? 'btn-green' : 'btn-blue'} w-full py-3 font-bold text-sm flex items-center justify-center gap-2`;
-        drawerBtn.textContent = synced
-          ? (lang === 'en' ? 'Firebase Sync (Connected)' : 'Firebase 云端同步（已联机）')
-          : (lang === 'en' ? 'Setup Firebase Sync' : '设置 Firebase 云端同步');
-      } else if (IS_PARENT_APP) {
-        drawerBtn.className = 'btn-3d btn-purple w-full py-3 font-bold text-sm flex items-center justify-center gap-2';
-        drawerBtn.textContent = '🛡️ 切回家长端 / Parent Mode';
-      }
     }
 
     localizeRenderedLedger();
@@ -813,31 +823,12 @@
       return;
     }
 
-    if (e.target.closest('#drawer-parent-btn')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const drawer = document.getElementById('menu-drawer-dialog');
-      if (drawer && drawer.open) drawer.close();
-      if (IS_KID_APP) openKidSyncModal();
-      else if (IS_PARENT_APP) {
-        state.mode = 'parent';
-        saveState(false);
-        AudioEngine.tap();
-        window.renderShell();
-      }
-      return;
-    }
-
     if (e.target.closest('#sync-status-pill') && IS_KID_APP) {
       e.preventDefault();
       e.stopImmediatePropagation();
       AudioEngine.tap();
       openKidSyncModal();
       return;
-    }
-
-    if (e.target.closest('#open-menu-drawer-btn')) {
-      setTimeout(applyEditionUI, 0);
     }
 
     if (e.target.closest('#copy-pair-link-btn') && IS_PARENT_APP) {
@@ -906,6 +897,9 @@
       if (!match) return;
       const remoteVer = match[1];
       if (remoteVer && remoteVer !== APP_VER) {
+        // The new service worker first stores all files; its arrival (controllerchange) calls this again and then the page reloads
+        const reg = navigator.serviceWorker && navigator.serviceWorker.controller ? await navigator.serviceWorker.getRegistration() : null;
+        if (reg) { await reg.update().catch(() => {}); if (reg.installing || reg.waiting) return; }
         try {
           if (sessionStorage.getItem('caasi_auto_reloaded_v') === remoteVer) return;
           sessionStorage.setItem('caasi_auto_reloaded_v', remoteVer);

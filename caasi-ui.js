@@ -195,7 +195,6 @@ function openNextLootModal() {
   document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `+${adj} extra from Mum & Dad` : `爸妈多给了 +${adj}`) : (adj < 0 ? `Adjusted ${adj}` : '');
   document.getElementById('loot-dialog').showModal();
 }
-document.getElementById('open-loot-btn').addEventListener('click', (e) => { AudioEngine.tap(); openChestSlowly(e.currentTarget.querySelector('img')); });
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
   if (activeGiftId) { claimGift(THEMES[activeGiftId]); return; }
   const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
@@ -614,58 +613,41 @@ function toggleRoleLanguage() {
 }
 document.getElementById('sidebar-lang-btn').addEventListener('click', toggleRoleLanguage);
 document.getElementById('mobile-lang-btn').addEventListener('click', toggleRoleLanguage);
-function toggleSound() { AudioEngine.muted = !AudioEngine.muted; if (!AudioEngine.muted) AudioEngine.tap(); renderShell(); }
-document.getElementById('sidebar-sound-btn').addEventListener('click', toggleSound);
+document.getElementById('kid-lang-btn').addEventListener('click', toggleRoleLanguage);
 
 // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
 const heroPhrasesEn = ['Let\'s go!', '🚀 Here we go!', '⭐ Ready', 'One more quest!'];
 const heroPhrasesZh = ['出发冒险', '🚀 冲呀', '⭐ 准备好了', '再做一个任务'];
-document.getElementById('stage-hero-btn').addEventListener('click', () => {
+// Kids tap like a machine gun: every tap rings softly, but a new move starts only when the last one is over
+const stageBusy = {};
+function stageOnce(what, ms) { const now = performance.now(); if (now < (stageBusy[what] || 0)) return false; stageBusy[what] = now + ms; return true; }
+document.querySelector('.finch-stage-bg').addEventListener('click', (e) => { if (!e.target.closest('.ufo-actor')) AudioEngine.plink(); }, true);
+document.getElementById('stage-hero-btn').addEventListener('click', (e) => {
+  if (!stageOnce('hero', 1500)) { e.stopImmediatePropagation(); return; } // also keeps the live scene quiet (caasi-keeper.js)
+  const asleep = Boolean(window.stageAsleep && window.stageAsleep());
   const av = document.getElementById('stage-hero-avatar');
   const bubble = document.getElementById('hero-speech-bubble');
   av.classList.remove('hero-jump');
   void av.offsetWidth;
   av.classList.add('hero-jump');
   const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
-  AudioEngine.play(th.scene ? 'cluck' : 'coin');
   Juice.vibrate(15);
   const list = activeLang() === 'en' ? (th.phrasesEn || heroPhrasesEn) : (th.phrasesZh || heroPhrasesZh);
-  bubble.textContent = list[Math.floor(Math.random() * list.length)];
+  bubble.textContent = asleep ? '💤' : list[Math.floor(Math.random() * list.length)];
   bubble.classList.remove('hidden');
   setTimeout(() => { av.classList.remove('hero-jump'); }, 500);
   setTimeout(() => { bubble.classList.add('hidden'); }, 1500);
 });
 
 document.getElementById('stage-chest-btn').addEventListener('click', (e) => {
-  AudioEngine.tap();
   const hasLoot = Boolean(getPendingGift()) || state.submissions.some(s => s.status === 'approved_unclaimed');
   if (hasLoot) { openChestSlowly(e.currentTarget); return; }
   if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { hintHold(document.getElementById('silver-chest-btn')); return; }
   if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { hintHold(document.getElementById('gold-chest-btn')); return; }
-  showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦', 'gold');
+  if (stageOnce('chest', 3000)) showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦', 'gold');
 });
 
 
-// Finch ☰ Menu Drawer
-function openMenuDrawer() {
-  const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
-  const lang = activeLang();
-  document.getElementById('drawer-theme-icon').textContent = th.emoji;
-  document.getElementById('drawer-theme-name').textContent = th.name;
-  document.getElementById('drawer-lang-text').textContent = lang === 'en' ? '切换中文' : 'English';
-  document.getElementById('drawer-sound-text').textContent = AudioEngine.muted ? T().sfxOff : T().sfxOn;
-  document.getElementById('drawer-themes-list').innerHTML = state.profile.unlockedThemes.map(tid => {
-    const item = THEMES[tid]; if (!item) return '';
-    const act = state.profile.activeTheme === tid;
-    return `<button type="button" data-equip-theme="${tid}" class="btn-3d px-3 py-1.5 text-xs font-bold flex items-center gap-1 ${act ? 'btn-gold' : 'btn-white'}"><span>${item.emoji}</span><span>${lang === 'en' ? item.shortEn : item.shortZh}</span></button>`;
-  }).join('');
-  window.renderDrawerRates();
-  document.getElementById('menu-drawer-dialog').showModal();
-}
-document.getElementById('open-menu-drawer-btn').addEventListener('click', () => { AudioEngine.tap(); openMenuDrawer(); });
-document.getElementById('drawer-lang-btn').addEventListener('click', () => { toggleRoleLanguage(); openMenuDrawer(); });
-document.getElementById('drawer-sound-btn').addEventListener('click', () => { toggleSound(); openMenuDrawer(); });
-document.getElementById('coin-target-anchor').addEventListener('click', () => { AudioEngine.tap(); state.childTab = 'shop'; renderShell(); });
 
 document.getElementById('open-evo-armory-btn')?.addEventListener('click', () => { AudioEngine.tap(); openEvoArmoryModal(); });
 document.getElementById('close-evo-armory-btn')?.addEventListener('click', () => { AudioEngine.tap(); document.getElementById('evo-armory-dialog').close(); });
@@ -699,19 +681,11 @@ if ('serviceWorker' in navigator) {
     }).catch(() => {});
   });
 }
-// The cover (class "booting", styled in the page head) hides the half-built page. It goes when the current theme,
-// its styles, pictures and the live scene are ready, or after a few seconds whatever happens.
+// The cover (caasi-boot.js) hides the half-built page. It goes as soon as the page is drawn. Themes and the family's data
+// are looked up behind it, and the farm shows its own egg until it is ready. Only the very first start has to wait for a theme.
 window.caasiBooted = async function () {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const until = async (ready, ms) => { for (let left = ms; left > 0 && !ready(); left -= 50) await wait(50); };
-  const stage = document.querySelector('.finch-stage-bg'), hero = document.querySelector('#stage-hero-avatar img'), th = () => THEMES[document.documentElement.dataset.theme];
-  try {
-    await Promise.race([window.checkThemes(), wait(2500)]);
-    if (state.mode === 'child') {
-      await until(() => !(th() && th().scene) || stage.matches('.is-live, .is-flat'), 3500);
-      await until(() => hero.complete, 800);
-    }
-  } catch (e) { console.warn('boot', e); }
+  try { if (Object.keys(THEMES).length < 2) await Promise.race([window.checkThemes(), wait(4000)]); } catch (e) { console.warn('boot', e); }
   await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 300); });
   document.documentElement.classList.remove('booting');
 };

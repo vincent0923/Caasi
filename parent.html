@@ -6,69 +6,56 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
   <title>Caasi 家长端</title>
-  <meta name="theme-color" content="#2563EB">
+  <meta name="theme-color" content="#F6F5F2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Caasi 家长">
   <link rel="icon" type="image/png" href="./chad/icon-parent-192.png">
-  <style>
-    /* Cover while the page is being built or updated (removed by caasiBooted in caasi-ui.js) */
-    html.booting, html.booting body { background: #0F1115 !important; }
-    html.booting body { opacity: 0; pointer-events: none; }
-    html.booting::before { content: ''; position: fixed; inset: 0; z-index: 99999; background: #0F1115 url('./chad/icon-parent-192.png') center / 112px no-repeat; }
-    html.booting::after { content: attr(data-boot); position: fixed; left: 0; right: 0; top: calc(50% + 76px); z-index: 99999; text-align: center; font: 600 15px system-ui, sans-serif; color: #C9CED8; }
-  </style>
-  <script>document.documentElement.classList.add('booting'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 9000);</script>
   <script>window.CAASI_APP_EDITION = 'parent';</script>
+  <script src="./caasi-boot.js?v=64"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=63">
-  <link rel="stylesheet" href="./vendor.css?v=63">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="./styles.css?v=64">
+  <link rel="stylesheet" href="./vendor.css?v=64">
   <link rel="manifest" href="./manifest-parent.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-parent-192.png">
 </head>
 <body>
-  <div id="parent-boot-loader" class="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
-    <img src="./chad/icon-parent-192.png" alt="Caasi 家长版" class="w-16 h-16 rounded-2xl">
-    <p class="text-sm font-semibold text-muted">正在进入 Caasi 家长版…</p>
-  </div>
   <script>
   (async function bootParentEdition() {
     window.CAASI_APP_EDITION = 'parent';
     try {
-      const res = await fetch('./index.html', { cache: 'no-cache' });
+      const res = await fetch('./index.html');
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
       doc.body.querySelectorAll('script').forEach(s => s.remove());
       document.body.innerHTML = doc.body.innerHTML;
       const scripts = [
-        './caasi-vendor.js?v=63',
-        './caasi-assets.js?v=63',
-        './caasi-data.js?v=63',
-        './caasi-sound.js?v=63',
-        './caasi-themes.js?v=63',
-        './caasi-core.js?v=63',
-        './caasi-ui.js?v=63',
-        './caasi-edition.js?v=63',
-        './caasi-redeem.js?v=63',
-        './caasi-parent-oura.js?v=63',
-        './caasi-adaptive.js?v=63',
-        './caasi-keeper.js?v=63',
-        './caasi-weather.js?v=63',
-        './caasi-kid.js?v=63',
-        './caasi-parent-tools.js?v=63'
+        './caasi-vendor.js?v=64',
+        './caasi-assets.js?v=64',
+        './caasi-data.js?v=64',
+        './caasi-sound.js?v=64',
+        './caasi-themes.js?v=64',
+        './caasi-core.js?v=64',
+        './caasi-ui.js?v=64',
+        './caasi-edition.js?v=64',
+        './caasi-redeem.js?v=64',
+        './caasi-parent-oura.js?v=64',
+        './caasi-adaptive.js?v=64',
+        './caasi-keeper.js?v=64',
+        './caasi-weather.js?v=64',
+        './caasi-kid.js?v=64',
+        './caasi-parent-tools.js?v=64'
       ];
-      for (const src of scripts) {
-        await new Promise((resolve, reject) => {
+      await Promise.all(scripts.map((src) => new Promise((resolve, reject) => { // fetched together, run in this order
           const s = document.createElement('script');
           s.src = src;
           s.async = false;
           s.onload = resolve;
           s.onerror = reject;
           document.body.appendChild(s);
-        });
-      }
+        })));
       window.caasiBooted();
     } catch (err) {
       document.documentElement.classList.remove('booting');
