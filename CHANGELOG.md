@@ -2,6 +2,11 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v57 (2026-12-24)
+- **Chad is a gift in the chest**: the kid opens the chest, claims him for free, and the theme is applied at once. Kids who already use Chad keep him.
+- **Health tasks pay less when repeated**, so meals cannot be farmed. The 2nd time in a day pays half, the 3rd and later a quarter. Each of the last 6 days a task was done takes off another 5% (up to 30%). Counted per task; rejected requests and parent awards do not count. The kid sees the reason, and parents keep seeing the full price.
+- Today's Review shows the live price even when the Adaptive Engine is off.
+
 ## v56 (2026-12-24)
 - "Clear 1 Zone" is replaced by one daily task per room: "I kept the TV Room free from my mess today" (100 C, once a day). The old task is disabled, not deleted.
 - New zones: Dad's Room and Mum's Room.

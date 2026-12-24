@@ -282,7 +282,7 @@
     if (q.isHomeworkLadder && typeof origGetLiveTaskPoints === 'function') {
       return origGetLiveTaskPoints(q);
     }
-    return getAdaptiveTaskInfo(q).livePoints;
+    return applyRepeat(q, getAdaptiveTaskInfo(q).livePoints);
   };
 
   // Hook Firebase pushToCloud / pullFromCloud + Realtime SSE so parent changes reflect on child immediately
@@ -445,7 +445,7 @@
           const q = (state.tasks || []).find(x => x.id === tid);
           if (!q) return;
           const info = getAdaptiveTaskInfo(q);
-          if (!info.active || info.delta <= 0) return;
+          if (!info.active || info.delta <= 0 || getRepeatInfo(q).mult < 1) return;
           const ptsSpan = el.querySelector('.tabular-nums');
           if (ptsSpan && !el.querySelector('.caasi-adaptive-boost-pill')) {
             const pill = document.createElement('span');
@@ -481,7 +481,7 @@
             : dailyTasks[idx];
           if (!q) return;
           const info = getAdaptiveTaskInfo(q);
-          if (!info.active) return;
+          if (!info.active || getRepeatInfo(q).mult < 1) return;
           const firstPts = btn.querySelector('.text-muted span');
           if (firstPts && typeof cCoinImg === 'function') {
             const badge = info.delta > 0
@@ -559,6 +559,7 @@
             </button>
           </div>
         </div>
+        <p class="text-xs text-muted">${lang === 'en' ? '🔁 Always on for health tasks: 2nd time in a day pays half, 3rd and later a quarter. Each recent day it was done takes off 5% (up to 30%).' : '🔁 健康类任务一直自动递减：同一任务当天第 2 次半价，第 3 次起 1/4；最近 6 天每做过一天再少 5%（最多少 30%）。'}</p>
       </div>
     `;
   }

@@ -152,7 +152,7 @@ const pushes = [];
     eq('check-in sends a notification', pushes.some((p) => /Today's Review/.test(p.message)), true);
 
     // Redeem and ledger
-    await kid.evaluate(() => { openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); });
+    await kid.evaluate(() => { state.profile.chadGiftClaimed = true; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); });
     await settle(kid);
     await dad.evaluate(() => pullFromCloud(true, true));
     await dad.evaluate(() => { state.parentTab = 'redeem'; renderShell(); document.querySelector('[data-custom-redeem-input="asset_2"]').value = 1; });
@@ -196,7 +196,7 @@ const pushes = [];
     const nine = Date.parse('2027-01-04T10:00:00Z');
     const bed = (at, status) => kid.evaluate(([iso, st]) => state.submissions.unshift({ id: 'B' + iso, taskId: 'DDL-03', taskTitle: 'Bed', status: st, rarity: 'rare', finalPoints: 100, createdAt: iso }), [new Date(at).toISOString(), status]);
     const streak = () => kid.evaluate(() => { renderShell(); return state.profile.bedtimeStreak; });
-    const claim = () => kid.evaluate(() => { openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); return state.ledger.filter((i) => i.id.startsWith('L-STR5-')).length; });
+    const claim = () => kid.evaluate(() => { state.profile.chadGiftClaimed = true; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); return state.ledger.filter((i) => i.id.startsWith('L-STR5-')).length; });
     const bonuses = [];
     for (let n = 0; n < 5; n++) {
       const at = nine + n * DAY + (n === 2 ? DAY / 24 * 10 : 0);
@@ -397,7 +397,7 @@ const pushes = [];
       const p = computeAdaptiveProposal({ mode: 'retroactive', strength });
       const lim = ADAPTIVE_STRENGTH_PRESETS[strength];
       const moved = [...p.boosted, ...p.cooled];
-      return [p.boosted.length > 0, p.cooled.some((x) => x.taskId === 'RAR-02'), moved.filter((x) => x.points > x.basePoints * lim.maxMult + 0.01 || x.points < x.basePoints * lim.minMult - 0.01).length, moved.some((x) => x.taskId === 'ZONE-car')];
+      return [p.boosted.length > 0, p.cooled.some((x) => x.taskId === 'RAR-02') && p.cooled.some((x) => x.taskId === 'HLT-MILK'), moved.filter((x) => x.points > x.basePoints * lim.maxMult + 0.01 || x.points < x.basePoints * lim.minMult - 0.01).length, moved.some((x) => x.taskId === 'ZONE-car')];
     }));
     eq('adjustments go the right way, stay in limits and skip new tasks', res, Array(3).fill([true, true, 0, false]));
 
@@ -445,8 +445,15 @@ const pushes = [];
     await kid.evaluate(() => pullFromCloud(true, false));
     await kid.evaluate(() => { state.childTab = 'themes'; state.shopSubTab = 'themes'; renderShell(); });
     const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src'), state.profile.currentPoints]);
-    eq('current theme, form and points stay, Chad is free', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join())], ['minecraft', '1,chad,nintendo,minecraft']);
-    await kid.locator('#view-container [data-equip-theme="chad"]').evaluate((b) => b.click());
+    eq('Chad waits in the chest, nothing else changes', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden')), await kid.locator('#view-container [data-open-gift]').count()], ['minecraft', '1,nintendo,minecraft', true, 1]);
+    await kid.locator('#stage-chest-btn').evaluate((b) => b.click());
+    if (process.env.SHOT_DIR) { await shot(kid, 'gift'); }
+    await kid.locator('#claim-loot-confirm-btn').evaluate((b) => b.click());
+    await settle(kid);
+    const saved = dbGet(['starquest_families', 'CHAD_kids', 'kid_1']).profile;
+    eq('claiming is free, applies at once and is saved', [saved.activeTheme, saved.chadGiftClaimed, saved.currentPoints, await kid.locator('#loot-dialog').evaluate((d) => d.open), await kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden'))], ['chad', true, 900, false, false]);
+    await kid.evaluate(() => pullFromCloud(true, true));
+    eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'minecraft'; renderShell(); const r = [state.profile.chadGiftClaimed, state.profile.unlockedThemes.includes('chad')]; state.profile.activeTheme = 'chad'; renderShell(); return r; }), [true, true]);
     eq('Chad starts at the form for the level', await look(), ['chad', './chad/chad-6.png', 900]);
     const levels = [0, 2, 3, 6, 10, 15, 20, 30, 40, 50, 99];
     eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad').tier), levels), [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
@@ -476,6 +483,36 @@ const pushes = [];
     eq('parent screens keep their own look', await dad.evaluate(() => { renderShell(); return [state.profile.activeTheme, document.documentElement.dataset.theme]; }), ['chad', 'nintendo']);
   }
 
+  async function repeatTests() {
+    dbSet(['starquest_families', 'EAT'], { updatedAt: 1, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] });
+    const kid = await device('eat kid', '', 'EAT');
+    const res = await kid.evaluate(() => {
+      state.mode = 'child';
+      const meal = { id: 'MEAL', icon: '🍚', title: '吃完饭', titleEn: 'Finish meal', domain: 'health', rarity: 'common', stars: 1, zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'none', max: 0 }, addedAt: 0 };
+      const chore = { ...meal, id: 'CHORE', domain: 'housekeeping' };
+      state.tasks.unshift(meal, chore);
+      const add = (taskId, daysAgo, more = {}) => state.submissions.push({ id: `${taskId}-${daysAgo}-${Math.random()}`, taskId, status: 'claimed', initiatedBy: 'child', createdAt: new Date(new Date().setDate(new Date().getDate() - daysAgo)).toISOString(), ...more });
+      const out = { first: getLiveTaskPoints(meal) };
+      add('MEAL', 0, { status: 'rejected' }); add('MEAL', 0, { initiatedBy: 'parent' }); add('MEAL', 7);
+      out.ignored = getLiveTaskPoints(meal);
+      const series = [];
+      for (let n = 0; n < 3; n++) { add('MEAL', 0); add('CHORE', 0); series.push(getLiveTaskPoints(meal)); }
+      out.sameDay = series;
+      out.chore = getLiveTaskPoints(chore);
+      state.submissions.length = 0;
+      for (let d = 1; d <= 6; d++) { add('MEAL', d); add('MEAL', d); }
+      out.daily = getLiveTaskPoints(meal);
+      state.mode = 'parent'; out.parent = getLiveTaskPoints(meal); state.mode = 'child';
+      state.childTab = 'quests'; renderShell();
+      return out;
+    });
+    eq('repeated health tasks pay less, chores and parent prices do not change', res, { first: 100, ignored: 100, sameDay: [50, 25, 25], chore: 100, daily: 70, parent: 100 });
+    await kid.locator('.finch-row[data-open-submit="MEAL"]').evaluate((b) => b.click());
+    eq('kid sees why', [await kid.locator('#submit-base-pts').textContent().then((x) => parseInt(x, 10)), /70%.*6 of the last 6/.test(await kid.locator('#submit-anti-gaming-tip').textContent())], [70, true]);
+    await kid.locator('#confirm-submit-btn').evaluate((b) => b.click());
+    eq('the lower price is what parents approve', await kid.evaluate(() => state.submissions[0].finalPoints), 70);
+  }
+
   // SHOT_DIR=<dir> saves screenshots; TAILWIND=<css file> replaces the blocked CDN styles
   async function shot(page, name) {
     if (process.env.TAILWIND) await page.addStyleTag({ path: process.env.TAILWIND });
@@ -485,7 +522,7 @@ const pushes = [];
     await page.setViewportSize({ width: 1100, height: 900 });
   }
 
-  await Promise.all([syncTests(), weekTests(), zoneTests(), toolTests(), adaptiveTests(), chadTests()]);
+  await Promise.all([syncTests(), weekTests(), zoneTests(), toolTests(), adaptiveTests(), chadTests(), repeatTests()]);
   await browser.close();
   server.close();
   console.log(failed ? `\n${failed} failed` : '\nAll passed');

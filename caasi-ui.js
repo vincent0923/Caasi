@@ -396,8 +396,9 @@ function openSubmitModal(taskId, adhoc = false) {
       document.getElementById('submit-base-pts').textContent = `${getLiveTaskPoints(q)} ${t.ptsUnit}`;
     }
     const tipEl = document.getElementById('submit-anti-gaming-tip');
-    tipEl.textContent = t.commonTip;
-    tipEl.classList.toggle('hidden', q.rarity !== 'common');
+    const repeatNote = getRepeatNote(q);
+    tipEl.textContent = repeatNote ? `🔁 ${repeatNote}` : t.commonTip;
+    tipEl.classList.toggle('hidden', !repeatNote && q.rarity !== 'common');
 
     const subs = taskSubs(q);
     const subWrap = document.getElementById('submit-subitems-wrap'), subList = document.getElementById('submit-subitems-list');
@@ -453,10 +454,42 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
 
 // Loot Claim
 let activeLootId = null;
+// The same dialog shows approved rewards and the free Chad theme
+function setLootDialogMode(isGift) {
+  document.getElementById('loot-pts-value').parentElement.parentElement.classList.toggle('hidden', isGift);
+  const img = document.querySelector('#loot-dialog img');
+  if (isGift) img.removeAttribute('data-asset'); else img.setAttribute('data-asset', 'prop_chest');
+  img.src = isGift ? getActiveHeroForm('chad').img : ((THEMES[state.profile.activeTheme] || {}).chestImg || ASSET_URI('prop_chest'));
+}
+function openChadGift() {
+  const en = activeLang() === 'en';
+  activeLootId = 'GIFT-CHAD';
+  setLootDialogMode(true);
+  document.getElementById('loot-emoji').textContent = '🎁';
+  document.getElementById('loot-source-tag').textContent = en ? 'FREE GIFT' : '免费礼物';
+  document.getElementById('loot-dialog-title').textContent = 'Chad the Chicken';
+  document.getElementById('loot-parent-note').textContent = en ? 'Your drawings came to life! Chad grows up as you level up.' : '你的画活过来啦！你升级，Chad 也会长大。';
+  document.getElementById('claim-loot-confirm-btn').textContent = en ? '🐔 CLAIM & PLAY!' : '🐔 领取，马上换上！';
+  document.getElementById('loot-dialog').showModal();
+}
+function claimChadGift() {
+  const p = state.profile;
+  p.chadGiftClaimed = true;
+  p.activeTheme = 'chad';
+  p.chadFormTier = null;
+  if (!p.unlockedThemes.includes('chad')) p.unlockedThemes.unshift('chad');
+  saveState();
+  document.getElementById('loot-dialog').close();
+  renderShell();
+  AudioEngine.coin(); setTimeout(() => AudioEngine.fanfare(), 600);
+  Juice.vibrate([30, 40, 30, 40, 90]); Juice.confettiBurst(); Juice.floatingScore('🐔 BOK BOK!');
+}
 function openNextLootModal() {
+  if (!state.profile.chadGiftClaimed) { openChadGift(); return; }
   const loot = state.submissions.find(s => s.status === 'approved_unclaimed'); if (!loot) return;
   const lang = activeLang(), th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
   activeLootId = loot.id;
+  setLootDialogMode(false);
   document.getElementById('loot-emoji').textContent = loot.initiatedBy === 'parent' ? th.emoji : '🏆';
   document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸妈妈主动发奖') : (lang === 'en' ? 'PARENT APPROVED!' : '家长已批准通过');
   document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
@@ -469,6 +502,7 @@ function openNextLootModal() {
 }
 document.getElementById('open-loot-btn').addEventListener('click', () => { AudioEngine.tap(); openNextLootModal(); });
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
+  if (activeLootId === 'GIFT-CHAD') { claimChadGift(); return; }
   const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
   const night = loot.taskId === 'DDL-03' ? getNightIndex(loot.createdAt) : null;
   const runBefore = night === null ? 0 : getBedtimeRun(night);
@@ -860,6 +894,7 @@ document.addEventListener('click', (e) => {
   const pAdhocFill = e.target.closest('[data-padhoc-fill]')?.getAttribute('data-padhoc-fill');
   if (pAdhocFill) { document.getElementById('adhoc-title-input').value = pAdhocFill; AudioEngine.tap(); return; }
 
+  if (e.target.closest('[data-open-gift]')) { AudioEngine.tap(); openChadGift(); return; }
   const equipTheme = e.target.closest('[data-equip-theme]')?.getAttribute('data-equip-theme');
   if (equipTheme && state.profile.unlockedThemes.includes(equipTheme)) {
     state.profile.activeTheme = equipTheme; saveState(); applyTheme(equipTheme); AudioEngine.coin(); Juice.vibrate(20);
@@ -1174,7 +1209,7 @@ document.getElementById('stage-hero-btn').addEventListener('click', () => {
 
 document.getElementById('stage-chest-btn').addEventListener('click', () => {
   AudioEngine.tap();
-  const hasLoot = state.submissions.some(s => s.status === 'approved_unclaimed');
+  const hasLoot = !state.profile.chadGiftClaimed || state.submissions.some(s => s.status === 'approved_unclaimed');
   if (hasLoot) { openNextLootModal(); return; }
   if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
   if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }

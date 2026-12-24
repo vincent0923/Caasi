@@ -24,7 +24,7 @@ function getDefaultState() {
       totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
       bedtimeStreak: 0, weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
-      activeTheme: 'chad', unlockedThemes: ['chad', 'nintendo'],
+      activeTheme: 'nintendo', unlockedThemes: ['nintendo'], chadGiftClaimed: false,
       selectedFormTier: null,
       chadFormTier: null, // Chad has nine forms, so his pick is kept apart; null follows the level
       badges: []
@@ -233,7 +233,10 @@ function getBedtimeRun(night) {
 }
 function syncDerivedProgress() {
   const p = state.profile;
-  if (!p.unlockedThemes.includes('chad')) p.unlockedThemes.unshift('chad'); // free for everyone
+  // Chad is a free gift in the chest. v56 unlocked him for everyone, so the flag decides, not unlockedThemes.
+  if (p.activeTheme === 'chad') p.chadGiftClaimed = true;
+  p.unlockedThemes = p.unlockedThemes.filter(id => id !== 'chad');
+  if (p.chadGiftClaimed) p.unlockedThemes.unshift('chad');
   const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
@@ -410,6 +413,7 @@ function mergeKidBuckets(localB, remoteB) {
     completedQuests: Math.max(0, (Number(baseP.completedQuests) || 0) + extraQuests),
     bedtimeStreak: Number(baseP.bedtimeStreak) || 0,
     weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
+    chadGiftClaimed: Boolean(lP.chadGiftClaimed || rP.chadGiftClaimed),
     silverClaimed: Boolean(baseP.silverClaimed),
     goldClaimed: Boolean(baseP.goldClaimed),
     weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
@@ -828,8 +832,37 @@ function getHomeworkTier(dayIndex) {
   if (dayIndex === 3) return { day: 3, pts: 500, labelEn: 'Wed Night (+300 Early!)', labelZh: '周三晚完成（早1天 +300!）' };
   return { day: 4, pts: 200, labelEn: 'Thu Night (On Time)', labelZh: '周四晚完成（准时达标）' };
 }
+// Health quests pay less when repeated, so eating cannot be farmed for points.
+// Same day: 2nd time half, 3rd and later a quarter. Each of the last 6 days it was done takes off another 5%.
+function getRepeatInfo(q) {
+  if (!q || q.domain !== 'health' || state.mode === 'parent') return { mult: 1, today: 0, days: 0 };
+  const dayNo = v => { const d = new Date(v); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+  const now = dayNo(Date.now());
+  const earlier = new Set();
+  let today = 0;
+  state.submissions.forEach(s => {
+    if (!s || s.taskId !== q.id || s.initiatedBy === 'parent' || !['pending', 'approved_unclaimed', 'claimed'].includes(s.status)) return;
+    const ago = now - dayNo(s.createdAt);
+    if (ago === 0) today++;
+    else if (ago > 0 && ago <= 6) earlier.add(ago);
+  });
+  return { mult: [1, 0.5, 0.25][Math.min(2, today)] * (1 - earlier.size * 0.05), today, days: earlier.size };
+}
+function applyRepeat(q, points) {
+  const { mult } = getRepeatInfo(q);
+  return mult === 1 ? points : Math.min(points, Math.max(5, Math.round((points * mult) / 5) * 5));
+}
+function getRepeatNote(q) {
+  const { mult, today, days } = getRepeatInfo(q);
+  if (mult === 1) return '';
+  const en = activeLang() === 'en', pct = Math.round(mult * 100);
+  const why = [];
+  if (today) why.push(en ? `already done ${today}× today` : `今天已做 ${today} 次`);
+  if (days) why.push(en ? `done on ${days} of the last 6 days` : `过去 6 天做过 ${days} 天`);
+  return en ? `Repeat price ${pct}%: ${why.join(', ')}. Try another quest for full points!` : `重复做，现在是 ${pct}% 分值：${why.join('，')}。换个任务拿满分吧！`;
+}
 function getLiveTaskPoints(q) {
-  if (!q.isHomeworkLadder) return q.basePoints;
+  if (!q.isHomeworkLadder) return applyRepeat(q, q.basePoints);
   const d = new Date().getDay();
   return getHomeworkTier(d >= 1 && d <= 4 ? d : 4).pts;
 }
@@ -1180,11 +1213,12 @@ function renderShell() {
     else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5'; gStat.textContent = '🔒'; gBtn.disabled = true; }
 
     const lootBanner = document.getElementById('loot-banner');
-    lootBanner.classList.toggle('hidden', unclaimed.length === 0);
-    document.getElementById('loot-banner-title').textContent = t.lootBannerTitle(unclaimed.length);
-    document.getElementById('loot-banner-sub').textContent = t.lootBannerSub;
+    const hasGift = !state.profile.chadGiftClaimed;
+    lootBanner.classList.toggle('hidden', unclaimed.length === 0 && !hasGift);
+    document.getElementById('loot-banner-title').textContent = hasGift ? (lang === 'en' ? 'A free gift is in your chest!' : '宝箱里有一份免费礼物！') : t.lootBannerTitle(unclaimed.length);
+    document.getElementById('loot-banner-sub').textContent = hasGift ? (lang === 'en' ? 'Somebody is going cluck cluck in there...' : '里面传来咯咯咯的声音……') : t.lootBannerSub;
     document.getElementById('loot-banner-cta').textContent = t.lootBannerCta;
-    const chestReady = unclaimed.length > 0 || (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) || (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400);
+    const chestReady = hasGift || unclaimed.length > 0 || (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) || (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400);
     document.getElementById('stage-chest-dot').classList.toggle('hidden', !chestReady);
   } else {
     document.getElementById('loot-banner').classList.add('hidden');
@@ -1279,7 +1313,7 @@ function renderChildTodayReview(container) {
           <div class="min-w-0 flex-1">
             <div class="text-sm font-bold truncate">${taskTitle(q)}</div>
             <div class="text-xs font-bold text-muted flex items-center gap-2">
-              <span>${q.basePoints} ${cCoinImg('w-3.5 h-3.5')}</span>
+              <span>${getLiveTaskPoints(q)} ${cCoinImg('w-3.5 h-3.5')}${getRepeatInfo(q).mult < 1 ? ` 🔁 ${Math.round(getRepeatInfo(q).mult * 100)}%` : ''}</span>
               ${pendingToday > 0 ? `<span class="text-[#FF9600]">⏳ ${lang === 'en' ? `${pendingToday} pending` : `待审批 ×${pendingToday}`}</span>` : ''}
             </div>
           </div>
@@ -1290,7 +1324,7 @@ function renderChildTodayReview(container) {
   }).join('');
 
   const selectedTasks = dailyTasks.filter(q => sel.has(q.id));
-  const totalPts = selectedTasks.reduce((sum, q) => sum + (Number(q.basePoints) || 0), 0);
+  const totalPts = selectedTasks.reduce((sum, q) => sum + (Number(getLiveTaskPoints(q)) || 0), 0);
 
   container.innerHTML = `
     ${renderChildUnboundNotice()}
@@ -1452,6 +1486,7 @@ function renderChildQuests(container) {
                   <h3 class="text-sm sm:text-base font-bold leading-snug truncate">${taskTitle(q)}</h3>
                   <div class="flex items-center gap-2 mt-1">
                     <span class="text-xs font-bold tabular-nums inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} +${getLiveTaskPoints(q)}</span>
+                    ${getRepeatInfo(q).mult < 1 ? `<span class="caasi-repeat-pill whitespace-nowrap text-xs font-bold text-muted" title="${getRepeatNote(q)}">🔁 ${Math.round(getRepeatInfo(q).mult * 100)}%</span>` : ''}
                     <span class="text-xs font-bold tracking-tight opacity-80">${'★'.repeat(stars)}</span>
                     ${q.photoPolicy === 'required' ? `<span class="text-xs" title="Photo required">📸</span>` : ''}
                     ${q.deadlineType !== 'none' ? `<span class="text-xs opacity-75" title="${getCountdownText(q.deadlineType)}">⏰</span>` : ''}
@@ -1495,7 +1530,9 @@ function renderChildShop(container) {
                 <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
               </div>
               <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
-              ${owned
+              ${th.id === 'chad' && !owned
+                ? `<button type="button" data-open-gift class="btn-3d btn-gold w-full py-2 font-bold text-xs">🎁 ${lang === 'en' ? 'OPEN GIFT' : '打开礼物'}</button>`
+                : owned
                 ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? 'ON' : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
                 : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-bold text-xs">${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
               }

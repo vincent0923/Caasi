@@ -61,6 +61,10 @@ Lifecycles:
 
 Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest: common 10, rare 25, epic 60, legendary 100. Spending never lowers the level.
 
+Health tasks (`domain: 'health'`) use a diminishing price: `getRepeatInfo()` and `applyRepeat()` in core, applied last in `getLiveTaskPoints()`, on top of any adaptive price. It is derived from the kid's submissions and never applies while `state.mode === 'parent'`.
+
+Chad is unlocked by `profile.chadGiftClaimed`, set when the kid claims the gift. `syncDerivedProgress()` adds or removes `chad` in `unlockedThemes` to match.
+
 Hero forms: most themes have three, unlocked at LV.0/5/15 and picked with `profile.selectedFormTier`. Chad has nine (`CHAD_FORMS` in `caasi-data.js`), picked with `profile.chadFormTier`. `null` follows the level. Go through `getEvolutionInfo()`, `getDisplayTier()` and `getFormTierKey()`.
 
 Chad's images are local files in `chad/`, drawn by `python3 tools/chad-art.py` (Pillow and numpy, maintainers only) and precached in `sw.js`. They do not use the asset bundle. While the parent screens are showing, `applyTheme()` uses `nintendo` instead of `chad`, because Chad's CSS would override the parent design.
