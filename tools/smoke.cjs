@@ -77,6 +77,8 @@ const pushes = [];
     const mum = await device('mum', 'parent.html', 'SYNC');
     const kid = await device('kid', '', 'SYNC');
 
+    // The one-time upgrade of a new family happens on the next poll and is a write of its own
+    for (let i = 0; i < 40 && !(cloud().zoneTasksVersion && cloud().categoriesVersion); i++) await settle(dad);
     await mum.goto('about:blank');
     await kid.goto('about:blank');
     await dad.evaluate(() => {
