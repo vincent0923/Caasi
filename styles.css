@@ -497,3 +497,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .page-in, .page-in *, .page-fade, .nav-pop, .kid-drop, .kid-pic-big, .kid-pick, .kid-mark, .kid-handover span, #loot-dialog * { animation: none !important; }
 }
+
+.theme-lock { position: absolute; top: 6px; right: 6px; z-index: 1; font-size: 1.25rem; }

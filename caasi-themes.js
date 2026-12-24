@@ -46,7 +46,10 @@
   window.resolveThemeImages = function () {
     Object.values(THEMES).forEach((th) => {
       const pack = packs.find((p) => p.id === th.id) || { id: th.id, rev: '0', def: BASE_THEME };
-      th.forms.forEach((f, i) => { f.img = imageUrl(pack, pack.def.forms[i].img); });
+      th.forms.forEach((f, i) => {
+        f.img = imageUrl(pack, pack.def.forms[i].img);
+        if (f.hats) f.hats = Object.fromEntries(Object.entries(f.hats).map(([k, v]) => [k, imageUrl(pack, v)]));
+      });
       if (th.scene) {
         const src = pack.def.scene;
         th.scene.live = imageUrl(pack, src.live);
@@ -69,7 +72,7 @@
     styleEl.textContent = pack ? pack.css.replace(/url\((["']?)\.\/([^"')]+)\1\)/g, (m, q, name) => `url("${fileUrl(pack, name)}")`) : '';
     // Fetch the other forms too, so the service worker has them for offline use
     const sc = pack && THEMES[id].scene;
-    if (pack) [...THEMES[id].forms.map((f) => f.img), THEMES[id].chestImg, ...(sc ? sc.keeper.stages.map((k) => k.portrait) : [])].forEach((src) => { if (src && !src.startsWith('data:')) new Image().src = src; });
+    if (pack) [...THEMES[id].forms.flatMap((f) => [f.img, ...Object.values(f.hats || {})]), THEMES[id].chestImg, ...(sc ? sc.keeper.stages.map((k) => k.portrait) : [])].forEach((src) => { if (src && !src.startsWith('data:')) new Image().src = src; });
   };
 
   async function load(entry) {

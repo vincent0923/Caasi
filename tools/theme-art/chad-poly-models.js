@@ -118,65 +118,135 @@ function tail(x, y, z, color = C.black, s = 1) {
   return at(g, x, y, z, -0.75, 0, 0);
 }
 
-// --- The nine drawings, smallest to biggest ---
-const forms = {
-  egg() {
+// Holiday hats, brim at y = 0 and about 0.43 wide
+let hat = '';
+const setHat = (name) => { hat = hats[name] ? name : ''; };
+const hats = {
+  party() {
     const g = new THREE.Group();
+    for (let i = 0; i < 5; i++) { const r = (t) => 0.42 * (1 - t); g.add(at(facet(new THREE.CylinderGeometry(r((i + 1) / 5) + 0.001, r(i / 5), 0.19, 9), i % 2 ? C.gold : C.blue, { jitter: 0 }), 0, 0.19 * (i + 0.5), 0)); }
+    g.add(at(ball(0.12, 0.12, 0.12, C.red, { detail: 1 }), 0, 0.98, 0));
+    return g;
+  },
+  santa() {
+    const g = new THREE.Group();
+    g.add(at(facet(new THREE.TorusGeometry(0.43, 0.12, 6, 12), 0xffffff, { jitter: 0.03 }), 0, 0, 0, Math.PI / 2), turnedAt([[0.43, 0], [0.4, 0.22], [0.3, 0.45], [0.2, 0.58], [0, 0.62]], C.red, 0.02, 10));
+    g.add(rodTaper([0.08, 0.52, 0], [0.5, 0.48, 0.05], 0.2, 0.13, C.red), rodTaper([0.48, 0.5, 0.05], [0.72, 0.16, 0.1], 0.14, 0.07, C.red), at(ball(0.15, 0.15, 0.15, 0xffffff, { detail: 1 }), 0.74, 0.06, 0.1));
+    return g;
+  },
+  // The hat of the God of Wealth: red and gold, a gold ingot in front, a wing on each side
+  wealth() {
+    const g = new THREE.Group(), gold = { jitter: 0, extra: { metalness: 0.3, roughness: 0.35 } };
+    g.add(turnedAt([[0.44, -0.04], [0.46, 0.24], [0.4, 0.3]], C.red, 0, 12), turnedAt([[0.36, 0.24], [0.37, 0.5], [0.28, 0.62], [0, 0.66]], 0xc9302c, 0, 12));
+    for (const [r, y] of [[0.455, 0], [0.45, 0.26]]) g.add(at(facet(new THREE.TorusGeometry(r, 0.045, 6, 14), C.gold, gold), 0, y, 0, Math.PI / 2));
+    g.add(at(ball(0.2, 0.09, 0.08, C.gold, gold), 0, 0.12, 0.46), at(ball(0.09, 0.1, 0.08, 0xffd968, gold), 0, 0.19, 0.46), at(ball(0.075, 0.075, 0.06, C.red, { detail: 1 }), 0, 0.42, 0.37));
+    for (const x of [-1, 1]) g.add(rod([x * 0.4, 0.2, -0.08], [x * 0.68, 0.24, -0.08], 0.035, C.gold), at(ball(0.3, 0.13, 0.04, C.gold, gold), x * 0.86, 0.27, -0.08, 0, 0, x * 0.12), at(ball(0.23, 0.085, 0.05, C.red, { jitter: 0 }), x * 0.86, 0.27, -0.07, 0, 0, x * 0.12));
+    return g;
+  }
+};
+/** What he wears on his head: his comb, or today's hat with its brim at height hy. */
+function crest(s, x, y, z, hy, hs, rx = 0) {
+  if (!hat) return at(comb(s), x, y, z, rx);
+  const h = hats[hat](); h.scale.setScalar(hs);
+  return at(h, x, hy, z, rx - 0.06);
+}
+/** The striped bucket he likes to hide in. */
+function tub() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2, step = Math.PI / 7;
+    const slat = facet(new THREE.CylinderGeometry(0.84, 0.6, 1.08, 1, 1, true, a, step), i % 2 ? C.red : 0xffffff, { jitter: 0, extra: { side: THREE.DoubleSide } });
+    g.add(at(slat, 0, 0.56, 0));
+  }
+  g.add(at(facet(new THREE.TorusGeometry(0.85, 0.065, 6, 14), C.red, { jitter: 0 }), 0, 1.1, 0, Math.PI / 2, 0, Math.PI / 14));
+  g.add(at(facet(new THREE.CylinderGeometry(0.33, 0.33, 0.05, 12), C.gold, { jitter: 0 }), 0, 0.57, 0.77, Math.PI / 2 - 0.2), at(star(0.21, C.red), 0, 0.575, 0.8, -0.2));
+  return g;
+}
+
+/** Sunglasses on a round head. */
+function shades(g, body, y, s = 1) {
+  const z = front(body, 0.2 * s, y) + 0.06 * s;
+  for (const x of [-0.22 * s, 0.22 * s]) {
+    const lens = facet(new THREE.CylinderGeometry(0.2 * s, 0.17 * s, 0.07 * s, 7), C.ink, { jitter: 0, extra: { roughness: 0.15 } });
+    g.add(at(lens, x, y, z, Math.PI / 2, 0, 0));
+    g.add(at(box(0.1 * s, 0.025 * s, 0.01, 0x9fd8ff), x - 0.03 * s, y + 0.07 * s, z + 0.04 * s, 0, 0, 0.6));
+    g.add(rod([Math.sign(x) * 0.4 * s, y + 0.05 * s, z - 0.02], [Math.sign(x) * 0.53 * s, y + 0.06 * s, body.position.z], 0.025 * s, C.ink));
+  }
+  g.add(at(box(0.16 * s, 0.05 * s, 0.05 * s, C.ink), 0, y + 0.05 * s, z));
+}
+/** Wraps finished pieces in a marked part that turns around (x, y, z). */
+function movable(part, pieces, x, y, z) {
+  const g = new THREE.Group();
+  pieces.position.set(-x, -y, -z); g.add(pieces); g.userData = { part };
+  return at(g, x, y, z);
+}
+
+// --- Chad growing up, smallest to biggest. Chick and teen fill gaps between the drawings ---
+const forms = {
+  // Too young to walk: the bird is a part of its own, so it can lean out and duck while the shell stays put
+  egg() {
+    const g = new THREE.Group(), bird = new THREE.Group();
     const body = at(ball(0.56, 0.68, 0.54, C.yellow), 0, 0.86, 0);
-    g.add(body, at(comb(0.72), 0, 1.53, 0));
+    bird.add(body, crest(0.72, 0, 1.53, 0, 1.31, 0.98));
     const pts = [[0, 0.02], [0.36, 0.06], [0.6, 0.26], [0.71, 0.52], [0.7, 0.78]];
     const shell = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 14);
     const p = shell.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.7) p.setY(i, 0.74 + (Math.floor(i / pts.length) % 2 ? 0.17 : -0.09));
     g.add(facet(shell, C.shell, { jitter: 0.015, extra: { side: THREE.DoubleSide } }));
-    const eyeY = 1.1, z = front(body, 0.2, eyeY) + 0.06;
-    for (const x of [-0.22, 0.22]) {
-      const lens = facet(new THREE.CylinderGeometry(0.2, 0.17, 0.07, 7), C.ink, { jitter: 0, extra: { roughness: 0.15 } });
-      g.add(at(lens, x, eyeY, z, Math.PI / 2, 0, 0));
-      g.add(at(box(0.1, 0.025, 0.01, 0x9fd8ff), x - 0.03, eyeY + 0.07, z + 0.04, 0, 0, 0.6));
-      g.add(rod([Math.sign(x) * 0.4, eyeY + 0.05, z - 0.02], [Math.sign(x) * 0.53, eyeY + 0.06, 0], 0.025, C.ink));
-    }
-    g.add(at(box(0.16, 0.05, 0.05, C.ink), 0, eyeY + 0.05, z));
+    shades(bird, body, 1.1);
     const bz = front(body, 0, 0.92);
-    g.add(at(cone(0.11, 0.24, 4, C.beak, { jitter: 0 }), 0, 0.93, bz + 0.08, Math.PI / 2));
+    bird.add(at(cone(0.11, 0.24, 4, C.beak, { jitter: 0 }), 0, 0.93, bz + 0.08, Math.PI / 2));
+    g.add(movable('sit', bird, 0, 0.5, 0));
+    g.userData.seated = true;
+    return g;
+  },
+  // Just hatched: built like the other yellow chicks, but bigger and cooler
+  chick() {
+    const g = new THREE.Group(), top = new THREE.Group();
+    const head = at(ball(0.45, 0.42, 0.42, 0xffdf66), 0, 1.36, 0.08);
+    top.add(head, crest(0.62, 0, 1.76, 0.08, 1.6, 0.88));
+    shades(top, head, 1.42, 0.84);
+    top.add(at(cone(0.1, 0.22, 4, C.beak, { jitter: 0 }), 0, 1.25, front(head, 0, 1.25) + 0.07, Math.PI / 2));
+    g.add(at(ball(0.5, 0.46, 0.5, C.yellow), 0, 0.78, 0), movable('neck', top, 0, 1.05, 0.05));
+    g.add(wing(-1, 0.47, 0.92, 0, { s: 0.62, color: 0xf6c437, lift: 0.12 }), wing(1, 0.47, 0.92, 0, { s: 0.62, color: 0xf6c437, lift: 0.12 }));
+    g.add(tail(0, 0.92, -0.4, 0xf6c437, 0.34), leg(-0.17, 0.42), leg(0.17, 0.42));
+    g.userData.waddle = 0.17;
     return g;
   },
   noodle() {
     const g = new THREE.Group();
     const head = at(ball(0.46, 0.42, 0.42, C.yellow), 0, 1.75, 0);
     g.add(head, turnedAt([[0.15, 0], [0.11, 0.25], [0.11, 0.5], [0.16, 0.72]], C.yellow, 0.86, 8));
-    g.add(at(ball(0.48, 0.34, 0.44, C.yellow), 0, 0.72, 0), at(comb(0.72), 0, 2.17, 0));
+    g.add(at(ball(0.48, 0.34, 0.44, C.yellow), 0, 0.72, 0), crest(0.72, 0, 2.17, 0, 1.97, 0.93));
     g.add(wing(-1, 0.46, 0.86, 0, { s: 0.68, color: C.yellow, lift: 0.18 }), wing(1, 0.46, 0.86, 0, { s: 0.68, color: C.yellow, lift: 0.18 }), leg(-0.18, 0.5), leg(0.18, 0.5));
     face(g, head, 1.8, { gap: 0.17, eye: 0.065, s: 0.85 });
     g.add(tail(0, 0.84, -0.36, C.yellow, 0.42));
     return g;
   },
+  // The awkward age: white feathers push through the yellow down
+  teen() {
+    const g = new THREE.Group();
+    const body = turnedAt([[0, 0], [0.34, 0.03], [0.53, 0.22], [0.52, 0.46], [0.33, 0.72], [0.23, 0.96], [0.33, 1.2], [0.32, 1.42], [0.16, 1.6], [0, 1.63]], C.white, 0.6, 12);
+    g.add(body, crest(0.82, 0, 2.26, 0, 2.1, 0.74));
+    const tuft = (x, y, s, tilt = 0) => g.add(at(ball(0.13 * s, 0.17 * s, 0.05, C.yellow, { detail: 1, jitter: 0.03 }), x, y, front(body, x, y) - 0.015, -0.1, x, tilt));
+    tuft(-0.24, 1.16, 1.15, 0.3); tuft(0.27, 0.95, 1.2, -0.3); tuft(0.06, 1.36, 0.85, 0.2); tuft(-0.09, 0.84, 0.9, -0.2);
+    if (!hat) for (const [x, z, a] of [[-0.24, 0, 0.7], [0.24, 0, -0.7], [-0.13, -0.17, 0.35], [0.15, -0.15, -0.35]]) g.add(at(cone(0.08, 0.26, 4, C.yellow), x, 2.12, z, 0, 0, a));
+    g.add(wing(-1, 0.5, 1.12, 0, { s: 0.8, color: C.yellow, lift: 0.1 }), wing(1, 0.5, 1.12, 0, { s: 0.8, color: C.yellow, lift: 0.1 }), tail(0.04, 1.12, -0.42, C.white, 0.6), leg(-0.2, 0.68), leg(0.2, 0.68));
+    face(g, body, 1.98, { gap: 0.15, eye: 0.068, s: 0.85 });
+    return g;
+  },
   puff() {
     const g = new THREE.Group();
     const body = at(ball(0.98, 0.76, 0.8, C.white), 0, 1.13, 0);
-    g.add(body, at(comb(0.95), 0, 1.92, 0), wing(-1, 0.93, 1.2, 0, { s: 0.95, lift: 0.12 }), wing(1, 0.93, 1.2, 0, { s: 0.95, lift: 0.12 }));
+    g.add(body, crest(0.95, 0, 1.92, 0, 1.76, 1.15), wing(-1, 0.93, 1.2, 0, { s: 0.95, lift: 0.12 }), wing(1, 0.93, 1.2, 0, { s: 0.95, lift: 0.12 }));
     g.add(tail(0.2, 1.5, -0.62, C.white, 0.8), leg(-0.3, 0.5), leg(0.3, 0.5));
     face(g, body, 1.28, { gap: 0.36, lens: 0.23, s: 1.15 });
-    return g;
-  },
-  bucket() {
-    const g = new THREE.Group();
-    const body = at(ball(0.64, 0.82, 0.6, C.white), 0, 1.35, 0);
-    g.add(body, at(comb(0.9), 0, 2.18, 0), wing(-1, 0.62, 1.44, 0.08, { s: 0.95, lift: 0.85 }), wing(1, 0.62, 1.44, 0.08, { s: 0.95, lift: 0.85 }));
-    face(g, body, 1.68, { gap: 0.22 });
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2, step = Math.PI / 7;
-      const slat = facet(new THREE.CylinderGeometry(0.84, 0.6, 1.08, 1, 1, true, a, step), i % 2 ? C.red : 0xffffff, { jitter: 0, extra: { side: THREE.DoubleSide } });
-      g.add(at(slat, 0, 0.56, 0));
-    }
-    g.add(at(facet(new THREE.TorusGeometry(0.85, 0.065, 6, 14), C.red, { jitter: 0 }), 0, 1.1, 0, Math.PI / 2, 0, Math.PI / 14));
-    g.add(at(facet(new THREE.CylinderGeometry(0.33, 0.33, 0.05, 12), C.gold, { jitter: 0 }), 0, 0.57, 0.77, Math.PI / 2 - 0.2), at(star(0.21, C.red), 0, 0.575, 0.8, -0.2));
     return g;
   },
   tall() {
     const g = new THREE.Group();
     const body = turnedAt([[0, 0], [0.42, 0.03], [0.66, 0.24], [0.68, 0.5], [0.52, 0.78], [0.38, 1.05], [0.34, 1.4], [0.34, 1.7], [0.28, 1.95], [0.14, 2.09], [0, 2.12]], C.white, 0.44, 12);
-    g.add(body, at(comb(0.95), 0, 2.58, 0), wing(-1, 0.62, 1.12, 0), wing(1, 0.62, 1.12, 0), tail(0.12, 1.16, -0.52, C.black, 1.05), leg(-0.24, 0.55), leg(0.24, 0.55));
+    g.add(body, crest(0.95, 0, 2.58, 0, 2.31, 0.76), wing(-1, 0.62, 1.12, 0), wing(1, 0.62, 1.12, 0), tail(0.12, 1.16, -0.52, C.black, 1.05), leg(-0.24, 0.55), leg(0.24, 0.55));
     face(g, body, 2.12, { gap: 0.17, s: 0.95 });
     return g;
   },
@@ -186,7 +256,7 @@ const forms = {
     const body = at(ball(0.56, 0.52, 0.86, C.white), 0, 1.1, -0.1);
     const neck = turned([[0.42, 0], [0.33, 0.35], [0.27, 0.7], [0.29, 0.95], [0.25, 1.15], [0.12, 1.28], [0, 1.3]], C.white, 10);
     at(neck, 0, 1.18, 0.38, 0.38);
-    bird.add(body, neck, at(comb(0.95), 0, 2.42, 0.86, 0.3), wing(-1, 0.52, 1.36, 0.05, { s: 1.1, lift: 0.3 }), wing(1, 0.52, 1.36, 0.05, { s: 1.1, lift: 0.3 }), tail(0, 1.35, -0.84, C.black, 1.1));
+    bird.add(body, neck, crest(0.95, 0, 2.42, 0.86, 2.3, 0.68, 0.3), wing(-1, 0.52, 1.36, 0.05, { s: 1.1, lift: 0.3 }), wing(1, 0.52, 1.36, 0.05, { s: 1.1, lift: 0.3 }), tail(0, 1.35, -0.84, C.black, 1.1));
     for (const x of [-0.24, 0.24]) {
       const w = smooth(0.15, 0xffffff, 0.35); bird.add(at(w, x, 2.12, 0.92));
       bird.add(at(smooth(0.09, C.ink), x * 1.32, 2.13, 0.99), at(smooth(0.028, 0xffffff), x * 1.55, 2.17, 1.04));
@@ -205,30 +275,11 @@ const forms = {
     g.userData.turn = 0;
     return g;
   },
-  party() {
+  // Grown up. The party and Santa drawings are this one on a holiday
+  big() {
     const g = pear(1.0);
-    const body = g.userData.body;
-    face(g, body, 1.62, { gap: 0.21 });
-    const h = 0.95;
-    for (let i = 0; i < 5; i++) {
-      const r = (t) => 0.4 * (1 - t);
-      g.add(at(facet(new THREE.CylinderGeometry(r((i + 1) / 5) + 0.001, r(i / 5), h / 5, 9), i % 2 ? C.gold : C.blue, { jitter: 0 }), 0.03, 1.98 + (h / 5) * (i + 0.5), 0));
-    }
-    g.add(at(ball(0.12, 0.12, 0.12, C.red, { detail: 1 }), 0.03, 2.98, 0));
-    [[-1.15, 2.4, C.red], [-0.85, 2.95, C.gold], [0.95, 2.75, C.blue], [1.2, 2.15, C.gold], [0.7, 3.2, C.red], [-1.3, 1.75, C.blue], [1.35, 1.6, C.green]].forEach(([x, y, c], i) => g.add(at(box(0.11, 0.07, 0.02, c), x, y, 0.2, i, i * 2, i)));
-    g.add(tail(-0.1, 1.05, -0.72, C.white, 0.95));
-    return g;
-  },
-  santa() {
-    const g = new THREE.Group();
-    const body = turnedAt([[0, 0], [0.45, 0.03], [0.72, 0.28], [0.74, 0.58], [0.56, 0.9], [0.42, 1.15], [0.44, 1.5], [0.42, 1.8], [0.2, 2.0], [0, 2.02]], C.white, 0.36, 12);
-    g.add(body, wing(-1, 0.68, 1.12, 0.05), wing(1, 0.68, 1.12, 0.05), tail(0.1, 1.1, -0.6, C.black, 0.9), leg(-0.28, 0.5), leg(0.28, 0.5));
-    face(g, body, 1.9, { gap: 0.2 });
-    g.add(at(facet(new THREE.TorusGeometry(0.43, 0.12, 6, 12), 0xffffff, { jitter: 0.03 }), 0, 2.2, 0, Math.PI / 2));
-    g.add(turnedAt([[0.43, 0], [0.4, 0.22], [0.3, 0.45], [0.2, 0.58], [0, 0.62]], C.red, 2.22, 10));
-    g.add(rodTaper([0.08, 2.72, 0], [0.5, 2.68, 0.05], 0.2, 0.13, C.red), rodTaper([0.48, 2.7, 0.05], [0.72, 2.36, 0.1], 0.14, 0.07, C.red), at(ball(0.15, 0.15, 0.15, 0xffffff, { detail: 1 }), 0.74, 2.26, 0.1));
-    // Scarf
-    g.add(at(facet(new THREE.TorusGeometry(0.44, 0.09, 6, 12), C.green, { jitter: 0.02 }), 0, 1.5, 0, Math.PI / 2), at(box(0.18, 0.42, 0.07, C.green), 0.24, 1.26, 0.52, -0.25, 0.2, 0.12));
+    face(g, g.userData.body, 1.62, { gap: 0.21 });
+    g.add(crest(1, 0, 2.1, 0, 1.93, 0.96), tail(-0.1, 1.05, -0.72, C.white, 0.95));
     return g;
   },
   king() {
@@ -239,11 +290,12 @@ const forms = {
     g.add(facet(cape, C.red, { jitter: 0.03, extra: { side: THREE.DoubleSide } }));
     for (let i = 0; i <= 14; i++) { const a = Math.PI * 0.3 + (i / 14) * Math.PI * 1.4; g.add(at(ball(0.15, 0.11, 0.13, i % 3 === 1 ? 0xe9ddcb : 0xffffff, { detail: 1 }), Math.sin(a) * 1.22, 0.12, Math.cos(a) * 1.22)); }
     g.add(at(facet(new THREE.TorusGeometry(0.52, 0.1, 6, 12), 0xffffff, { jitter: 0.03 }), 0, 1.45, 0, Math.PI / 2));
+    g.userData.turn = -0.3;
+    if (hat) { g.add(crest(1, 0, 2.3, 0, 2.16, 1.06)); return g; } // a holiday hat instead of the crown
     // Black spiky crown from the drawing on a gold band
     g.add(at(facet(new THREE.CylinderGeometry(0.47, 0.45, 0.17, 12, 1, true), C.gold, { jitter: 0, extra: { side: THREE.DoubleSide, metalness: 0.25, roughness: 0.4 } }), 0, 2.2, 0));
     for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; g.add(at(cone(0.17, 0.62, 4, C.black, { jitter: 0.02 }), Math.sin(a) * 0.4, 2.55, Math.cos(a) * 0.4, Math.cos(a) * 0.24, 0, -Math.sin(a) * 0.24)); }
     [C.red, C.blue, C.green, C.blue, C.red].forEach((c, i) => { const a = (i - 2) * 0.52; g.add(at(ball(0.06, 0.06, 0.04, c, { detail: 1, extra: { roughness: 0.2 } }), Math.sin(a) * 0.47, 2.2, Math.cos(a) * 0.47)); });
-    g.userData.turn = -0.3;
     return g;
   },
 };
@@ -292,4 +344,4 @@ function nest() {
 }
 
 const setPose = (p) => { pose = p; };
-export { C, hash, facet, at, ball, turned, cone, box, rod, rodTaper, smooth, front, star, comb, leg, wing, tail, forms, cage, nest, setPose, swing };
+export { C, hash, facet, at, ball, turned, cone, box, rod, rodTaper, smooth, front, star, comb, leg, wing, tail, forms, setHat, tub, cage, nest, setPose, swing };

@@ -62,7 +62,7 @@ One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
 Lifecycles:
 
-- Submission: `pending` → `approved_unclaimed` → `claimed`, or `pending` → `rejected`. Points are added when the kid **claims**, not on approval.
+- Submission: `pending` → `approved_unclaimed` → `claimed`, or `pending` → `rejected`. Points are added when the kid **claims**, not on approval. Until then a parent can change or take back the reward (`changeAward()` in parent-tools); `editedAt` decides which copy wins a merge.
 - Redemption: parent redeem writes `fulfilled` directly. The other statuses exist only for pre-v40 requests.
 
 Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest: common 10, rare 25, epic 60, legendary 100. Spending never lowers the level.
@@ -71,7 +71,7 @@ Eating tasks (`domain: 'health'`) use a diminishing price: `getRepeatInfo()` and
 
 Task categories (`domain`): `study`, `housekeeping`, `health` (shown as Eating) and `active` (Sleep & Sport). `upgradeTaskDomain()` converts v57 tasks; `upgradeCategories()` saves that once per family from a parent device.
 
-Gift themes are unlocked by `profile.giftsClaimed`, themes with `free` for everyone; `syncDerivedProgress()` adds both to `unlockedThemes`.
+Gift themes are unlocked by `profile.giftsClaimed`, themes with `free` for everyone; `syncDerivedProgress()` adds both to `unlockedThemes`, plus bought ones (ledger entry `L-THM-…` or the theme's badge). Everything else is locked; a locked `activeTheme` falls back to `DEFAULT_THEME` (pixel Chad).
 
 Hero forms: themes without their own `level` values share LV.0/5/15 and `profile.selectedFormTier`. The others store the pick in `profile.formTiers[themeId]`. `null` follows the level. Go through `getEvolutionInfo()`, `getDisplayTier()`, `getChosenTier()` and `setChosenTier()`.
 
@@ -145,6 +145,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 - Mood 75+ kind, 50+ hungry, below evil. `keeper.since` restarts the count; changing categories or ending a pause sets it.
 - `chargeKeeperDays()` runs only in the Kid Edition after a successful pull. Ledger id `L-KEEPER-<day number>` makes each day chargeable once across devices; at most 7 days back, never below zero.
 - The stage is drawn by the theme's own script (`scene.live`, source `tools/theme-art/scene3d.js`, interface in `themes/README.md`). `caasi-keeper.js` loads it, passes mood, form and chest state on every render, and moves the invisible hero, keeper and chest buttons along with the figures. It pauses while hidden or behind a dialog and restarts if the phone drops the graphics context.
+- Growth lives in the theme: the order in `forms` of `theme.json` must match the order in `chad-poly-models.js`. The egg form is `seated`: `go()` and `jump()` do nothing but rock it, and scripts with a chase or lap have a seated variant. `sky.hat` (`caasiSky.hat()`) puts a holiday hat on any form.
 
 ## 9. Sky and weather
 

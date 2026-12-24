@@ -1,6 +1,6 @@
-// Draws the still pictures of the nine forms and the nest. Runs in the browser page opened by chad-poly.mjs.
+// Draws the still pictures of the forms and the nest. Runs in the browser page opened by chad-poly.mjs.
 import * as THREE from 'three';
-import { forms, nest } from './chad-poly-models.js';
+import { forms, nest, setHat } from './chad-poly-models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.shadowMap.enabled = true;
@@ -16,8 +16,8 @@ function lights(scene, span) {
   rim.position.set(5, 3, -4);
   scene.add(sun, rim);
 }
-window.formNames = Object.keys(forms);
-window.renderSprite = (name) => {
+window.renderSprite = (name, hat = '') => {
+  setHat(hat);
   const [w, h, view] = name === 'nest' ? [360, 324, 2.05] : [480, 512, 3.42];
   const scene = new THREE.Scene(), model = name === 'nest' ? nest() : forms[name]();
   model.rotation.y = model.userData.turn ?? (name === 'nest' ? 0 : -0.42);

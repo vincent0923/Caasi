@@ -1,6 +1,7 @@
 'use strict';
 const cCoinImg = (cls = 'w-4 h-4') => `<img src="./c-coin.svg" alt="C" class="inline-block align-[-3px] shrink-0 ${cls}">`;
 
+const DEFAULT_THEME = 'chad'; // pixel Chad, free for everyone
 function getDefaultState() {
   return {
     mode: 'child',
@@ -18,7 +19,7 @@ function getDefaultState() {
       totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
       bedtimeStreak: 0, weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
-      activeTheme: 'nintendo', unlockedThemes: ['nintendo'], giftsClaimed: [],
+      activeTheme: DEFAULT_THEME, unlockedThemes: [DEFAULT_THEME], giftsClaimed: [],
       selectedFormTier: null,
       formTiers: {}, // picks for themes with their own level list; the others share selectedFormTier
       badges: []
@@ -230,8 +231,13 @@ function syncDerivedProgress() {
   delete p.chadFormTier;
   Object.values(THEMES).forEach(th => {
     if (th.gift && p.activeTheme === th.id && !p.giftsClaimed.includes(th.id)) p.giftsClaimed.push(th.id);
-    if ((th.free || p.giftsClaimed.includes(th.id)) && !p.unlockedThemes.includes(th.id)) p.unlockedThemes.unshift(th.id);
   });
+  // Free, claimed and bought themes are open, all others locked. Buying leaves a ledger entry and a badge.
+  const opened = (th) => th.free || p.giftsClaimed.includes(th.id) || p.badges.includes(`${th.emoji} ${th.shortEn}`)
+    || state.ledger.some(i => i && String(i.id).startsWith('L-THM-') && String(i.title).includes(th.name));
+  const known = Object.values(THEMES);
+  p.unlockedThemes = [...known.filter(opened).map(th => th.id), ...p.unlockedThemes.filter(id => !THEMES[id])];
+  if (THEMES[p.activeTheme] && !p.unlockedThemes.includes(p.activeTheme)) p.activeTheme = DEFAULT_THEME;
   const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
@@ -326,7 +332,7 @@ function mergeKidBuckets(localB, remoteB) {
     if (!prev) { subMap.set(s.id, s); return; }
     const sRank = SUB_RANK[s.status] || 0;
     const pRank = SUB_RANK[prev.status] || 0;
-    if (sRank > pRank || (sRank === pRank && (s.approvedAt || s.createdAt || '') > (prev.approvedAt || prev.createdAt || ''))) {
+    if (sRank > pRank || (sRank === pRank && (s.editedAt || s.approvedAt || s.createdAt || '') > (prev.editedAt || prev.approvedAt || prev.createdAt || ''))) {
       subMap.set(s.id, s);
     }
   });
@@ -412,7 +418,7 @@ function mergeKidBuckets(localB, remoteB) {
     silverClaimed: Boolean(baseP.silverClaimed),
     goldClaimed: Boolean(baseP.goldClaimed),
     weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
-    unlockedThemes: Array.from(new Set([...(lP.unlockedThemes || ['nintendo']), ...(rP.unlockedThemes || ['nintendo'])])),
+    unlockedThemes: Array.from(new Set([...(lP.unlockedThemes || []), ...(rP.unlockedThemes || [])])),
     badges: Array.from(new Set([...(lP.badges || []), ...(rP.badges || [])]))
   });
 
@@ -893,7 +899,8 @@ function getDisplayTier(themeId) {
 function getActiveHeroForm(themeId) {
   const th = THEMES[themeId] || THEMES.nintendo;
   const tier = getDisplayTier(th.id);
-  return (th.forms && th.forms[tier - 1]) ? th.forms[tier - 1] : { tier: 1, img: th.heroImg, nameEn: th.shortEn, nameZh: th.shortZh, gearEn: '', gearZh: '' };
+  const form = th.forms && th.forms[tier - 1], hat = form && form.hats && window.caasiSky ? form.hats[window.caasiSky.hat()] : null;
+  return hat ? Object.assign({}, form, { img: hat }) : form ? form : { tier: 1, img: th.heroImg, nameEn: th.shortEn, nameZh: th.shortZh, gearEn: '', gearZh: '' };
 }
 
 function getHeroAuraFilter(tier, th) {
@@ -1299,7 +1306,8 @@ function renderChildThemes(container) {
           <div class="${equipped ? 'pop-card-gold' : 'pop-card'} p-2.5 flex flex-col items-center text-center gap-2">
             <div class="w-full h-32 rounded-2xl relative overflow-hidden border-2 flex items-end justify-center pb-1" style="background-image:url('${th.campImg}');background-size:cover;background-position:center;border-color:${th.swatches[1]};">
               <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
-              <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
+              ${owned || th.gift ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}
+              <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:${owned || th.gift ? '' : 'grayscale(1) brightness(0.55) '}drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
             </div>
             <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
             ${th.gift && !owned

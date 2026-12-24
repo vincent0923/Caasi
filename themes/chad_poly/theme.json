@@ -50,7 +50,15 @@
       "gearZh": "还没出壳就很酷"
     },
     {
-      "level": 3,
+      "level": 2,
+      "img": "form-chick.webp",
+      "nameEn": "Cool Chick",
+      "nameZh": "酷小鸡",
+      "gearEn": "Out of the shell, first steps!",
+      "gearZh": "破壳啦，开始学走路！"
+    },
+    {
+      "level": 4,
       "img": "form-2.webp",
       "nameEn": "Noodle Chad",
       "nameZh": "面条 Chad",
@@ -59,22 +67,22 @@
     },
     {
       "level": 6,
+      "img": "form-teen.webp",
+      "nameEn": "Patchy Chad",
+      "nameZh": "换毛 Chad",
+      "gearEn": "White feathers are coming in",
+      "gearZh": "白羽毛一片一片长出来"
+    },
+    {
+      "level": 8,
       "img": "form-3.webp",
       "nameEn": "Puff Chad",
       "nameZh": "圆滚滚 Chad",
-      "gearEn": "Big eyes, big snacks",
-      "gearZh": "眼睛大，胃口更大"
+      "gearEn": "Loves to nap in a bucket",
+      "gearZh": "最爱躲进桶里睡觉"
     },
     {
-      "level": 10,
-      "img": "form-4.webp",
-      "nameEn": "Bucket Chad",
-      "nameZh": "桶里 Chad",
-      "gearEn": "Best hiding spot ever",
-      "gearZh": "最棒的藏身处"
-    },
-    {
-      "level": 15,
+      "level": 12,
       "img": "form-5.webp",
       "nameEn": "Tall Chad",
       "nameZh": "高个 Chad",
@@ -91,19 +99,16 @@
     },
     {
       "level": 30,
-      "img": "form-7.webp",
-      "nameEn": "Party Chad",
-      "nameZh": "派对 Chad",
-      "gearEn": "Every quest is a party",
-      "gearZh": "每个任务都是派对"
-    },
-    {
-      "level": 40,
-      "img": "form-8.webp",
-      "nameEn": "Santa Chad",
-      "nameZh": "圣诞 Chad",
-      "gearEn": "Delivers eggs, not presents",
-      "gearZh": "不送礼物，送鸡蛋"
+      "img": "form-big.webp",
+      "nameEn": "Big Chad",
+      "nameZh": "大个子 Chad",
+      "gearEn": "A new hat for every holiday",
+      "gearZh": "每逢节日换一顶帽子",
+      "hats": {
+        "party": "form-7.webp",
+        "santa": "form-8.webp",
+        "wealth": "form-wealth.webp"
+      }
     },
     {
       "level": 50,

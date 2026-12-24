@@ -155,7 +155,7 @@
   }
   function winsPage(en, limit, more) {
     const subs = state.submissions.slice().sort((a, b) => new Date(getSubHistoryTs(b) || 0) - new Date(getSubHistoryTs(a) || 0));
-    const wins = subs.filter(isWin), waiting = subs.filter((s) => s.status === 'pending'), again = subs.filter((s) => s.status === 'rejected' && Date.now() - new Date(getSubHistoryTs(s)) < 3 * 86400000);
+    const wins = subs.filter(isWin), waiting = subs.filter((s) => s.status === 'pending'), again = subs.filter((s) => s.status === 'rejected' && s.initiatedBy !== 'parent' && Date.now() - new Date(getSubHistoryTs(s)) < 3 * 86400000);
     const byDay = new Map();
     wins.forEach((s) => { const k = getLocalDateKey(getSubHistoryTs(s)); byDay.set(k, [...(byDay.get(k) || []), s]); });
     const now = new Date(), monday = now.getDate() - (now.getDay() + 6) % 7;

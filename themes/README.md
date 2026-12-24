@@ -11,8 +11,8 @@ Each folder is one theme. The app downloads them from the site, so adding or cha
 | Field | Meaning |
 | --- | --- |
 | `id`, `name`, `shortEn`, `shortZh`, `emoji`, `taglineEn`, `taglineZh` | texts in the theme shop |
-| `cost` | price in C. `free: true` gives it to everyone; `gift` puts it in the chest once |
-| `forms` | 1–12 heroes, small to big: `img`, `nameEn`, `nameZh`, `gearEn`, `gearZh`, `level` (first is 0; without levels: 0/5/15) |
+| `cost` | price in C. `free: true` gives it to everyone; `gift` puts it in the chest once; every other theme is locked until the kid buys it |
+| `forms` | 1–12 heroes, small to big: `img`, `nameEn`, `nameZh`, `gearEn`, `gearZh`, `level` (first is 0; without levels: 0/5/15); optional `hats`: `party`, `santa`, `wealth` pictures shown on holidays (`caasiSky.hat()`) |
 | `stageImg`, `campImg`, `chestImg` | pictures: a file in this folder, or `asset:<name>` from the old image bundle |
 | `swatches`, `confetti` | at least 3 `#RRGGBB` colours |
 | `phrasesEn`, `phrasesZh` | what the hero says when tapped |

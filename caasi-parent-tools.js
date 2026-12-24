@@ -364,15 +364,62 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
       dlg.close();
     };
   }
+  // --- A reward that was sent but not opened yet can still be changed or taken back ---
+  const findAward = (id) => state.submissions.find((s) => s.id === id && s.status === 'approved_unclaimed');
+  async function changeAward(id, kidId, change) {
+    if (!await pullLatest()) { showToast(L('连不上云端，没有改动。请检查网络后再试。', 'Cannot reach the cloud. Nothing was changed. Check your network and try again.'), 'warn'); return false; }
+    if (state.activeKidId !== kidId) switchActiveKid(kidId);
+    const sub = findAward(id);
+    if (!sub) { showToast(L('孩子已经领走了，不能再改', 'Already claimed, so it cannot be changed'), 'warn'); renderShell(); return true; }
+    change(sub);
+    // Always later than the version it replaces, also when the phones' clocks differ
+    const last = new Date(sub.editedAt || sub.approvedAt || sub.createdAt).getTime() || 0;
+    sub.editedAt = new Date(Math.max(Date.now(), last + 1)).toISOString();
+    const ok = await saveState(true) || !getCloudEndpoint();
+    showToast(ok ? L('已改好', 'Changed') : L('已改好，联网后会同步', 'Changed here. It syncs once online.'), ok ? 'success' : 'warn');
+    renderShell();
+    return true;
+  }
+  function editAward(id, kidId) {
+    if (state.activeKidId !== kidId) switchActiveKid(kidId);
+    const sub = findAward(id);
+    if (!sub) return;
+    const field = (label, html) => `<label class="block space-y-1"><span class="text-xs text-muted">${label}</span>${html}</label>`;
+    const cls = 'class="w-full px-3.5 py-3 rounded-xl border surface-alt text-sm"';
+    const dlg = openDialog('edit-award-dialog', `
+      ${header(L('修改奖励', 'Change this reward'))}
+      ${field(L('名称', 'Title'), `<input id="edit-award-title" ${cls} maxlength="80" value="${esc(sub.taskTitle)}">`)}
+      ${field(L('分数', 'Coins'), `<input id="edit-award-points" ${cls} type="number" inputmode="numeric" min="1" max="100000" step="1" value="${Number(sub.finalPoints) || 0}">`)}
+      ${field(L('留言', 'Note'), `<input id="edit-award-note" ${cls} maxlength="200" value="${esc(sub.parentNote)}">`)}
+      <div class="flex gap-2">
+        <button type="button" id="edit-award-undo" class="btn-3d btn-red flex-1 py-3 text-sm">${L('撤回', 'Take back')}</button>
+        <button type="button" id="edit-award-save" class="btn-3d btn-green flex-1 py-3 text-sm">${L('保存', 'Save')}</button>
+      </div>`);
+    const buttons = [...dlg.querySelectorAll('#edit-award-undo, #edit-award-save')];
+    const run = async (change) => {
+      buttons.forEach((b) => { b.disabled = true; });
+      if (await changeAward(id, kidId, change)) dlg.close(); else buttons.forEach((b) => { b.disabled = false; });
+    };
+    dlg.querySelector('#edit-award-save').onclick = () => {
+      const title = dlg.querySelector('#edit-award-title').value.trim(), points = Math.round(Number(dlg.querySelector('#edit-award-points').value)), text = dlg.querySelector('#edit-award-note').value.trim();
+      if (!title || !(points >= 1 && points <= 100000)) { showToast(L('请填好名称和分数', 'Fill in a title and the coins'), 'warn'); return; }
+      run((s) => { s.taskTitle = title; s.finalPoints = points; s.parentAdjustment = points - (Number(s.basePoints) || 0); s.parentNote = text; });
+    };
+    let sure = false; // the second tap takes it back
+    dlg.querySelector('#edit-award-undo').onclick = (e) => {
+      if (!sure) { sure = true; e.currentTarget.textContent = L('再点一次撤回', 'Tap again'); return; }
+      run((s) => { s.status = 'rejected'; s.rejectedAt = new Date().toISOString(); });
+    };
+  }
   let hold = null, swallowClick = false;
   const endHold = () => { if (!hold) return; clearTimeout(hold.timer); hold.row.classList.remove('is-held'); hold = null; };
   document.addEventListener('pointerdown', (e) => {
     swallowClick = false;
     endHold();
-    const row = state.mode === 'parent' && e.target.closest('[data-task-row]');
+    const row = state.mode === 'parent' && e.target.closest('[data-task-row], [data-edit-award]');
     if (!row) return;
     row.classList.add('is-held');
-    hold = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => { endHold(); swallowClick = true; Juice.vibrate(30); askDelete(row.dataset.taskRow); }, 600) };
+    hold = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => { endHold(); swallowClick = true; Juice.vibrate(30); if (row.dataset.editAward) editAward(row.dataset.editAward, row.dataset.subKid); else askDelete(row.dataset.taskRow); }, 600) };
   });
   document.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); });
   ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, endHold));

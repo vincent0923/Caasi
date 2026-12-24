@@ -60,6 +60,8 @@ const pushes = [];
       if (req.method() === 'PATCH') dbSet(p, { ...dbGet(p), ...JSON.parse(req.postData()) });
       return reply(dbGet(p));
     });
+    // The farm is slow without a graphics card: only the suites about it load it, the others see the still pictures
+    if (!/^(CHAD|V57|THEME|KEEP|CATCH|MOVE|VISIT|SKY)/.test(family)) await ctx.route('**/scene3d.js*', (r) => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', (e) => eq(`${name}: no page error`, e.message, null));
     if (clockAt) await page.clock.setFixedTime(clockAt);
@@ -580,12 +582,14 @@ const pushes = [];
     const family = { updatedAt: 1, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] };
     dbSet(['starquest_families', 'CHAD'], family);
     dbSet(['starquest_families', 'CHAD_kids', 'kid_1'], kidData({ activeTheme: 'minecraft', unlockedThemes: ['nintendo', 'minecraft'], selectedFormTier: 1, baseLevel: 22, masteryXP: 40, currentPoints: 900 }));
+    dbGet(['starquest_families', 'CHAD_kids', 'kid_1']).ledger.push({ id: 'L-THM-1', type: 'spend', title: 'Unlocked Theme: Minecraft', points: -500, time: new Date(Date.now() - 9e8).toISOString() });
     const kid = await device('chad kid', '', 'CHAD');
+    await kid.evaluate(() => { caasiSky.hat = () => ''; }); // whatever the day
     await kid.evaluate(() => pullFromCloud(true, false));
     await kid.evaluate(() => { state.childTab = 'themes'; state.shopSubTab = 'themes'; renderShell(); });
     const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src').split('?')[0], state.profile.currentPoints]);
     const banner = () => kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden'));
-    eq('3D Chad waits in the chest, pixel Chad is free, nothing else changes', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container [data-open-gift="chad_poly"]').count()], ['minecraft', '1,chad,nintendo,minecraft', true, 1]);
+    eq('3D Chad waits in the chest, pixel Chad is free, a bought theme stays, the rest is locked', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container [data-open-gift="chad_poly"]').count()], ['minecraft', '1,chad,minecraft', true, 1]);
     await kid.locator('#stage-chest-btn').evaluate((b) => b.click());
     if (process.env.SHOT_DIR) { await shot(kid, 'gift'); }
     await kid.locator('#claim-loot-confirm-btn').evaluate((b) => b.click());
@@ -596,15 +600,25 @@ const pushes = [];
     await kid.evaluate(() => pullFromCloud(true, true));
     eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'minecraft'; renderShell(); const r = [getPendingGift(), state.profile.unlockedThemes.includes('chad_poly')]; state.profile.activeTheme = 'chad_poly'; renderShell(); return r; }), [null, true]);
     const levels = [0, 2, 3, 6, 10, 15, 20, 30, 40, 50, 99];
-    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
+    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 2, 2, 4, 5, 6, 7, 8, 8, 9, 9]);
     eq('other themes keep their three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'minecraft').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
     await kid.evaluate(() => openEvoArmoryModal());
-    eq('album shows nine forms, six unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [9, 6]);
+    eq('album shows nine forms, seven unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [9, 7]);
     await kid.locator('[data-select-evo="2"]').evaluate((b) => b.click());
-    eq('an earlier Chad can be worn', (await look())[1], './themes/chad_poly/form-2.webp');
+    eq('an earlier Chad can be worn', (await look())[1], './themes/chad_poly/form-chick.webp');
     await kid.evaluate(() => { document.getElementById('evo-armory-dialog').close(); state.profile.baseLevel = 30; checkEvolutionUnlock(22); renderShell(); });
     await kid.waitForFunction(() => document.getElementById('evo-reveal-dialog').open);
-    eq('levelling up shows the new Chad', [(await look())[1], await kid.locator('#evo-reveal-kicker').textContent(), await kid.evaluate(() => state.profile.selectedFormTier)], ['./themes/chad_poly/form-7.webp', 'CHAD GREW UP!', 1]);
+    eq('levelling up shows the new Chad', [(await look())[1], await kid.locator('#evo-reveal-kicker').textContent(), await kid.evaluate(() => state.profile.selectedFormTier)], ['./themes/chad_poly/form-big.webp', 'CHAD GREW UP!', 1]);
+    eq('on a holiday he wears a hat', await kid.evaluate(() => { caasiSky.hat = () => 'wealth'; renderShell(); const src = document.querySelector('#stage-hero-avatar img').getAttribute('src').split('?')[0]; caasiSky.hat = () => ''; renderShell(); return src; }), './themes/chad_poly/form-wealth.webp');
+    eq('a locked theme cannot be worn, 500 C open it', await kid.evaluate(() => {
+      document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+      state.childTab = 'themes'; state.profile.activeTheme = 'nintendo'; saveState(false); renderShell();
+      const r = [state.profile.activeTheme, state.profile.currentPoints, document.querySelectorAll('#view-container .theme-lock').length];
+      document.querySelector('[data-buy-theme="nintendo"]').click(); renderShell();
+      r.push(state.profile.activeTheme, state.profile.currentPoints, document.querySelectorAll('#view-container .theme-lock').length);
+      state.profile.activeTheme = 'chad_poly'; state.profile.currentPoints = 900; saveState(true); renderShell();
+      return r;
+    }), ['chad', 900, 6, 'nintendo', 400, 5]);
     eq('all theme images and fonts load', await kid.evaluate(async () => {
       const urls = Object.values(THEMES).flatMap((t) => [...t.forms.map((f) => f.img), t.stageImg, t.chestImg]).filter((u) => u.startsWith('./themes/'));
       const bad = [];
@@ -678,7 +692,7 @@ const pushes = [];
     await page.waitForFunction(() => window.__caasiKeeperLoaded && window.caasiEvening && THEMES.chad_poly);
     await page.evaluate(() => { caasiEvening.paused = true; }); // the evening suite asks by hand
     await page.evaluate(() => { claimGift(THEMES.chad_poly); });
-    await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 9);
+    await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 12);
     await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).some((k) => k.url.includes('chad_poly/scene3d.js')));
     await ctx.setOffline(true);
     await page.reload();
@@ -777,7 +791,7 @@ const pushes = [];
         const man = document.getElementById('stage-keeper-btn'), seen = new Set(), stage = document.querySelector('.finch-stage-bg');
         for (let i = 0; i < 200 && seen.size < 8; i++) { if (stage.classList.contains('is-live')) seen.add(man.style.transform); await new Promise((r) => setTimeout(r, 100)); }
         const inside = [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn')].every((b) => { const r = b.getBoundingClientRect(), s = stage.getBoundingClientRect(); return r.left > s.left - 60 && r.right < s.right + 60 && r.bottom < s.bottom + 5; }) || [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn'), stage].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); });
-        state.profile.activeTheme = 'nintendo'; renderShell();
+        state.profile.badges.push('🍄 Nintendo'); state.profile.activeTheme = 'nintendo'; saveState(false); renderShell();
         return [seen.size >= 8, inside, stage.querySelectorAll('canvas').length, stage.classList.contains('is-live'), document.getElementById('stage-hero-btn').style.transform];
       });
       eq(`the live ${theme} scene moves on day ${days} and leaves nothing behind`, [res, warnings], [[true, true, 0, false, ''], []]);
@@ -792,6 +806,18 @@ const pushes = [];
     const parent = await device('visit parent', 'parent.html', 'VISIT');
     await parent.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 12000 });
     eq('the start cover goes away in both apps', await parent.evaluate(() => getComputedStyle(document.body).opacity), '1');
+    eq('in his shell Chad never leaves his place, a hatched one does', await p.evaluate(async () => {
+      const res = [];
+      for (const [form, stage] of [[0, 1], [0, 2], [0, 3], [1, 1]]) {
+        const host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
+        const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say() {}, sound() {}, layout() {}, paused: () => true, debug: { visit: 999 } });
+        s.set({ form, stage, caught: false, chase: 0.5, loot: false, still: false, sky: null }); s.start();
+        const seen = new Set();
+        for (let t = 0; t < 30; t += 0.05) { s.advance(0.05); const c = s.state.chad; if (!c.held) seen.add(`${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}`); }
+        res.push(seen.size === 1); s.destroy(); host.remove();
+      }
+      return res;
+    }), [true, true, true, false]);
     const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
       const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(l), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
@@ -810,6 +836,8 @@ const pushes = [];
     eq('also while Chad sits in the cage', await play(3, true, 'egg', true), fight);
     eq('every sound can be made', await p.evaluate(() => { const bad = caasiSound.names.filter((n) => { const d = caasiSound.make(n, 2); return d.length < 2000 || d.some((v) => !(Math.abs(v) <= 1)) || !d.some((v) => Math.abs(v) > 0.1); }); Object.values(THEMES).forEach((t) => Object.entries(t.sounds || {}).forEach(([k, l]) => { if (caasiSound.notes(l).some((v) => !(Math.abs(v) <= 1))) bad.push(`${t.id} ${k}`); })); return bad; }), []);
     const day = (list) => p.evaluate((l) => l.map(([y, m, d]) => (caasiSky.holiday(+new Date(y, m - 1, d, 21)) || [0])[0]), list);
+    const hats = (list) => p.evaluate((l) => l.map(([y, m, d]) => caasiSky.hat(+new Date(y, m - 1, d, 12))), list);
+    eq('the right hat for the day', await hats([[2026, 12, 11], [2026, 12, 24], [2026, 12, 27], [2027, 1, 1], [2027, 1, 26], [2027, 2, 4], [2027, 2, 5], [2027, 2, 20], [2027, 2, 21], [2027, 4, 25], [2027, 10, 1]]), ['', 'santa', '', 'party', 'party', '', 'wealth', 'wealth', '', '', 'party']);
     eq('fireworks: big days, smaller holidays, none on Anzac Day or a plain day', await day([[2026, 12, 25], [2027, 1, 26], [2027, 2, 6], [2027, 2, 7], [2027, 10, 1], [2027, 3, 28], [2027, 9, 15], [2027, 11, 2], [2027, 4, 25], [2027, 7, 14]]), [2, 2, 2, 2, 2, 1, 1, 1, 0, 0]);
     eq('praise names the deed, not the child', await p.evaluate(() => {
       const said = ['en', 'zh'].flatMap((lang) => { state.lang = lang; return whatWentWell({ taskId: 'HLT-MILK', taskTitle: 'x' }); });
@@ -983,6 +1011,29 @@ const pushes = [];
     await dad.evaluate(() => { openParentSub('tasks', 'list'); });
     await dad.locator('[data-task-row="E3"] [data-edit-task]').click();
     eq('a tap still opens the editor', await asked(), [false, true]);
+    await dad.evaluate(() => document.getElementById('task-editor-dialog').close());
+
+    // Hold a reward that was not opened yet to correct it or take it back
+    const give = (id, points) => dad.evaluate(([i, p2]) => { const now = new Date().toISOString(); state.submissions.unshift({ id: i, taskId: 'ADHOC', taskTitle: 'Race Dad', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: p2, parentAdjustment: 0, finalPoints: p2, parentNote: 'x', createdAt: now, approvedAt: now }); return saveState(true); }, [id, points]);
+    const holdAward = async (id) => { await dad.evaluate(() => openParentSub('approvals', 'log')); await dad.locator(`[data-edit-award="${id}"]`).hover(); await dad.mouse.down(); await dad.waitForTimeout(750); await dad.mouse.up(); await dad.locator('#edit-award-title').waitFor(); };
+    const kidSees = (id) => kid.evaluate(async (i) => { await pullFromCloud(true, true); const s = state.submissions.find((x) => x.id === i); return [s.status, s.taskTitle, s.finalPoints]; }, id);
+    await kid.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
+    await give('AW-1', 200); await kidSees('AW-1');
+    await holdAward('AW-1');
+    await dad.locator('#edit-award-title').fill('Race Mum'); await dad.locator('#edit-award-points').fill('50');
+    await dad.locator('#edit-award-save').click(); await settle(dad);
+    eq('a corrected reward reaches the kid, who had the old one', await kidSees('AW-1'), ['approved_unclaimed', 'Race Mum', 50]);
+    await kid.evaluate(() => saveState(true)); await settle(kid);
+    eq('and stays corrected in the cloud', dbGet(['starquest_families', 'NIGHT_kids', 'kid_1']).submissions.find((s) => s.id === 'AW-1').finalPoints, 50);
+    await give('AW-2', 900); await kidSees('AW-2');
+    await holdAward('AW-2');
+    await dad.locator('#edit-award-undo').click(); await dad.locator('#edit-award-undo').click(); await settle(dad);
+    eq('a reward taken back is gone for the kid', (await kidSees('AW-2'))[0], 'rejected');
+    await give('AW-3', 100); await kidSees('AW-3');
+    await holdAward('AW-3');
+    await kid.evaluate(() => { const s = state.submissions.find((x) => x.id === 'AW-3'); s.status = 'claimed'; return saveState(true); });
+    await dad.locator('#edit-award-points').fill('999'); await dad.locator('#edit-award-save').click(); await settle(dad);
+    eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
   const suites = { evening: eveningTests, sync: syncTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };

@@ -3,6 +3,12 @@
 Entries for v35–v54 were reconstructed from the git history.
 
 ## v62 (2026-12-24)
+- **Chad grows up step by step.** In his shell (LV.0) he stays put: he rocks, leans out to eat and ducks when scared. At LV.2 he hatches, wears his sunglasses and is bigger than the other chicks. New in between: Patchy Chad (LV.6). He gets a little taller with every form.
+- The bucket is a toy now: round Chad hops in for a nap. Party and Santa Chad became one form, Big Chad (LV.30).
+- **Holiday hats** on every form: Santa hat 12–26 December, God of Wealth hat from Chinese New Year's Eve to the Lantern Festival, party hat on other Chinese and Australian public holidays (not on days of remembrance).
+- Pixel King Chad wears his crown properly.
+- Pixel Chad is the default theme and 3D Chad a free gift in the chest. All other themes, Nintendo included, are locked and cost 500 C. Themes a kid already bought stay open.
+- Parents can hold a reward that was not opened yet (Review > History) to change its title, coins or note, or to take it back.
 - **Simpler parent app.** Every tab opens on what is used daily; the rest is one tap away on a sub page. Tasks: Tasks, Prices, Farm, Tools. Redeem: Redeem, History, Rates. Settings is a short list. Far less text.
 - Hold a task to delete it, or use Delete in the editor. Deleted built-in tasks stay gone. Coins and records already earned stay.
 - The task editor also sets how often a task can be claimed (once a day for new tasks) and whether it is important.

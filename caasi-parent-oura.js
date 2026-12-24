@@ -384,8 +384,8 @@
       body.caasi-parent-oura .oura-seg-wide { display: flex; }
       body.caasi-parent-oura .oura-seg-wide .oura-seg-btn { flex: 1; padding: 10px 4px; font-size: 13px; white-space: nowrap; border: 1px solid transparent; }
       body.caasi-parent-oura .oura-seg-wide .oura-seg-btn.active { background: #2563EB; color: #fff; }
-      body.caasi-parent-oura [data-task-row] { transition: transform 0.5s ease; }
-      body.caasi-parent-oura [data-task-row].is-held { transform: scale(0.95); }
+      body.caasi-parent-oura [data-edit-award], body.caasi-parent-oura [data-task-row] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform 0.5s ease; }
+      body.caasi-parent-oura .is-held { transform: scale(0.95); }
       body.caasi-parent-oura .oura-switch { width: 46px; height: 28px; border-radius: 99px; background: var(--border); padding: 3px; flex-shrink: 0; transition: background-color 0.2s; }
       body.caasi-parent-oura .oura-switch.on { background: #15803D; }
       body.caasi-parent-oura .oura-switch span { display: block; width: 22px; height: 22px; border-radius: 99px; background: #fff; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -1032,6 +1032,7 @@
               </div>
             </div>
 
+            ${summary.unclaimedCount ? `<p class="text-xs text-muted">${lang === 'en' ? 'Hold a 🎁 item to change it' : '长按 🎁 的那一条可以修改'}</p>` : ''}
             ${groupedHist.length === 0 ? `
               <div class="text-center py-8 surface-alt rounded-2xl border">
                 <p class="text-xs text-muted">${lang === 'en' ? 'No approval records yet' : '暂无审批记录'}</p>
@@ -1053,7 +1054,7 @@
                         const iso = typeof getSubHistoryTs === 'function' ? getSubHistoryTs(sub) : (sub.approvedAt || sub.createdAt);
                         const timeStr = typeof formatTimeShort === 'function' ? formatTimeShort(iso) : formatTime(iso);
                         return `
-                          <div class="p-3 rounded-xl border surface-alt flex items-start justify-between gap-3 ${isRejected ? 'opacity-60' : ''}">
+                          <div ${sub.status === 'approved_unclaimed' ? `data-edit-award="${sub.id}" data-sub-kid="${kid.id}"` : ''} class="p-3 rounded-xl border surface-alt flex items-start justify-between gap-3 ${isRejected ? 'opacity-60' : ''}">
                             <div class="min-w-0 flex-1">
                               <div class="flex flex-wrap items-center gap-1.5">
                                 ${multiKid && histKid === 'all' ? `<span class="px-1.5 py-0.5 rounded-md border text-xs shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}

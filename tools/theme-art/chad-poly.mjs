@@ -27,8 +27,8 @@ await page.route('http://art.local/**', (r) => {
 await page.goto('http://art.local/');
 await page.waitForFunction(() => window.ready, null, { timeout: 15000 });
 const save = (name, url) => writeFileSync(join(themes, name), Buffer.from(url.split(',')[1], 'base64'));
-const names = await page.evaluate(() => window.formNames);
-for (const [i, n] of names.entries()) save(`chad_poly/form-${i + 1}.webp`, await page.evaluate((x) => window.renderSprite(x), n));
+const pictures = [['egg', 1], ['chick', 'chick'], ['noodle', 2], ['teen', 'teen'], ['puff', 3], ['tall', 5], ['runner', 6], ['big', 'big'], ['big', 7, 'party'], ['big', 8, 'santa'], ['big', 'wealth', 'wealth'], ['king', 9]]; // form, file, hat
+for (const [n, file, hat] of pictures) save(`chad_poly/form-${file}.webp`, await page.evaluate((a) => window.renderSprite(...a), [n, hat]));
 save('chad_poly/nest.webp', await page.evaluate(() => window.renderSprite('nest')));
 for (const [id, style, ext] of [['chad_poly', '', 'webp'], ['chad', 'pixel', 'png']]) {
   const pics = await page.evaluate((s) => window.renderLive(s), style);

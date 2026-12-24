@@ -2,7 +2,7 @@
 // Bundled into themes/chad_poly/scene3d.js by scene3d.mjs. caasi-keeper.js mounts it (see "Live scene" in themes/README.md).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { C, at, ball, box, cage as cageFront, comb, cone, facet, forms, hash, leg, nest, rod, rodTaper, setPose, smooth, star, tail, turned, wing } from './chad-poly-models.js';
+import { C, at, ball, box, cage as cageFront, comb, cone, facet, forms, hash, leg, nest, rod, rodTaper, setHat, setPose, smooth, star, tail, tub as tubModel, turned, wing } from './chad-poly-models.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { sin, cos, PI, abs, max, min, random, hypot, atan2, sqrt } = Math;
@@ -214,12 +214,14 @@ function chickModel() {
   return g;
 }
 const FORMS = Object.keys(forms);
-function chadModel(i) {
-  setPose({ act: 'idle', t: 0 });
+// He gets a little taller with every form
+const SIZE = { egg: 0.4, chick: 0.385, noodle: 0.335, teen: 0.365, puff: 0.42, tall: 0.375, runner: 0.415, big: 0.45, king: 0.45 };
+function chadModel(i, hat) {
+  setPose({ act: 'idle', t: 0 }); setHat(hat);
   const name = FORMS[i] || FORMS[0], g = forms[name]();
-  setPose(null);
+  setPose(null); setHat('');
   if (name === 'runner') { g.children[0].rotation.y = 0; g.children[0].position.x = 0; }
-  g.scale.setScalar(0.4);
+  g.scale.setScalar(SIZE[name]);
   return g;
 }
 class Bird {
@@ -227,19 +229,20 @@ class Bird {
     this.root = group(); this.body = group(); this.tilt = group(this.body); this.root.add(this.tilt);
     const s = model.scale.x; model.scale.setScalar(1);
     bake(model, { ink });
-    this.p = { leg: [], wing: [], tail: [], eye: [], neck: [] };
-    const HIP = 0.5; this.hip = HIP;
+    this.p = { leg: [], wing: [], tail: [], eye: [], neck: [], sit: [] };
+    this.seated = Boolean(model.userData.seated); this.waddle = model.userData.waddle || 0.07;
+    const HIP = this.seated ? 0 : 0.5; this.hip = HIP;
     const inner = at(group(), 0, -HIP, 0);
     for (const c of [...model.children]) { if (c.userData.part === 'leg') this.root.add(c); else inner.add(c); }
     this.body.add(inner); this.tilt.position.y = HIP;
     this.root.traverse((o) => { if (o.userData.part) this.p[o.userData.part].push(o); });
     this.scale = s * size; this.root.scale.setScalar(this.scale);
     this.height = new THREE.Box3().setFromObject(this.root).max.y;
-    Object.assign(this, { hop: hop || !this.p.leg.length, pos: V(), h: 0, v: 0, phase: random(), peck: 0, flap: 0, joy: 0, blink: rnd(1, 4), goal: null, held: false, y: 0, vy: 0, want: 0, shake: 0, think: rnd(0, 3), squash: 0, startled: 0, gaze: 0 });
+    Object.assign(this, { hop: hop || !this.p.leg.length, pos: V(), h: 0, v: 0, phase: random(), peck: 0, flap: 0, joy: 0, blink: rnd(1, 4), goal: null, held: false, y: 0, vy: 0, want: 0, shake: 0, think: rnd(0, 3), squash: 0, startled: 0, gaze: 0, wob: 0, duck: 0, tub: false, perch: 0, doze: 0 });
   }
-  go(x, z, speed) { this.goal = { x, z, speed }; }
+  go(x, z, speed) { if (!this.seated && !this.tub) this.goal = { x, z, speed }; }
   get busy() { return Boolean(this.goal); }
-  jump(v = 2.2) { if (this.y <= 0) this.vy = v; }
+  jump(v = 2.2) { if (this.seated) this.wob = 1; else if (this.y <= 0) this.vy = v; }
   update(dt, time) {
     if (this.goal && !this.held) {
       const dx = this.goal.x - this.pos.x, dz = this.goal.z - this.pos.z, d = hypot(dx, dz);
@@ -259,15 +262,22 @@ class Bird {
     this.p.tail.forEach((o) => { o.rotation.z = o.userData.base.z + sin(time * (3 + run * 9)) * (0.06 + this.joy * 0.25); });
     this.p.neck.forEach((o) => { o.rotation.x = o.userData.base.x + this.peck * 1.45 + fast * 0.35 + (run ? sin(w * 2) * 0.12 * run : 0); });
     this.blink -= dt; if (this.blink < 0) this.blink = rnd(1.8, 5);
-    const lid = this.joy > 0.6 ? 0.25 : this.blink < 0.13 ? 0.1 : this.startled ? 1.25 : 1;
+    const lid = this.doze ? 0.08 : this.joy > 0.6 ? 0.25 : this.blink < 0.13 ? 0.1 : this.startled ? 1.25 : 1;
     this.p.eye.forEach((o) => { o.scale.y = damp(o.scale.y, lid, 30, dt); });
     const hopY = this.hop ? abs(sin(w / 2)) * 0.32 * run : abs(sin(w)) * 0.05 * run, breathe = sin(time * 2.4 + this.scale * 9) * 0.014;
     const nod = this.p.neck.length ? 0.45 : this.hop ? 0.4 : 0.72;
     this.up = damp(this.up || 0, this.gaze, 5, dt);
-    this.tilt.rotation.set(this.peck * nod - this.up * 0.42 + fast * 0.22 - this.joy * 0.08, 0, (this.hop ? 0 : sin(w) * 0.07 * run) + sin(time * 40) * this.shake * 0.06 + sin(time * 7) * this.joy * 0.09);
+    this.tilt.rotation.set(this.peck * nod - this.up * 0.42 + fast * 0.22 - this.joy * 0.08, 0, (this.hop ? 0 : sin(w) * this.waddle * run) + sin(time * 40) * this.shake * 0.06 + sin(time * 7) * this.joy * 0.09);
     this.tilt.position.y = this.hip + hopY - this.peck * (this.p.neck.length ? 0.03 : 0.06);
+    if (this.seated) { // rocks like a roly-poly, leans over the rim to eat, ducks when scared
+      this.wob = damp(this.wob, this.joy * 0.45, 1.3, dt); this.duck = damp(this.duck, this.startled && !this.held ? 1 : 0, 9, dt);
+      const sway = 0.045 + this.wob * 0.24;
+      this.tilt.rotation.set(sin(time * 1.9 + 1) * sway * 0.45 + this.peck * 0.2 - this.up * 0.12, 0, sin(time * (2.3 + this.wob * 4)) * sway + sin(time * 40) * (this.shake + this.duck) * 0.02);
+      this.p.sit.forEach((o) => { o.position.y = (o.userData.y ??= o.position.y) - this.duck * 0.42; o.rotation.set(this.peck * 0.95 - this.up * 0.2, sin(time * 0.7) * 0.25 * (1 - this.peck), sin(time * 2.3 - 0.7) * sway * 0.8); });
+    }
     this.body.scale.set(1 + this.squash * 0.14 - breathe, 1 - this.squash * 0.18 + breathe, 1 + this.squash * 0.14 - breathe);
-    if (!this.held) { this.root.position.set(this.pos.x, this.y, this.pos.z); this.root.rotation.set(0, this.h, 0); }
+    this.perch = damp(this.perch, this.tub === 'in' ? 0.26 : 0, 14, dt);
+    if (!this.held) { this.root.position.set(this.pos.x, this.y + this.perch, this.pos.z); this.root.rotation.set(0, this.h, 0); }
   }
 }
 
@@ -668,15 +678,18 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     flash = max(0, flash - dt * 3.2); if (s.storm && (nextFlash -= dt) < 0) { nextFlash = flash > 0 || random() < 0.7 ? rnd(5, 14) : 0.22; if (flash < 0.05) sound('thunder', 0.8); flash = 1; }
   }
 
-  const st = { sky: null, form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
+  const st = { sky: null, hat: '', form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
   let chad = null, man = null, time = 0, script = null, waitFor = 0, food = [], zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0;
   const hens = [new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.47)), new Bird(henModel(0xc47a45, 0x8f4f2c, 0.45)), new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.44)), new Bird(chickModel()), new Bird(chickModel())];
   hens.forEach((b, i) => { b.pos.set([-2.6, 1.7, 0.5, 2.2, 2.0][i], 0, [1.1, -0.6, -0.9, -0.2, 0.1][i]); b.h = rnd(-1, 1); b.home = b.pos.clone(); if (pixel) markFigure(b.root); scene.add(b.root); });
-  const birds = () => [chad, ...hens];
+  const birds = () => [chad, ...hens], EGG = V(0.45, 0, 0.45); // the egg stays where the cage comes down
+  const TUB = V(1.6, 0, 0.05), tub = bake(tubModel(), { ink: 0.02 }); tub.scale.setScalar(0.57); tub.position.copy(TUB); tub.visible = false; if (pixel) markFigure(tub); scene.add(tub);
+  const plays = () => tub.visible && !st.caught;
 
   function setChad(i) {
-    const old = chad; chad = new Bird(chadModel(i), { hop: false }); chad.chad = true;
+    const old = chad; chad = new Bird(chadModel(i, st.hat), { hop: false }); chad.chad = true; tub.visible = FORMS[i] === 'puff';
     if (old) { chad.pos.copy(old.pos); chad.h = old.h; old.root.removeFromParent(); puff(old.pos, 12, 'star'); } else { chad.pos.set(0.75, 0, 0.55); chad.h = -0.1; }
+    if (chad.seated) { chad.pos.copy(EGG); chad.h = 0.25; }
     if (pixel) markFigure(chad.root); scene.add(chad.root);
   }
   function setMan(stage) {
@@ -691,18 +704,31 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const say = (l) => { if (l) { api.say(l); if (st.stage === 3 && l === 'line') sound('grumble', 0.7); man.talk = 1.3; } };
 
   // ----- Scripts: yield a number to wait seconds, or a function to wait until it is true -----
-  const arrived = (...a) => () => a.every((x) => !x.busy);
+  const arrived = (...a) => { const end = time + 9; return () => time > end || a.every((x) => !x.busy); }; // nobody waits forever for somebody who is stuck
   const faceTo = (who, x, z) => { who.faceH = atan2(x - who.pos.x, z - who.pos.z); };
   const toCamera = (who, off = 0) => { who.faceH = off; };
   function* idleBits() { man.hold(); man.do('idle', man.stage === 1 ? 'smile' : man.stage === 2 ? 'bored' : 'sneak'); yield rnd(0.6, 1.4); }
+  function* hopTo(to, into) { // in or out of the bucket
+    const from = chad.pos.clone(); chad.goal = null; chad.tub = 'hop'; chad.jump(3.5);
+    for (let k = 0; k < 1; k += step / 0.72) { chad.pos.lerpVectors(from, to, ease(k)); if (into && k > 0.55) chad.tub = 'in'; yield 0; }
+    chad.pos.copy(to); chad.tub = into ? 'in' : false;
+  }
+  function* nap() { // his favourite game: hide in the bucket and have a rest
+    man.go(-0.7, 0.4, 0.7); chad.go(TUB.x - 0.68, TUB.z + 0.4, 0.7); yield arrived(chad); faceTo(chad, TUB.x, TUB.z); yield 0.5;
+    yield* hopTo(TUB, true); toCamera(chad, -0.15); puff(V(TUB.x, 0.6, TUB.z), 5, 'star'); chad.wob = 1; yield 1;
+    faceTo(man, TUB.x, TUB.z); man.look = V(TUB.x, 0.7, TUB.z); if (man.stage === 1) man.do('wave', 'smile'); chad.doze = 1; yield 4.5; say('line'); yield 1.5;
+    chad.doze = 0; chad.startled = 1; chad.jump(1.7); yield 0.9; chad.startled = 0; chad.joy = 1; yield 1.1; chad.joy = 0; man.look = null;
+    yield* hopTo(V(TUB.x - 0.8, 0, 0.75), false);
+  }
   const kind = {
+    nap,
     *feed() {
       const x = clamp(chad.pos.x - 1.25, -2.4, 0.6); man.hold('bowl'); man.do('bowl', 'smile'); man.go(x, 0.35, 0.85); chad.go(x + 1.25, 0.85, 0.5); yield arrived(man, chad);
       man.faceH = 0.6; man.look = V(x + 1.1, 0, 0.9); yield 0.35; man.do('scatter', 'laugh'); say('line'); sound('cluck', 0.7);
       for (let k = 0; k < 4; k++) {
         yield 0.62; const h = man.world(0.45, 0.2, 0.42);
         for (let i = 0; i < 16; i++) bits.add('grain', h.x, h.y, h.z, rnd(0.25, 1.25), rnd(0.2, 1.1), rnd(-0.1, 0.75), rnd(9, 14), { size: rnd(0.8, 1.4), feed: true });
-        if (k === 0) [chad, ...hens].forEach((b, i) => { b.eat = { x: x + rnd(0.75, 1.6), z: rnd(0.55, 1.35), until: time + 8.5 - i * 0.3 }; });
+        if (k === 0) [chad, ...hens].forEach((b, i) => { b.eat = { x: x + rnd(0.75, 1.6), z: rnd(0.55, 1.35), until: time + 8.5 - i * 0.3 }; if (chad.seated && i) b.eat = { x: i % 2 ? rnd(-0.45, -0.15) : rnd(1.1, 1.5), z: rnd(0.6, 1.4), until: b.eat.until }; });
         yield 0.63;
       }
       man.do('bowl', 'care'); yield 3; zoomTo = 0.25; yield 2.2; zoomTo = 0;
@@ -725,23 +751,31 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       man.hold(); man.do('idle', 'wow'); man.look = null; chad.go(0.35, 0.7, 0.6); man.go(-0.25, 0.68, 0.9); yield arrived(man, chad); faceTo(man, chad.pos.x, chad.pos.z); man.do('lift', 'care'); chad.jump(1.4); yield 0.35;
       chad.held = true; chad.lift = 0; yield 0.6; man.faceH = 0.12; man.do('cuddle', 'love'); zoomTo = 1; chad.joy = 1; sound('coo', 0.8); yield 0.7; say('line');
       for (let i = 0; i < 9; i++) { hearts(man.pos, 1.75); if (i === 4) man.face = 'laugh'; if (i === 6) man.face = 'love'; yield 0.6; }
+      if (chad.seated) { faceTo(man, EGG.x, EGG.z); man.do('lift', 'smile'); zoomTo = 0; yield 0.3; chad.lower = true; yield 0.6; chad.held = chad.lower = false; chad.joy = 0; chad.wob = 1; man.do('wave', 'laugh'); yield 1.6; return; }
       man.do('lift', 'smile'); man.at = 0; zoomTo = 0; yield 0.5; chad.held = false; chad.pos.set(man.pos.x + 0.3, 0, man.pos.z + 0.42); chad.y = 0.45; chad.h = 0.6; chad.joy = 0; man.do('wave', 'laugh'); chad.go(1.4, 0.7, 0.9); yield 1.6;
     },
-    *lap() { man.hold(); man.do('wave', 'laugh'); man.look = chad.root.position; yield* runLap(1.9); man.do('idle', 'smile'); },
+    *lap() {
+      if (chad.seated) { // too young to run: they rock together
+        man.hold(); man.go(-0.55, 0.6, 0.8); yield arrived(man); faceTo(man, EGG.x, EGG.z); man.look = V(EGG.x, 0.4, EGG.z); say('line');
+        for (let i = 0; i < 4; i++) { man.do('wave', i % 2 ? 'smile' : 'laugh'); chad.wob = 1; chad.joy = 1; yield 0.9; } chad.joy = 0; return;
+      }
+      man.hold(); man.do('wave', 'laugh'); man.look = chad.root.position; yield* runLap(1.9); man.do('idle', 'smile'); },
     *stroll() { man.hold(); man.do('idle', 'smile'); man.go(rnd(-2.4, -0.6), rnd(-0.6, 0.6), 0.7); chad.go(rnd(-0.6, 1.9), rnd(0.2, 1.1), 0.55); yield arrived(man, chad); man.faceH = 0.3; man.do('wave', 'smile'); chad.want = 1; yield 0.4; chad.want = 0; yield 0.3; chad.want = 1; yield 0.4; chad.want = 0; yield 1; }
   };
   const ring = (a, k = 1) => [0.05 + sin(a) * 2.25 * k, 0.15 + cos(a) * 0.95 * k];
   function* runLap(speed) { let a = atan2((chad.pos.x - 0.05) / 2.25, (chad.pos.z - 0.15) / 0.95); const end = a + PI * 2; while (a < end) { a += 0.45; chad.go(...ring(a), speed); yield () => !chad.goal || hypot(chad.goal.x - chad.pos.x, chad.goal.z - chad.pos.z) < 0.4; } }
   const hungry = {
+    nap,
     *rumble() { man.hold('spoon'); man.do('rub', 'hungry'); man.look = null; man.faceH = 0.35; yield 0.8; say('line'); for (let i = 0; i < 6; i++) { man.shiver = 0.25; yield 0.35; } yield 1.2; },
     *book() { man.hold('book'); man.do('idle', 'bored'); man.go(chad.pos.x > 0.4 ? -0.75 : -1.5, 0.35, 0.6); yield arrived(man); man.faceH = 0.55; man.look = chad.root.position; man.do('read', 'sly'); yield 4.5; faceTo(chad, man.pos.x, man.pos.z); chad.startled = 1; yield 0.4; man.do('hide', 'smile'); man.look = V(2, 3, 2); yield 1.8; chad.startled = 0; say('line'); chad.go(clamp(chad.pos.x + 0.9, -1, 2), chad.pos.z, 0.8); man.do('read', 'sly'); yield 1.8; },
     *drink() { man.hold('cup'); man.faceH = 0.4; man.look = null; man.do('drink', 'sip'); yield 3.4; man.do('idle', 'bored'); say('line'); yield 1.6; },
     *stare() { man.hold('spoon'); man.do('stir', 'bored'); const x = chad.pos.x; man.go(clamp(x - 0.95, -2.4, 1), 0.45, 0.5); yield arrived(man); faceTo(man, chad.pos.x, chad.pos.z); man.look = chad.root.position; man.do('stir', 'drool'); zoomTo = 0.6; yield 0.8; say('line'); yield 1.6; faceTo(chad, man.pos.x, man.pos.z); chad.startled = 1; yield 0.6; man.face = 'sly'; chad.go(clamp(x + 1, 0, 2.1), 0.7, 1.4); yield 1.6; chad.startled = 0; zoomTo = 0; man.look = null; },
     *stroll() { man.hold('spoon'); man.do('idle', 'bored'); man.go(rnd(-2.4, 0), rnd(-0.6, 0.6), 0.5); chad.go(rnd(-0.4, 1.9), rnd(0.2, 1.1), 0.55); yield arrived(man, chad); man.faceH = 0.2; yield 1; },
-    *lap() { man.look = chad.root.position; man.hold('spoon'); man.do('stir', 'sly'); yield* runLap(1.7); }
+    *lap() { if (chad.seated) { yield* this.stare(); return; } man.look = chad.root.position; man.hold('spoon'); man.do('stir', 'sly'); yield* runLap(1.7); }
   };
   const evil = {
     *chase() {
+      if (chad.seated) { yield* this.siege(); return; }
       man.hold('pan', 'knife'); man.do('sneak', 'sneak'); man.look = chad.root.position; const side = chad.pos.x > 0 ? -1 : 1;
       man.go(clamp(chad.pos.x + side * 1.35, -2.6, 2.4), chad.pos.z - 0.1, 0.42 + st.chase * 0.25); yield arrived(man);
       faceTo(man, chad.pos.x, chad.pos.z); chad.startled = 1; faceTo(chad, man.pos.x, man.pos.z); chad.jump(2); yield 0.3; man.do('shout', 'rage'); shakeT = 0.4; say('line'); feathers(chad, 6); sound('squawk', 0.7); hens.forEach((b) => b.jump(1.8)); yield 0.75;
@@ -755,6 +789,13 @@ void main(){ vec3 n = normalize(d); float h = n.y;
         if (stumble && dir * (a - stumble) > 0) { yield* trip(dir); break; }
       }
       panic = false; chad.startled = 0; man.goal = null; chad.go(chad.pos.x > 0 ? 1.7 : -1.2, 0.8, 1.6); man.do('idle', 'rage'); yield 1.2; man.do('shout', 'rage'); say('line'); yield 1; man.do('idle', 'sneak'); yield 1.6;
+    },
+    *siege() { // Chad cannot run yet, so he hides in his shell while the cook sneaks around it
+      man.hold('pan', 'knife'); man.do('sneak', 'sneak'); man.look = V(EGG.x, 0.4, EGG.z); man.go(-0.75, 0.5, 0.45 + st.chase * 0.25); yield arrived(man);
+      faceTo(man, EGG.x, EGG.z); man.do('shout', 'rage'); shakeT = 0.3; say('line'); chad.startled = 1; chad.wob = 1; feathers(chad, 4); sound('squawk', 0.6); hens.forEach((b) => b.jump(1.8)); yield 1;
+      panic = true; man.do('sneak', 'sneak'); let a = atan2(man.pos.x - EGG.x, man.pos.z - EGG.z); const r = mix(1.25, 0.9, st.chase);
+      for (let i = 0; i < 14; i++) { a -= 0.5; man.go(EGG.x + sin(a) * r, EGG.z + cos(a) * r * 0.9, 0.95); if (i % 5 === 2) { chad.wob = 0.7; feathers(chad, 1); } yield () => !man.goal || hypot(man.goal.x - man.pos.x, man.goal.z - man.pos.z) < 0.25; }
+      yield arrived(man); panic = false; faceTo(man, EGG.x, EGG.z); man.do('idle', 'bored'); yield 1.6; man.do('shout', 'rage'); say('line'); yield 1; man.go(-1.6, 0.2, 0.8); man.do('idle', 'sneak'); yield arrived(man); chad.startled = 0; chad.wob = 0.6; yield 1.8;
     },
     *sulk() { man.hold('pan', 'knife'); man.do('sneak', 'evilgrin'); man.go(2.2, -0.8, 0.6); yield arrived(man); man.faceH = 0.1; man.look = chad.root.position; yield 2.2; say('line'); yield 1.2; }
   };
@@ -770,7 +811,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     *prowl() { man.hold('key'); man.look = V(0.45, 0.6, 0.45); man.do('sneak', 'evilgrin'); man.go(-0.6, -0.5, 0.7); yield arrived(man); man.go(1.5, -0.5, 0.7); yield arrived(man); man.go(1.65, 0.7, 0.7); yield arrived(man); man.faceH = -0.4; yield 1.4; man.go(-0.8, 1.45, 0.8); yield arrived(man); }
   };
   function* capture() { // the cage drops from above
-    chad.held = false; man.hold('pan', 'knife'); man.do('chase', 'rage'); chad.go(0.45, 0.45, 2); man.go(-0.85, 0.6, 2); yield arrived(chad); toCamera(chad, 0.2); cage.visible = true; cage.position.set(0.45, 0, 0.45); let v = 0; cageY = 5; while (cageY > 0) { v += 14 * step; cageY = max(0, cageY - v * step); yield 0; } puff(V(0.45, 0, 0.45), 26, 'dust', 1.8); shakeT = 0.45; sound('clang', 0.8); feathers(chad, 10); chad.squash = 1; caged = true; yield 0.8;
+    chad.held = false; man.hold('pan', 'knife'); man.do('chase', 'rage'); chad.go(0.45, 0.45, 2); man.go(-0.85, 0.6, 2); yield chad.seated ? 0.9 : arrived(chad); toCamera(chad, 0.2); cage.visible = true; cage.position.set(0.45, 0, 0.45); let v = 0; cageY = 5; while (cageY > 0) { v += 14 * step; cageY = max(0, cageY - v * step); yield 0; } puff(V(0.45, 0, 0.45), 26, 'dust', 1.8); shakeT = 0.45; sound('clang', 0.8); feathers(chad, 10); chad.squash = 1; caged = true; yield 0.8;
   }
   function* release() { let v = 0; caged = false; puff(V(0.45, 0.5, 0.45), 18, 'star'); chad.joy = 1; while (cageY < 7) { v += 9 * step; cageY += v * step; yield 0; } cage.visible = false; chad.jump(2.6); hearts(chad.pos, 1); yield 0.8; chad.joy = 0; }
   let caged = false;
@@ -781,11 +822,11 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (!st.caught && man.stage !== 3) { man.do('idle', man.stage === 1 ? 'smile' : 'bored'); man.go(-1.2, 0.35, 1); yield arrived(man); }
     let first = true;
     for (;;) {
-      const [set, names] = SETS[st.caught ? 4 : st.stage]; let n = first && !st.caught ? names[0] : pick(names.filter((x) => x !== last)); if (set[api.debug?.act]) n = api.debug.act;
+      const [set, names] = SETS[st.caught ? 4 : st.stage]; let n = first && !st.caught ? names[0] : last !== 'nap' && set.nap && plays() && random() < 0.3 ? 'nap' : pick(names.filter((x) => x !== last)); if (set[api.debug?.act]) n = api.debug.act;
       first = false; last = n; yield* set[n](); man.look = null; man.faceH = undefined; yield* idleBits();
     }
   }
-  function restart() { panic = false; zoomTo = 0; if (chad) { chad.held = false; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = direct(); waitFor = 0; }
+  function restart() { panic = false; zoomTo = 0; if (chad) { chad.held = chad.lower = chad.tub = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = direct(); waitFor = 0; }
 
   // ----- A visitor from space: sneaks up and beams up a hen or an egg. A tap on it makes the keeper fight back -----
   const saucer = group(), hull = group(turned([[0, -0.16], [0.3, -0.15], [0.52, -0.07], [0.86, 0.0], [0.88, 0.035], [0.52, 0.11], [0.36, 0.17], [0, 0.17]], 0xb9c4d8, 18), at(facet(new THREE.TorusGeometry(0.87, 0.035, 6, 20), 0x7d6fd0, { jitter: 0 }), 0, 0.015, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.2, 0.26, 0.07, 12), 0x6a5fb8, { jitter: 0 }), 0, -0.18, 0));
@@ -832,7 +873,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     calm(); man.do('idle', 'wow'); man.look = u.pos; const away = spot.x > -0.9 ? -1 : 1; if (abs(man.pos.x - spot.x) < 1.4) { man.go(spot.x + away * 1.6, 0.35, 1.2); yield arrived(man); }
     man.hold(); man.do('gaze', 'wow'); say('ufo'); while (u && !u.gone) { faceTo(man, u.pos.x, u.pos.z + 0.6); yield 0; } man.do('idle', 'wow'); man.look = null; yield 6;
   }
-  function calm() { panic = false; zoomTo = 0; chad.held = false; chad.joy = 0; chad.want = 0; chad.goal = null; man.down = 0; man.goal = null; man.shiver = 0; }
+  function calm() { panic = false; zoomTo = 0; chad.held = chad.lower = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.goal = null; man.down = 0; man.goal = null; man.shiver = 0; }
   const ITEM = { stone: () => bake(group(ball(0.085, 0.075, 0.08, 0x9a96a0, { detail: 1 })), { ink: 0.01 }), pan: () => man.items.pan.clone(), knife: () => man.items.knife.clone() };
   function launch(kind, from, end, last) { const mesh = ITEM[kind](); mesh.visible = true; if (pixel) markFigure(mesh); scene.add(mesh); thrown.push({ kind, mesh, from, k: 0, end, last, off: end ? V(rnd(-0.2, 0.2), -0.05, 0.3) : V(1.1, 0.75, -0.5), vy: 0, spin: rnd(9, 14) }); sound('whoosh', 0.8); }
   function struck(last, name) { if (!u) return; u.hits++; u.wob = 1.6; bits.add('star', u.pos.x, u.pos.y, u.pos.z + 0.7, 0, 1, 0.5, 0.7, { g: 0, size: 2.2, flat: true }); puff(V(u.pos.x, u.pos.y - 0.2, u.pos.z + 0.5), 8, 'star'); sound(name, 0.9); if (last) u.hit = true; }
@@ -913,7 +954,14 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       if (d < 1.25 && b.think < time) { b.think = time + 0.5; b.go(clamp(b.pos.x + (dx / d) * 1.4 + rnd(-0.4, 0.4), -3.4, 2.4), clamp(b.pos.z + (dz / d) * 1.1 + rnd(-0.4, 0.4), -1.3, 1.5), 1.9); feathers(b, 2); b.startled = 1; if (random() < 0.4) b.jump(1.8); }
       return;
     }
-    b.startled = 0;
+    if (!b.chad) b.startled = 0; // his fright belongs to the scripts
+    if (b.seated && !b.held && !caged) {
+      if (b.eat && time > b.eat.until) b.eat = null;
+      if (b.eat) faceTo(b, b.eat.x, EGG.z + 0.8); else if (time > b.think) { b.think = time + rnd(2.5, 5); if (!b.joy && !b.startled) b.pecks = time + rnd(1.2, 2.4); }
+      b.want = !b.startled && !b.joy && (b.eat || b.pecks > time) && sin(time * 5.5) > -0.25 ? 1 : 0;
+      if (b.peck > 0.8 && random() < dt * 5) { const x = b.pos.x + sin(b.h) * 0.36, z = b.pos.z + cos(b.h) * 0.36, g = bits.k.grain.list.find((p) => p.landed && hypot(p.x - x, p.z - z) < 0.4); if (g) g.gone = true; bits.add('grain', x, 0.08, z, rnd(-0.4, 0.4), rnd(0.5, 1), rnd(0, 0.4), 1.6, { size: 0.8 }); }
+      return;
+    }
     if (b.eat) {
       const d = hypot(b.eat.x - b.pos.x, b.eat.z - b.pos.z);
       if (time > b.eat.until) { b.eat = null; b.want = 0; } else if (d > 0.22) { if (!b.busy) b.go(b.eat.x, b.eat.z, b.chad ? 0.9 : 1.15); b.want = 0; } else { b.goal = null; b.want = sin(time * 7 + i * 1.7) > -0.1 ? 1 : 0.15; if (b.want === 1 && random() < dt * 5) { const g = bits.k.grain.list.find((p) => p.landed && hypot(p.x - b.pos.x, p.z - b.pos.z) < 0.55); if (g) g.gone = true; } if (random() < dt * 0.5) b.eat.x += rnd(-0.25, 0.25); }
@@ -923,7 +971,12 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (time > b.think) { b.think = time + rnd(1.4, 4.5); const r = random(); if (r < 0.5) { const c = i > 3 ? hens[0].pos : b.home; b.go(clamp(c.x + rnd(-1.1, 1.1), -3.5, 2.5), clamp(c.z + rnd(-0.6, 0.6), -1.4, 1.5), rnd(0.35, 0.7)); } else b.pecks = time + rnd(0.6, 1.6); }
     b.want = !b.busy && b.pecks > time && sin(time * 8 + i) > 0 ? 1 : 0;
   }
-  function separate() { const l = birds().filter((b) => !b.held && !b.away); for (let i = 0; i < l.length; i++) { for (let j = i + 1; j < l.length; j++) push(l[i], l[j], 0.42); if (!caged || !l[i].chad) { const m = man.pos; const dx = l[i].pos.x - m.x, dz = l[i].pos.z - m.z, d = hypot(dx, dz) || 1; const r = l[i].chad ? 0.45 : 0.42; if (d < r && man.act !== 'pet' && man.act !== 'lift') { l[i].pos.x += (dx / d) * (r - d) * 0.3; l[i].pos.z += (dz / d) * (r - d) * 0.3; } const nx = l[i].pos.x - 2.75, nz = l[i].pos.z - 1.2, nd = hypot(nx, nz) || 1; if (nd < 0.62) { l[i].pos.x += (nx / nd) * (0.62 - nd) * 0.4; l[i].pos.z += (nz / nd) * (0.62 - nd) * 0.4; } if (caged) { const cx = l[i].pos.x - 0.45, cz = l[i].pos.z - 0.45, cd = hypot(cx, cz) || 1; if (cd < 1.05) { l[i].pos.x += (cx / cd) * (1.05 - cd) * 0.4; l[i].pos.z += (cz / cd) * (1.05 - cd) * 0.4; } } } } }
+  function separate() { const l = birds().filter((b) => !b.held && !b.away); for (let i = 0; i < l.length; i++) { for (let j = i + 1; j < l.length; j++) push(l[i], l[j], l[i].seated ? 0.62 : 0.42); if (l[0].seated && i > 0) { const e = l[i].pos, dx = e.x - EGG.x; if (e.z > EGG.z && abs(dx) < 0.5) e.x += (dx < 0 ? -1 : 1) * 0.012; } if (tub.visible && l[i].tub !== 'in' && l[i].tub !== 'hop') aside(l[i].pos, TUB, 0.56); if (!caged || !l[i].chad) { const m = man.pos; const dx = l[i].pos.x - m.x, dz = l[i].pos.z - m.z, d = hypot(dx, dz) || 1; const r = l[i].chad ? 0.45 : 0.42; if (d < r && man.act !== 'pet' && man.act !== 'lift') { l[i].pos.x += (dx / d) * (r - d) * 0.3; l[i].pos.z += (dz / d) * (r - d) * 0.3; } const nx = l[i].pos.x - 2.75, nz = l[i].pos.z - 1.2, nd = hypot(nx, nz) || 1; if (nd < 0.62) { l[i].pos.x += (nx / nd) * (0.62 - nd) * 0.4; l[i].pos.z += (nz / nd) * (0.62 - nd) * 0.4; } if (caged) { const cx = l[i].pos.x - 0.45, cz = l[i].pos.z - 0.45, cd = hypot(cx, cz) || 1; if (cd < 1.05) { l[i].pos.x += (cx / cd) * (1.05 - cd) * 0.4; l[i].pos.z += (cz / cd) * (1.05 - cd) * 0.4; } } } } }
+  function aside(p, from, r) { const dx = p.x - from.x, dz = p.z - from.z, d = hypot(dx, dz) || 1; if (d < r) { p.x += (dx / d) * (r - d) * 0.35; p.z += (dz / d) * (r - d) * 0.35 + 0.002; } }
+  function stay() { // the egg does not move; the keeper walks around it
+    chad.pos.copy(EGG); if (chad.held || caged || man.act === 'pet' || man.act === 'lift') return;
+    const dx = man.pos.x - EGG.x, dz = man.pos.z - EGG.z, d = hypot(dx, dz) || 1; if (d < 0.52) { man.pos.x += (dx / d) * (0.52 - d) * 0.4; man.pos.z += (dz / d) * (0.52 - d) * 0.4; }
+  }
   function push(a, b, r) { const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = hypot(dx, dz) || 1; if (d < r) { const k = ((r - d) / d) * 0.25; if (!a.chad) { a.pos.x += dx * k; a.pos.z += dz * k; } if (!b.chad) { b.pos.x -= dx * k; b.pos.z -= dz * k; } } }
 
   // ----- Light of this hour, this weather and this mood -----
@@ -971,11 +1024,11 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     [chad, ...hens].forEach((b, i) => { henLife(b, i, dt); if (b.faceH !== undefined && !b.busy) { b.h = turnTo(b.h, b.faceH, 7, dt); } if (b.busy) b.faceH = undefined; });
     if (caged) { chad.pos.set(0.45, 0, 0.45); chad.goal = null; chad.shake = 0.4; if (random() < dt * 0.5) chad.jump(1.5); } else chad.shake = 0;
     if (man.faceH !== undefined && !man.busy) man.h = turnTo(man.h, man.faceH, 7, dt); if (man.busy) man.faceH = undefined;
-    separate(); man.update(dt, time);
+    separate(); if (tub.visible) aside(man.pos, TUB, 0.66); if (chad.seated) stay(); man.update(dt, time);
     if (man.shiver > 0) { man.shiver -= dt; man.chest.scale.set(1 + sin(time * 45) * 0.02, 1, 1 + sin(time * 45) * 0.045); } else man.chest.scale.setScalar(1);
     birds().forEach((b) => b.update(dt, time));
     if (chad.held) { // in his arms
-      chad.lift = min(1, (chad.lift || 0) + dt * 1.8); const e = ease(chad.lift), fit = min(1, 0.72 / chad.height), p = man.world(0.03, 0.02, 0.4);
+      chad.lift = min(1, max(0, (chad.lift || 0) + dt * (chad.lower ? -1.8 : 1.8))); const e = ease(chad.lift), fit = min(1, 0.72 / chad.height), p = man.world(0.03, 0.02, 0.4);
       man.root.updateMatrixWorld(true); chad.root.position.lerpVectors(chad.pos, p, e); chad.root.scale.setScalar(chad.scale * mix(1, fit, e)); chad.root.rotation.set(-0.12 * e, man.h + 0.35 * e, man.torso.rotation.z * 1.2 * e);
     } else chad.root.scale.setScalar(damp(chad.root.scale.x, chad.scale, 6, dt));
     cage.position.y = cageY; bits.update(dt); farm.wind.value += dt * (0.7 + air.wind * 2.4); farm.sails.rotation.z = farm.sails.rotation.z - dt * (0.35 + air.wind * 3.2); farm.clouds.forEach((c, i) => { c.position.x += dt * (0.05 + air.wind * 0.35 + i * 0.01); if (c.position.x > 24) c.position.x = -24; });
@@ -1002,8 +1055,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const scenePlay = {
     canvas, lost,
     set(n) {
-      const wasStage = st.stage, wasCaught = st.caught; const form = n.form; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, sky: n.sky ? { ...CALM, ...n.sky } : null });
-      if (form !== st.form) { st.form = form; setChad(form); if (caged) toCamera(chad, 0.2); }
+      const wasStage = st.stage, wasCaught = st.caught; const form = n.form, hat = n.sky?.hat || ''; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, sky: n.sky ? { ...CALM, ...n.sky } : null });
+      if (form !== st.form || hat !== st.hat) { st.form = form; st.hat = hat; setChad(form); if (caged) toCamera(chad, 0.2); }
       const stage = n.caught ? 3 : n.stage; st.caught = n.caught;
       if (stage !== wasStage || n.caught !== wasCaught) { st.stage = stage; const fresh = !man; if (!man || man.stage !== stage) setMan(stage); if (fresh) man.pos.set(-1.6, 0, 0.4);
         if (n.caught && (fresh || n.still)) { caged = true; cage.visible = true; cage.position.set(0.45, 0, 0.45); cageY = 0; chad.h = 0.2; } else if (n.still) { caged = false; cage.visible = false; }

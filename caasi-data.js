@@ -115,7 +115,7 @@ const BASE_THEME = {
   "shortEn": "Nintendo",
   "shortZh": "任天堂兄弟",
   "emoji": "🍄",
-  "cost": 0,
+  "cost": 500,
   "stageImg": "asset:watermarked_img_11975706977692050119",
   "campImg": "asset:watermarked_img_13632528048477812072",
   "taglineEn": "Super Smash Bros. Ultimate angular arcade HUD + 8-bit coin SFX",

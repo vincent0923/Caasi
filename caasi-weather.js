@@ -61,6 +61,9 @@
   // Evenings with fireworks: public holidays of Australia and China, by the calendar of this device. 2 = the big ones.
   // Anzac Day, Good Friday and Qingming are holidays too, but days of remembrance: no fireworks.
   const lunar = (d) => { // [month, day] of the Chinese calendar, or null on devices without it
+    // Browsers start the year 2027 a day late (the new moon comes at 23:56 in Beijing): it begins on 6 February
+    const n = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12) - new Date(2027, 1, 6, 12)) / DAY);
+    if (n >= 0 && n < 30) return [1, n + 1];
     try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(d).map((x) => [x.type, x.value])); return /^\d+$/.test(p.month) ? [Number(p.month), Number(p.day)] : null; } catch (e) { return null; }
   };
   function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), h = (19 * a + b - d - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114; return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1); }
@@ -81,6 +84,13 @@
     if (victoria && m === 11 && week === 2 && nth === 1) return [1, '墨尔本杯赛马日', 'Melbourne Cup Day'];
     return null;
   }
+  /** Today's hat for Chad: Santa around Christmas, God of Wealth from New Year's Eve to the Lantern Festival, a party hat on other public holidays. */
+  function hat(ms = Date.now()) {
+    const d = new Date(ms), m = d.getMonth() + 1, day = d.getDate(), l = lunar(d), next = lunar(new Date(d.getFullYear(), m - 1, day + 1, 12));
+    if (next && next[0] === 1 && next[1] === 1 || l && l[0] === 1 && l[1] <= 15) return 'wealth';
+    if (m === 12 && day >= 12 && day <= 26) return 'santa';
+    return holiday(ms) ? 'party' : '';
+  }
   /** What the scene needs to know right now. */
   function current(ms = Date.now()) {
     const p = place(), s = sunPosition(ms, p), w = data.weather && Math.abs(ms - data.weather.at) < STALE ? data.weather : null;
@@ -89,7 +99,7 @@
     const day = s.alt > -0.833, t = sunTimes(ms, p);
     let track = 0.5; // how far the sun or the moon is on its way across the sky
     if (t.rise && t.set) track = day ? (ms - t.rise) / (t.set - t.rise) : ((ms - t.set + DAY) % DAY) / (DAY - (t.set - t.rise));
-    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, festive: (holiday(ms) || [0])[0] };
+    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, festive: (holiday(ms) || [0])[0], hat: hat(ms) };
   }
 
   // ----- Sharing -----
@@ -186,7 +196,7 @@
     document.addEventListener('click', (e) => { if (e.target.closest('[data-sky-locate]')) { AudioEngine.tap(); locate(true); } });
   }
 
-  window.caasiSky = { current, sunTimes, moonPhase, holiday, refresh, locate, get data() { return data; } };
+  window.caasiSky = { current, sunTimes, moonPhase, holiday, hat, refresh, locate, get data() { return data; } };
   const start = () => { if (!document.hidden) refresh(); };
   setInterval(start, CHECK);
   document.addEventListener('visibilitychange', start);
