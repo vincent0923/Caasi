@@ -677,12 +677,42 @@ document.getElementById('confirm-approve-btn').addEventListener('click', () => {
 });
 
 // Task Editor
+const TASK_ICONS = [
+  ['study', '📚 📖 ✏️ 📝 🧮 🔤 🀄 🗣️ 🔬 🌍 🎨 🎹 🎻 🥁 🎵 ♟️ 🧩 💻 🚀 🐵 🎒 🏫'],
+  ['housekeeping', '🧹 🧺 🧽 🧼 🗑️ ♻️ 🛏️ 🧸 👕 👔 🧦 👟 🪥 🚿 🍽️ 🛒 📦 🪴 🌿 🍂 🚗 🚪 🛋️ 🐶 🐱 🐠 🐔'],
+  ['health', '🥛 💧 🍚 🍜 🥦 🥕 🍅 🍎 🍌 🍓 🥚 🐟 🍗 🥪 🥗 🍱 💊'],
+  ['active', '🏃 🎾 ⚽ 🏀 🏊 🚲 🛹 🏸 🥋 🤸 🧘 🚶 🛝 😴 🌙 ⏰ 🌅 🦷'],
+  ['', '⭐ ❤️ 🎁 🏆 🎯 🤝 💬 📞 💌 🙏 😊 👶 👵 🎂 ✈️ 📵 🎮 📺 🔑 🌈']
+];
+function showTaskIcon(icon) {
+  document.getElementById('edit-task-icon').value = icon;
+  document.getElementById('edit-task-icon-shown').textContent = icon || '⭐';
+}
+function toggleIconList(open) {
+  document.getElementById('edit-task-icon-btn').setAttribute('aria-expanded', String(open));
+  document.getElementById('edit-task-icon-list').classList.toggle('hidden', !open);
+  if (!open) return;
+  const domain = document.getElementById('edit-task-domain').value, now = document.getElementById('edit-task-icon').value, en = activeLang() === 'en';
+  // The group of the chosen category comes first
+  document.getElementById('edit-task-icon-groups').innerHTML = [...TASK_ICONS].sort((a, b) => (b[0] === domain) - (a[0] === domain)).map(([id, icons]) => {
+    const d = QUEST_DOMAINS.find((x) => x.id === id);
+    return `<div><div class="text-xs font-bold text-muted mb-1">${d ? (en ? d.labelEn : d.labelZh) : (en ? 'More' : '其他')}</div><div class="icon-grid">${icons.split(' ').map((i) => `<button type="button" data-pick-icon="${i}" aria-pressed="${i === now}">${i}</button>`).join('')}</div></div>`;
+  }).join('');
+  document.getElementById('edit-task-icon-list').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+document.getElementById('edit-task-icon-btn').addEventListener('click', () => { AudioEngine.tap(); toggleIconList(document.getElementById('edit-task-icon-list').classList.contains('hidden')); });
+document.getElementById('edit-task-icon').addEventListener('input', (e) => { document.getElementById('edit-task-icon-shown').textContent = e.target.value.trim() || '⭐'; });
+document.getElementById('edit-task-icon-groups').addEventListener('click', (e) => {
+  const icon = e.target.closest('[data-pick-icon]')?.dataset.pickIcon;
+  if (icon) { AudioEngine.tap(); showTaskIcon(icon); toggleIconList(false); }
+});
 function openTaskEditor(taskId = null) {
   const q = taskId ? state.tasks.find(x => x.id === taskId) : null;
   document.getElementById('edit-task-id').value = q ? q.id : '';
   document.getElementById('edit-task-title-en').value = q ? (q.titleEn || q.title) : '';
   document.getElementById('edit-task-title').value = q ? (q.title || '') : '';
-  document.getElementById('edit-task-icon').value = q ? (q.icon || '⭐') : '⭐';
+  showTaskIcon((q && q.icon) || '⭐');
+  toggleIconList(false);
   document.getElementById('edit-task-desc').value = q ? (q.desc || '') : '';
   document.getElementById('edit-task-desc-en').value = q ? (q.descEn || '') : '';
   document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';
