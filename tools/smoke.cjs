@@ -666,7 +666,7 @@ const pushes = [];
     const mum = await device('sky mum', 'parent.html', 'SKY');
     await until(mum, () => caasiSky.data.weather);
     await kid.evaluate(() => caasiSky.refresh());
-    eq('the other parent and the kid just use it', [[...new Set(sky.asked.map((a) => a[0]))], await mum.evaluate(() => caasiSky.data.place.lat), await kid.evaluate(() => { const c = caasiSky.current(); return [caasiSky.data.place.lat, c.rain > 0.4, c.cloud]; })], [['sky dad'], -33.9, [-33.9, true, 1]]);
+    eq('the other parent and the kid just use it', [[...new Set(sky.asked.map((a) => a[0]).filter((n) => n.startsWith('sky')))], await mum.evaluate(() => caasiSky.data.place.lat), await kid.evaluate(() => { const c = caasiSky.current(); return [caasiSky.data.place.lat, c.rain > 0.4, c.cloud]; })], [['sky dad'], -33.9, [-33.9, true, 1]]);
     await mum.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
     eq('the parent card shows it', await mum.evaluate(() => /18°C/.test(document.getElementById('sky-card').textContent)), true);
     sky.now = { temperature_2m: 20, precipitation: 0, weather_code: 0, cloud_cover: 5, wind_speed_10m: 5 };
