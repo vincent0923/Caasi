@@ -584,7 +584,7 @@ const pushes = [];
     eq('keeping up keeps him kind', mood.good, [1, false]);
     eq('only the chosen categories count', mood.meals, [3, true]);
     eq('one good day frees Chad, also before approval, but not if rejected', [mood.freed, mood.pending, mood.rejected].map((x) => x[1]), [false, false, true]);
-    eq('a marked task counts in any category', await kid.evaluate(() => { const q = state.tasks.find((t) => t.id === 'M1'); state.submissions = []; q.critical = true; const first = getKeeperTasks()[0].id; q.critical = false; return [first, getKeeperTasks().length]; }), ['M1', 3]);
+    eq('a marked task counts in any category', await kid.evaluate(() => { state.tasks = state.tasks.filter((t) => /^[TM]\d$/.test(t.id)); const q = state.tasks.find((t) => t.id === 'M1'); state.submissions = []; q.critical = true; const first = getKeeperTasks()[0].id; q.critical = false; return [first, getKeeperTasks().length]; }), ['M1', 3]);
 
     // Caught: 100 a day, never below zero, never twice
     start('CATCH', 24);
