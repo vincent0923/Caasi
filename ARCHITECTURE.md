@@ -28,7 +28,7 @@ Order matters: later files wrap or replace globals defined earlier.
 6. `caasi-redeem.js`: parent direct redeem, kid equivalent-value view, reward settings.
 7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
 8. `caasi-adaptive.js`: Adaptive Engine and its sync.
-   Then `caasi-keeper.js`: the keeper's mood, the moving stage scene, the daily coins and the parent card (section 8).
+   Then `caasi-weather.js` (section 9, loaded after the keeper) and `caasi-keeper.js`: the keeper's mood, the moving stage scene, the daily coins and the parent card (section 8).
 9. `caasi-parent-tools.js` (parent only): AI task import/export and file backup/restore. Imported text is validated in `planImport()`; a new task field must be added there and in `toSimple()`/`applyFields()`. A new family-config field must be added to `BACKUP_FIELDS`.
 
 Where the live version of a function comes from:
@@ -137,3 +137,11 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 - Mood 75+ kind, 50+ hungry, below evil. `keeper.since` restarts the count; changing categories or ending a pause sets it.
 - `chargeKeeperDays()` runs only in the Kid Edition after a successful pull. Ledger id `L-KEEPER-<day number>` makes each day chargeable once across devices; at most 7 days back, never below zero.
 - The stage is drawn by the theme's own script (`scene.live`, source `tools/theme-art/scene3d.js`, interface in `themes/README.md`). `caasi-keeper.js` loads it, passes mood, form and chest state on every render, and moves the invisible hero, keeper and chest buttons along with the figures. It pauses while hidden or behind a dialog and restarts if the phone drops the graphics context.
+
+## 9. Sky and weather
+
+`caasi-weather.js` answers `caasiSky.current()`: height of the sun, progress of day or night, moon phase and weather, for the scene. Sun and moon are calculated on the device; only the weather is downloaded (Open-Meteo, no key).
+
+- Shared at `starquest_families/<code>_sky` as `{ place: { lat, lon, at }, weather: { at, code, cloud, rain, wind, temp } }`, apart from the config, so it can never overwrite a parent's edit. Only parent devices write it. The newest `at` wins.
+- A parent device asks for the location once by itself, later only when already allowed (at most daily) or by the button. Coordinates are rounded to 0.1° before they are stored or sent.
+- Weather older than 40 minutes is renewed by whichever parent device is open. A kid device renews it for itself after 80 minutes. After 3 hours without news the scene shows fair weather.

@@ -23,7 +23,8 @@ Each folder is one theme. The app downloads them from the site, so adding or cha
 ## Live scene
 `"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` use the same script; `style: "pixel"` draws it as pixel art.
 
-- `live` is a module in the theme folder with `mount(host, { style, say, layout, paused })`. It returns `set({ form, stage, caught, chase, loot, still })`, `start()`, `heroTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `live` is a module in the theme folder with `mount(host, { style, say, layout, paused })`. It returns `set({ form, stage, caught, chase, loot, still, sky })`, `start()`, `heroTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9).
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
 - Without WebGL the theme shows its still pictures and the portrait.
 

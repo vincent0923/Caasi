@@ -24,6 +24,8 @@ function toon(side) {
   return m;
 }
 const MAT = { front: toon(THREE.FrontSide), double: toon(THREE.DoubleSide) };
+// Transparent things must not change the alpha channel, because it carries that mark
+const soft = (m) => Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
 const FIGURE = 0.5; // alpha that marks what gets an outline in the pixel picture
 function markFigure(root) {
   root.traverse((o) => {
@@ -85,7 +87,7 @@ const group = (...c) => { const g = new THREE.Group(); if (c.length) g.add(...c)
 const part = (name, x, y, z, ...c) => { const g = at(group(...c), x, y, z); g.userData.part = name; return g; };
 
 // ---------- Farm ----------
-const hillAt = (x, z) => (z > -3.2 ? 0 : (-z - 3.2) * 0.07 + max(0, sin(x * 0.24 + 1.4) + 0.55) * min(1, (-z - 3.2) / 9) * 1.9);
+const hillAt = (x, z) => (z > -3.2 ? 0 : (-z - 3.2) * 0.035 + max(0, sin(x * 0.24 + 1.4) + 0.55) * min(1, (-z - 3.2) / 9) * 0.95);
 const yard = (x, z) => (x / 4.6) ** 2 + ((z - 0.35) / 1.95) ** 2;
 function buildFarm() {
   const env = group();
@@ -105,7 +107,9 @@ function buildFarm() {
     for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, MAT.front); land.receiveShadow = true;
+  const land = new THREE.Mesh(geo, toon(THREE.FrontSide));
+  // Its own material: the hills get no outline
+  land.receiveShadow = true; land.material.userData.marked = true;
 
   // Barn
   const barn = group(), wall = 0xd8483a, wallDark = 0xb93a30, cream = 0xfff1d8, roof = 0x6b4358;
@@ -138,9 +142,9 @@ function buildFarm() {
     if (fruit) for (let i = 0; i < 8; i++) { const a = -1.4 + hash(i, x, 1) * 2.8, y = 1.6 + hash(i, x, 2) * 1.2; t.add(at(ball(0.095, 0.1, 0.095, 0xf2473b, { detail: 1 }), sin(a) * 0.98, y, 0.25 + cos(a) * 0.75)); }
     t.scale.setScalar(s); env.add(at(t, x, hillAt(x, z), z, 0, hash(x, z, 1) * 0.6 - 0.3));
   };
-  tree(4.7, -2.9, 1.05, 0x55ad4f); tree(6.9, -4.6, 1.15, 0x67b956); tree(-8.4, -4.2, 1.2, 0x5cb053); tree(1.6, -8.6, 0.9, 0x79c062, false); tree(9.8, -3.2, 1.1, 0x55ad4f); tree(-11.4, -3.4, 1.15, 0x67b956);
+  tree(4.7, -2.9, 1.05, 0x55ad4f); tree(6.9, -4.6, 1.15, 0x67b956); tree(-8.4, -4.2, 1.2, 0x5cb053); tree(2.5, -8.8, 0.8, 0x79c062, false); tree(9.8, -3.2, 1.1, 0x55ad4f); tree(-11.4, -3.4, 1.15, 0x67b956);
   const pine = (x, z, s) => { const t = group(rodTaper([0, 0, 0], [0, 0.8, 0], 0.15, 0.12, 0x8a5a3c)); [[0.95, 1], [0.78, 1.55], [0.58, 2.05], [0.36, 2.5]].forEach(([r, y], i) => t.add(at(cone(r, 0.95, 8, new THREE.Color(0x2f8a5c).offsetHSL(0, 0, i * 0.025).getHex(), { jitter: 0.09, tint: 0.12 }), 0, y, 0, 0, i))); t.scale.setScalar(s); env.add(at(t, x, hillAt(x, z), z)); };
-  [[-1.8, -9.5, 0.9], [-0.7, -11, 1.15], [0.5, -10.4, 0.8], [7.6, -10, 1.1], [9, -11.5, 1.3], [-7.6, -10, 1], [-9.4, -11, 1.25], [12.5, -9, 1.2], [-13.5, -8.5, 1.2], [3, -13, 1.1], [-4.2, -13, 1.2], [5.6, -12.4, 0.9]].forEach((a) => pine(...a));
+  [[-3.4, -9.5, 0.8], [-2.5, -11, 1], [3.6, -10.4, 0.75], [7.6, -10, 1.1], [9, -11.5, 1.3], [-7.6, -10, 1], [-9.4, -11, 1.25], [12.5, -9, 1.2], [-13.5, -8.5, 1.2], [5, -13, 0.9], [-4.6, -13, 1.1], [5.6, -12.4, 0.9]].forEach((a) => pine(...a));
   // Wooden fence like on the concept picture
   const post = (x, z) => env.add(at(box(0.17, 0.95, 0.17, 0x8f6142, { jitter: 0.04 }), x, 0.45, z, 0, hash(x, z, 1) * 0.4, (hash(x, z, 2) - 0.5) * 0.08));
   const rails = (x1, z1, x2, z2) => { for (const y of [0.36, 0.7]) env.add(rod([x1, y + (hash(x1, y, 1) - 0.5) * 0.06, z1 + 0.1], [x2, y + (hash(x2, y, 2) - 0.5) * 0.06, z2 + 0.1], 0.055, y > 0.5 ? 0xa87551 : 0x9b6a48, 5)); };
@@ -176,10 +180,10 @@ function buildFarm() {
   const grass = new THREE.InstancedMesh(blade, grassMat, spots.length), m = new THREE.Matrix4(), q = new THREE.Quaternion();
   spots.forEach(([x, z, i], k) => { const s = 0.7 + hash(i, 7, 3) * 0.8; m.compose(V(x, hillAt(x, z), z), q.setFromAxisAngle(V(0, 1, 0), hash(i, 7, 4) * 6), V(s, s, s)); grass.setMatrixAt(k, m); grass.setColorAt(k, c.set(0x5fae3f).lerp(d.set(0xa6dc5c), hash(i, 7, 5))); });
   grass.receiveShadow = true;
-  const clouds = [[-8, 7.4, -19, 1.2], [0.5, 8.6, -22, 1], [9, 7.2, -20, 1.35], [17, 8.4, -23, 1.1], [-17, 8.6, -22, 1.1]].map(([x, y, z, s]) => {
+  const clouds = [[-1, 6.3, -20, 0.8], [8, 5.6, -20, 0.95], [-9, 6, -21, 0.9], [16, 6.6, -23, 1], [-17, 6.4, -22, 1], [4, 7, -25, 1.3], [-5, 6.9, -25, 1.25], [12, 5.2, -26, 1.1], [-13, 5.1, -26, 1.15], [0, 5, -27, 1.1]].map(([x, y, z, s]) => {
     const g = group();
     [[-1.4, 0, 0.8], [-0.4, 0.42, 1.15], [0.75, 0.3, 0.95], [1.6, -0.05, 0.7], [0.2, -0.2, 1]].forEach(([a, b, r]) => g.add(at(ball(r, r * 0.72, r * 0.7, 0xffffff, { detail: 2, jitter: 0.08, tint: 0.02 }), a, b, 0)));
-    bake(g, { cast: false }); g.scale.setScalar(s); g.children.forEach((k) => { k.receiveShadow = false; k.material = CLOUD; }); return at(g, x, y, z);
+    bake(g, { cast: false }); g.scale.setScalar(s); g.userData.s = s; g.children.forEach((k) => { k.receiveShadow = false; k.material = CLOUD; }); return at(g, x, y, z);
   });
   return { root: group(env, grass, sails, ...clouds), wind, sails, clouds };
 }
@@ -532,10 +536,10 @@ class Bits {
   constructor(scene, kinds) {
     this.k = {};
     const heart = new THREE.Shape(); heart.moveTo(0, -0.5); heart.bezierCurveTo(-0.9, 0.05, -0.5, 0.65, 0, 0.25); heart.bezierCurveTo(0.5, 0.65, 0.9, 0.05, 0, -0.5);
-    const geo = { grain: new THREE.IcosahedronGeometry(0.028, 0), drop: new THREE.IcosahedronGeometry(0.024, 0).scale(1, 1.7, 1), dust: new THREE.IcosahedronGeometry(0.1, 1), feather: new THREE.IcosahedronGeometry(0.06, 0).scale(0.45, 1.3, 0.14), heart: new THREE.ExtrudeGeometry(heart, { depth: 0.18, bevelEnabled: false }).scale(0.13, 0.13, 0.13), star: star(0.075, 0xffffff).geometry };
+    const geo = { grain: new THREE.IcosahedronGeometry(0.028, 0), drop: new THREE.IcosahedronGeometry(0.024, 0).scale(1, 1.7, 1), dust: new THREE.IcosahedronGeometry(0.1, 1), feather: new THREE.IcosahedronGeometry(0.06, 0).scale(0.45, 1.3, 0.14), heart: new THREE.ExtrudeGeometry(heart, { depth: 0.18, bevelEnabled: false }).scale(0.13, 0.13, 0.13), star: star(0.075, 0xffffff).geometry, fly: new THREE.IcosahedronGeometry(0.022, 0) };
     for (const [name, n, color, basic] of kinds) {
       const m = new THREE.InstancedMesh(geo[name], new (basic ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ color, transparent: name === 'dust', opacity: name === 'dust' ? 0.55 : 1, depthWrite: name !== 'dust' }), n);
-      m.frustumCulled = false; m.count = 0; m.castShadow = name === 'grain'; scene.add(m); this.k[name] = { m, n, list: [] };
+      if (name === 'dust') soft(m.material); m.frustumCulled = false; m.count = 0; m.castShadow = name === 'grain'; scene.add(m); this.k[name] = { m, n, list: [] };
     }
     this.o = new THREE.Object3D();
   }
@@ -555,15 +559,19 @@ class Bits {
   }
 }
 
-// ---------- Light for each mood ----------
-const MOODS = {
-  kind: { top: 0x3f9fe6, mid: 0x9bdcf8, low: 0xfff3d2, sun: 0xfff0cf, power: 3.3, sky: 0xcfeaff, earth: 0xf2cf9a, fill: 1.6, fog: 0xcfeaf5, dir: [-4.5, 8, 6] },
-  hungry: { top: 0x5b93c9, mid: 0xf7d29b, low: 0xffc98a, sun: 0xffc27a, power: 3.2, sky: 0xe3dcf0, earth: 0xe8b27a, fill: 1.5, fog: 0xf6d9b2, dir: [-7.5, 5, 5] },
-  evil: { top: 0x352a5e, mid: 0xb2476c, low: 0xff9250, sun: 0xffb184, power: 2.9, sky: 0xbfb0ee, earth: 0xc07f78, fill: 1.9, fog: 0xc9667a, dir: [6.5, 4.6, 5.5] }
-};
+// ---------- Light: the height of the sun in degrees sets the colours, the mood only tints them ----------
+const HOURS = [
+  { alt: -14, top: 0x081030, mid: 0x16235a, low: 0x2f478c, sun: 0xa9c4ff, power: 1.5, sky: 0x6f8fd8, earth: 0x35436e, fill: 1.3, fog: 0x253a72, front: 1.4 },
+  { alt: -6, top: 0x1a2560, mid: 0x5a4a8c, low: 0xc9708a, sun: 0xb9b8ff, power: 1.4, sky: 0x8f97dc, earth: 0x5c4c70, fill: 1.35, fog: 0x6a5a92, front: 1.1 },
+  { alt: -0.8, top: 0x3a5a9c, mid: 0xc98aa0, low: 0xffa35a, sun: 0xffa36a, power: 2, sky: 0xc9b2d8, earth: 0xb98668, fill: 1.5, fog: 0xd9a08c, front: 0.95 },
+  { alt: 6, top: 0x4f94d6, mid: 0xb8d3e0, low: 0xffcf8f, sun: 0xffc98a, power: 2.9, sky: 0xd8e0ee, earth: 0xe8b884, fill: 1.5, fog: 0xe6d9c0, front: 0.9 },
+  { alt: 20, top: 0x3f9fe6, mid: 0x9bdcf8, low: 0xfff3d2, sun: 0xfff0cf, power: 3.3, sky: 0xcfeaff, earth: 0xf2cf9a, fill: 1.6, fog: 0xcfeaf5, front: 0.95 }
+].map((h) => { const o = { ...h }; for (const k of ['top', 'mid', 'low', 'sun', 'sky', 'earth', 'fog']) o[k] = new THREE.Color(h[k]); return o; });
+const TINT = { hungry: [new THREE.Color(0xffc48a), 0.14], evil: [new THREE.Color(0xc8405c), 0.26] };
+const CALM = { alt: 45, track: 0.35, south: true, moon: 0.4, cloud: 0.2, rain: 0, snow: 0, fog: 0, storm: false, wind: 0.2 };
 
 // ---------- Pixel look: a small picture, a fixed set of colours, dark outlines ----------
-const PALETTE = '2b1e18 4a2f22 70452c 9c6338 c98b4a e8b96a f7dc9c fbe9c2 f9cfa5 eaa87a c9785a fffdf4 efe2ca cdbfae 9a8f8c 63606e 3a3844 f0503f b92f2e 7d1f2a ff8a6b f58b2c ffc23c ffe680 1f4a2c 24604a 2f7d5e 5aa98a 5c7528 879c2e 5a4a5e 2f6b35 4a9140 6fb544 9ccf55 c6e578 1f4f80 3a7ab8 5cb0dc 93d6f2 d0f0fb 2e2350 533a7a 8a4f8c c0567a e97f72 ffb073 f59ab0'.split(' ').map((h) => new THREE.Color().setHex(parseInt(h, 16), THREE.LinearSRGBColorSpace));
+const PALETTE = '2b1e18 4a2f22 70452c 9c6338 c98b4a e8b96a f7dc9c fbe9c2 f9cfa5 eaa87a c9785a a8705c d6a090 fffdf4 efe2ca cdbfae 9a8f8c 63606e 3a3844 f0503f b92f2e 7d1f2a ff8a6b f58b2c ffc23c ffe680 1f4a2c 24604a 2f7d5e 5aa98a 5c7528 879c2e 5a4a5e 2f6b35 10173d 1d2b63 36509a 6c86c9 8795ad 17323a 265048 3d6b5a 4a9140 6fb544 9ccf55 c6e578 1f4f80 3a7ab8 5cb0dc 93d6f2 d0f0fb 2e2350 533a7a 8a4f8c c0567a e97f72 ffb073 f59ab0'.split(' ').map((h) => new THREE.Color().setHex(parseInt(h, 16), THREE.LinearSRGBColorSpace));
 function pixelPass(renderer) {
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4) });
   const u = { map: { value: target.texture }, depth: { value: target.depthTexture }, res: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 90 }, cut: { value: 0 }, pal: { value: PALETTE } };
@@ -592,24 +600,65 @@ export async function mount(host, api) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(27, 1.6, 0.5, 90);
   scene.fog = new THREE.Fog(0xcfeaf5, 13, 46);
-  const skyU = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sunAt: { value: V() }, sunC: { value: new THREE.Color() } };
+  const colours = () => ({ value: new THREE.Color() });
+  const skyU = { top: colours(), mid: colours(), low: colours(), sunC: colours(), sunAt: { value: V(0.1, 0.05, -1) }, moonAt: { value: V(0, 0.05, -1) }, day: { value: 1 }, night: { value: 0 }, clear: { value: 1 }, phase: { value: 0.5 }, south: { value: 1 }, time: { value: 0 }, flash: { value: 0 }, big: { value: pixel ? 1 : 0 } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec3 d; uniform vec3 top, mid, low, sunAt, sunC; void main(){ vec3 n = normalize(d); float h = n.y; vec3 c = mix(low, mid, smoothstep(-0.02, 0.1, h)); c = mix(c, top, smoothstep(0.08, 0.42, h)); float s = max(dot(n, normalize(sunAt)), 0.0); c += sunC * (smoothstep(0.9972, 0.9982, s) * 0.9 + pow(s, 90.0) * 0.45 + pow(s, 9.0) * 0.13); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n}' }));
-  skyU.sunAt.value.set(0.2, 0.2, -1); scene.add(sky);
+    fragmentShader: `varying vec3 d; uniform vec3 top, mid, low, sunC, sunAt, moonAt; uniform float day, night, clear, phase, south, time, flash, big;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){ vec3 n = normalize(d); float h = n.y;
+  vec3 c = mix(low, mid, smoothstep(-0.02, 0.085, h)); c = mix(c, top, smoothstep(0.06, 0.3, h));
+  vec2 g = vec2(atan(n.x, -n.z), asin(h)) * mix(46.0, 30.0, big), cell = floor(g); float k = hash(cell);
+  if (k > 0.72) { vec2 o = fract(g) - 0.5 - 0.6 * (vec2(hash(cell + 7.0), hash(cell + 13.0)) - 0.5); float r = length(o); float s = mix(smoothstep(0.13 * (k - 0.35) * 1.6, 0.0, r), step(r, 0.09 + 0.08 * hash(cell + 3.0)), big);
+    c += vec3(0.95, 0.97, 1.0) * s * night * clear * (0.62 + 0.38 * sin(time * (1.0 + 3.0 * hash(cell + 5.0)) + k * 90.0)); }
+  vec3 sa = normalize(sunAt); float s = max(dot(n, sa), 0.0);
+  c += sunC * day * clear * (smoothstep(0.99925, 0.9995, s) * 1.1 + pow(s, 260.0) * 0.5 + pow(s, 24.0) * 0.16);
+  vec3 ma = normalize(moonAt), rx = normalize(cross(ma, vec3(0.0, 1.0, 0.0))), ry = cross(rx, ma); vec2 m = vec2(dot(n, rx), dot(n, ry)) / 0.036; float r = length(m);
+  if (dot(n, ma) > 0.0) { c += vec3(0.5, 0.6, 0.95) * night * clear * exp(-max(r - 1.0, 0.0) * 1.3) * 0.22 * step(1.0, r);
+    if (r < 1.0) { float x = m.x * south, e = sqrt(1.0 - m.y * m.y) * cos(phase * 6.2832); float lit = phase < 0.5 ? step(e, x) : step(x, -e);
+      float spots = smoothstep(0.30, 0.24, length(m - vec2(-0.3, 0.25))) + smoothstep(0.2, 0.15, length(m - vec2(0.32, -0.3))) + smoothstep(0.15, 0.1, length(m - vec2(0.2, 0.45)));
+      vec3 face = vec3(1.0, 0.96, 0.8) * (1.0 - 0.17 * spots); c = mix(c, mix(mix(c, vec3(0.3, 0.36, 0.6), 0.3), face, lit), night * clear); } }
+  c += flash * vec3(0.5, 0.52, 0.7); gl_FragColor = vec4(c, 1.0);
+#include <colorspace_fragment>
+}` }));
+  scene.add(sky);
   const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight(), glow = new THREE.PointLight(0xffb060, 0, 7, 1.6);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.022; Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -6, near: 1, far: 34 });
-  const front = new THREE.DirectionalLight(0xfff4e6, 0.95); front.position.set(0.6, 2.4, 9); scene.add(front);
+  const front = new THREE.DirectionalLight(0xffe6cc, 0.95); front.position.set(0.6, 2.4, 9); scene.add(front);
+  // Lantern on the fence and a lit barn window for the night
+  const lamp = new THREE.PointLight(0xffb45e, 0, 6.5, 1.5); at(lamp, -2.1, 1.35, -2.2);
+  const bulb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.1, 1), new THREE.MeshBasicMaterial({ color: 0xffd98a })), hood = bake(at(group(at(cone(0.16, 0.13, 6, 0x4a4048), 0, 0.17, 0), at(box(0.15, 0.04, 0.15, 0x4a4048), 0, -0.12, 0)), -2.1, 1.1, -2.55)); at(bulb, -2.1, 1.1, -2.55);
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), soft(new THREE.MeshBasicMaterial({ color: 0xffd070, opacity: 0 }))); { const q = V(0, 2.45, 1.405).applyAxisAngle(V(0, 1, 0), 0.5); at(pane, -4.7 + q.x, q.y, -4.3 + q.z, 0, 0.5); }
+  const near = new THREE.PointLight(0xffd6a8, 0, 3.4, 1.1); // keeps his face readable in the dark
+  scene.add(lamp, bulb, hood, pane, near);
   at(glow, -3.9, 1.6, -2.2); scene.add(hemi, sun, glow);
   const farm = buildFarm(); if (pixel) markFigure(farm.root.children[0]); scene.add(farm.root);
-  const bits = new Bits(scene, [['grain', 150, 0xffcf45], ['drop', 60, 0x8fd9f8], ['dust', 40, 0xf3dfb8], ['feather', 60, 0xffffff], ['heart', 24, 0xff4d6d, true], ['star', 30, 0xffd84d, true]]);
+  const bits = new Bits(scene, [['grain', 150, 0xffcf45], ['drop', 60, 0x8fd9f8], ['dust', 40, 0xf3dfb8], ['feather', 60, 0xffffff], ['heart', 24, 0xff4d6d, true], ['star', 30, 0xffd84d, true], ['fly', 26, 0xe8ff8a, true]]);
   // Golden egg
   const egg = part('egg', 0, 0, 0), nestG = nest(); nestG.children.slice(0, 2).forEach((m) => egg.add(m)); nestG.add(egg); bake(nestG, { ink: 0.02 }); nestG.scale.setScalar(0.52); at(nestG, 2.75, 0, 1.2); if (pixel) markFigure(nestG); scene.add(nestG);
   // Cage: the front from the model, turned to all four sides
   const cage = group(); for (let i = 0; i < 4; i++) { const f = cageFront(); f.children.slice(-3).forEach((m, k) => { if (k === 0 || i) m.removeFromParent(); }); f.position.set(0, 0, 0); const h = group(at(f, 0, 0, 0.62)); f.scale.x = 0.94; h.rotation.y = (i * PI) / 2; cage.add(h); }
   cage.add(at(box(2.7, 0.12, 2.7, 0xa8713f), 0, 2.74, 0), at(facet(new THREE.TorusGeometry(0.2, 0.05, 6, 12), C.gold, { jitter: 0 }), 0, 2.95, 0)); bake(cage, { ink: 0.02 }); cage.scale.set(0.52, 0.5, 0.52); cage.visible = false; if (pixel) cage.traverse((o) => { if (o.isMesh) o.material = toon(o.material.side); }); scene.add(cage); // no outlines: they would hide Chad
 
-  const st = { form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
+  // Rain and snow fall inside a box around the stage; one instanced mesh each
+  const fall = (geo, color, n, opacity) => { const m = new THREE.InstancedMesh(geo, soft(new THREE.MeshBasicMaterial({ color, opacity })), n); m.frustumCulled = false; m.count = 0; scene.add(m); return { m, n, p: Array.from({ length: n }, () => ({ x: rnd(-8, 8), y: rnd(0, 7), z: rnd(-6, 4.5), k: rnd(0.75, 1.25) })) }; };
+  const rain = fall(new THREE.BoxGeometry(pixel ? 0.03 : 0.013, 0.42, pixel ? 0.03 : 0.013), pixel ? 0x4f8fc8 : 0xcfe4f7, 460, pixel ? 0.95 : 0.7), snow = fall(new THREE.IcosahedronGeometry(pixel ? 0.045 : 0.035, 0), 0xffffff, 300, 0.95);
+  const puddles = [[-1.7, 1.35, 0.55], [1.5, 1.55, 0.42], [0.1, -0.75, 0.5], [-3.2, 0.3, 0.36]].map(([x, z, s], i) => { const g = new THREE.CircleGeometry(1, 9).rotateX(-PI / 2), q = g.attributes.position; for (let k = 1; k < q.count; k++) { const f = k === q.count - 1 ? 1 : 0.75 + hash(k, i, 1) * 0.4; q.setX(k, q.getX(k) * f); q.setZ(k, q.getZ(k) * f * 0.55); } q.setXYZ(q.count - 1, q.getX(1), 0, q.getZ(1)); const m = new THREE.Mesh(g, soft(new THREE.MeshStandardMaterial({ color: 0x86b4d8, roughness: 0.15, opacity: 0.6 }))); m.receiveShadow = true; m.userData.s = s; m.visible = false; scene.add(at(m, x, 0.012, z)); return m; });
+  let wet = 0, flash = 0, nextFlash = 4; const o3 = new THREE.Object3D(), air = { ...CALM };
+  function drop({ m, n, p }, amount, speed, drift, dt, tilt) {
+    m.count = Math.round(n * amount); if (!m.count) return;
+    for (let i = 0; i < m.count; i++) { const q = p[i]; q.y -= speed * q.k * dt; q.x += drift * dt * q.k + (tilt ? 0 : sin(time * 1.3 + i) * 0.3 * dt); if (q.y < 0) { if (tilt && i % 9 === 0 && q.z > -2) bits.add('drop', q.x, 0.04, q.z, rnd(-0.4, 0.4), rnd(0.5, 1), rnd(-0.2, 0.2), 0.3, { size: 0.6 }); q.y += 7; q.x = rnd(-8, 8); q.z = rnd(-6, 4.5); } o3.position.set(q.x, q.y, q.z); o3.rotation.z = tilt ? drift / speed : 0; o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); }
+    m.instanceMatrix.needsUpdate = true;
+  }
+  function weather(dt) {
+    const s = st.sky || CALM, k = lit ? 1 - Math.exp(-0.9 * dt) : 1;
+    for (const n of ['cloud', 'rain', 'snow', 'fog', 'wind']) air[n] = mix(air[n], s[n], k);
+    drop(rain, air.rain < 0.03 ? 0 : 0.2 + air.rain * 0.8, 9, -1 - air.wind * 4, dt, true); drop(snow, air.snow < 0.03 ? 0 : 0.3 + air.snow * 0.7, 0.9, -0.2 - air.wind, dt, false);
+    wet = mix(wet, air.rain > 0.1 ? 1 : 0, lit ? 1 - Math.exp(-0.25 * dt) : 1); puddles.forEach((m) => { m.visible = wet > 0.05; m.scale.setScalar(m.userData.s * (0.5 + wet * 0.5)); m.material.opacity = 0.6 * wet; });
+    flash = max(0, flash - dt * 3.2); if (s.storm && (nextFlash -= dt) < 0) { nextFlash = flash > 0 || random() < 0.7 ? rnd(5, 14) : 0.22; flash = 1; }
+  }
+
+  const st = { sky: null, form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
   let chad = null, man = null, time = 0, script = null, waitFor = 0, food = [], zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0;
   const hens = [new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.47)), new Bird(henModel(0xc47a45, 0x8f4f2c, 0.45)), new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.44)), new Bird(chickModel()), new Bird(chickModel())];
   hens.forEach((b, i) => { b.pos.set([-2.6, 1.7, 0.5, 2.2, 2.0][i], 0, [1.1, -0.6, -0.9, -0.2, 0.1][i]); b.h = rnd(-1, 1); b.home = b.pos.clone(); if (pixel) markFigure(b.root); scene.add(b.root); });
@@ -747,15 +796,28 @@ export async function mount(host, api) {
   function separate() { const l = birds().filter((b) => !b.held); for (let i = 0; i < l.length; i++) { for (let j = i + 1; j < l.length; j++) push(l[i], l[j], 0.42); if (!caged || !l[i].chad) { const m = man.pos; const dx = l[i].pos.x - m.x, dz = l[i].pos.z - m.z, d = hypot(dx, dz) || 1; const r = l[i].chad ? 0.45 : 0.42; if (d < r && man.act !== 'pet' && man.act !== 'lift') { l[i].pos.x += (dx / d) * (r - d) * 0.3; l[i].pos.z += (dz / d) * (r - d) * 0.3; } const nx = l[i].pos.x - 2.75, nz = l[i].pos.z - 1.2, nd = hypot(nx, nz) || 1; if (nd < 0.62) { l[i].pos.x += (nx / nd) * (0.62 - nd) * 0.4; l[i].pos.z += (nz / nd) * (0.62 - nd) * 0.4; } if (caged) { const cx = l[i].pos.x - 0.45, cz = l[i].pos.z - 0.45, cd = hypot(cx, cz) || 1; if (cd < 1.05) { l[i].pos.x += (cx / cd) * (1.05 - cd) * 0.4; l[i].pos.z += (cz / cd) * (1.05 - cd) * 0.4; } } } } }
   function push(a, b, r) { const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = hypot(dx, dz) || 1; if (d < r) { const k = ((r - d) / d) * 0.25; if (!a.chad) { a.pos.x += dx * k; a.pos.z += dz * k; } if (!b.chad) { b.pos.x -= dx * k; b.pos.z -= dz * k; } } }
 
-  // ----- Mood light -----
-  const now = { power: 3, fill: 1.5, dir: V(-4.5, 8, 6), glow: 0 }, col = new THREE.Color(); let lit = false;
+  // ----- Light of this hour, this weather and this mood -----
+  const col = new THREE.Color(), GREY = new THREE.Color(), now = { power: 3, fill: 1.5, front: 0.95, dir: V(-4.5, 8, 6), evil: 0, dark: 0, alt: 45 }; let lit = false;
   function light(dt) {
-    const m = MOODS[st.caught ? 'evil' : ['kind', 'hungry', 'evil'][st.stage - 1] || 'kind'], k = lit ? 1 - Math.exp(-1.6 * dt) : 1; lit = true;
-    for (const n of ['top', 'mid', 'low']) skyU[n].value.lerp(col.set(m[n]), k); skyU.sunC.value.lerp(col.set(m.sun), k);
-    hemi.color.lerp(col.set(m.sky), k); hemi.groundColor.lerp(col.set(m.earth), k); sun.color.lerp(col.set(m.sun), k); scene.fog.color.lerp(col.set(m.fog), k);
-    now.power = mix(now.power, m.power, k); now.fill = mix(now.fill, m.fill, k); now.dir.lerp(tA.set(...m.dir), k); now.glow = mix(now.glow, m === MOODS.evil ? 5 : 0, k);
-    sun.intensity = now.power; hemi.intensity = now.fill; sun.position.copy(now.dir).multiplyScalar(1.7); glow.intensity = now.glow * (0.92 + sin(time * 9) * 0.05); skyU.sunAt.value.set(now.dir.x * 0.045 + 0.32, 0.215, -1);
-    CLOUD.color.lerp(col.set(m === MOODS.evil ? 0xe08aa0 : m === MOODS.hungry ? 0xffe6c8 : 0xffffff), k); CLOUD.emissive.lerp(col.set(m === MOODS.evil ? 0x6a3560 : m === MOODS.hungry ? 0xb08a78 : 0x9fc4d8), k);
+    const s = st.sky || CALM, k = lit ? 1 - Math.exp(-1.6 * dt) : 1, mood = st.caught || st.stage === 3 ? 'evil' : st.stage === 2 ? 'hungry' : '';
+    now.alt = mix(now.alt, clamp(s.alt, -14, 20), k);
+    let i = 0; while (i < HOURS.length - 2 && now.alt > HOURS[i + 1].alt) i++;
+    const a = HOURS[i], b = HOURS[i + 1], f = clamp((now.alt - a.alt) / (b.alt - a.alt)), [tint, much] = TINT[mood] || [GREY, 0], cloud = clamp((air.cloud - 0.35) / 0.65), day = clamp((now.alt + 4) / 5), night = clamp((-now.alt - 2) / 7);
+    const paint = (to, name, grey, t2 = 1) => { col.copy(a[name]).lerp(b[name], f); const l = col.r * 0.3 + col.g * 0.55 + col.b * 0.15; col.lerp(GREY.setRGB(l * 0.62, l * 0.68, l * 0.77), cloud * grey); if (much) col.lerp(tint, much * t2 * (0.45 + 0.55 * max(day, 0.25))); to.lerp(col, k); };
+    paint(skyU.top.value, 'top', 0.75, 0.8); paint(skyU.mid.value, 'mid', 0.75); paint(skyU.low.value, 'low', 0.8); paint(skyU.sunC.value, 'sun', 0, 0);
+    paint(hemi.color, 'sky', 0.5, 0.5); paint(hemi.groundColor, 'earth', 0.5, 0.4); paint(sun.color, 'sun', 0.7, 0.5); paint(scene.fog.color, 'fog', 0.7, 0.7);
+    now.power = mix(now.power, mix(a.power, b.power, f) * (1 - cloud * 0.6 - air.rain * 0.15), k); now.fill = mix(now.fill, mix(a.fill, b.fill, f) * (1 - air.rain * 0.08), k); now.front = mix(now.front, mix(a.front, b.front, f), k);
+    // Seen from Melbourne the sun and the moon travel from right to left (they stand in the north)
+    const way = (s.track * 2 - 1) * (s.south ? -1 : 1), high = sin(s.track * PI);
+    now.dir.lerp(tA.set(way * 7, 3.6 + high * 5, 6), k); sun.intensity = now.power + flash * 2; hemi.intensity = now.fill + flash * 1.6; front.intensity = now.front; sun.position.copy(now.dir).multiplyScalar(1.7);
+    const spot = [clamp(way * 0.15 - 0.02, -0.12, 0.13), -0.012 + high * 0.088]; skyU.sunAt.value.set(spot[0], spot[1], -1); skyU.moonAt.value.set(spot[0], spot[1] + 0.018, -1);
+    skyU.day.value = day; skyU.night.value = night; skyU.clear.value = (1 - cloud * 0.94) * (1 - air.fog * 0.95); for (const n of ['low', 'mid', 'top']) if (air.fog > 0.02) skyU[n].value.lerp(scene.fog.color, air.fog * (n === 'top' ? 0.6 : 0.95)); skyU.phase.value = clamp(s.moon, 0.09, 0.91); skyU.south.value = s.south ? -1 : 1; skyU.time.value = time; skyU.flash.value = flash;
+    const dim = max(night, cloud * 0.35), flicker = 0.94 + sin(time * 9) * 0.03 + sin(time * 23) * 0.02;
+    lamp.intensity = 11 * dim * flicker; near.intensity = 4.2 * night + cloud * 0.8; near.position.set(man.pos.x + 0.25, 1.55, man.pos.z + 1.5); bulb.material.color.setRGB(mix(0.45, 1, dim), mix(0.4, 0.8, dim), mix(0.35, 0.42, dim)); pane.material.opacity = dim * 0.95;
+    now.evil = mix(now.evil, mood === 'evil' ? 1 : 0, k); glow.color.set(0xff6a4a); glow.intensity = now.evil * 4.5 * flicker;
+    scene.fog.near = mix(13, 7, air.fog); scene.fog.far = mix(mix(46, 34, air.rain), 17, air.fog);
+    CLOUD.color.set(0xffffff).lerp(col.set(0x76809a), cloud * 0.8).multiplyScalar(mix(0.3, 1, day)); CLOUD.emissive.copy(skyU.mid.value).multiplyScalar(mix(0.5, 0.75, day));
+    farm.clouds.forEach((c, n) => { const on = clamp((air.cloud * 11 + (air.cloud > 0.08 ? 1 : 0) - n) * 1.5); c.visible = on > 0.02; c.scale.setScalar(c.userData.s * max(0.01, on) * (1 + cloud * 0.35)); });
   }
 
   // ----- Frame -----
@@ -785,13 +847,14 @@ export async function mount(host, api) {
       chad.lift = min(1, (chad.lift || 0) + dt * 1.8); const e = ease(chad.lift), fit = min(1, 0.72 / chad.height), p = man.world(0.03, 0.02, 0.4);
       man.root.updateMatrixWorld(true); chad.root.position.lerpVectors(chad.pos, p, e); chad.root.scale.setScalar(chad.scale * mix(1, fit, e)); chad.root.rotation.set(-0.12 * e, man.h + 0.35 * e, man.torso.rotation.z * 1.2 * e);
     } else chad.root.scale.setScalar(damp(chad.root.scale.x, chad.scale, 6, dt));
-    cage.position.y = cageY; bits.update(dt); farm.wind.value = time; farm.sails.rotation.z = -time * (st.stage === 3 ? 1.9 : 0.7); farm.clouds.forEach((c, i) => { c.position.x += dt * (0.09 + i * 0.012); if (c.position.x > 24) c.position.x = -24; });
+    cage.position.y = cageY; bits.update(dt); farm.wind.value += dt * (0.7 + air.wind * 2.4); farm.sails.rotation.z = farm.sails.rotation.z - dt * (0.35 + air.wind * 3.2); farm.clouds.forEach((c, i) => { c.position.x += dt * (0.05 + air.wind * 0.35 + i * 0.01); if (c.position.x > 24) c.position.x = -24; });
     const e2 = egg; e2.rotation.z = st.loot ? sin(time * 13) * 0.13 * max(0, sin(time * 2.2)) : 0; e2.position.y = st.loot ? abs(sin(time * 3)) * 0.1 : 0; if (random() < dt * (st.loot ? 5 : 0.7)) bits.add('star', 2.75 + rnd(-0.35, 0.35), rnd(0.35, 0.85), 1.4, 0, rnd(0.1, 0.35), 0, 0.8, { g: 0, size: rnd(0.35, 0.8), flat: true });
-    light(dt);
+    weather(dt); light(dt);
+    if (now.alt < -7 && air.rain < 0.05 && air.snow < 0.05 && random() < dt * 3) bits.add('fly', rnd(-5, 5), rnd(0.15, 0.9), rnd(-2.5, 2.4), rnd(-0.15, 0.15), rnd(-0.03, 0.12), rnd(-0.1, 0.1), rnd(2.5, 5), { g: 0, sway: 0.35, flat: true, spin: 1 });
     // Camera: calm, a little closer for tender moments
     zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp((man.pos.x + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
     const sx = shakeT ? sin(time * 70) * shakeT * 0.12 : 0, wide = clamp((cam.aspect - 1.5) / 1.6);
-    cam.fov = mix(26, 18.5, zoom); cam.position.set((pixel ? 0 : sin(time * 0.12) * 0.35) + lookX * mix(0.25, 0.7, zoom), mix(2.75, 2.2, zoom) + sx, mix(11.4, 10.6, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.52, 1.2, zoom), 0); cam.updateProjectionMatrix();
+    cam.fov = mix(26, 18.5, zoom); cam.position.set((pixel ? 0 : sin(time * 0.12) * 0.35) + lookX * mix(0.25, 0.7, zoom), mix(2.4, 2.1, zoom) + sx, mix(11.4, 10.6, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74, 1.25, zoom), 0); cam.updateProjectionMatrix();
     sky.position.copy(cam.position);
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
@@ -808,7 +871,7 @@ export async function mount(host, api) {
   const scenePlay = {
     canvas, lost,
     set(n) {
-      const wasStage = st.stage, wasCaught = st.caught; const form = n.form; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still });
+      const wasStage = st.stage, wasCaught = st.caught; const form = n.form; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, sky: n.sky ? { ...CALM, ...n.sky } : null });
       if (form !== st.form) { st.form = form; setChad(form); if (caged) toCamera(chad, 0.2); }
       const stage = n.caught ? 3 : n.stage; st.caught = n.caught;
       if (stage !== wasStage || n.caught !== wasCaught) { st.stage = stage; const fresh = !man; if (!man || man.stage !== stage) setMan(stage); if (fresh) man.pos.set(-1.6, 0, 0.4);
@@ -824,12 +887,12 @@ export async function mount(host, api) {
       const seen = scene.children.map((c) => [c, c.visible]), c2 = new THREE.PerspectiveCamera(21.5, w / h, 0.5, 90), man3 = what !== 'farm';
       this.set({ form: 4, stage: man3 ? what : 1, caught: false, chase: 0, loot: false, still: true });
       if (man3) { man.pos.set(0, 0, 0); man.h = [0.35, 0.3, 0.45][what - 1]; if (what === 3) man.do('chase', 'rage'); lit = false; for (let k = 0; k < 60; k++) { man.look = null; man.pos.set(0, 0, 0); man.goal = null; time = 3; man.blink = 2; step = 0.03; man.update(0.03, time); } }
-      lit = false; st.stage = 1; light(1);
+      lit = false; st.stage = 1; weather(1); light(1);
       scene.children.forEach((c) => { if (!c.isLight) c.visible = man3 ? c === man.root : c === sky || c === farm.root; });
-      if (man3) { c2.position.set(0, 1.35, 7); c2.lookAt(0, 1.14, 0); } else { c2.fov = 26; c2.position.set(0, 2.75, 11.4); c2.lookAt(0, 1.52, 0); }
-      c2.updateProjectionMatrix(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); scene.fog.near = man3 ? 80 : 13; scene.fog.far = man3 ? 90 : 46;
+      if (man3) { c2.position.set(0, 1.35, 7); c2.lookAt(0, 1.14, 0); } else { c2.fov = 26; c2.position.set(0, 2.4, 11.4); c2.lookAt(0, 1.74, 0); }
+      c2.updateProjectionMatrix(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); if (man3) { scene.fog.near = 80; scene.fog.far = 90; }
       if (pixel) { post.size(w, h); post.u.cut.value = man3 ? 1 : 0; post.render(scene, c2); } else { renderer.setClearColor(0, 0); renderer.render(scene, c2); }
-      const url = canvas.toDataURL(type, 0.9); scene.fog.near = 13; scene.fog.far = 46; seen.forEach(([c, v]) => { c.visible = v; }); W = 0; if (pixel) post.u.cut.value = 0; return url;
+      const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; if (pixel) post.u.cut.value = 0; return url;
     },
     advance, draw, get state() { return { man, chad, hens, st, info: renderer.info.render }; }
   };

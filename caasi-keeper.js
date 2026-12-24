@@ -109,7 +109,7 @@
   }
   const mood = () => ({
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
-    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), still: matchMedia('(prefers-reduced-motion: reduce)').matches
+    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
   });
   function stopLive() {
     if (live && live.play) live.play.destroy();

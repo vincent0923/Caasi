@@ -16,6 +16,7 @@ const CORE = [
   './caasi-parent-oura.js?v=59',
   './caasi-adaptive.js?v=59',
   './caasi-keeper.js?v=59',
+  './caasi-weather.js?v=59',
   './caasi-parent-tools.js?v=59',
   './manifest.webmanifest',
   './manifest-parent.webmanifest',

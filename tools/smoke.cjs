@@ -44,13 +44,15 @@ const pushes = [];
     await page.waitForFunction(() => window.__caasiKeeperLoaded && THEMES.chad_poly);
     await page.waitForTimeout(500);
   }
-  async function device(name, url, family, clockAt) {
-    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 900 }, timezoneId: 'Australia/Sydney' });
+  const sky = { now: null, asked: [] }; // answer of the mock weather service
+  async function device(name, url, family, clockAt, place) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 900 }, timezoneId: 'Australia/Sydney', ...(place ? { geolocation: place, permissions: ['geolocation'] } : {}) });
     await ctx.route((u) => u.hostname !== 'localhost', async (route) => {
       const req = route.request();
       const u = new URL(req.url());
       const reply = (body) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
       if (u.hostname === 'ntfy.sh') { pushes.push(JSON.parse(req.postData())); return reply({}); }
+      if (u.hostname === 'api.open-meteo.com' && sky.now) { sky.asked.push([name, u.searchParams.get('latitude'), u.searchParams.get('longitude')]); return reply({ current: sky.now }); }
       if (u.hostname !== 'mock.test' || (req.headers().accept || '').includes('event-stream')) return route.abort();
       const p = u.pathname.slice(1).replace(/\.json$/, '').split('/');
       if (req.method() === 'PUT') dbSet(p, JSON.parse(req.postData()));
@@ -642,6 +644,40 @@ const pushes = [];
     }
   }
 
+  // Place and weather: found by any parent device, only read by the kid
+  async function weatherTests() {
+    const family = { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] };
+    const until = async (page, fn) => { for (let i = 0; i < 40 && !(await page.evaluate(fn)); i++) await settle(page); };
+    dbSet(['starquest_families', 'SKY'], family);
+    const kid = await device('sky kid', '', 'SKY');
+    const near = (ms, iso) => Math.abs(ms - Date.parse(iso)) < 3 * 60000;
+    const facts = await kid.evaluate(() => { const at = Date.parse('2026-12-24T02:00:00Z'), june = Date.parse('2026-06-21T02:00:00Z'); return { dec: caasiSky.sunTimes(at), jun: caasiSky.sunTimes(june), full: caasiSky.moonPhase(at), fresh: caasiSky.moonPhase(Date.parse('2026-12-09T00:52:00Z')), noon: caasiSky.current(at).alt, night: caasiSky.current(at + 43200000), polar: caasiSky.sunTimes(june, { lat: 80, lon: 0 }).rise }; });
+    eq('Melbourne sunrise and sunset, summer and winter', [near(facts.dec.rise, '2026-12-23T18:55:00Z'), near(facts.dec.set, '2026-12-24T09:42:00Z'), near(facts.jun.rise, '2026-06-20T21:35:00Z'), near(facts.jun.set, '2026-06-21T07:08:00Z'), facts.polar], [true, true, true, true, null]);
+    eq('full and new moon, high sun, dark night', [Math.abs(facts.full - 0.5) < 0.03, Math.min(facts.fresh, 1 - facts.fresh) < 0.03, facts.noon > 70, facts.night.alt < -20], [true, true, true, true]);
+    eq('without a parent: Melbourne, fair weather', await kid.evaluate(() => [caasiSky.data, caasiSky.current().rain]), [{ place: null, weather: null }, 0]);
+
+    sky.now = { temperature_2m: 17.6, precipitation: 2, weather_code: 63, cloud_cover: 100, wind_speed_10m: 25 };
+    const dad = await device('sky dad', 'parent.html', 'SKY', null, { latitude: -33.8688, longitude: 151.2093 });
+    for (let i = 0; i < 60 && !dbGet(['starquest_families', 'SKY_sky'])?.place?.lat; i++) await settle(dad);
+    const shared = dbGet(['starquest_families', 'SKY_sky']);
+    eq('one parent device shares a rough place and the weather', [shared.place.lat, shared.place.lon, shared.weather.code, shared.weather.temp], [-33.9, 151.2, 63, 17.6]);
+    eq('the exact position never leaves the device', [sky.asked.every((a) => a[1].length < 6 && a[2].length < 6), JSON.stringify(db).includes('33.8688')], [true, false]);
+    eq('the family config is untouched', dbGet(['starquest_families', 'SKY']).place, undefined);
+    const mum = await device('sky mum', 'parent.html', 'SKY');
+    await until(mum, () => caasiSky.data.weather);
+    await kid.evaluate(() => caasiSky.refresh());
+    eq('the other parent and the kid just use it', [[...new Set(sky.asked.map((a) => a[0]))], await mum.evaluate(() => caasiSky.data.place.lat), await kid.evaluate(() => { const c = caasiSky.current(); return [caasiSky.data.place.lat, c.rain > 0.4, c.cloud]; })], [['sky dad'], -33.9, [-33.9, true, 1]]);
+    await mum.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
+    eq('the parent card shows it', await mum.evaluate(() => /18°C/.test(document.getElementById('sky-card').textContent)), true);
+    sky.now = { temperature_2m: 20, precipitation: 0, weather_code: 0, cloud_cover: 5, wind_speed_10m: 5 };
+    eq('parents away: the kid device looks it up for the shared place and changes nothing in the cloud', await kid.evaluate(async () => { const old = JSON.parse(localStorage.getItem('caasi_sky_v1')); return old.weather.at > 0; }) && await (async () => {
+      const far = dbGet(['starquest_families', 'SKY_sky']); dbSet(['starquest_families', 'SKY_sky', 'weather', 'at'], Date.now() - 5 * 3600000);
+      const second = await device('second sky kid', '', 'SKY'); await until(second, () => caasiSky.data.weather?.code === 0);
+      return [sky.asked.at(-1).slice(0, 2), dbGet(['starquest_families', 'SKY_sky']).weather.code, far.place.lat];
+    })(), [['second sky kid', '-33.9'], 63, -33.9]);
+    eq('broken data is ignored', await kid.evaluate(async () => { const real = window.fetch; window.fetch = async () => new Response('{"place":{"lat":"x"},"weather":{"code":"<b>"}}'); await caasiSky.refresh(true); window.fetch = real; return [caasiSky.data.place.lat, caasiSky.data.weather.code]; }), [-33.9, 63]);
+  }
+
   async function repeatTests() {
     dbSet(['starquest_families', 'EAT'], { updatedAt: 1, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] });
     const kid = await device('eat kid', '', 'EAT');
@@ -682,7 +718,7 @@ const pushes = [];
   }
 
   // SUITES=chad,keeper runs only those, so several processes can share the work
-  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, repeat: repeatTests };
+  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, repeat: repeatTests };
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();
