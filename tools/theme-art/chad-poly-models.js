@@ -264,144 +264,179 @@ function pear(k) {
 }
 
 /**
- * The man from the chase drawing (short hair, round glasses, big ears, moustache) in three moods:
- * 1 = kind farmer with a feed bucket, 2 = hungry, apron on, spoon in hand, 3 = evil cook with frying pan and knife.
+ * The keeper: a young man with messy hair and round glasses, with a big head and short legs to look cute.
+ * Built at natural size first; CUTE squeezes the parts at the end.
+ * 1 = kind farmer (straw hat, checked shirt, dungarees, bowl of grain), 2 = hungry (apron, wooden spoon),
+ * 3 = evil (wild hair, shouting, frying pan and knife).
  */
 function keeper(stage) {
-  const whole = new THREE.Group(), g = new THREE.Group(); // g = everything above the hips, so he can bend
+  const CUTE = { legs: [1.2, 0.56, 1.15], body: [1.2, 0.86, 1.15], head: 1.95 };
+  const whole = new THREE.Group(), legs = new THREE.Group(), g = new THREE.Group(); // g = everything above the hips, so he can bend
   const act = pose?.act, t = pose?.t ?? 0;
-  const skin = stage === 3 ? 0xffbd8e : 0xffc79c, hair = 0x5a3a2e, denim = 0x4a78b5, denimDark = 0x3b629a;
-  const shirt = stage === 3 ? 0xffffff : 0xe8604c, boots = stage === 3 ? C.ink : 0x7a4b32;
-  const fine = (r, color, sq = 1) => ball(r, r * sq, r, color, { detail: 1 });
-  const leg = (hip, knee, foot, tip) => whole.add(rodTaper(hip, knee, 0.17, 0.14, denim), at(fine(0.145, denim), ...knee), rodTaper(knee, foot, 0.14, 0.12, denim), at(ball(0.14, 0.11, 0.23, boots, { detail: 1 }), foot[0], foot[1] - 0.04, foot[2] + 0.07, tip));
-  if (act === 'walk') {
-    for (const [x, o] of [[-0.19, 0], [0.19, 0.5]]) {
-      const a = swing(o) * (stage === 3 ? 0.85 : 0.6), up = Math.max(0, swing(o + 0.25)) * (stage === 3 ? 0.4 : 0.22);
-      const knee = [x, 0.95 - Math.cos(a) * 0.4, Math.sin(a) * 0.4 + up * 0.35];
-      leg([x, 0.95, 0], knee, [x, Math.max(0.16, knee[1] - 0.39 + up), knee[2] + Math.sin(a) * 0.22 - up * 0.9], up);
-    }
-  } else if (stage === 3 && !pose) {
-    leg([-0.17, 0.95, 0.05], [-0.18, 0.72, 0.42], [-0.18, 0.16, 0.42], 0);
-    leg([0.17, 0.95, -0.02], [0.19, 0.55, -0.22], [0.19, 0.52, -0.72], 1.35);
-  } else {
-    leg([-0.19, 0.95, 0], [-0.21, 0.55, 0.04], [-0.22, 0.16, 0], 0);
-    leg([0.19, 0.95, 0], [0.21, 0.55, 0.04], [0.23, 0.16, 0], 0);
-  }
-  g.add(turnedAt([[0, 0], [0.34, 0.02], [0.42, 0.2], [0.4, 0.55], [0.34, 0.85], [0.2, 0.98], [0, 1.0]], shirt, 0.86, 11));
-  const wrap = (r0, r1, h, y, half, n, colorAt) => { for (let i = 0; i < n; i++) { const step = (half * 2) / n; g.add(at(facet(new THREE.CylinderGeometry(r0, r1, h, 1, 1, true, -half + i * step, step), colorAt(i), { jitter: 0, extra: { side: THREE.DoubleSide } }), 0, y, 0)); } };
-  if (stage < 3) { // overalls
-    wrap(0.44, 0.44, 0.3, 0.96, Math.PI, 12, () => denim);
-    wrap(0.41, 0.45, 0.42, 1.3, 0.62, 4, () => denim);
-    for (const x of [-0.2, 0.2]) g.add(rod([x, 1.48, 0.4], [x * 1.05, 1.76, 0.2], 0.045, denimDark), at(fine(0.05, C.gold), x, 1.47, 0.43));
-    if (stage === 1) g.add(at(box(0.24, 0.17, 0.03, denimDark), 0, 1.28, 0.44, -0.08));
-  }
-  if (stage === 2) wrap(0.46, 0.55, 0.62, 0.98, 1.0, 6, () => 0xfff3dc);
-  if (stage === 2) g.add(at(box(0.3, 0.16, 0.03, 0xe9d7b4), 0, 0.95, 0.52, -0.12), rod([-0.44, 1.28, 0.16], [0.44, 1.28, 0.16], 0.03, 0xe9d7b4));
-  if (stage === 3) { wrap(0.4, 0.5, 0.86, 1.12, 1.08, 6, (i) => (i % 2 ? 0xffffff : C.red)); g.add(at(star(0.14, C.gold), 0, 1.24, 0.47, -0.08)); }
+  const evil = stage === 3, kind = stage === 1, HIP = 1.36;
+  const skin = evil ? 0xf2a583 : 0xf6c19c, hair = 0x4a3328, denim = 0x4d7ba6, denimDark = 0x3a6188;
+  const shirt = kind ? 0xa9693c : 0xb9ae9c, trousers = kind ? denim : 0x5d5a58, cuff = kind ? 0x9cbcd6 : 0x86827e, boots = 0x74432b;
+  const bit = (r, color, sq = 1) => ball(r, r * sq, r, color, { detail: 1, jitter: r * 0.12 });
+  const flat = (w, h, d, color) => box(w, h, d, color, { jitter: 0 });
 
-  // Head
-  const head = at(ball(0.43, 0.5, 0.41, skin), 0, 2.25, 0.08);
-  g.add(head);
-  for (const x of [-0.45, 0.45]) g.add(at(ball(0.1, 0.15, 0.08, skin, { detail: 1 }), x, 2.24, 0.06));
-  g.add(at(ball(0.45, 0.3, 0.43, hair, { detail: 1 }), 0, 2.56, 0.02));
-  for (let i = 0; i < 5; i++) g.add(at(cone(0.09, 0.24, 4, hair, { jitter: 0.01 }), -0.28 + i * 0.14, 2.52, 0.41 - Math.abs(i - 2) * 0.05, Math.PI - 0.25));
-  for (const x of [-0.17, 0.17]) {
-    const z = front(head, x, 2.3) + 0.05, side = x < 0 ? -1 : 1;
-    const w = smooth(0.12, 0xffffff, 0.3); w.scale.z = 0.35;
-    // Kind: big round eyes. Hungry: looks sideways at the chicken under heavy lids. Evil: small pupils, frown.
-    const pupil = [0.07, 0.055, 0.048][stage - 1], dx = [0.01, 0.06, 0.03][stage - 1];
-    g.add(at(w, x, 2.3, z - 0.02), at(smooth(pupil, C.ink), x + dx, [2.3, 2.27, 2.29][stage - 1], z + 0.02));
-    if (stage === 1) g.add(at(smooth(0.022, 0xffffff), x + 0.035, 2.335, z + 0.085));
-    if (stage === 2) g.add(at(box(0.24, 0.1, 0.05, skin, { jitter: 0 }), x, 2.375, z + 0.03));
-    g.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.025, 6, 14), new THREE.MeshStandardMaterial({ color: C.ink, roughness: 0.3 })), x, 2.3, z + 0.02));
-    g.add(at(box(0.22, 0.05, 0.05, hair), x, [2.51, side < 0 ? 2.47 : 2.53, 2.49][stage - 1], z + 0.02, 0, 0, [-0.22, 0.05, 0.38][stage - 1] * side));
-  }
-  g.add(at(box(0.08, 0.03, 0.03, C.ink), 0, 2.32, 0.55), at(ball(0.09, 0.14, 0.14, 0xffb184, { detail: 1 }), 0, 2.16, 0.55));
-  for (const x of [-1, 1]) g.add(at(ball(0.15, 0.055, 0.06, hair, { detail: 1 }), x * 0.1, 2.02, 0.47, 0, 0, x * [0.32, -0.12, -0.32][stage - 1]));
-  if (stage === 3 && act === 'gloat') {
-    g.add(at(ball(0.16, 0.05 + t * 0.09, 0.03, 0x7d2620, { detail: 1 }), 0, 1.9, 0.42), at(box(0.2, 0.035, 0.03, 0xffffff), 0, 1.94 + t * 0.03, 0.45));
-  } else if (stage === 2 && act === 'talk') {
-    g.add(at(ball(0.08, 0.03 + t * 0.07, 0.03, 0x7d2620, { detail: 1 }), 0, 1.91, 0.43));
-  } else if (stage === 1) {
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.024, 6, 10, Math.PI), new THREE.MeshStandardMaterial({ color: 0x9c3a34, roughness: 0.6 }));
-    g.add(at(smile, 0, 1.96, 0.44, -0.2, 0, Math.PI));
-    for (const x of [-0.27, 0.27]) g.add(at(ball(0.07, 0.05, 0.03, 0xff9f8a, { detail: 1 }), x, 2.1, 0.42));
-  } else if (stage === 2) {
-    g.add(at(box(0.15, 0.03, 0.03, 0x9c3a34), 0.02, 1.92, 0.43, 0, 0, 0.12), at(ball(0.035, 0.06, 0.03, 0x8fd3f5, { detail: 1 }), 0.1, 1.87, 0.44)); // drooling a little
+  // Legs: hip, knee, foot; tip = how far the shoe points down
+  const leg = (hip, knee, foot, tip) => {
+    legs.add(rodTaper(hip, knee, 0.155, 0.12, trousers), at(bit(0.122, trousers), ...knee), rodTaper(knee, foot, 0.12, 0.105, trousers));
+    const c = new THREE.Vector3(...foot).lerp(new THREE.Vector3(...knee), 0.12);
+    legs.add(at(ball(0.128, 0.06, 0.128, cuff, { detail: 1, jitter: 0.01 }), c.x, c.y, c.z));
+    legs.add(at(ball(0.115, 0.1, 0.215, boots, { detail: 1 }), foot[0], foot[1] - 0.06, foot[2] + 0.08, tip));
+    if (kind && foot[0] < 0) legs.add(at(flat(0.13, 0.13, 0.03, 0xc08a5a), knee[0], knee[1] - 0.02, knee[2] + 0.115, 0, 0, 0.15));
+  };
+  const step = (x, o, reach, lift) => {
+    const a = swing(o) * reach, up = Math.max(0, swing(o + 0.25)) * lift;
+    const knee = [x, HIP - Math.cos(a) * 0.6 + up * 0.25, Math.sin(a) * 0.6 + up * 0.3];
+    leg([x, HIP, 0], knee, [x, Math.max(0.17, knee[1] - 0.58 + up), knee[2] + Math.sin(a) * 0.3 - up * 0.85], up * 1.2);
+  };
+  if (act === 'walk') { step(-0.15, 0, evil ? 0.9 : 0.55, evil ? 0.55 : 0.25); step(0.15, 0.5, evil ? 0.9 : 0.55, evil ? 0.55 : 0.25); }
+  else if (evil && !pose) { leg([-0.15, HIP, 0.02], [-0.18, 1.12, 0.56], [-0.18, 0.55, 0.72], -0.25); leg([0.15, HIP, 0], [0.17, 0.88, -0.36], [0.17, 0.86, -0.94], 1.3); }
+  else { leg([-0.16, HIP, 0], [-0.19, 0.78, 0.03], [-0.2, 0.17, 0], 0); leg([0.16, HIP, 0], [0.19, 0.78, 0.03], [0.21, 0.17, 0], 0); }
+
+  // Body
+  g.add(turnedAt([[0, 0], [0.26, 0.0], [0.27, 0.18], [0.25, 0.4], [0.31, 0.66], [0.29, 0.8], [0.12, 0.9], [0, 0.91]], shirt, HIP - 0.03, 10));
+  g.add(rodTaper([0, 2.18, 0], [0, 2.36, 0.04], 0.105, 0.1, skin));
+  const wrap = (r0, r1, h, y, half, n, colorAt) => { for (let i = 0; i < n; i++) { const w = (half * 2) / n; g.add(at(facet(new THREE.CylinderGeometry(r0, r1, h, 1, 1, true, -half + i * w, w), colorAt(i), { jitter: 0, extra: { side: THREE.DoubleSide } }), 0, y, 0)); } };
+  if (kind) {
+    for (let i = 0; i < 9; i++) { const a = -1.5 + i * 0.375; g.add(rod([Math.sin(a) * 0.262, 1.76, Math.cos(a) * 0.262], [Math.sin(a) * 0.312, 2.06, Math.cos(a) * 0.312], 0.012, i % 2 ? 0x5e3a26 : 0xd9a873, 4)); }
+    for (const [y, r] of [[1.8, 0.275], [1.92, 0.298], [2.04, 0.316]]) g.add(at(facet(new THREE.TorusGeometry(r, 0.012, 4, 14), 0x5e3a26, { jitter: 0 }), 0, y, 0, Math.PI / 2));
+    wrap(0.285, 0.29, 0.34, 1.49, Math.PI, 12, () => denim);
+    wrap(0.315, 0.29, 0.34, 1.8, 0.75, 4, () => denim);
+    g.add(at(flat(0.2, 0.14, 0.03, denimDark), 0, 1.82, 0.315, 0.06));
+    for (const x of [-0.17, 0.17]) g.add(rod([x, 1.94, 0.28], [x * 1.05, 2.2, 0.1], 0.036, denimDark), at(bit(0.036, C.gold), x, 1.94, 0.31));
   } else {
-    g.add(at(ball(0.13, 0.07, 0.03, 0x7d2620, { detail: 1 }), 0, 1.9, 0.42), at(box(0.17, 0.035, 0.03, 0xffffff), 0, 1.935, 0.45));
-  }
-  if (stage === 1) { // straw hat
-    const straw = 0xf0c75e;
-    g.add(at(facet(new THREE.CylinderGeometry(0.66, 0.74, 0.06, 13), straw), 0, 2.64, 0.03, -0.12), at(facet(new THREE.CylinderGeometry(0.3, 0.42, 0.34, 11), straw), 0, 2.82, 0.0, -0.12), at(facet(new THREE.CylinderGeometry(0.425, 0.44, 0.09, 11), C.red, { jitter: 0 }), 0, 2.71, 0.01, -0.12));
-  }
-  if (stage === 3) { // cook's hat, a little crooked
-    const hat = new THREE.Group();
-    hat.add(facet(new THREE.CylinderGeometry(0.36, 0.34, 0.24, 11), 0xffffff));
-    for (const [x, y, z, r] of [[-0.2, 0.26, 0.08, 0.23], [0.2, 0.27, 0.08, 0.23], [0, 0.3, -0.14, 0.25], [0, 0.4, 0.06, 0.24]]) hat.add(at(ball(r, r * 0.85, r, 0xffffff, { detail: 1 }), x, y, z));
-    g.add(at(hat, -0.05, 2.8, 0, -0.1, 0, 0.14));
+    const cloth = 0xf6f0e4, shade = 0xe6dccb, sway = act === 'walk' ? swing() * 0.05 : 0;
+    wrap(0.325, 0.3, 0.44, 1.83, 0.62, 4, () => cloth);
+    wrap(0.3, 0.4 + (evil ? 0.06 : 0), 0.78, 1.24, 0.95, 6, (i) => (i % 2 ? shade : cloth));
+    g.add(at(flat(0.26, 0.13, 0.03, shade), 0, 1.36 + sway * 0.2, 0.37, -0.12));
+    for (const x of [-1, 1]) g.add(rod([x * 0.15, 2.04, 0.26], [x * 0.1, 2.24, 0.06], 0.02, shade), rod([x * 0.24, 1.6, 0.19], [x * 0.2, 1.6, -0.22], 0.02, shade), at(ball(0.1, 0.045, 0.03, cloth, { detail: 1, jitter: 0.01 }), x * 0.09, 1.61, -0.3, 0, 0, x * 0.5));
+    if (evil) g.add(at(star(0.1, C.red), 0, 1.86, 0.34, 0.05));
   }
 
-  // Arms: [shoulder, elbow, hand]
-  const arm = (sh, el, ha) => g.add(rodTaper(sh, el, 0.13, 0.11, shirt), at(fine(0.112, shirt), ...el), rodTaper(el, ha, 0.11, 0.09, shirt), at(fine(0.12, skin), ...ha));
-  if (stage === 1) {
-    const pouring = act === 'water';
-    if (act === 'feed') { // takes grain from the bucket and scatters it
-      const hand = [[0.42, 1.3, 0.5], [-0.1, 1.45, 0.75], [-0.35, 1.2, 0.95]][Math.round(t * 2)];
-      arm([-0.34, 1.68, 0], [-0.45, 1.4, 0.35], hand);
-      if (t > 0.3) for (let i = 0; i < 9; i++) g.add(at(ball(0.035, 0.035, 0.035, 0xffcf4a, { detail: 0, jitter: 0 }), hand[0] + (hash(i, 1, 2) - 0.5) * 0.5, hand[1] - 0.1 - hash(i, 3, 4) * (t > 0.7 ? 0.9 : 0.25), hand[2] + 0.12 + hash(i, 5, 6) * 0.3));
+  // Head, built around its own centre
+  const h = new THREE.Group();
+  const skull = turned([[0, -0.32], [0.13, -0.31], [0.215, -0.22], [0.25, -0.06], [0.25, 0.12], [0.2, 0.28], [0, 0.34]], skin, 11, { jitter: 0.012 });
+  h.add(skull);
+  for (const x of [-1, 1]) h.add(at(ball(0.045, 0.085, 0.055, skin, { detail: 1, jitter: 0.006 }), x * 0.252, 0, 0, 0, 0, x * -0.15));
+  h.add(at(ball(0.27, 0.19, 0.27, hair, { detail: 1 }), 0, 0.22, -0.045));
+  h.add(at(ball(0.255, 0.24, 0.16, hair, { detail: 1 }), 0, 0.06, -0.15));
+  // Messy tufts: neat fringe under the hat, wild when evil
+  const tufts = evil ? 17 : 11;
+  for (let i = 0; i < tufts; i++) {
+    const a = (i / tufts) * Math.PI * 2, wild = evil ? 1 : 0.55, up = 0.24 + hash(i, 1, 1) * 0.12;
+    const len = (0.17 + hash(i, 2, 2) * 0.14) * (evil ? 1.35 : 1);
+    if (kind) continue; // under the hat
+    const m = cone(0.06, len, 4, hair, { jitter: 0.008 });
+    m.position.set(Math.sin(a) * 0.23, up, Math.cos(a) * 0.23 - 0.03);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.sin(a) * wild + (hash(i, 3, 3) - 0.5) * 0.6, kind ? 0.1 : 0.8, Math.cos(a) * wild).normalize());
+    h.add(m);
+  }
+  for (let i = 0; i < 5; i++) h.add(at(cone(0.055, 0.17 + hash(i, 5, 1) * 0.06, 4, hair, { jitter: 0.006 }), -0.16 + i * 0.08, 0.2, 0.2 - Math.abs(i - 2) * 0.018, Math.PI - 0.15, 0, (i - 2.4) * 0.16));
+  const dark = 0x2b2430;
+  for (const x of [-0.105, 0.105]) {
+    const z = front(skull, x, 0.03), side = Math.sign(x);
+    const white = smooth(evil ? 0.082 : 0.064, 0xffffff, 0.35); white.scale.set(1, kind ? 1 : evil ? 1.05 : 0.8, 0.4);
+    const look = evil ? [0, 0] : kind ? [0.012, -0.012] : [0.022, -0.005];
+    h.add(at(white, x, 0.03, z), at(smooth(evil ? 0.022 : 0.036, dark), x + look[0], 0.03 + look[1], z + 0.026));
+    if (!evil) h.add(at(smooth(0.011, 0xffffff), x + look[0] + 0.012, 0.045 + look[1], z + 0.06));
+    if (stage === 2) h.add(at(flat(0.13, 0.05, 0.03, skin), x, 0.083, z + 0.018, 0, 0, side * 0.08)); // heavy lids
+    h.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.0135, 6, 18), new THREE.MeshStandardMaterial({ color: dark, roughness: 0.3 })), x, 0.03, z + 0.035));
+    h.add(rod([side * 0.2, 0.045, z + 0.02], [side * 0.255, 0.05, 0.02], 0.012, dark, 4));
+    h.add(at(flat(0.135, evil ? 0.042 : 0.032, 0.035, hair), x * (evil ? 0.9 : 1.02), [0.165, 0.142, 0.128][stage - 1], z + 0.045, 0, 0, side * [-0.18, 0.2, 0.55][stage - 1]));
+  }
+  const nz = front(skull, 0, -0.03);
+  h.add(rod([-0.012, 0.035, nz + 0.05], [0.012, 0.035, nz + 0.05], 0.012, dark, 4));
+  h.add(at(cone(0.045, 0.14, 4, evil ? 0xe8906e : 0xeeb08a, { jitter: 0 }), 0, -0.035, nz + 0.025, 0.35, Math.PI / 4));
+  const mz = front(skull, 0, -0.17), lip = 0xa04a3e;
+  const open = evil ? (act === 'gloat' ? 0.55 + t * 0.45 : 1) : stage === 2 && act === 'talk' ? 0.15 + t * 0.35 : 0;
+  if (open) {
+    h.add(at(ball(evil ? 0.105 : 0.06, 0.1 * open, 0.035, 0x6e1d1d, { detail: 1, jitter: 0 }), 0, -0.175, mz));
+    if (evil) h.add(at(flat(0.13, 0.026, 0.03, 0xffffff), 0, -0.175 + 0.058 * open, mz + 0.028), at(flat(0.1, 0.022, 0.03, 0xffffff), 0, -0.175 - 0.06 * open, mz + 0.022));
+  } else {
+    const curve = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.013, 5, 10, Math.PI * 0.8), new THREE.MeshStandardMaterial({ color: lip, roughness: 0.7 }));
+    h.add(kind ? at(curve, 0, -0.125, mz + 0.012, -0.15, 0, Math.PI * 1.1) : at(curve, 0, -0.235, mz + 0.012, 0.1, 0, Math.PI * 0.1));
+  }
+  if (kind) for (const x of [-0.14, 0.14]) h.add(at(ball(0.036, 0.024, 0.012, 0xf09a80, { detail: 1, jitter: 0 }), x, -0.095, front(skull, x, -0.095)));
+  if (kind) {
+    const straw = 0xe6bd62, brim = facet(new THREE.CylinderGeometry(0.46, 0.5, 0.035, 15), straw, { jitter: 0.04 });
+    h.add(at(brim, 0, 0.235, -0.02, -0.1), at(facet(new THREE.CylinderGeometry(0.2, 0.275, 0.24, 10), straw), 0, 0.355, -0.03, -0.1), at(facet(new THREE.CylinderGeometry(0.272, 0.282, 0.06, 10), 0x8a5a36, { jitter: 0 }), 0, 0.27, -0.022, -0.1));
+  }
+  h.scale.set(...CUTE.body.map((k) => CUTE.head / k));
+  at(h, 0, 2.86, 0.07, kind ? 0.08 : evil ? -0.12 : 0.03, 0, kind ? 0.04 : 0);
+  g.add(h);
+
+  // Arms: rolled-up sleeve to the elbow, bare forearm, hand with fingers
+  const arm = (sh, el, ha) => {
+    const mid = new THREE.Vector3(...sh).lerp(new THREE.Vector3(...el), kind ? 1 : 0.62).toArray();
+    g.add(at(bit(0.125, shirt), ...sh), rodTaper(sh, mid, 0.12, 0.112, shirt), rodTaper(sh, el, 0.085, 0.075, skin), at(bit(kind ? 0.108 : 0.076, kind ? 0xc98d5a : skin), ...el), rodTaper(el, ha, 0.076, 0.058, skin), at(bit(0.085, skin), ...ha));
+  };
+  const L = [-0.31, 2.06, 0], R = [0.31, 2.06, 0];
+  const grain = (x, y, z, r = 0.026) => at(ball(r, r, r, 0xffcf4a, { detail: 0, jitter: 0 }), x, y, z);
+  if (kind) {
+    if (act === 'water') { // watering can
+      arm(L, [-0.46, 1.7, 0.02], [-0.42, 1.36, 0.12]);
+      const held = [0.4, 1.72, 0.62], can = new THREE.Group();
+      arm(R, [0.44, 1.74, 0.18], held);
+      can.add(facet(new THREE.CylinderGeometry(0.16, 0.19, 0.3, 10), C.blue), rodTaper([0, -0.07, 0.16], [0, 0.18, 0.46], 0.05, 0.034, C.blue), at(facet(new THREE.CylinderGeometry(0.085, 0.04, 0.07, 8), C.blue), 0, 0.21, 0.5, 0.85));
+      g.add(at(can, held[0], held[1] - 0.2, held[2] + 0.02, 0.45 + t * 0.3));
+      for (let i = 0; i < 12; i++) g.add(at(ball(0.024, 0.055, 0.024, 0x8fd3f5, { detail: 0, jitter: 0 }), held[0] + (hash(i, 7, t) - 0.5) * 0.18, held[1] - 0.3 - hash(i, 8, t) * 1.2, held[2] + 0.6 + hash(i, 9, t) * 0.12));
     } else if (act === 'pet') {
-      arm([-0.34, 1.68, 0], [-0.5, 1.4, 0.4], [-0.3 + t * 0.35, 1.22 + Math.abs(t - 0.5) * 0.12, 0.92]);
-    } else if (pouring || act === 'walk') {
-      arm([-0.34, 1.68, 0], [-0.6, 1.36, 0.1 - swing() * 0.2], [-0.6, 1.08, 0.2 - swing() * 0.35]);
+      arm(R, [0.42, 1.74, 0.2], [0.3, 1.5, 0.42]);
+      arm(L, [-0.36, 1.74, 0.36], [-0.2 + t * 0.3, 1.44 + Math.abs(t - 0.5) * 0.12, 0.78]);
     } else {
-      const wave = act === 'idle' ? (t - 0.5) * 0.3 : 0;
-      arm([-0.34, 1.68, 0], [-0.66, 1.85, 0.08], [-0.8 + wave, 2.22, 0.2]);
-      for (let i = 0; i < 4; i++) g.add(rod([-0.8 + wave, 2.26, 0.2], [-0.9 + wave * 1.6 + i * 0.07, 2.46 - Math.abs(i - 1.5) * 0.03, 0.22], 0.032, skin));
+      // Bowl of grain in the left arm, the right hand scatters
+      const bowl = new THREE.Group(), b = [0.2, 1.66, 0.46];
+      bowl.add(turned([[0, 0], [0.13, 0.01], [0.22, 0.1], [0.255, 0.21], [0.225, 0.21], [0.19, 0.12]], 0x9a6a42, 9, { extra: { side: THREE.DoubleSide } }), at(ball(0.215, 0.085, 0.215, 0xf4c13d, { detail: 1 }), 0, 0.17, 0));
+      for (let i = 0; i < 9; i++) bowl.add(grain((hash(i, 1, 8) - 0.5) * 0.28, 0.24, (hash(i, 2, 8) - 0.5) * 0.28, 0.03));
+      g.add(at(bowl, b[0], b[1] - 0.06, b[2]));
+      arm(R, [0.5, 1.68, 0.14], [0.36, 1.62, 0.52]);
+      let hand = [-0.22, 1.52, 0.52];
+      if (act === 'walk') hand = [-0.4, 1.36, 0.14 - swing() * 0.32];
+      if (act === 'idle') hand = [-0.72 + (t - 0.5) * 0.16, 2.34, 0.2]; // waving
+      if (act === 'feed') hand = [[0.02, 1.84, 0.5], [-0.12, 1.6, 0.78], [-0.24, 1.44, 0.9]][Math.round(t * 2)];
+      arm(L, act === 'idle' ? [-0.56, 1.96, 0.1] : [-0.46, 1.7, act === 'walk' ? 0.02 - swing() * 0.12 : 0.16], hand);
+      if (!pose || (act === 'feed' && t > 0.3)) for (let i = 0; i < 15; i++) g.add(grain(hand[0] + (hash(i, 1, 2) - 0.5) * 0.24, hand[1] - 0.06 - hash(i, 3, 4) * (pose && t < 0.7 ? 0.3 : 1.0), hand[2] + 0.04 + hash(i, 5, 6) * 0.2));
     }
-    const held = pouring ? [0.62, 1.42, 0.72] : [0.68, 1.08, 0.34];
-    arm([0.34, 1.66, 0], pouring ? [0.6, 1.45, 0.3] : [0.6, 1.36, 0.1], held);
-    const bucket = new THREE.Group();
-    bucket.add(facet(new THREE.CylinderGeometry(0.27, 0.2, 0.36, 11), 0x9fb4c6, { extra: { metalness: 0.3, roughness: 0.45 } }), at(ball(0.24, 0.11, 0.24, 0xffcf4a, { detail: 1 }), 0, 0.18, 0));
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.018, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0x6d7f90 }));
-    bucket.add(at(handle, 0, 0.16, 0));
-    if (pouring) { // watering can instead of the bucket
-      const can = new THREE.Group();
-      can.add(facet(new THREE.CylinderGeometry(0.2, 0.24, 0.36, 10), C.blue), rodTaper([0, -0.08, 0.2], [0, 0.22, 0.56], 0.06, 0.04, C.blue), at(facet(new THREE.CylinderGeometry(0.1, 0.05, 0.08, 8), C.blue), 0, 0.26, 0.6, 0.85));
-      g.add(at(can, held[0], held[1] - 0.24, held[2] + 0.02, 0.45 + t * 0.3));
-      for (let i = 0; i < 10; i++) g.add(at(ball(0.028, 0.06, 0.028, 0x8fd3f5, { detail: 0, jitter: 0 }), held[0] + (hash(i, 7, t) - 0.5) * 0.2, held[1] - 0.35 - hash(i, 8, t) * 0.95, held[2] + 0.72 + hash(i, 9, t) * 0.12));
-    } else if (act !== 'pet') g.add(at(bucket, 0.68, 0.66, 0.36));
   } else if (stage === 2) {
-    arm([-0.34, 1.68, 0], [-0.66, 1.36, 0.14], [-0.2 + (act === 'idle' ? t * 0.3 : 0), 1.16 + (act === 'idle' ? t * 0.08 : 0), 0.56]); // rubbing his belly
+    const rub = act === 'idle' ? t : 0;
+    arm(L, [-0.52, 1.72, 0.12], [-0.12 + rub * 0.18, 1.6 + rub * 0.05, 0.38]); // hand on his belly
     if (act === 'drink') {
-      const k = [0, 0.7, 1][Math.round(t * 2)];
-      const hand = [0.62 - k * 0.42, 1.5 + k * 0.4, 0.62 + k * 0.06];
-      arm([0.34, 1.66, 0], [0.66, 1.46, 0.3], hand);
-      const cup = new THREE.Group();
-      cup.add(facet(new THREE.CylinderGeometry(0.12, 0.1, 0.24, 9), C.blue), at(facet(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 9), 0xbfe8fb, { jitter: 0 }), 0, 0.12, 0));
-      g.add(at(cup, hand[0], hand[1] + 0.1, hand[2] + 0.08, -k * 0.7));
-    } else arm([0.34, 1.66, 0], [0.64, 1.42, 0.28], [0.7, 1.74, 0.56]);
-    if (act !== 'drink') g.add(rod([0.7, 1.58, 0.57], [0.7, 2.12, 0.57], 0.035, 0xc89a62), at(ball(0.13, 0.17, 0.06, 0xd9ab70, { detail: 1 }), 0.7, 2.24, 0.57));
+      const k = [0, 0.7, 1][Math.round(t * 2)], hand = [0.42 - k * 0.28, 1.8 + k * 0.5, 0.52 - k * 0.02], cup = new THREE.Group();
+      arm(R, [0.5, 1.76, 0.24], hand);
+      cup.add(facet(new THREE.CylinderGeometry(0.095, 0.08, 0.2, 9), C.blue), at(facet(new THREE.CylinderGeometry(0.08, 0.08, 0.02, 9), 0xbfe8fb, { jitter: 0 }), 0, 0.1, 0));
+      g.add(at(cup, hand[0], hand[1] + 0.08, hand[2] + 0.07, -k * 0.7));
+    } else {
+      arm(R, [0.5, 1.72, 0.2], [0.5, 1.98 + (act === 'talk' ? t * 0.06 : 0), 0.42]);
+      g.add(rod([0.47, 1.78, 0.43], [0.56, 2.32, 0.43], 0.026, 0xa8713f), at(ball(0.095, 0.135, 0.045, 0xb9824c, { detail: 1 }), 0.58, 2.42, 0.43, 0, 0, -0.15));
+    }
   } else if (act === 'gloat') { // both fists up, pan and knife put away
-    for (const x of [-1, 1]) arm([x * 0.34, 1.68, 0], [x * 0.74, 1.78 + t * 0.12, 0.08], [x * 0.72, 2.2 + t * 0.2, 0.2]);
+    for (const x of [-1, 1]) arm([x * 0.31, 2.06, 0], [x * 0.66, 2.04 + t * 0.08, 0.06], [x * 0.74, 2.4 + t * 0.16, 0.14]);
   } else {
-    arm([-0.34, 1.68, 0], [-0.72, 1.95, 0.05], [-0.78, 2.46, 0.08]);
+    const shake = act === 'idle' ? (t - 0.5) * 0.1 : swing() * 0.05;
+    const hand = [-0.74, 2.46 + shake, 0.06];
+    arm(L, [-0.66, 2.06, 0.02], hand);
     const pan = new THREE.Group();
-    pan.add(rod([0, -0.12, 0], [0, 0.34, 0], 0.045, 0x7a4b32), at(facet(new THREE.CylinderGeometry(0.33, 0.27, 0.11, 13), 0x4a4a58, { jitter: 0, extra: { metalness: 0.35, roughness: 0.4 } }), 0, 0.64, 0, Math.PI / 2), at(facet(new THREE.CylinderGeometry(0.26, 0.26, 0.02, 13), 0x70707f, { jitter: 0 }), 0, 0.64, 0.055, Math.PI / 2));
-    g.add(at(pan, -0.8, 2.46, 0.12, 0, 0.2, 0.42));
-    arm([0.34, 1.66, 0], [0.62, 1.42, 0.32], [0.73, 1.68, 0.7]);
-    const blade = new THREE.Shape([[-0.07, 0], [0.09, 0], [0.09, 0.42], [-0.05, 0.62]].map(([x, y]) => new THREE.Vector2(x, y)));
-    const knife = new THREE.Group();
-    knife.add(rod([0, -0.14, 0], [0, 0.16, 0], 0.045, 0x3b2a3a), at(facet(new THREE.ExtrudeGeometry(blade, { depth: 0.03, bevelEnabled: false }), 0xdfe8f0, { jitter: 0, extra: { metalness: 0.4, roughness: 0.25 } }), 0, 0.16, -0.015));
-    g.add(at(knife, 0.73, 1.7, 0.74, 0.15, 0.3, -0.15));
+    pan.add(rod([0, -0.1, 0], [0, 0.26, 0], 0.032, 0x3c3a44), at(facet(new THREE.CylinderGeometry(0.245, 0.2, 0.09, 12), 0x45434f, { jitter: 0, extra: { metalness: 0.35, roughness: 0.4 } }), 0, 0.48, 0, Math.PI / 2), at(facet(new THREE.CylinderGeometry(0.195, 0.195, 0.02, 12), 0x6b6976, { jitter: 0 }), 0, 0.48, 0.046, Math.PI / 2));
+    g.add(at(pan, hand[0], hand[1], hand[2] + 0.04, 0, 0.2, 0.42));
+    const grip = [0.66, 1.98 - shake, 0.5];
+    arm(R, [0.6, 1.86, 0.16], grip);
+    const blade = new THREE.Shape([[-0.055, 0], [0.065, 0], [0.065, 0.3], [-0.045, 0.48]].map(([x, y]) => new THREE.Vector2(x, y))), knife = new THREE.Group();
+    knife.add(rod([0, -0.12, 0], [0, 0.12, 0], 0.034, 0x3b2a3a), at(facet(new THREE.ExtrudeGeometry(blade, { depth: 0.025, bevelEnabled: false }), 0xdfe8f0, { jitter: 0, extra: { metalness: 0.4, roughness: 0.25 } }), 0, 0.12, -0.012));
+    g.add(at(knife, grip[0], grip[1] + 0.02, grip[2] + 0.03, 0.15, 0.3, -0.15));
   }
-  g.position.y = -0.95;
-  const top = new THREE.Group();
-  top.add(g);
-  at(top, 0, 0.95, 0, act === 'pet' ? 0.55 : act === 'walk' ? (stage === 3 ? 0.2 : 0.06) : act === 'talk' ? t * 0.07 : 0);
+
+  legs.scale.set(...CUTE.legs);
+  g.position.y = -HIP;
+  const body = new THREE.Group(), top = new THREE.Group();
+  body.add(g); body.scale.set(...CUTE.body);
+  top.add(body); whole.add(legs);
+  at(top, 0, HIP * CUTE.legs[1], 0, act === 'pet' ? 0.62 : evil && act !== 'gloat' && act !== 'idle' ? 0.24 : act === 'walk' ? 0.05 : act === 'talk' ? t * 0.07 : 0);
   whole.add(top);
-  whole.userData.turn = pose ? (act === 'gloat' ? 0.45 : 0.95) : [0.4, 0.5, 0.62][stage - 1];
-  if (act === 'walk') whole.position.y = Math.abs(swing(0.25)) * 0.06;
+  whole.userData.turn = pose ? (act === 'gloat' ? 0.45 : 0.85) : [0.3, 0.3, 0.55][stage - 1];
+  if (act === 'walk') whole.position.y = Math.abs(swing(0.25)) * 0.05;
   return whole;
 }
 
