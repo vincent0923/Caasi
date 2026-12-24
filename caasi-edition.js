@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v55';
+  const APP_VER = 'v56';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -151,10 +151,62 @@
   window.getTaskClaimUsage = getTaskClaimUsage;
   window.formatCapLabel = formatCapLabel;
 
+  // Replaces "Clear 1 Zone" with one measurable daily task per room. Safe to run twice: existing tasks are kept.
+  const ZONE_TASK_IDS = ['car', 'tv_room', 'dining_kitchen', 'kid_room', 'dad_room', 'mum_room', 'hallway', 'office', 'garden'];
+  window.addZoneTasks = function () {
+    const zones = window.getManagedZones();
+    const zoneIdFor = {};
+    ZONE_TASK_IDS.forEach(id => {
+      const def = DEFAULT_ZONES_SNAPSHOT.find(z => z.id === id);
+      const sameName = z => z.labelZh.trim() === def.labelZh || z.labelEn.trim().toLowerCase() === def.labelEn.toLowerCase();
+      let zone = zones.find(z => z.id === id) || zones.find(sameName);
+      // Other rooms missing from a customised list were removed by a parent, so leave them out
+      if (!zone && (id === 'dad_room' || id === 'mum_room')) {
+        zone = Object.assign({}, def);
+        const after = Math.max(zones.findIndex(z => z.id === 'kid_room'), zones.findIndex(z => z.id === 'dad_room'));
+        zones.splice(after < 0 ? zones.length : after + 1, 0, zone);
+      }
+      if (zone) zoneIdFor[id] = zone;
+    });
+    state.zones = zones;
+    state.profile.zones = zones;
+    window.syncManagedZonesToGlobal();
+
+    Object.entries(zoneIdFor).forEach(([id, zone]) => {
+      if (state.tasks.some(t => t.id === 'ZONE-' + id)) return;
+      const nameEn = /^(my|dad's|mum's|the) /i.test(zone.labelEn) ? zone.labelEn : `the ${zone.labelEn}`;
+      state.tasks.push({
+        id: 'ZONE-' + id,
+        icon: zone.icon,
+        title: `今天没有在「${zone.labelZh}」留下我的杂物`,
+        titleEn: `I kept ${nameEn} free from my mess today`,
+        desc: '没有留下我的脏衣服、玩具、书本、袜子或杂物。',
+        descEn: 'None of my dirty clothes, toys, books, socks or other things are left there.',
+        domain: 'housekeeping',
+        rarity: 'common',
+        stars: 1,
+        zone: zone.id,
+        basePoints: 100,
+        deadlineType: 'none',
+        photoPolicy: 'optional',
+        enabled: true,
+        cap: { period: 'day', max: 1 }
+      });
+    });
+    const old = state.tasks.find(t => t.id === 'FIX-01');
+    if (old) old.enabled = false;
+    state.zoneTasksVersion = 1;
+  };
+
   // Local only: pushing here could overwrite newer cloud settings before the first pull finishes
   function ensureDefaultTasksAndCaps() {
     if (!Array.isArray(state.tasks)) return;
     let changed = false;
+    // With a cloud family the upgrade happens after a pull instead (see pullFromCloud)
+    if (!state.zoneTasksVersion && !getCloudEndpoint()) {
+      window.addZoneTasks();
+      changed = true;
+    }
 
     const bedtimeTitleZh = '准时上床睡觉（周一至五 9:30 · 周末 10:30）';
     const bedtimeTitleEn = 'Bedtime On Time (Mon–Fri 9:30 PM · Weekend 10:30 PM)';

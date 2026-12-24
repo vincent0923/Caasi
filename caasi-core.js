@@ -37,6 +37,7 @@ function getDefaultState() {
     devices: {},
     kidData: {},
     zones: null,
+    zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
     redeemAssets: null,
     tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
     submissions: [],
@@ -492,6 +493,7 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
         kids: state.kids,
         deviceBindings: state.deviceBindings,
         tasks: state.tasks,
+        zoneTasksVersion: state.zoneTasksVersion || 0,
         security: state.security,
         zones: state.zones || (state.profile && state.profile.zones) || null,
         redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
@@ -565,6 +567,7 @@ async function pullFromCloud(silent = true, force = false) {
       if (Array.isArray(remote.kids) && remote.kids.length) state.kids = remote.kids;
       if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
       if (remote.tasks) state.tasks = remote.tasks;
+      state.zoneTasksVersion = Number(remote.zoneTasksVersion) || 0;
       if (remote.security) state.security = remote.security;
       if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
       if (Array.isArray(remote.redeemAssets) && remote.redeemAssets.length) state.redeemAssets = remote.redeemAssets;
@@ -576,6 +579,14 @@ async function pullFromCloud(silent = true, force = false) {
         if (remote.redemptions) state.kidData[firstId].redemptions = remote.redemptions;
         if (remote.ledger) state.kidData[firstId].ledger = remote.ledger;
       }
+      changed = true;
+    }
+
+    // One-time upgrade, only from a parent device and only on top of the config just pulled.
+    // The boot pull can finish before caasi-edition.js has loaded; the next poll then does it.
+    if (isParent && window.addZoneTasks && remote.tasks && !Number(remote.zoneTasksVersion)) {
+      window.addZoneTasks();
+      saveState(true, false, 'config');
       changed = true;
     }
 
@@ -699,6 +710,7 @@ async function connectAndSyncCloud() {
     if (remote && (remote.tasks || remote.kids || remote.profile)) {
       await pullFromCloud(false, true);
     } else {
+      window.addZoneTasks();
       state.updatedAt = state.configUpdatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       const ok = await pushToCloud(false, true, 'all');

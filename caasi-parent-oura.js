@@ -808,7 +808,9 @@
           const validIds = new Set(nextZones.map(z => z.id));
           const fallbackId = nextZones[0].id;
           (state.tasks || []).forEach(q => {
-            if (!validIds.has(q.zone)) q.zone = fallbackId;
+            if (validIds.has(q.zone)) return;
+            if (String(q.id).startsWith('ZONE-')) q.enabled = false; // its room is gone
+            q.zone = fallbackId;
           });
           state.zones = nextZones;
           state.profile.zones = nextZones;

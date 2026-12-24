@@ -214,7 +214,57 @@ const pushes = [];
     eq('a missed night breaks it', await streak(), 0);
   }
 
-  await Promise.all([syncTests(), weekTests()]);
+  // A v55 family with its own prices, zones and tasks gets the zone tasks once
+  async function zoneTests() {
+    const seed = await device('seed', 'parent.html', 'SEED');
+    const old = await seed.evaluate(() => ({ kids: state.kids, security: state.security, tasks: state.tasks.filter((t) => !t.id.startsWith('ZONE-')) }));
+    old.tasks.find((t) => t.id === 'FIX-01').enabled = true;
+    old.tasks.find((t) => t.id === 'HLT-MILK').basePoints = 325;
+    old.tasks.push({ id: 'CST-1', title: '自定义', titleEn: 'Custom', domain: 'extra', rarity: 'rare', stars: 2, zone: 'pool', basePoints: 125, enabled: true });
+    old.zones = [['car', 'Car'], ['kid_room', 'My Room'], ['zone_9', "Mum's Room"], ['pool', 'Pool'], ['school', 'School']].map(([id, labelEn]) => ({ id, icon: '📍', labelZh: labelEn, labelEn }));
+    old.updatedAt = 1000;
+    dbSet(['starquest_families', 'ZONE'], old);
+    const cloud = () => dbGet(['starquest_families', 'ZONE']);
+    const zoneTasks = (list) => list.filter((t) => t.id.startsWith('ZONE-')).map((t) => `${t.id}@${t.zone}`);
+
+    const kid = await device('zone kid', '', 'ZONE');
+    eq('kid device does not upgrade the config', [cloud().updatedAt, zoneTasks(cloud().tasks), await kid.evaluate(() => state.tasks.filter((t) => t.id.startsWith('ZONE-')).length)], [1000, [], 0]);
+    const [dad, mum] = await Promise.all([device('zone dad', 'parent.html', 'ZONE'), device('zone mum', 'parent.html', 'ZONE')]);
+    await settle(dad);
+    // Wait for the 5 s poll: the boot pull may run before the upgrade code has loaded
+    for (let i = 0; i < 30 && !cloud().zoneTasksVersion; i++) await dad.waitForTimeout(250);
+    await settle(dad);
+    const want = ['ZONE-car@car', 'ZONE-kid_room@kid_room', 'ZONE-dad_room@dad_room', 'ZONE-mum_room@zone_9'];
+    eq('zone tasks reach Firebase once, only for existing rooms', zoneTasks(cloud().tasks), want);
+    eq("Dad's Room is added and the custom zones are kept", cloud().zones.map((z) => z.id), ['car', 'kid_room', 'dad_room', 'zone_9', 'pool', 'school']);
+    const byId = (id) => cloud().tasks.find((t) => t.id === id);
+    eq('upgrade keeps custom prices and tasks, retires Clear 1 Zone', [byId('HLT-MILK').basePoints, byId('CST-1').basePoints, byId('CST-1').zone, byId('FIX-01').enabled], [325, 125, 'pool', false]);
+    eq('zone task wording', [byId('ZONE-car').titleEn, byId('ZONE-dad_room').titleEn, byId('ZONE-dad_room').title], ['I kept the Car free from my mess today', "I kept Dad's Room free from my mess today", '今天没有在「爸爸的房间」留下我的杂物']);
+
+    await kid.evaluate(() => pullFromCloud(true, false));
+    eq('kid submits a zone task once a day', await kid.evaluate(() => {
+      state.childTab = 'quests'; renderShell();
+      const send = () => { document.querySelector('[data-open-submit="ZONE-car"]')?.click(); const b = document.getElementById('confirm-submit-btn'); if (document.getElementById('submit-dialog').open) b.click(); };
+      send(); send();
+      return [state.submissions.filter((s) => s.taskId === 'ZONE-car').length, state.submissions[0].basePoints];
+    }), [1, 100]);
+
+    await mum.goto('about:blank');
+    await dad.evaluate(() => pullFromCloud(true, false));
+    await dad.evaluate(() => { state.tasks.find((t) => t.id === 'ZONE-car').basePoints = 25; state.tasks.find((t) => t.id === 'FIX-01').enabled = true; saveState(true, false, 'config'); });
+    await settle(dad);
+    await open(mum, 'parent.html');
+    await open(dad, 'parent.html');
+    eq('later parent edits are not overwritten', [byId('ZONE-car').basePoints, byId('FIX-01').enabled, zoneTasks(cloud().tasks).length], [25, true, 4]);
+    eq('new family gets nine zone tasks', await seed.evaluate(async () => { await connectAndSyncCloud(); return state.tasks.filter((t) => t.id.startsWith('ZONE-') && t.enabled).length; }), 9);
+    if (process.env.SHOT) {
+      await kid.evaluate(() => { state.childTab = 'quests'; renderShell(); });
+      await kid.waitForTimeout(1500);
+      await kid.screenshot({ path: process.env.SHOT, fullPage: true });
+    }
+  }
+
+  await Promise.all([syncTests(), weekTests(), zoneTests()]);
   await browser.close();
   server.close();
   console.log(failed ? `\n${failed} failed` : '\nAll passed');

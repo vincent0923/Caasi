@@ -2,6 +2,12 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v56 (2026-12-24)
+- "Clear 1 Zone" is replaced by one daily task per room: "I kept the TV Room free from my mess today" (100 C, once a day). The old task is disabled, not deleted.
+- New zones: Dad's Room and Mum's Room.
+- Existing families are upgraded once, by the first parent device that opens v56. Custom prices, tasks and zones are kept; rooms a parent removed do not get a task.
+- Removing a zone disables its daily task.
+
 ## v55 (2026-12-24)
 **Sync**
 - Kids now receive task, point and cap changes. Family config has its own version (`configUpdatedAt`), so kid activity no longer hides newer settings.

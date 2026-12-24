@@ -56,11 +56,11 @@
     function loadEditionController() {
       if (window.__CAASI_EDITION_LOADED__ || document.querySelector('script[src*="caasi-edition.js"]')) return;
       const s = document.createElement('script');
-      s.src = './caasi-edition.js?v=55';
+      s.src = './caasi-edition.js?v=56';
       s.onload = function () {
         if (window.__CAASI_REDEEM_V40_LOADED__ || document.querySelector('script[src*="caasi-redeem.js"]')) return;
         const r = document.createElement('script');
-        r.src = './caasi-redeem.js?v=55';
+        r.src = './caasi-redeem.js?v=56';
         document.body.appendChild(r);
       };
       document.body.appendChild(s);

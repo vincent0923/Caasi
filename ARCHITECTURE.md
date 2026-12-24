@@ -1,4 +1,4 @@
-# Caasi Technical Architecture (`v55`)
+# Caasi Technical Architecture (`v56`)
 
 Static PWA: plain HTML/CSS/JS, no build step, no npm dependencies. GitHub Pages serves `main`.
 Tailwind, Lucide, canvas-confetti and Google Fonts load from CDNs and are not cached by the service worker.
@@ -83,7 +83,7 @@ There is no login; the family code is the only secret the app uses. Recommended 
 A task, cap, zone or kid-list change **must** use `config`, or it never leaves the device.
 
 - **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing or a dialog is open.
-- **Config merge**: the whole config is one version. Locally it is `state.configUpdatedAt`, in the cloud `{code}/updatedAt`. Parents take a newer version; kids take any different one. `state.updatedAt` tracks kid activity only, so never compare it with the config. Nothing pushes config at boot.
+- **Config merge**: the whole config is one version. Locally it is `state.configUpdatedAt`, in the cloud `{code}/updatedAt`. Parents take a newer version; kids take any different one. `state.updatedAt` tracks kid activity only, so never compare it with the config. Nothing pushes config at boot, with one exception: `addZoneTasks()` upgrades a family once, after a parent device has pulled a config without `zoneTasksVersion`. Follow this pattern to add tasks to existing families; `DEFAULT_TASKS` alone does not reach them.
 - **Kid merge** (`mergeKidBuckets`): submissions and redemptions by ID, furthest status wins; ledger is a union by ID. The balance starts from the newer side and adds ledger entries found only on the other, so every balance change needs a ledger entry with a unique `id`.
 - `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
 - A kid device not bound to a kid does not push when the family has several kids.
