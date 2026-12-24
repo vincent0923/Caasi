@@ -139,7 +139,7 @@
 | `chad/` | App 图标（小鸡头） |
 | `themes/` | 所有主题的文字、颜色、声音和图片。改主题不用更新 App，做法见 `themes/README.md` |
 | `tools/themes.mjs` | 主题发布前的检查和版本登记 |
-| `tools/theme-art/` | 重新生成 Chad 的像素图和 3D 图（App 不加载） |
+| `tools/theme-art/` | 重新生成 Chad 的像素图（`pixel/`）、3D 图和 App 图标（`icon.py`）（App 不加载） |
 | `tools/release.mjs` | 发版工具：统一升级版本号并检查一致性（App 不加载） |
 | `tools/smoke.cjs` | 浏览器回归测试：同步、时钟、分值、每周重置、长按 |
 | `docs/` | 二维码、Firebase 规则模板、架构/经济流程图、[已知问题](./docs/KNOWN_ISSUES.md)、[多设备同步规范](./docs/SYNC_GUIDE.md) |

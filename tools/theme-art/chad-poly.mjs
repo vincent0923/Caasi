@@ -15,6 +15,7 @@ const files = {
   '/three.js': ['text/javascript', readFileSync(process.env.THREE_MODULE)],
   '/render.js': ['text/javascript', readFileSync(join(here, 'chad-poly-render.js'))],
   '/scene3d.js': ['text/javascript', readFileSync(join(themes, 'chad_poly/scene3d.js'))],
+  '/scene2d.js': ['text/javascript', readFileSync(join(themes, 'chad/scene3d.js'))],
   '/chad-poly-models.js': ['text/javascript', readFileSync(join(here, 'chad-poly-models.js'))],
 };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

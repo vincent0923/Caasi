@@ -1,6 +1,6 @@
 // Low-poly 3D models for the Chad 3D theme. Used by chad-poly-render.js (still pictures) and scene3d.js (live scene).
 // userData.part marks the pieces the live scene moves.
-// Every shape follows the kid's pen drawings (see tools/theme-art/chad-pixel.py for the pixel version).
+// Every shape follows the kid's pen drawings (tools/theme-art/pixel/ has the pixel version).
 import * as THREE from 'three';
 
 const C = {

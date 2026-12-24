@@ -155,7 +155,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 - Per day with r = done / target: +20·r² (at most +40), and at the end of a day under target −100/21 · min(1, 2·(1−r)). Three weeks below half means caught; mood 20 frees.
 - Mood 75+ kind, 50+ hungry, below evil. `keeper.since` restarts the count; changing categories or ending a pause sets it.
 - `chargeKeeperDays()` runs only in the Kid Edition after a successful pull. Ledger id `L-KEEPER-<day number>` makes each day chargeable once across devices; at most 7 days back, never below zero.
-- The stage is drawn by the theme's own script (`scene.live`, source `tools/theme-art/scene3d.js`, interface in `themes/README.md`). `caasi-keeper.js` loads it, passes mood, form and chest state on every render, and moves the invisible hero, keeper and chest buttons along with the figures. It pauses while hidden or behind a dialog and restarts if the phone drops the graphics context.
+- The stage is drawn by the theme's own script (`scene.live`, source `tools/theme-art/scene3d.js`, for the pixel theme also `tools/theme-art/pixel/`, interface in `themes/README.md`). `caasi-keeper.js` loads it, passes mood, form and chest state on every render, and moves the invisible hero, keeper and chest buttons along with the figures. It pauses while hidden or behind a dialog and restarts if the phone drops the graphics context.
 - Growth lives in the theme: the order in `forms` of `theme.json` must match the order in `chad-poly-models.js`. The egg form is `seated`: `go()` and `jump()` do nothing but rock it, and scripts with a chase or lap have a seated variant. `sky.hat` (`caasiSky.hat()`) puts a holiday hat on any form.
 
 ## 9. Sky and weather

@@ -1,8 +1,13 @@
-// The live farm of the Chad 3D theme: real-time 3D with a small cast that acts on its own.
-// Bundled into themes/chad_poly/scene3d.js by scene3d.mjs. caasi-keeper.js mounts it (see "Live scene" in themes/README.md).
+// The live farm of both Chad themes: a small cast that acts on its own.
+// Bundled by scene3d.mjs. caasi-keeper.js mounts it (see "Live scene" in themes/README.md).
+// FLAT is set while bundling: false draws everything in real-time 3D (chad_poly), true hands the picture to pixel/paint.js (chad).
+// What happens on the farm is the same in both, so the invisible skeleton of the 3D figures also moves the sprites.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { C, at, ball, box, cage as cageFront, comb, cone, facet, forms, hash, leg, nest, rod, rodTaper, setHat, setPose, smooth, star, tail, tub as tubModel, turned, wing } from './chad-poly-models.js';
+import { C, at, ball, box, cage as cageFront, comb, cone, facet, forms, hash, leg, nest, rod, rodTaper, setHat, setPose, smooth, star, tub as tubModel, turned } from './chad-poly-models.js';
+import { painter } from './pixel/paint.js';
+import atlasImage from './pixel/atlas.png';
+import atlasMap from './pixel/atlas.json';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { sin, cos, PI, abs, max, min, random, hypot, atan2, sqrt } = Math;
@@ -42,18 +47,8 @@ function outdoor(side) {
 const OUT = { front: outdoor(THREE.FrontSide), double: outdoor(THREE.DoubleSide) };
 let snowOn = 0; // how much snow lies on the farm
 const wears = (o, piece) => o.traverse((m) => { if (m.isMesh) m.onBeforeRender = () => { cover.value = snowOn * (piece ? piece.snow : 1); m.material.uniformsNeedUpdate = true; }; });
-// Transparent things must not change the alpha channel, because it carries that mark
-const soft = (m) => Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+const soft = (m) => Object.assign(m, { transparent: true, depthWrite: false });
 const FAR = 1.5; // how far the camera stands back: everything on the farm gets this much smaller
-const FIGURE = 0.5; // alpha that marks what gets an outline in the pixel picture
-function markFigure(root) {
-  root.traverse((o) => {
-    const m = o.material; if (!m || m.userData.marked) return; m.userData.marked = true;
-    const inner = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { inner.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.a = ${FIGURE};`); };
-    m.customProgramCacheKey = () => `figure ${inner}`;
-  });
-}
-let inked = true; // the pixel look draws its own outlines
 const INK = new THREE.MeshBasicMaterial({ color: 0x4a2f2a, side: THREE.BackSide });
 INK.onBeforeCompile = (s) => { s.vertexShader = `attribute vec3 grow;\n${s.vertexShader}`.replace('#include <begin_vertex>', 'vec3 transformed = position + grow;'); };
 
@@ -90,11 +85,11 @@ function bake(root, { ink = 0, cast = true, mat = MAT } = {}) {
     }
   })(root);
   const inverse = root.matrixWorld.clone().invert(), made = [];
-  for (const k of ['front', 'double']) if (meshes[k].length) {
+  if (!FLAT) for (const k of ['front', 'double']) if (meshes[k].length) {
     const m = new THREE.Mesh(baked(meshes[k], inverse), mat[k]);
     m.castShadow = cast; m.receiveShadow = true;
     made.push(m);
-    if (ink && inked && k === 'front') made.push(inkShell(m.geometry, ink));
+    if (ink && k === 'front') made.push(inkShell(m.geometry, ink));
   }
   parts.forEach((p) => root.attach(p));
   gone.forEach((m) => m.removeFromParent());
@@ -113,6 +108,7 @@ function buildFarm() {
   const env = group(), pieces = [], apples = [];
   /** A thing that can be touched: it stands on its own and swings on a spring. */
   const loose = (kind, g, h, r, k = 90, c = 3.2) => { const o = { kind, g, h, r, busy: 0, snow: 1, turn: g.rotation.z, size: g.scale.x, swing: new Spring(k, c), puff: new Spring(180, 8) }; pieces.push(o); return o; };
+  let land; if (!FLAT) {
   const geo = new THREE.PlaneGeometry(80, 46, 100, 62).rotateX(-PI / 2).translate(0, 0, -12).toNonIndexed(), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = Math.round(p.getX(i) * 100) / 100, z = Math.round(p.getZ(i) * 100) / 100;
@@ -129,9 +125,8 @@ function buildFarm() {
     for (let k = 0; k < 3; k++) c.toArray(col, (i + k) * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const land = new THREE.Mesh(geo, outdoor(THREE.FrontSide));
-  // Its own material: the hills get no outline
-  land.receiveShadow = true; land.material.userData.marked = true;
+  land = new THREE.Mesh(geo, outdoor(THREE.FrontSide)); land.receiveShadow = true;
+  }
 
   // Barn
   const barn = group(), wall = 0xd8483a, wallDark = 0xb93a30, cream = 0xfff1d8, roof = 0x6b4358;
@@ -148,7 +143,7 @@ function buildFarm() {
   const cap = part('cap', 0, 0, 0, ...[-1, 1].map((d) => at(box(1.72, 0.2, 3.16, 0xffffff), d * 0.7, 3.2, 0, 0, 0, d * -0.47)), at(ball(0.32, 0.16, 1.58, 0xffffff, { detail: 1 }), 0, 3.52, 0)); cap.visible = false; barn.add(cap);
   const door = part('door', -0.56, 0.68, 1.39, at(box(1.12, 1.3, 0.05, 0xa8342d), 0.56, 0, 0)); for (const s of [-1, 1]) door.add(at(box(0.11, 1.6, 0.04, cream), 0.56, 0, 0.035, 0, 0, s * 0.7)); barn.add(door);
   barn.add(at(box(0.04, 0.42, 0.03, cream), 0, 2.45, 1.41), at(box(0.42, 0.04, 0.03, cream), 0, 2.45, 1.41));
-  at(barn, -4.7, 0, -4.3, 0, 0.5); const house = loose('barn', barn, 1.6, 1.75, 160, 7);
+  at(barn, ...(FLAT ? [-3.62, 0, -2.95] : [-4.7, 0, -4.3, 0, 0.5])); const house = loose('barn', barn, 1.6, 1.75, 160, 7);
   // Windmill (the sails turn)
   const mill = group();
   for (const [x, z] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) mill.add(rod([x, 0, z], [x * 0.25, 3.5, z * 0.25], 0.045, 0xb9b2a6, 4));
@@ -163,17 +158,18 @@ function buildFarm() {
     t.add(rodTaper([0, 0, 0], [0.03, 1.3, 0], 0.21, 0.13, 0x8a5a3c), rodTaper([0, 0.9, 0], [0.5, 1.6, 0.1], 0.1, 0.06, 0x8a5a3c));
     [[0, 1.9, 0, 0.95], [0.62, 2.0, 0.1, 0.62], [-0.6, 1.95, 0.12, 0.6], [0.12, 2.6, 0, 0.72], [-0.2, 2.1, 0.55, 0.55]].forEach(([a, b, d2, r], i) => t.add(at(ball(r, r * 0.88, r, new THREE.Color(leaf).offsetHSL(0, 0, (i - 2) * 0.018).getHex(), { detail: 1, jitter: 0.16, tint: 0.16 }), a, b, d2)));
     t.scale.setScalar(s); at(t, x, hillAt(x, z), z, 0, hash(x, z, 1) * 0.6 - 0.3); const tr = loose('tree', t, 1.75 * s, 1.25 * s, 60, 2.6);
-    if (fruit) for (let i = 0; i < 8; i++) { const a = -1.4 + hash(i, x, 1) * 2.8, y = 1.6 + hash(i, x, 2) * 1.2; apples.push({ tr, on: V(sin(a) * 0.98, y, 0.25 + cos(a) * 0.75), pos: V(), v: V(), state: 'on', t: 0, size: s }); }
+    if (fruit) for (let i = 0; i < 8; i++) { const a = -1.4 + hash(i, x, 1) * 2.8, y = 1.6 + hash(i, x, 2) * 1.2; apples.push({ tr, on: FLAT ? V(sin(a) * 0.72, y * 0.85 + 0.2, 0.25) : V(sin(a) * 0.98, y, 0.25 + cos(a) * 0.75), pos: V(), v: V(), state: 'on', t: 0, size: s }); }
   };
   tree(4.7, -2.9, 1.05, 0x55ad4f); tree(6.9, -4.6, 1.15, 0x67b956); tree(-8.4, -4.2, 1.2, 0x5cb053); tree(2.5, -8.8, 0.8, 0x79c062, false); tree(9.8, -3.2, 1.1, 0x55ad4f); tree(-11.4, -3.4, 1.15, 0x67b956);
   const pine = (x, z, s) => { const t = group(rodTaper([0, 0, 0], [0, 0.8, 0], 0.15, 0.12, 0x8a5a3c)); [[0.95, 1], [0.78, 1.55], [0.58, 2.05], [0.36, 2.5]].forEach(([r, y], i) => t.add(at(cone(r, 0.95, 8, new THREE.Color(0x2f8a5c).offsetHSL(0, 0, i * 0.025).getHex(), { jitter: 0.09, tint: 0.12 }), 0, y, 0, 0, i))); t.scale.setScalar(s); at(t, x, hillAt(x, z), z); if (z > -11.2 && abs(x) < 8) loose('pine', t, 1.6 * s, 0.95 * s, 70, 3); else env.add(t); };
   [[-3.4, -9.5, 0.8], [-2.5, -11, 1], [3.6, -10.4, 0.75], [7.6, -10, 1.1], [9, -11.5, 1.3], [-7.6, -10, 1], [-9.4, -11, 1.25], [12.5, -9, 1.2], [-13.5, -8.5, 1.2], [5, -13, 0.9], [-4.6, -13, 1.1], [5.6, -12.4, 0.9]].forEach((a) => pine(...a));
-  // Wooden fence like on the concept picture
+  if (!FLAT) { // Wooden fence like on the concept picture
   const post = (x, z) => env.add(at(box(0.17, 0.95, 0.17, 0x8f6142, { jitter: 0.04 }), x, 0.45, z, 0, hash(x, z, 1) * 0.4, (hash(x, z, 2) - 0.5) * 0.08));
   const rails = (x1, z1, x2, z2) => { for (const y of [0.36, 0.7]) env.add(rod([x1, y + (hash(x1, y, 1) - 0.5) * 0.06, z1 + 0.1], [x2, y + (hash(x2, y, 2) - 0.5) * 0.06, z2 + 0.1], 0.055, y > 0.5 ? 0xa87551 : 0x9b6a48, 5)); };
   const line = [[-2.1, -2.55], [-0.85, -2.7], [0.4, -2.75], [1.65, -2.7], [2.9, -2.55], [3.95, -2.15], [6.2, -2.0], [7.5, -2.1], [8.8, -2.2], [10.1, -2.2]];
   line.forEach(([x, z], i) => { post(x, z); if (i && i !== 6) rails(...line[i - 1], x, z); });
   [[-6.8, -2.3], [-8, -2.2], [-9.3, -2.2], [-10.6, -2.1]].forEach(([x, z], i, l) => { post(x, z); if (i) rails(...l[i - 1], x, z); });
+  }
   // Fireplace with a log to sit on, trough, milk can, pumpkins
   const hearth = group(); for (let i = 0; i < 9; i++) { const a = (i / 9) * PI * 2; hearth.add(at(ball(0.075 + hash(i, 5, 1) * 0.025, 0.06, 0.07, i % 2 ? 0x9a939c : 0x7f7a86, { detail: 1 }), sin(a) * 0.29, 0.04, cos(a) * 0.29, 0, a)); }
   for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; hearth.add(rod([sin(a) * 0.24, 0.05, cos(a) * 0.24], [sin(a) * -0.03, 0.27, cos(a) * -0.03], 0.034, i % 2 ? 0x6b4630 : 0x7d5236)); }
@@ -184,27 +180,30 @@ function buildFarm() {
   loose('can', at(group(turned([[0, 0], [0.2, 0], [0.22, 0.38], [0.13, 0.5], [0.15, 0.6], [0, 0.6]], 0xb9c6cf, 10)), -2.9, 0, -1.35), 0.3, 0.3, 120, 3.5);
   const pumpkin = (x, z, s) => { const g = group(); for (let i = 0; i < 7; i++) { const a = (i / 7) * PI * 2; g.add(at(ball(0.15, 0.19, 0.15, i % 2 ? 0xf58b2c : 0xe87a1f, { detail: 1 }), sin(a) * 0.12, 0.18, cos(a) * 0.12)); } g.add(rod([0, 0.32, 0], [0.04, 0.46, 0], 0.03, 0x5c8a3c, 5)); g.scale.setScalar(s); loose('pumpkin', at(g, x, 0, z), 0.2 * s, 0.32 * s, 110, 3); };
   pumpkin(-3.45, -1.15, 1); pumpkin(-3.85, -0.8, 0.75); pumpkin(4.95, 0.2, 0.9);
-  for (let i = 0; i < 26; i++) { const x = (hash(i, 9, 1) - 0.5) * 24, z = -2 + hash(i, 9, 2) * 5; if (yard(x, z) < 1.35) continue; env.add(at(ball(0.09 + hash(i, 1, 9) * 0.1, 0.07, 0.1, 0xb9b3a8, { detail: 0 }), x, 0.03, z)); }
-  for (let i = 0; i < 44; i++) { // flowers
+  if (!FLAT) for (let i = 0; i < 26; i++) { const x = (hash(i, 9, 1) - 0.5) * 24, z = -2 + hash(i, 9, 2) * 5; if (yard(x, z) < 1.35) continue; env.add(at(ball(0.09 + hash(i, 1, 9) * 0.1, 0.07, 0.1, 0xb9b3a8, { detail: 0 }), x, 0.03, z)); }
+  if (!FLAT) for (let i = 0; i < 44; i++) { // flowers
     const x = (hash(i, 4, 1) - 0.5) * 24, z = -2.3 + hash(i, 4, 2) * 5.4; if (yard(x, z) < 1.25) continue;
     const c2 = [0xffffff, 0xffd84d, 0xff8fa0, 0xb99cf0][i % 4], y = 0.2 + hash(i, 4, 3) * 0.1;
     env.add(rod([x, 0, z], [x, y, z], 0.012, 0x4c9a3e, 3)); for (let k = 0; k < 5; k++) env.add(at(ball(0.05, 0.028, 0.05, c2, { detail: 0, jitter: 0 }), x + sin(k * 1.257) * 0.065, y, z + cos(k * 1.257) * 0.065)); env.add(at(ball(0.04, 0.035, 0.04, 0xf5a623, { detail: 0, jitter: 0 }), x, y + 0.02, z));
   }
-  bake(env, { mat: OUT }); env.add(land); wears(env);
+  bake(env, { mat: OUT }); if (land) env.add(land); wears(env);
   pieces.forEach((o) => { bake(o.g, { mat: OUT }); wears(o.g, o); }); wears(sails);
-  const red = new THREE.InstancedMesh(baked([ball(0.095, 0.1, 0.095, 0xf2473b, { detail: 1 })], new THREE.Matrix4()), MAT.front, apples.length); red.castShadow = true; red.frustumCulled = false; apples.forEach((a, i) => { a.tr.g.updateWorldMatrix(true, false); const p = a.tr.g.localToWorld(a.pos.copy(a.on)); red.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); });
+  const red = new THREE.InstancedMesh(FLAT ? undefined : baked([ball(0.095, 0.1, 0.095, 0xf2473b, { detail: 1 })], new THREE.Matrix4()), MAT.front, apples.length); red.castShadow = true; red.frustumCulled = false; apples.forEach((a, i) => { a.tr.g.updateWorldMatrix(true, false); const p = a.tr.g.localToWorld(a.pos.copy(a.on)); red.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); });
 
   // Grass that moves in the wind
+  const wind = { value: 0 }, poke = { value: new THREE.Vector4(0, 0, 0, 0) }; // poke: a place in the grass, and how hard it is ruffled
+  const grassMat = new THREE.MeshStandardMaterial({ roughness: 0.9 }); let grass = group();
+  if (!FLAT) {
   const blade = mergeGeometries([-1, 0, 1].map((k) => new THREE.ConeGeometry(0.035, 0.3 + (k ? 0 : 0.08), 3).translate(0, 0.15, 0).rotateZ(-k * 0.38).translate(k * 0.05, 0, 0)));
-  const grassMat = new THREE.MeshStandardMaterial({ roughness: 0.9 }), wind = { value: 0 }, poke = { value: new THREE.Vector4(0, 0, 0, 0) }; // poke: a place in the grass, and how hard it is ruffled
   grassMat.onBeforeCompile = (s) => { s.uniforms.wind = wind; s.uniforms.poke = poke; s.vertexShader = `uniform float wind; uniform vec4 poke;\n${s.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3][0] * 0.9 + instanceMatrix[3][2];\ntransformed.x += (sin(wind * 1.7 + ph) * 0.09 + sin(wind * 3.9 + ph * 2.0) * 0.025) * position.y * 3.0;\nvec2 away = vec2(instanceMatrix[3][0], instanceMatrix[3][2]) - poke.xy; transformed.x += poke.z * exp(-dot(away, away) * 1.6) * sin(poke.w * 11.0 + ph) * position.y * 1.5;'); };
-  const spots = []; for (let i = 0; i < 520; i++) { const x = (hash(i, 7, 1) - 0.5) * 26, z = -6.5 + hash(i, 7, 2) * 9.8; if (yard(x, z) > 1.2) spots.push([x, z, i]); }
-  const grass = new THREE.InstancedMesh(blade, grassMat, spots.length), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const c = new THREE.Color(), d = new THREE.Color(), spots = []; for (let i = 0; i < 520; i++) { const x = (hash(i, 7, 1) - 0.5) * 26, z = -6.5 + hash(i, 7, 2) * 9.8; if (yard(x, z) > 1.2) spots.push([x, z, i]); }
+  grass = new THREE.InstancedMesh(blade, grassMat, spots.length); const m = new THREE.Matrix4(), q = new THREE.Quaternion();
   spots.forEach(([x, z, i], k) => { const s = 0.7 + hash(i, 7, 3) * 0.8; m.compose(V(x, hillAt(x, z), z), q.setFromAxisAngle(V(0, 1, 0), hash(i, 7, 4) * 6), V(s, s, s)); grass.setMatrixAt(k, m); grass.setColorAt(k, c.set(0x5fae3f).lerp(d.set(0xa6dc5c), hash(i, 7, 5))); });
   grass.receiveShadow = true;
+  }
   const clouds = [[2.9, 6.3, -20, 0.8], [8, 5.6, -20, 0.95], [-9, 6, -21, 0.9], [16, 6.6, -23, 1], [-17, 6.4, -22, 1], [4, 7, -25, 1.3], [-5, 6.9, -25, 1.25], [12, 5.2, -26, 1.1], [-13, 5.1, -26, 1.15], [0, 5, -27, 1.1]].map(([x, y, z, s]) => {
     const g = group();
-    [[-1.4, 0, 0.8], [-0.4, 0.42, 1.15], [0.75, 0.3, 0.95], [1.6, -0.05, 0.7], [0.2, -0.2, 1]].forEach(([a, b, r]) => g.add(at(ball(r, r * 0.72, r * 0.7, 0xffffff, { detail: 2, jitter: 0.08, tint: 0.02 }), a, b, 0)));
+    if (!FLAT) [[-1.4, 0, 0.8], [-0.4, 0.42, 1.15], [0.75, 0.3, 0.95], [1.6, -0.05, 0.7], [0.2, -0.2, 1]].forEach(([a, b, r]) => g.add(at(ball(r, r * 0.72, r * 0.7, 0xffffff, { detail: 2, jitter: 0.08, tint: 0.02 }), a, b, 0)));
     bake(g, { cast: false }); g.scale.setScalar(s); g.userData.s = s; g.children.forEach((k) => { k.receiveShadow = false; k.material = CLOUD; }); return at(g, x, y, z);
   });
   return { root: group(env, grass, sails, red, ...pieces.map((o) => o.g), ...clouds), wind, sails, clouds, pieces, apples, red, poke, grassMat, house, door, cap };
@@ -252,7 +251,8 @@ function chadModel(i, hat) {
   return g;
 }
 class Bird {
-  constructor(model, { ink = 0.02, hop = false, size = 1 } = {}) {
+  constructor(model, { ink = 0.02, hop = false, size = 1, flat = null } = {}) {
+    this.flat = flat; // which sprite the pixel theme uses
     this.root = group(); this.body = group(); this.tilt = group(this.body); this.root.add(this.tilt);
     const s = model.scale.x; model.scale.setScalar(1);
     bake(model, { ink });
@@ -264,7 +264,7 @@ class Bird {
     this.body.add(inner); this.tilt.position.y = HIP;
     this.root.traverse((o) => { if (o.userData.part) this.p[o.userData.part].push(o); });
     this.scale = s * size; this.root.scale.setScalar(this.scale);
-    this.height = new THREE.Box3().setFromObject(this.root).max.y;
+    this.height = flat ? flat.height : new THREE.Box3().setFromObject(this.root).max.y;
     Object.assign(this, { hop: hop || !this.p.leg.length, pos: V(), h: 0, v: 0, phase: random(), peck: 0, flap: 0, joy: 0, blink: rnd(1, 4), goal: null, held: false, y: 0, vy: 0, want: 0, shake: 0, think: rnd(0, 3), startled: 0, gaze: 0, wob: 0, duck: 0, sail: 0, glide: 0, tub: false, perch: 0, doze: 0, asleep: false, sl: 0, crouch: 0, leap: 0, act: null, actAt: rnd(1, 4) });
     this.sq = new Spring(210, 9.5); this.roll = new Spring(70, 3.6); // body stretch and a push from the side
     this.t = { beat: rnd(0, 6), rock: rnd(0, 6), tail: 0, flap: 0, sleep: rnd(0, 6) }; this.s = { joy: 0, wob: 0, scare: 0, run: 0 }; // running phases and softened moods
@@ -297,7 +297,8 @@ class Bird {
     if (!this.goal) this.v = damp(this.v, 0, 9, dt);
     if (!this.held) { this.pos.x += sin(this.h) * this.v * dt; this.pos.z += cos(this.h) * this.v * dt; }
     if (this.asleep && !this.seated && !this.held) this.h = turnTo(this.h, this.bedH, 1.6, dt);
-    const m = this.s, t = this.t, I = this.idle(dt);
+    const m = this.s, t = this.t, I = this.small ??= { yaw: 0, roll: 0, up: 0, wing: 0, hop: 0, nod: 0 }, next = this.idle(dt);
+    for (const k in I) I[k] = damp(I[k], next[k], k === 'roll' ? 9 : 18, dt); // a small move that is cut short ends softly, not in one frame
     m.joy = damp(m.joy, this.joy, 5, dt); m.scare = damp(m.scare, this.startled ? 1 : 0, 8, dt); this.sl = damp(this.sl, this.asleep ? 1 : 0, 2.2, dt);
     this.glide = damp(this.glide, this.sail ? 1 : 0, 6, dt);
     if (this.crouch && (this.crouch -= dt) <= 0) { this.crouch = 0; this.vy = this.leap; this.sq.kick(2.1); }
@@ -418,7 +419,7 @@ class Man {
     };
     this.arms = [arm(-1), arm(1)]; this.legs = [legOf(), legOf()];
 
-    this.makeHead(kind, evil, skin, ink);
+    this.eyes = []; this.brows = []; if (!FLAT) this.makeHead(kind, evil, skin, ink);
     this.head.traverse((o) => { o.receiveShadow = false; }); // the hat must not darken his face
     this.torso.add(this.head); this.head.position.set(0, 0.67, 0.015); this.head.scale.setScalar(1.24);
 
@@ -537,7 +538,6 @@ class Man {
     // Target pose for this moment
     const q = { hip: HIPS - 0.015 + breath, lean: 0.03 + w * 0.04 + fast * 0.24, twist: s * 0.12 * w, roll: 0, hx: 0, hy: 0, hz: 0, sit: 0, L: V(-0.33 - w * 0.01, 0.0 + w * 0.06 + fast * 0.16, 0.07 - s * (0.17 + fast * 0.15) * w), R: V(0.33 + w * 0.01, 0.0 + w * 0.06 + fast * 0.16, 0.07 + s * (0.17 + fast * 0.15) * w), kneel: 0, rate: 11 };
     const bowlArm = () => q.L.set(-0.2, 0.2, 0.33), wob = sin(time * 3);
-    let mouth = null;
     switch (this.act) {
       case 'bowl': bowlArm(); break;
       case 'scatter': { // reach into the bowl, swing, let go
@@ -620,8 +620,8 @@ class Man {
       up.rotation.x = mix(-0.75, 1.15, lid); low.rotation.x = PI + mix(0.9, 0.35, max(0, lid)) + (this.f[3] > 0.5 ? -0.22 : 0); up.visible = lid > -0.1;
     });
     this.brows.forEach((b, i) => { const s2 = i ? 1 : -1; b.position.y = 0.412 + this.f[0]; b.position.x = s2 * (0.112 - max(0, this.f[1]) * 0.014); b.rotation.z = s2 * this.f[1] * 0.75; b.rotation.y = s2 * 0.3; });
-    const chat = this.talk ? abs(sin(time * 13)) * 0.45 : 0, chew = this.face === 'rage' ? sin(time * 17) * 0.08 : 0;
-    this.setMouth(this.f[3], clamp(max(this.f[4] + chew, chat), 0, 1.1), this.act === 'drink' ? 0.55 : 1);
+    this.lid = lid; const chat = this.talk ? abs(sin(time * 13)) * 0.45 : 0, chew = this.face === 'rage' ? sin(time * 17) * 0.08 : 0;
+    this.open = clamp(max(this.f[4] + chew, chat), 0, 1.1); if (!FLAT) this.setMouth(this.f[3], this.open, this.act === 'drink' ? 0.55 : 1);
   }
 }
 
@@ -646,7 +646,7 @@ class Bits {
         p.x += p.vx * dt + (p.sway ? sin(p.age * 5 + p.r) * p.sway * dt : 0); p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.spin * dt;
         if (p.y < 0.03 && p.g > 0) { p.y = 0.03; p.vx *= 0.3; p.vz *= 0.3; p.vy = p.vy < -1 ? -p.vy * 0.25 : 0; p.spin = 0; p.landed = true; if (p.splash) p.gone = true; }
       }
-      m.count = list.length;
+      m.count = list.length; if (FLAT) continue;
       list.forEach((p, i) => { const e = min(1, p.age * 7) * min(1, (p.life - p.age) * 4), s = p.size * (p.grow ? 1 + p.age * p.grow : 1) * max(0.01, e); this.o.position.set(p.x, p.y, p.z); this.o.rotation.set(p.flat ? 0 : p.r, p.flat ? sin(p.r) * 0.4 : p.r * 0.7, p.flat ? sin(p.r * 0.7) * 0.25 : 0); this.o.scale.setScalar(s); this.o.updateMatrix(); m.setMatrixAt(i, this.o.matrix); });
       m.instanceMatrix.needsUpdate = true;
     }
@@ -680,27 +680,6 @@ for (const h of new Set([...HOURS.am, ...HOURS.pm])) for (const k of ['top', 'mi
 const TINT = { hungry: [new THREE.Color(0xffc48a), 0.14], evil: [new THREE.Color(0xc8405c), 0.26] };
 const CALM = { alt: 45, track: 0.35, south: true, moon: 0.4, cloud: 0.2, rain: 0, snow: 0, fog: 0, storm: false, wind: 0.2 };
 
-// ---------- Pixel look: a small picture, a fixed set of colours, dark outlines ----------
-const PALETTE = '2b1e18 4a2f22 70452c 9c6338 c98b4a e8b96a f7dc9c fbe9c2 f9cfa5 eaa87a c9785a a8705c d6a090 fffdf4 efe2ca cdbfae 9a8f8c 63606e 3a3844 f0503f b92f2e 7d1f2a ff8a6b f58b2c ffc23c ffe680 1f4a2c 24604a 2f7d5e 5aa98a 5c7528 879c2e 5a4a5e 2f6b35 10173d 1d2b63 36509a 6c86c9 8795ad 17323a 265048 3d6b5a 4a9140 6fb544 9ccf55 c6e578 1f4f80 3a7ab8 5cb0dc 93d6f2 d0f0fb 2e2350 533a7a 8a4f8c c0567a e97f72 ffb073 f59ab0'.split(' ').map((h) => new THREE.Color().setHex(parseInt(h, 16), THREE.LinearSRGBColorSpace));
-function pixelPass(renderer) {
-  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(4, 4) });
-  const u = { map: { value: target.texture }, depth: { value: target.depthTexture }, res: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 90 }, cut: { value: 0 }, pal: { value: PALETTE } };
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false,
-    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D map, depth; uniform vec2 res; uniform float near, far, cut; uniform vec3 pal[${PALETTE.length}];
-float dist(ivec2 p){ float z = texelFetch(depth, p, 0).r * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = ivec2(res) - 1; vec4 c = texelFetch(map, p, 0); bool me = c.a < 0.75; float d = dist(p); bool line = false;
-  for (int i = 0; i < 4; i++) { ivec2 q = clamp(p + (i == 0 ? ivec2(1,0) : i == 1 ? ivec2(-1,0) : i == 2 ? ivec2(0,1) : ivec2(0,-1)), ivec2(0), top); float step1 = d - dist(q); if (texelFetch(map, q, 0).a < 0.75 && step1 > (me ? 0.3 : 0.0) && !(me && dist(clamp(2 * p - q, ivec2(0), top)) - d > step1 * 0.5)) line = true; } // an even slope (a roof seen from the side) is no edge
-  if (line) { gl_FragColor = vec4(pal[0], 1.0); return; }
-  if (cut > 0.5 && !me) { gl_FragColor = vec4(0.0); return; }
-  vec3 s = clamp(c.rgb, 0.0, 1.0); s = mix(s * 12.92, 1.055 * pow(s, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, s));
-  s = clamp(mix(vec3(dot(s, vec3(0.3, 0.59, 0.11))), s, 1.12), 0.0, 1.0);
-  int bx = p.x & 1, by = p.y & 1; float b = float((bx ^ by) * 2 + by) / 3.0 - 0.5; if (!me) s += b * 0.045;
-  float best = 9.0; vec3 o = s; for (int i = 0; i < ${PALETTE.length}; i++) { vec3 e = s - pal[i]; float k = dot(e * e, vec3(0.9, 1.4, 0.7)); if (k < best) { best = k; o = pal[i]; } }
-  gl_FragColor = vec4(o, 1.0); }` }));
-  quad.frustumCulled = false; const flat = new THREE.Scene(), eye = new THREE.Camera(); flat.add(quad);
-  return { u, size(w, h) { target.setSize(w, h); u.res.value.set(w, h); }, render(scene, cam) { renderer.setClearColor(0, 1); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(flat, eye); }, dispose() { target.dispose(); } };
-}
 // Sunset of the low-poly theme: a golden edge on the side of the sun, drawn from the depth of the picture
 function rimPass(renderer) {
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
@@ -723,23 +702,20 @@ void main(){ vec2 p = gl_FragCoord.xy; vec4 c = texture2D(map, p / res); float d
 }
 
 export async function mount(host, api) {
-  const canvas = document.createElement('canvas'), pixel = api.style === 'pixel'; inked = !pixel;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !pixel, alpha: Boolean(api.debug), powerPreference: 'default', preserveDrawingBuffer: Boolean(api.debug) });
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.98;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const canvas = document.createElement('canvas'), art = FLAT ? await painter(atlasImage, atlasMap) : null, renderer = FLAT ? null : new THREE.WebGLRenderer({ canvas, antialias: true, alpha: Boolean(api.debug), powerPreference: 'default', preserveDrawingBuffer: Boolean(api.debug) });
+  if (!FLAT) { renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.98; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; }
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(27, 1.6, 0.5, 90);
   scene.fog = new THREE.Fog(0xcfeaf5, 13, 46);
   const colours = () => ({ value: new THREE.Color() });
-  const skyU = { top: colours(), mid: colours(), low: colours(), sunC: colours(), sunAt: { value: V(0.1, 0.05, -1) }, moonAt: { value: V(0, 0.05, -1) }, day: { value: 1 }, night: { value: 0 }, clear: { value: 1 }, phase: { value: 0.5 }, south: { value: 1 }, time: { value: 0 }, flash: { value: 0 }, moonlight: { value: 0 }, big: { value: pixel ? 1 : 0 }, dusk: { value: 0 }, pulse: { value: 1 } };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  const skyU = { top: colours(), mid: colours(), low: colours(), sunC: colours(), sunAt: { value: V(0.1, 0.05, -1) }, moonAt: { value: V(0, 0.05, -1) }, day: { value: 1 }, night: { value: 0 }, clear: { value: 1 }, phase: { value: 0.5 }, south: { value: 1 }, time: { value: 0 }, flash: { value: 0 }, moonlight: { value: 0 }, dusk: { value: 0 }, pulse: { value: 1 } };
+  const sky = FLAT ? group() : new THREE.Mesh(new THREE.SphereGeometry(70, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 d; uniform vec3 top, mid, low, sunC, sunAt, moonAt; uniform float day, night, clear, phase, south, time, flash, big, moonlight, pulse, dusk;
+    fragmentShader: `varying vec3 d; uniform vec3 top, mid, low, sunC, sunAt, moonAt; uniform float day, night, clear, phase, south, time, flash, moonlight, pulse, dusk;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){ vec3 n = normalize(d); float h = n.y;
   vec3 c = mix(low, mid, smoothstep(-0.02, 0.085, h)); c = mix(c, top, smoothstep(0.06, 0.3, h));
-  vec2 g = vec2(atan(n.x, -n.z), asin(h)) * mix(46.0, 30.0, big), cell = floor(g); float k = hash(cell);
-  if (k > 0.72 + 0.2 * moonlight) { vec2 o = fract(g) - 0.5 - 0.6 * (vec2(hash(cell + 7.0), hash(cell + 13.0)) - 0.5); float r = length(o); float s = mix(smoothstep(0.13 * (k - 0.35) * 1.6, 0.0, r), step(r, 0.09 + 0.08 * hash(cell + 3.0)), big);
+  vec2 g = vec2(atan(n.x, -n.z), asin(h)) * 46.0, cell = floor(g); float k = hash(cell);
+  if (k > 0.72 + 0.2 * moonlight) { vec2 o = fract(g) - 0.5 - 0.6 * (vec2(hash(cell + 7.0), hash(cell + 13.0)) - 0.5); float r = length(o); float s = smoothstep(0.13 * (k - 0.35) * 1.6, 0.0, r);
     c += vec3(0.95, 0.97, 1.0) * s * night * clear * (0.62 + 0.38 * sin(time * (1.0 + 3.0 * hash(cell + 5.0)) + k * 90.0)); }
   vec3 sa = normalize(sunAt); float s = max(dot(n, sa), 0.0);
   c += sunC * day * clear * (pow(s, 260.0) * 0.4 + pow(s, 24.0) * 0.16 + pow(s, 9.0) * 0.3 * dusk * exp(-max(h, 0.0) * 7.0));
@@ -768,22 +744,22 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const near = new THREE.PointLight(0xffd6a8, 0, 3.4, 1.1); // keeps his face readable in the dark
   scene.add(lamp, bulb, hood, pane, near);
   at(glow, -3.9, 1.6, -2.2); scene.add(hemi, sun, glow);
-  const farm = buildFarm(); if (pixel) markFigure(farm.root.children[0]); scene.add(farm.root);
+  const farm = buildFarm(); scene.add(farm.root);
   const bits = new Bits(scene, [['grain', 150, 0xffcf45], ['drop', 60, 0x8fd9f8], ['dust', 40, 0xf3dfb8], ['feather', 60, 0xffffff], ['heart', 24, 0xff4d6d, true], ['star', 30, 0xffd84d, true], ['fly', 40, 0xe8ff8a, true], ['snow', 60, 0xffffff], ['leaf', 40, 0x7cc25a], ['zed', 14, 0xffffff, true], ['spark', 50, 0xffa03c, true], ['marsh', 8, 0xfff1dc], ['note', 12, 0xffe08a, true]]);
   // Golden egg
-  const egg = part('egg', 0, 0, 0), nestG = nest(); nestG.children.slice(0, 2).forEach((m) => egg.add(m)); nestG.add(egg); bake(nestG, { ink: 0.02 }); nestG.scale.setScalar(0.52); at(nestG, 2.75, 0, 1.2); if (pixel) markFigure(nestG); scene.add(nestG);
+  const egg = part('egg', 0, 0, 0), nestG = nest(); nestG.children.slice(0, 2).forEach((m) => egg.add(m)); nestG.add(egg); bake(nestG, { ink: 0.02 }); nestG.scale.setScalar(0.52); at(nestG, 2.75, 0, 1.2); scene.add(nestG);
   // Cage: the front from the model, turned to all four sides
   const cage = group(); for (let i = 0; i < 4; i++) { const f = cageFront(); f.children.slice(-3).forEach((m, k) => { if (k === 0 || i) m.removeFromParent(); }); f.position.set(0, 0, 0); const h = group(at(f, 0, 0, 0.62)); f.scale.x = 0.94; h.rotation.y = (i * PI) / 2; cage.add(h); }
-  cage.add(at(box(2.7, 0.12, 2.7, 0xa8713f), 0, 2.74, 0), at(facet(new THREE.TorusGeometry(0.2, 0.05, 6, 12), C.gold, { jitter: 0 }), 0, 2.95, 0)); bake(cage, { ink: 0.02 }); cage.scale.set(0.52, 0.5, 0.52); cage.visible = false; if (pixel) cage.traverse((o) => { if (o.isMesh) o.material = toon(o.material.side); }); scene.add(cage); // no outlines: they would hide Chad
+  cage.add(at(box(2.7, 0.12, 2.7, 0xa8713f), 0, 2.74, 0), at(facet(new THREE.TorusGeometry(0.2, 0.05, 6, 12), C.gold, { jitter: 0 }), 0, 2.95, 0)); bake(cage, { ink: 0.02 }); cage.scale.set(0.52, 0.5, 0.52); cage.visible = false; scene.add(cage);
 
   // Rain and snow fall inside a box around the stage; one instanced mesh each
   const fall = (geo, color, n, opacity) => { const m = new THREE.InstancedMesh(geo, soft(new THREE.MeshBasicMaterial({ color, opacity })), n); m.frustumCulled = false; m.count = 0; scene.add(m); return { m, n, p: Array.from({ length: n }, () => ({ x: rnd(-8, 8), y: rnd(0, 7), z: rnd(-6, 4.5), k: rnd(0.75, 1.25) })) }; };
-  const rain = fall(new THREE.BoxGeometry(pixel ? 0.03 : 0.013, 0.42, pixel ? 0.03 : 0.013), pixel ? 0x4f8fc8 : 0xcfe4f7, 460, pixel ? 0.95 : 0.7), snow = fall(new THREE.IcosahedronGeometry(pixel ? 0.045 : 0.035, 0), 0xffffff, 300, 0.95);
+  const rain = fall(new THREE.BoxGeometry(0.013, 0.42, 0.013), 0xcfe4f7, 460, 0.7), snow = fall(new THREE.IcosahedronGeometry(0.035, 0), 0xffffff, 300, 0.95);
   const puddles = [[-1.7, 1.35, 0.55], [1.5, 1.55, 0.42], [0.1, -0.75, 0.5], [-3.2, 0.3, 0.36]].map(([x, z, s], i) => { const g = new THREE.CircleGeometry(1, 9).rotateX(-PI / 2), q = g.attributes.position; for (let k = 1; k < q.count; k++) { const f = k === q.count - 1 ? 1 : 0.75 + hash(k, i, 1) * 0.4; q.setX(k, q.getX(k) * f); q.setZ(k, q.getZ(k) * f * 0.55); } q.setXYZ(q.count - 1, q.getX(1), 0, q.getZ(1)); const m = new THREE.Mesh(g, soft(new THREE.MeshStandardMaterial({ color: 0x86b4d8, roughness: 0.15, opacity: 0.6 }))); m.receiveShadow = true; m.userData.s = s; m.visible = false; scene.add(at(m, x, 0.012, z)); return m; });
   let wet = 0, flash = 0, nextFlash = 4; const o3 = new THREE.Object3D(), air = { ...CALM };
   function drop({ m, n, p }, amount, speed, drift, dt, tilt) {
     m.count = Math.round(n * amount); if (!m.count) return;
-    for (let i = 0; i < m.count; i++) { const q = p[i]; q.y -= speed * q.k * dt; q.x += drift * dt * q.k + (tilt ? 0 : sin(time * 1.3 + i) * 0.3 * dt); if (q.y < 0) { if (tilt && i % 9 === 0 && q.z > -2) bits.add('drop', q.x, 0.04, q.z, rnd(-0.4, 0.4), rnd(0.5, 1), rnd(-0.2, 0.2), 0.3, { size: 0.6 }); q.y += 7; q.x = rnd(-8, 8); q.z = rnd(-6, 4.5); } o3.position.set(q.x, q.y, q.z); o3.rotation.z = tilt ? drift / speed : 0; o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); }
+    for (let i = 0; i < m.count; i++) { const q = p[i]; q.y -= speed * q.k * dt; q.x += drift * dt * q.k + (tilt ? 0 : sin(time * 1.3 + i) * 0.3 * dt); if (q.y < 0) { if (tilt && i % 9 === 0 && q.z > -2) bits.add('drop', q.x, 0.04, q.z, rnd(-0.4, 0.4), rnd(0.5, 1), rnd(-0.2, 0.2), 0.3, { size: 0.6 }); q.y += 7; q.x = rnd(-8, 8); q.z = rnd(-6, 4.5); } if (FLAT) continue; o3.position.set(q.x, q.y, q.z); o3.rotation.z = tilt ? drift / speed : 0; o3.updateMatrix(); m.setMatrixAt(i, o3.matrix); }
     m.instanceMatrix.needsUpdate = true;
   }
   function weather(dt) {
@@ -795,24 +771,24 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
 
   const st = { hour: 12, awake: [], sky: null, hat: '', form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
-  let chad = null, man = null, time = 0, script = null, waitFor = 0, food = [], zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0;
-  const hens = [new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.47)), new Bird(roosterModel()), new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.44)), new Bird(chickModel()), new Bird(chickModel())];
-  hens.forEach((b, i) => { b.pos.set([-2.6, 1.7, 0.5, 2.2, 2.0][i], 0, [1.1, -0.6, -0.9, -0.2, 0.1][i]); b.h = rnd(-1, 1); b.home = b.pos.clone(); if (pixel) markFigure(b.root); scene.add(b.root); });
+  let chad = null, man = null, time = 0, script = null, waitFor = 0, zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0;
+  const sprite = (name, height) => (FLAT ? { flat: { name, height } } : {}), hens = [new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.47), sprite('hen', 0.95)), new Bird(roosterModel(), sprite('roo', 1.05)), new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.44), sprite('hen', 0.95)), new Bird(chickModel(), sprite('chk', 0.5)), new Bird(chickModel(), sprite('chk', 0.5))];
+  hens.forEach((b, i) => { b.pos.set([-2.6, 1.7, 0.5, 2.2, 2.0][i], 0, [1.1, -0.6, -0.9, -0.2, 0.1][i]); b.h = rnd(-1, 1); b.home = b.pos.clone(); scene.add(b.root); });
   const birds = () => [chad, ...hens], EGG = V(0.45, 0, 0.45); // the egg stays where the cage comes down
-  const TUB = V(1.6, 0, 0.05), tub = bake(tubModel(), { ink: 0.02 }); tub.scale.setScalar(0.57); tub.position.copy(TUB); tub.visible = false; if (pixel) markFigure(tub); scene.add(tub);
+  const TUB = V(1.6, 0, 0.05), tub = bake(tubModel(), { ink: 0.02 }); tub.scale.setScalar(0.57); tub.position.copy(TUB); tub.visible = false; scene.add(tub);
   const plays = () => tub.visible && !st.caught;
 
   function setChad(i) {
-    const old = chad; chad = new Bird(chadModel(i, st.hat), { hop: false }); chad.chad = true; tub.visible = FORMS[i] === 'puff'; chad.flies = i >= FORMS.indexOf('flyer');
+    const old = chad; const look = FORMS[i] === 'big' && st.hat ? st.hat : FORMS[i] || FORMS[0]; chad = new Bird(chadModel(i, st.hat), { hop: false, ...sprite(look, FLAT ? art.heightOf(look) : 0) }); chad.chad = true; tub.visible = FORMS[i] === 'puff'; chad.flies = i >= FORMS.indexOf('flyer');
     if (old) { chad.pos.copy(old.pos); chad.h = old.h; old.root.removeFromParent(); puff(old.pos, 12, 'star'); } else { chad.pos.set(0.75, 0, 0.55); chad.h = -0.1; }
     if (old && old.asleep) { chad.asleep = true; chad.sl = 1; }
     if (chad.seated) { chad.pos.copy(EGG); chad.h = 0.25; }
-    if (pixel) markFigure(chad.root); scene.add(chad.root);
+    scene.add(chad.root);
   }
   function setMan(stage) {
     const old = man; man = new Man(stage); man.home = Boolean(old && old.home); if (u && old) { u.hit = u.alert; }
     if (old) { man.pos.copy(old.pos); man.h = old.h; old.root.removeFromParent(); if (!man.home) puff(V(old.pos.x, 0.8, old.pos.z), 22, 'dust', 1.8); } else man.pos.set(-4.4, 0, 0.1);
-    if (pixel) markFigure(man.root); scene.add(man.root);
+    scene.add(man.root);
   }
   const puff = (p, n, kind = 'dust', size = 1) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.3), s = rnd(0.4, 1.3); bits.add(kind, p.x + sin(a) * 0.15, (p.y || 0) + rnd(0.1, 0.4), p.z + cos(a) * 0.15, sin(a) * s, rnd(0.4, 1.5), cos(a) * s, rnd(0.5, 0.9), { g: kind === 'dust' ? -0.2 : 4, drag: 2.5, size, grow: kind === 'dust' ? 1.6 : 0 }); } };
   const hearts = (p, y) => bits.add('heart', p.x + rnd(-0.3, 0.3), y, p.z + 0.25, rnd(-0.12, 0.12), rnd(0.45, 0.7), 0, 1.7, { g: 0, flat: true, size: rnd(0.7, 1.15), sway: 0.25 });
@@ -1011,13 +987,13 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   // ----- A visitor from space: sneaks up and beams up a hen or an egg. A tap on it makes the keeper fight back -----
   const saucer = group(), hull = group(turned([[0, -0.16], [0.3, -0.15], [0.52, -0.07], [0.86, 0.0], [0.88, 0.035], [0.52, 0.11], [0.36, 0.17], [0, 0.17]], 0xb9c4d8, 18), at(facet(new THREE.TorusGeometry(0.87, 0.035, 6, 20), 0x7d6fd0, { jitter: 0 }), 0, 0.015, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.2, 0.26, 0.07, 12), 0x6a5fb8, { jitter: 0 }), 0, -0.18, 0));
   const pilot = group(at(ball(0.13, 0.15, 0.12, 0x7fdc62, { detail: 2, jitter: 0.003 }), 0, 0.36, 0), at(ball(0.08, 0.1, 0.07, 0x7fdc62, { detail: 1 }), 0, 0.2, 0)); for (const x of [-1, 1]) pilot.add(at(ball(0.042, 0.06, 0.03, 0x17121e, { detail: 1, jitter: 0 }), x * 0.055, 0.37, 0.1, 0, 0, x * -0.35), rod([x * 0.05, 0.47, 0], [x * 0.09, 0.57, 0], 0.01, 0x7fdc62), at(smooth(0.022, 0xffd84d), x * 0.09, 0.585, 0));
-  bake(hull, { ink: 0.018 }); bake(pilot, { ink: 0.01 }); const alive = toon(THREE.FrontSide); alive.emissive.set(0x3f7a30); pilot.traverse((o) => { if (o.isMesh && o.material === MAT.front) o.material = alive; }); if (pixel) { markFigure(hull); markFigure(pilot); }
+  bake(hull, { ink: 0.018 }); bake(pilot, { ink: 0.01 }); const alive = toon(THREE.FrontSide); alive.emissive.set(0x3f7a30); pilot.traverse((o) => { if (o.isMesh && o.material === MAT.front) o.material = alive; }); 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 10, 0, PI * 2, 0, PI / 2), soft(new THREE.MeshStandardMaterial({ color: 0xa5ecff, opacity: 0.34, roughness: 0.1 }))); at(dome, 0, 0.14, 0); dome.scale.y = 1.25;
   const lights = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * PI * 2, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); return at(m, sin(a) * 0.68, -0.055, cos(a) * 0.68); });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.62, 1, 18, 1, true).translate(0, -0.5, 0), soft(new THREE.MeshBasicMaterial({ color: 0xa8ffcf, opacity: 0.4, side: THREE.DoubleSide, fog: false })));
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.64, 20).rotateX(-PI / 2), soft(new THREE.MeshBasicMaterial({ color: 0xd4ffe4, opacity: 0.5, fog: false })));
   saucer.add(hull, pilot, dome, ...lights); saucer.scale.setScalar(0.72); [saucer, beam, pool].forEach((o) => { o.visible = false; scene.add(o); }); saucer.traverse((o) => { o.frustumCulled = false; });
-  const plainEgg = facet(new THREE.IcosahedronGeometry(0.13, 2).scale(0.82, 1.08, 0.82), 0xf6e3c8, { jitter: 0.004 }), layed = bake(group(plainEgg), { ink: 0.014 }); layed.visible = false; if (pixel) markFigure(layed); scene.add(layed);
+  const plainEgg = facet(new THREE.IcosahedronGeometry(0.13, 2).scale(0.82, 1.08, 0.82), 0xf6e3c8, { jitter: 0.004 }), layed = bake(group(plainEgg), { ink: 0.014 }); layed.visible = false; scene.add(layed);
   let u = null, eggVy = null; const guest = { s: null, w: 0 }, show = { s: null, w: 0 }, thrown = []; let nextVisit = api.debug?.visit ?? rnd(12, 30); // counts only while the app says a visit is due
   function run(r, dt) { let guard = 0; if (typeof r.w === 'number') r.w -= dt; while (r.s && guard++ < 4 && (typeof r.w === 'function' ? r.w() : r.w <= 0)) { const n = r.s.next(); if (n.done) { r.s = null; break; } r.w = n.value ?? 0; if (r.w === 0) break; } }
   function* fly(to, secs, free) { const from = u.pos.clone(); for (let k = 0; k < 1; k += step / secs) { if (u.alert && !free) return; u.pos.lerpVectors(from, to, ease(k)); yield 0; } }
@@ -1055,7 +1031,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
   function calm() { letGo(); panic = false; zoomTo = 0; chad.held = chad.lower = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.goal = null; man.down = 0; man.goal = null; man.shiver = 0; }
   const ITEM = { stone: () => bake(group(ball(0.085, 0.075, 0.08, 0x9a96a0, { detail: 1 })), { ink: 0.01 }), pan: () => man.items.pan.clone(), knife: () => man.items.knife.clone() };
-  function launch(kind, from, end, last) { const mesh = ITEM[kind](); mesh.visible = true; if (pixel) markFigure(mesh); scene.add(mesh); thrown.push({ kind, mesh, from, k: 0, end, last, off: end ? V(rnd(-0.2, 0.2), -0.05, 0.3) : V(1.1, 0.75, -0.5), vy: 0, spin: rnd(9, 14) }); sound('whoosh', 0.8); }
+  function launch(kind, from, end, last) { const mesh = ITEM[kind](); mesh.visible = true; scene.add(mesh); thrown.push({ kind, mesh, from, k: 0, end, last, off: end ? V(rnd(-0.2, 0.2), -0.05, 0.3) : V(1.1, 0.75, -0.5), vy: 0, spin: rnd(9, 14) }); sound('whoosh', 0.8); }
   function struck(last, name) { if (!u) return; u.hits++; u.wob = 1.6; bits.add('star', u.pos.x, u.pos.y, u.pos.z + 0.7, 0, 1, 0.5, 0.7, { g: 0, size: 2.2, flat: true }); puff(V(u.pos.x, u.pos.y - 0.2, u.pos.z + 0.5), 8, 'star'); sound(name, 0.9); if (last) u.hit = true; }
   function flyThings(dt) {
     for (let i = thrown.length - 1; i >= 0; i--) {
@@ -1101,7 +1077,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
 
   // ----- Fireworks over the hill: one show whenever the app asks for it (n.show: 1 small, 2 big) -----
-  const FIRE = 1800, sparks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(pixel ? 0.12 : 0.085, 0), Object.assign(soft(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false })), { blendDst: THREE.OneFactor }), FIRE), glowing = []; let spark = 0, nextShow = api.debug?.show ?? rnd(3, 6); const o4 = new THREE.Object3D(), tone = new THREE.Color();
+  const FIRE = 1800, sparks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.085, 0), Object.assign(soft(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false })), { blendDst: THREE.OneFactor }), FIRE), glowing = []; let spark = 0, nextShow = api.debug?.show ?? rnd(3, 6); const o4 = new THREE.Object3D(), tone = new THREE.Color();
   sparks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(FIRE * 3), 3); sparks.frustumCulled = false; sparks.count = 0; sparks.renderOrder = -1; scene.add(sparks);
   const HUES = [0xff5a5a, 0xffc93c, 0x5fe08a, 0x5cc8ff, 0xc98bff, 0xff8ad0, 0xfff1c4]; const lit1 = (p) => { if (glowing.length >= FIRE) glowing.shift(); glowing.push({ age: 0, size: 1, g: 0.9, drag: 1.5, ...p }); };
   function burst(x, y, z) {
@@ -1121,7 +1097,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (!may) show.s = null; if (show.s) run(show, dt);
     for (let i = rockets.length - 1; i >= 0; i--) { run(rockets[i], dt); if (!rockets[i].s) rockets.splice(i, 1); } spark = max(0, spark - dt * 1.6);
     const dull = 1 - clamp((air.cloud - 0.6) / 0.4) * 0.45; let n = 0;
-    for (let i = glowing.length - 1; i >= 0; i--) { const p = glowing[i]; p.age += dt; if (p.age > p.life) { glowing.splice(i, 1); continue; } const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy = p.vy * d - p.g * dt; p.vz *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const k = p.age / p.life, s = p.size * (1 - k * k) * (p.twinkle && k > 0.5 ? 0.45 + 0.55 * abs(sin(p.age * 31)) : 1); o4.position.set(p.x, p.y, p.z); o4.scale.setScalar(max(0.01, s)); o4.updateMatrix(); sparks.setMatrixAt(n, o4.matrix); sparks.setColorAt(n, tone.set(k < 0.06 ? 0xffffff : p.c).multiplyScalar(dull)); n++; }
+    for (let i = glowing.length - 1; i >= 0; i--) { const p = glowing[i]; p.age += dt; if (p.age > p.life) { glowing.splice(i, 1); continue; } const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy = p.vy * d - p.g * dt; p.vz *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (FLAT) continue; const k = p.age / p.life, s = p.size * (1 - k * k) * (p.twinkle && k > 0.5 ? 0.45 + 0.55 * abs(sin(p.age * 31)) : 1); o4.position.set(p.x, p.y, p.z); o4.scale.setScalar(max(0.01, s)); o4.updateMatrix(); sparks.setMatrixAt(n, o4.matrix); sparks.setColorAt(n, tone.set(k < 0.06 ? 0xffffff : p.c).multiplyScalar(dull)); n++; }
     sparks.count = n; if (n) { sparks.instanceMatrix.needsUpdate = true; sparks.instanceColor.needsUpdate = true; }
   }
   // Hens live their own life between the scripts
@@ -1162,7 +1138,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   function push(a, b, r) { const dx = a.pos.x - b.pos.x, dz = a.pos.z - b.pos.z, d = hypot(dx, dz) || 1; if (d < r) { const k = ((r - d) / d) * 0.25; if (!a.chad) { a.pos.x += dx * k; a.pos.z += dz * k; } if (!b.chad) { b.pos.x -= dx * k; b.pos.z -= dz * k; } } }
 
   // ----- Day and night: from 22:00 everybody sleeps, 6:00 to 8:00 a tap wakes them, at 8:00 they wake up by themselves -----
-  const awake = new Set(), DOOR = V(-3.86, 0, -2.75), BEDS = [[-0.6, 0.8], [1.85, 0.75], [-0.4, -0.3], [1.2, 1.35], [-0.15, 1.3]], idOf = (b) => (b.chad ? 'chad' : `hen${hens.indexOf(b)}`);
+  const awake = new Set(), DOOR = V(FLAT ? -3.62 : -3.86, 0, -2.75), BEDS = [[-0.6, 0.8], [1.85, 0.75], [-0.4, -0.3], [1.2, 1.35], [-0.15, 1.3]], idOf = (b) => (b.chad ? 'chad' : `hen${hens.indexOf(b)}`);
   const late = () => st.hour >= 22 || st.hour < 8, mayWake = () => st.hour >= 6 && st.hour < 8, sleeps = (id) => late() && !(mayWake() && awake.has(id));
   let leaving = false, doorTo = 0, nextZed = 0;
   const zeds = (p, y, n = 1) => { for (let i = 0; i < n; i++) bits.add('zed', p.x + 0.15 + i * 0.12, y + i * 0.16, p.z + 0.2, 0.1, 0.24, 0, 2.6, { g: 0, sway: 0.18, spin: 0.4, r: 0, flat: true, size: 0.75 + i * 0.25, grow: 0.25 }); };
@@ -1192,7 +1168,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const dream = (() => { // what they dream of, in a small cloud
     const paint = (icon) => { const c = Object.assign(document.createElement('canvas'), { width: 128, height: 112 }), x = c.getContext('2d'); x.fillStyle = '#ffffff'; for (const [a, b, q] of [[40, 40, 27], [70, 32, 30], [94, 48, 25], [66, 56, 30], [38, 86, 8], [27, 101, 5]]) { x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); } x.font = '44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(icon, 67, 47); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.92), soft(new THREE.MeshBasicMaterial({ fog: false, toneMapped: false, opacity: 0 }))), seen = {}; m.visible = false; m.renderOrder = 5; scene.add(m);
-    return { m, who: null, t: 0, next: 2, start(b) { const icon = pick(b.chad ? ['🌽', '⭐', '🛸', '🌈', '🍎'] : ['🌽', '🐛', '🍎', '🌻']); m.material.map = seen[icon] ??= paint(icon); m.material.needsUpdate = true; this.who = b; this.t = 0; } };
+    return { m, who: null, t: 0, next: 2, start(b) { const icon = pick(b.chad ? ['🌽', '⭐', '🛸', '🌈', '🍎'] : ['🌽', '🐛', '🍎', '🌻']); this.icon = icon; if (!FLAT) { m.material.map = seen[icon] ??= paint(icon); m.material.needsUpdate = true; } this.who = b; this.t = 0; } };
   })();
   function bedtime(dt) {
     const quiet = !u && !guest.s && !st.still;
@@ -1207,7 +1183,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     }
     farm.door.rotation.y = damp(farm.door.rotation.y, -1.9 * doorTo, 6, dt);
     const abed = birds().filter((b) => b.asleep); if ((nextZed -= dt) < 0) { nextZed = rnd(1, 2.2); if (abed.length) { const b = pick(abed); if (b !== dream.who) zeds(b.pos, b.height + 0.05); } if (man.home && random() < 0.6) zeds(V(-3.6, 0, -2.6), 2.6, 2); }
-    if (dream.who) { const b = dream.who, k = (dream.t += dt) / 4.6; if (k >= 1 || !b.asleep) { dream.who = null; dream.m.visible = false; dream.next = rnd(1.5, 4); } else { const e = hold(k, 0.2); dream.m.visible = true; dream.m.material.opacity = e * 0.92; dream.m.scale.setScalar(0.55 + e * 0.35); dream.m.position.set(b.pos.x + 0.42, b.height + 0.42 + sin(time * 1.4) * 0.03, b.pos.z + 0.1); dream.m.quaternion.copy(cam.quaternion); } } else if (abed.length && (dream.next -= dt) < 0) dream.start(random() < 0.5 && chad.asleep ? chad : pick(abed));
+    if (dream.who) { const b = dream.who, k = (dream.t += dt) / 4.6; if (k >= 1 || !b.asleep) { dream.who = null; dream.m.visible = false; dream.next = rnd(1.5, 4); } else { const e = hold(k, 0.2); dream.m.visible = true; dream.m.material.opacity = e * 0.92; dream.m.scale.setScalar(0.55 + e * 0.35); dream.m.position.set(b.pos.x + 0.42, b.height + 0.42 + sin(time * 1.4) * 0.03, b.pos.z + 0.1); if (!FLAT) dream.m.quaternion.copy(cam.quaternion); } } else if (abed.length && (dream.next -= dt) < 0) dream.start(random() < 0.5 && chad.asleep ? chad : pick(abed));
   }
 
   // ----- Everything on the farm answers a tap. One thing does one move at a time; more taps wait until it is over -----
@@ -1219,8 +1195,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     frog() { const c = 0x5fb84a, g = group(at(ball(0.16, 0.11, 0.17, c, { detail: 1 }), 0, 0.12, 0), at(ball(0.13, 0.07, 0.1, 0xc9e79a, { detail: 1 }), 0, 0.09, 0.09)); for (const x of [-1, 1]) g.add(at(ball(0.05, 0.05, 0.05, c, { detail: 1 }), x * 0.08, 0.23, 0.07), at(smooth(0.026, C.ink), x * 0.082, 0.24, 0.108), at(ball(0.05, 0.05, 0.12, 0x4a9c3a, { detail: 0 }), x * 0.16, 0.06, -0.04, 0, x * 0.5)); return g; },
     hedgehog() { const g = group(at(ball(0.12, 0.11, 0.18, 0xe8c9a0, { detail: 1 }), 0, 0.13, 0.06), at(smooth(0.024, C.ink), 0, 0.13, 0.25)); for (const x of [-1, 1]) g.add(at(smooth(0.016, C.ink), x * 0.05, 0.18, 0.2)); for (let i = 0; i < 34; i++) { const a = (hash(i, 1, 1) - 0.5) * 2.9, b = hash(i, 1, 2) * 2 - 0.55, d = V(sin(a), cos(a), 0).multiplyScalar(cos(b * 0.8)).add(V(0, 0, -sin(b))).normalize(), k = cone(0.035, 0.15, 4, i % 3 ? 0x7a5540 : 0x5c3d2e, { jitter: 0 }); k.position.set(d.x * 0.13, 0.13 + d.y * 0.12, -0.04 + d.z * 0.17); k.quaternion.setFromUnitVectors(V(0, 1, 0), d); g.add(k); } return g; }
   };
-  const zoo = {}; const animal = (n) => { if (!zoo[n]) { zoo[n] = group(bake(MODELS[n](), { ink: 0.012 })); if (pixel) markFigure(zoo[n]); zoo[n].visible = false; scene.add(zoo[n]); } return zoo[n]; };
-  const sparrow = (() => { const g = group(at(ball(0.13, 0.12, 0.19, 0x4f8fd0, { detail: 1 }), 0, 0, 0), at(ball(0.1, 0.08, 0.13, 0xffe2b8, { detail: 1 }), 0, -0.045, 0.04), at(ball(0.1, 0.1, 0.1, 0x4f8fd0, { detail: 1 }), 0, 0.09, 0.17), at(cone(0.03, 0.09, 4, C.beak, { jitter: 0 }), 0, 0.08, 0.3, PI / 2), at(box(0.1, 0.02, 0.2, 0x35689e), 0, 0.02, -0.25, 0.2)); for (const x of [-1, 1]) { g.add(at(smooth(0.018, C.ink), x * 0.06, 0.115, 0.245)); const w = part('wing', x * 0.1, 0.05, 0, at(ball(0.17, 0.02, 0.09, 0x35689e, { detail: 1 }), x * 0.15, 0, 0)); w.userData.side = x; g.add(w); } bake(g, { ink: 0.012 }); if (pixel) markFigure(g); g.visible = false; scene.add(g); return g; })();
+  const zoo = {}; const animal = (n) => { if (!zoo[n]) { zoo[n] = group(bake(MODELS[n](), { ink: 0.012 })); zoo[n].visible = false; scene.add(zoo[n]); } return zoo[n]; };
+  const sparrow = (() => { const g = group(at(ball(0.13, 0.12, 0.19, 0x4f8fd0, { detail: 1 }), 0, 0, 0), at(ball(0.1, 0.08, 0.13, 0xffe2b8, { detail: 1 }), 0, -0.045, 0.04), at(ball(0.1, 0.1, 0.1, 0x4f8fd0, { detail: 1 }), 0, 0.09, 0.17), at(cone(0.03, 0.09, 4, C.beak, { jitter: 0 }), 0, 0.08, 0.3, PI / 2), at(box(0.1, 0.02, 0.2, 0x35689e), 0, 0.02, -0.25, 0.2)); for (const x of [-1, 1]) { g.add(at(smooth(0.018, C.ink), x * 0.06, 0.115, 0.245)); const w = part('wing', x * 0.1, 0.05, 0, at(ball(0.17, 0.02, 0.09, 0x35689e, { detail: 1 }), x * 0.15, 0, 0)); w.userData.side = x; g.add(w); } bake(g, { ink: 0.012 }); g.visible = false; scene.add(g); return g; })();
   function* flyOff(from) { // a small bird leaves the tree, looks around in the air and is gone
     const side = from.x > 0 ? -1 : 1, a = from.clone(), b = V(from.x + side * 2.4, from.y + 0.5, min(from.z + 2.6, -1)), c = V(from.x + side * 9, from.y + 3.4, from.z - 3); sparrow.visible = true; sound('chirp', 0.6);
     for (let k = 0; k < 1; k += step / 3.4) { const p = a.clone().lerp(b, min(1, k * 1.6)).lerp(b.clone().lerp(c, k), k); p.y += sin(k * 15) * 0.09; tA.copy(p).sub(sparrow.position); sparrow.position.copy(p); if (k > 0.01) { sparrow.rotation.y = turnTo(sparrow.rotation.y, atan2(tA.x, tA.z), 8, step); } sparrow.children.forEach((o) => { if (o.userData.side) o.rotation.z = o.userData.side * sin(time * 24) * 0.8; }); yield 0; }
@@ -1235,9 +1211,9 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     farm.poke.value.x = px; farm.poke.value.y = pz; ruffle = 0.8; sound('rustle', 0.3); for (let k = 0; k < 1; k += step / 0.25) { g.scale.setScalar(small * max(0.01, 1 - k)); yield 0; } g.visible = false; critter.on = null;
   }
   function* shootingStar(x, y) { // cast from the place that was touched
-    ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); const p = ray.ray.at(24, V()), d = x > W / 2 ? -1 : 1; for (let k = 0; k < 1; k += step / 1.1) { p.x += d * step * 7; p.y -= step * 2.1; for (let i = 0; i < 2; i++) lit1({ x: p.x + rnd(-0.05, 0.05), y: p.y + rnd(-0.05, 0.05), z: p.z, vx: d * 0.6, vy: -0.1, vz: 0, g: 0.1, life: 0.7, size: 0.8, c: i ? 0xcfe0ff : 0xfff3c0 }); yield 0; }
+    const p = skyAt(x, y), d = x > W / 2 ? -1 : 1; for (let k = 0; k < 1; k += step / 1.1) { p.x += d * step * 7; p.y -= step * 2.1; for (let i = 0; i < 2; i++) lit1({ x: p.x + rnd(-0.05, 0.05), y: p.y + rnd(-0.05, 0.05), z: p.z, vx: d * 0.6, vy: -0.1, vz: 0, g: 0.1, life: 0.7, size: 0.8, c: i ? 0xcfe0ff : 0xfff3c0 }); yield 0; }
   }
-  const ray = new THREE.Raycaster(), crumbs = (kindOf, c, n, spread, o) => { for (let i = 0; i < n; i++) bits.add(kindOf, c.x + rnd(-spread, spread), c.y + rnd(-spread, spread) * 0.6, c.z + rnd(0, spread), rnd(-0.4, 0.4), rnd(-0.2, 0.8), rnd(0, 0.5), rnd(1.2, 2.4), { g: 3, drag: 1.5, sway: 0.4, ...o }); };
+  const crumbs = (kindOf, c, n, spread, o) => { for (let i = 0; i < n; i++) bits.add(kindOf, c.x + rnd(-spread, spread), c.y + rnd(-spread, spread) * 0.6, c.z + rnd(0, spread), rnd(-0.4, 0.4), rnd(-0.2, 0.8), rnd(0, 0.5), rnd(1.2, 2.4), { g: 3, drag: 1.5, sway: 0.4, ...o }); };
   const TOUCH = {
     tree(o, c) { o.busy = 1.6; o.swing.kick(0.62); sound('rustle', 0.5); if (snowOn * o.snow > 0.3) { shed(o, c, 1); return; } crumbs('leaf', c, 7, 0.8 * o.size, { g: 1.6 }); const mine = farm.apples.filter((a) => a.tr === o && a.state === 'on'); for (let i = 0; i < 2 && mine.length; i++) { const a = mine.splice(Math.floor(random() * mine.length), 1)[0]; a.state = 'wait'; a.t = 0.2 + i * 0.3; } if (!tweet.s && !hens[0].asleep && random() < 0.6) { sparrow.position.copy(c); tweet.s = flyOff(c); tweet.w = 0.15; } },
     pine(o, c) { o.busy = 1.4; o.swing.kick(0.5); sound('rustle', 0.35); if (snowOn * o.snow > 0.3) shed(o, c, 0.8); else crumbs('leaf', c, 5, 0.6, { g: 1.6 }); },
@@ -1245,7 +1221,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     can(o) { o.busy = 1.3; o.swing.kick(2.6); sound('tink', 0.35); ask('water'); },
     fire(o) { o.busy = 0.8; if (campfire()) ask(random() < 0.5 ? 'guitar' : 'roast'); if (fireOn > 0.1) { blaze = 1; sound('crackle', 0.5); flick(16); } else { o.puff.kick(-1); sound('thock', 0.3); puff(CAMP, 5, 'dust', 0.7); } },
     trough(o, c) { o.busy = 0.8; ask('water'); o.puff.kick(-1.2); sound('plop', 0.45); for (let i = 0; i < 14; i++) bits.add('drop', c.x + rnd(-0.4, 0.4), 0.35, c.z, rnd(-0.7, 0.7), rnd(1.2, 2.4), rnd(0, 0.7), 1, { splash: true, size: 1.1 }); },
-    barn(o, c) {
+    barn(o) {
       o.busy = 1.6; const slide = snowOn * o.snow > 0.3; if (slide) { o.snow = 0; const f = V(-3.7, 2.7, -2.6); for (let i = 0; i < 34; i++) bits.add('snow', f.x + rnd(-1.6, 1.4), f.y + rnd(-0.5, 0.5), f.z + rnd(-0.6, 0.4), rnd(-0.3, 0.5), rnd(-0.4, 0.3), rnd(0.2, 1), rnd(1, 1.8), { size: rnd(0.8, 2.2), g: 6 }); sound('whoosh', 0.4); }
       if (man.home && !man.up) { if (mayWake()) { awake.add('joe'); api.woke?.('joe'); sound('knock', 0.5); o.puff.kick(1); } else { o.puff.kick(-0.5); o.swing.kick(0.12); zeds(V(-3.6, 0, -2.6), 2.6, 3); sound('snore', 0.6); } return; }
       o.puff.kick(0.9); sound('knock', 0.5); if (!slide && random() < 0.6) sound('moo', 0.45);
@@ -1262,7 +1238,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   /** x, y in css pixels of the picture. Tells what was hit. */
   function tap(x, y) {
     if (!W || !man) return ''; cam.updateMatrixWorld();
-    const near2 = (p, r0, least = 20) => { const d = cam.position.distanceTo(p); scr.copy(p).project(cam); const px = (r0 / (Math.tan((cam.fov * PI) / 360) * d)) * H * 0.5; return hypot((scr.x + 1) * 0.5 * W - x, (1 - scr.y) * 0.5 * H - y) / max(least, px); };
+    const near2 = (p, r0, least = 20) => { const [a, b] = where(p); return hypot(a - x, b - y) / max(least, r0 * scaleOf(p)); };
     let best = null, score = 1; for (const b of hens) { if (b.away || b.held) continue; const d = near2(V(b.root.position.x, b.root.position.y + b.height * 0.5, b.root.position.z), b.height * 0.7, 22); if (d < score) { score = d; best = b; } }
     let got = null; for (const o of farm.pieces) { const c = V(o.g.position.x, o.g.position.y + o.h, o.g.position.z), d = near2(c, o.r, 14); const small = o.r < 0.6; if (d < 1 && (!got || (small && got.o.r >= 0.6) || (small === (got.o.r < 0.6) && d < got.d))) got = { o, c, d }; }
     if (best && !(got && got.o.r < 0.6 && got.d < score)) { henTap(best); return idOf(best) === 'hen1' ? 'rooster' : hens.indexOf(best) > 2 ? 'chick' : 'hen'; }
@@ -1270,16 +1246,17 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (tub.visible && near2(V(TUB.x, 0.3, TUB.z), 0.42, 18) < 1) { if (!chad.tub) { sound('thock', 0.35); if (plays()) ask('nap'); } return 'bucket'; }
     if (near2(farm.sails.position, 0.95) < 1) { if (gust < 1) { gust = 9; sound('whoosh', 0.35); } return 'mill'; }
     if (near2(V(-2.1, 1.1, -2.55), 0.2, 18) < 1) { if (lampOn < 0.2) { lampOn = 1; sound('tink', 0.25); } return 'lantern'; }
-    ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); const o = ray.ray.origin, d = ray.ray.direction, k = d.y < -0.001 ? -o.y / d.y : 99, gx = o.x + d.x * k, gz = o.z + d.z * k;
-    if (k < 40 && gz > -7) {
+    const land = groundAt(x, y);
+    if (land && land[1] > -7) {
+      const [gx, gz] = land;
       if (yard(gx, gz) < 1.1) { puff(V(gx, 0, gz), 4, 'dust', 0.8); { const b = hens.filter((h) => !h.asleep && !h.away && !h.held && !h.eat && !u && !panic).sort((p, q) => hypot(p.pos.x - gx, p.pos.z - gz) - hypot(q.pos.x - gx, q.pos.z - gz))[0]; if (b) { b.go(clamp(gx, -3.4, 2.4), clamp(gz, -1.3, 1.6), 1.1); b.think = time + 3; b.pecks = time + 3; } } return 'yard'; }
       if (ruffle < 0.15) { farm.poke.value.set(gx, gz, 0, 0); ruffle = 1; sound('rustle', 0.35); if (hens[0].asleep || now.alt < -7) for (let i = 0; i < 6; i++) bits.add('fly', gx + rnd(-0.4, 0.4), 0.2, gz + rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0.2, 0.6), rnd(-0.2, 0.2), rnd(2, 4), { g: 0, sway: 0.4, flat: true }); if (!hens[0].asleep && !critter.s && snowOn < 0.3) { critter.s = visitGrass(pick(air.rain > 0.1 ? ['frog'] : ['rabbit', 'rabbit', 'frog', 'hedgehog']), clamp(gx, -4.4, 4.4), clamp(gz, -2, 2.3)); critter.w = 0.12; } else if (snowOn >= 0.3) crumbs('snow', V(gx, 0.2, gz), 8, 0.3, { size: 0.8, sway: 0 }); }
       return 'grass';
     }
     let sky1 = null, best2 = 1; for (const c of farm.clouds) if (c.visible) { const q = near2(c.position, 1.9 * c.scale.x, 16); if (q < best2) { best2 = q; sky1 = c; } }
     if (sky1) { const c = sky1.userData; if (!(c.rush > 0.3)) { c.rush = 2.6; (c.sq ??= new Spring(90, 5)).kick(-1.6); sound('whoosh', 0.2); if (air.rain > 0.1) for (let i = 0; i < 12; i++) bits.add('drop', sky1.position.x + rnd(-1.5, 1.5), sky1.position.y - 0.8, sky1.position.z, 0, -1, 0, 1.5, { size: 4 }); } return 'cloud'; }
-    const disc = V().copy(now.alt < -2 ? skyU.moonAt.value : skyU.sunAt.value).normalize().multiplyScalar(60).add(cam.position);
-    if ((now.alt < -2 || skyU.sunAt.value.z < 0) && near2(disc, 3, 20) < 1) { if (abs(moonSp.v) < 0.2) { moonSp.kick(2.2); sound('sparkle', 0.35); const at1 = V().copy(disc).sub(cam.position).multiplyScalar(0.35).add(cam.position); for (let i = 0; i < 10; i++) lit1({ x: at1.x, y: at1.y, z: at1.z, vx: sin(i * 0.63) * 2.2, vy: cos(i * 0.63) * 2.2, vz: 0, g: 0, life: 0.9, size: 0.7, c: 0xfff0b0 }); } return now.alt < -2 ? 'moon' : 'sun'; }
+    const disc = discAt();
+    if (disc && hypot(disc[0] - x, disc[1] - y) < max(20, disc[2])) { if (abs(moonSp.v) < 0.2) { moonSp.kick(2.2); sound('sparkle', 0.35); const at1 = skyAt(disc[0], disc[1]); for (let i = 0; i < 10; i++) lit1({ x: at1.x, y: at1.y, z: at1.z, vx: sin(i * 0.63) * 2.2, vy: cos(i * 0.63) * 2.2, vz: 0, g: 0, life: 0.9, size: 0.7, c: 0xfff0b0 }); } return now.alt < -2 ? 'moon' : 'sun'; }
     if (now.alt < -5 && !meteor.s) { meteor.s = shootingStar(x, y); meteor.w = 0; sound('sparkle', 0.35); } else if (now.alt >= -5 && !tweet.s) { sparrow.position.set(x > W / 2 ? 5 : -5, 4.4, -7); tweet.s = flyOff(sparrow.position.clone()); tweet.w = 0; }
     return 'sky';
   }
@@ -1295,7 +1272,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       a.t -= dt; const s1 = a.size; let k = 1;
       if (a.state === 'on' || a.state === 'wait' || a.state === 'grow') { a.tr.g.updateWorldMatrix(false, false); a.pos.copy(a.on); a.tr.g.localToWorld(a.pos); if (a.state === 'wait' && a.t < 0) { a.state = 'fall'; a.t = rnd(12, 18); a.v.set(rnd(-0.5, 0.5), 0.3, rnd(0.5, 1.1)); } if (a.state === 'grow') { k = clamp(1 + a.t / 4); if (a.t < -4 || k >= 1 && a.t > 0) a.state = 'on'; k = clamp(-a.t / 4); if (k >= 1) a.state = 'on'; } }
       else { a.v.y -= 9 * dt; a.pos.addScaledVector(a.v, dt); const floorY = hillAt(a.pos.x, a.pos.z) + 0.09 * s1; if (a.pos.y < floorY) { a.pos.y = floorY; if (a.v.y < -1.2) sound('thock', 0.12); a.v.y = a.v.y < -0.8 ? a.v.y * -0.38 : 0; a.v.x *= 1 - min(1, dt * 1.4); a.v.z *= 1 - min(1, dt * 1.4); } k = clamp(a.t); if (a.t < 0) { a.state = 'grow'; a.t = 0; } }
-      o3.position.copy(a.pos); o3.rotation.set(a.pos.z * 8, 0, -a.pos.x * 8); o3.scale.setScalar(max(0.001, s1 * k * (snowOn > 0.4 && a.state !== 'fall' ? 0.001 : 1))); o3.updateMatrix(); farm.red.setMatrixAt(i, o3.matrix); o3.scale.setScalar(1); o3.rotation.set(0, 0, 0);
+      a.show = k * (snowOn > 0.4 && a.state !== 'fall' ? 0 : 1); if (FLAT) return; o3.position.copy(a.pos); o3.rotation.set(a.pos.z * 8, 0, -a.pos.x * 8); o3.scale.setScalar(max(0.001, s1 * a.show)); o3.updateMatrix(); farm.red.setMatrixAt(i, o3.matrix); o3.scale.setScalar(1); o3.rotation.set(0, 0, 0);
     });
     farm.red.instanceMatrix.needsUpdate = true;
   }
@@ -1315,14 +1292,14 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   let cloth = null;
   function flags(dt) {
     const want = (st.sky && st.sky.flag) || '';
-    if (want !== flag.on) { flag.on = want; flag.up = lit ? 0 : 0.35; if (cloth) { cloth.removeFromParent(); cloth.geometry.dispose(); cloth.material.map.dispose(); cloth.material.dispose(); cloth = null; } pole.visible = Boolean(want); if (want) { const t = new THREE.CanvasTexture(flagPicture(want)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const len = want === 'cn' ? 1.65 : 2; cloth = new THREE.Mesh(new THREE.PlaneGeometry(len, want === 'cn' ? 1.1 : 1, 16, 4).translate(len / 2, 0, 0), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 })); cloth.userData.len = len; cloth.frustumCulled = false; if (pixel) markFigure(cloth); scene.add(cloth); } }
-    if (!cloth) return; flag.up = min(1, flag.up + dt / 14); cloth.position.set(POLE.x + 0.04, POLE.y + mix(1.6, 4.5, ease(flag.up)), POLE.z);
+    if (want !== flag.on) { flag.on = want; flag.up = lit ? 0 : 0.35; if (cloth) { cloth.removeFromParent(); cloth.geometry.dispose(); cloth.material.map.dispose(); cloth.material.dispose(); cloth = null; } pole.visible = Boolean(want); if (want && !FLAT) { const t = new THREE.CanvasTexture(flagPicture(want)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const len = want === 'cn' ? 1.65 : 2; cloth = new THREE.Mesh(new THREE.PlaneGeometry(len, want === 'cn' ? 1.1 : 1, 16, 4).translate(len / 2, 0, 0), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 })); cloth.userData.len = len; cloth.frustumCulled = false; scene.add(cloth); } }
+    if (want) flag.up = min(1, flag.up + dt / 14); if (!cloth) return; cloth.position.set(POLE.x + 0.04, POLE.y + mix(1.6, 4.5, ease(flag.up)), POLE.z);
     const a = cloth.geometry.attributes.position, L = cloth.userData.len; for (let i = 0; i < a.count; i++) { const f = a.getX(i) / L, g = min(1, f * 1.6); a.setZ(i, sin(f * 7 - time * (3.2)) * 0.13 * g); } a.needsUpdate = true; cloth.rotation.z = -0.1 + sin(time * 0.9) * 0.03;
   }
 
   // ----- Campfire: burns from sunset until Joe goes to bed, then it glows -----
   const flameMat = [0xff7a22, 0xffb52e, 0xfff0a0].map((c) => new THREE.MeshBasicMaterial({ color: c, fog: false, toneMapped: false })), flame = group(...[[0, 0, 0.17, 0.52, 0], [0.09, 0.03, 0.1, 0.32, 0], [-0.09, 0.02, 0.1, 0.36, 0], [0.01, 0.07, 0.11, 0.36, 1], [0, 0.11, 0.06, 0.2, 2]].map(([x, z, r, h, m]) => { const f = at(new THREE.Mesh(new THREE.ConeGeometry(r, h, 6).translate(0, h / 2, 0), flameMat[m]), x, 0.08, z); f.userData.r = rnd(0, 6); return f; }));
-  at(flame, CAMP.x, 0, CAMP.z); const ember = at(new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1).scale(1.2, 0.4, 1.2), new THREE.MeshBasicMaterial({ color: 0xff5a1e, fog: false })), CAMP.x, 0.05, CAMP.z), fireLight = at(new THREE.PointLight(0xff8a3c, 0, 6.5, 1.35), CAMP.x + 0.05, 0.75, CAMP.z + 0.15); if (pixel) markFigure(flame); scene.add(flame, ember, fireLight);
+  at(flame, CAMP.x, 0, CAMP.z); const ember = at(new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1).scale(1.2, 0.4, 1.2), new THREE.MeshBasicMaterial({ color: 0xff5a1e, fog: false })), CAMP.x, 0.05, CAMP.z), fireLight = at(new THREE.PointLight(0xff8a3c, 0, 6.5, 1.35), CAMP.x + 0.05, 0.75, CAMP.z + 0.15); scene.add(flame, ember, fireLight);
   let fireOn = 0, blaze = 0; const wantFire = () => (now.alt < 0.5 && air.rain < 0.15 && air.snow < 0.5 && !st.still ? (man.home || chad.asleep && late() ? 0.3 : 1) : 0), campfire = () => wantFire() === 1;
   const flick = (n) => { for (let i = 0; i < n; i++) bits.add('spark', CAMP.x + rnd(-0.1, 0.1), rnd(0.3, 0.5), CAMP.z + rnd(-0.08, 0.1), rnd(-0.2, 0.2), rnd(0.6, 1.5), rnd(-0.1, 0.1), rnd(0.8, 1.8), { g: -0.1, sway: 0.5, drag: 0.6 }); };
   function flames(dt) {
@@ -1346,8 +1323,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     now.power = mix(now.power, mix(a.power, b.power, f) * (1 - cloud * 0.6 - air.rain * 0.15) * mix(1, 0.72 + 0.5 * moonlight, night), k); now.fill = mix(now.fill, mix(a.fill, b.fill, f) * (1 - air.rain * 0.08), k); now.front = mix(now.front, mix(a.front, b.front, f), k);
     // Real directions: north is to the right, east behind the viewer. At night the moon stands in the middle of the picture
     const el = now.alt * PI / 180, dusk = Math.exp(-((now.alt / 7) ** 2)); if (now.alt > -4.5) tA.set(cos(el) * cos(az), max(0.28, sin(el)), cos(el) * sin(az)); else tA.set(0.1, 0.74, -0.66);
-    const west = !pixel && !rising; if (west && now.alt > -4.5) tA.lerp(fromLeft, THREE.MathUtils.smoothstep(40 - now.alt, 0, 25)); // the sun goes down on the left, behind the barn
-    now.dir.lerp(tA.normalize().multiplyScalar(11), k); sun.intensity = now.power + flash * 2; hemi.intensity = now.fill + flash * 1.6 + spark * 0.5; front.intensity = now.front;
+    const west = !rising; if (west && now.alt > -4.5) tA.lerp(fromLeft, THREE.MathUtils.smoothstep(40 - now.alt, 0, 25)); // the sun goes down on the left, behind the barn
+    now.rising = rising; now.dir.lerp(tA.normalize().multiplyScalar(11), k); sun.intensity = now.power + flash * 2; hemi.intensity = now.fill + flash * 1.6 + spark * 0.5; front.intensity = now.front;
     // Warm and cool: what the low sun reaches turns gold, the shade turns a little blue. Clouds take it away.
     const fair = west ? 1 - cloud * cloud : 0, q = fair * 0.95 * Math.exp(-((now.alt / 9) ** 2)) * clamp((now.alt + 5) / 5), up = clamp((now.alt + 0.6) / 2.4); lowSun = fair * dusk * clamp((now.alt + 6.5) / 5);
     const after = rising ? 0 : clamp(-now.alt / 3), set = west ? clamp((now.alt + 7) / 3) : 0; // after sunset the ground takes the colour of the sky
@@ -1368,20 +1345,32 @@ void main(){ vec3 n = normalize(d); float h = n.y;
 
   // ----- Frame -----
   let W = 0, H = 0, ratio = min(2, devicePixelRatio || 1);
-  const post = pixel ? pixelPass(renderer) : null; let rim = null, weak = false; let art = 1.45; // css pixels per drawn pixel
+  let rim = null, weak = false, dot = 1; // dot: css pixels per drawn pixel of the pixel theme
   function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h || (w === W && h === H)) return; W = w; H = h;
-    if (pixel) { const dpr = devicePixelRatio || 1, n = max(1, Math.round(art * dpr)) / dpr, pw = Math.ceil(w / n), ph = Math.ceil(h / n); renderer.setPixelRatio(1); renderer.setSize(pw, ph, false); post.size(pw, ph); Object.assign(canvas.style, { width: `${pw * n}px`, height: `${ph * n}px`, imageRendering: 'pixelated' }); cam.aspect = pw / ph; } else { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (rim) sizeRim(w, h); cam.aspect = w / h; }
-    cam.updateProjectionMatrix();
+    if (FLAT) { const dpr = devicePixelRatio || 1; dot = max(1, Math.round((h * dpr) / 240)) / dpr; const pw = Math.ceil(w / dot), ph = Math.ceil(h / dot); art.size(canvas, pw, ph); Object.assign(canvas.style, { width: `${pw * dot}px`, height: `${ph * dot}px`, imageRendering: 'pixelated' }); return; }
+    renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (rim) sizeRim(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   }
   const sizeRim = (w, h) => { rim.size(w * ratio, h * ratio); rim.u.wide.value = 1.8 * ratio; };
   const render = () => {
-    if (pixel) return post.render(scene, cam);
+    if (FLAT) { scene.updateMatrixWorld(); return art.frame(all()); }
     if (lowSun < 0.03 || weak) { rim?.dispose(); rim = null; return renderer.render(scene, cam); } // costs nothing the rest of the day
     if (!rim) { if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) { weak = true; return renderer.render(scene, cam); } rim = rimPass(renderer); const c = renderer.getSize(new THREE.Vector2()); sizeRim(c.x, c.y); }
     tB.copy(skyU.sunAt.value).normalize().multiplyScalar(40).add(cam.position).project(cam); rim.u.sunP.value.set((tB.x + 1) / 2, (tB.y + 1) / 2); rim.u.k.value = 0.75 * lowSun; rim.u.haze.value = 0.16 * lowSun; rim.render(scene, cam);
   };
-  const scr = V(), boxOf = (x, y0, z, y1) => { scr.set(x, y0, z).project(cam); const by = (1 - scr.y) * 0.5 * H, bx = (scr.x + 1) * 0.5 * W; scr.set(x, y1, z).project(cam); return { x: bx, y: by, h: by - (1 - scr.y) * 0.5 * H }; };
+  // Everything pixel/paint.js needs to know
+  const all = () => ({ man, chad, hens, farm, now, air, sky: skyU, time, st, u, bits, snowOn, flash, wet, puddles, glowing, thrown, flag, flagPicture, POLE, CAMP, SEAT, tub, cage, critter, animals: zoo, sparrow, saucer, pilot, rain, snow, dream, blaze, rising: now.rising, fire: fireOn, hungry: st.stage === 2, nest: nestG, egg, egg0: layed, pet, lamp: min(1, bulb.material.color.r - 0.45 + lampOn), pane: pane.material.opacity, shake: shakeT ? sin(time * 70) * shakeT * 8 : 0, empty });
+  // Between the farm and the picture: where = [x, y] in css pixels, scaleOf = css pixels of one unit there
+  const scr = V(), ray = new THREE.Raycaster(), cast = (x, y) => ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); let empty = false;
+  const where = (p) => { if (FLAT) { const v = art.at(p); return [v.x * dot, v.y * dot]; } scr.copy(p).project(cam); return [(scr.x + 1) * 0.5 * W, (1 - scr.y) * 0.5 * H]; };
+  const scaleOf = (p) => (FLAT ? art.scaleAt(p.z) * dot : (H * 0.5) / (Math.tan((cam.fov * PI) / 360) * cam.position.distanceTo(p)));
+  const groundAt = (x, y) => { if (FLAT) return art.groundAt(x / dot, y / dot); cast(x, y); const o = ray.ray.origin, d = ray.ray.direction, k = d.y < -0.001 ? -o.y / d.y : 99; return k < 40 ? [o.x + d.x * k, o.z + d.z * k] : null; };
+  const skyAt = (x, y) => { if (FLAT) return art.skyAt(x / dot, y / dot, -8, V()); cast(x, y); return ray.ray.at(24, V()); };
+  const discAt = () => { // sun or moon: x, y, radius
+    if (FLAT) { const d = art.disc(); return d && d.map((v) => v * dot); } if (now.alt >= -2 && skyU.sunAt.value.z >= 0) return null;
+    const p = V().copy(now.alt < -2 ? skyU.moonAt.value : skyU.sunAt.value).normalize().multiplyScalar(60).add(cam.position); return [...where(p), 3 * scaleOf(p)];
+  };
+  const boxOf = (x, y0, z, y1) => { const [bx, by] = where(V(x, y0, z)); return { x: bx, y: by, h: by - where(V(x, y1, z))[1] }; };
   function advance(dt) {
     step = dt; time += dt; size();
     if (script && !st.still) {
@@ -1407,7 +1396,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     // Camera: calm, a little closer for tender moments
     zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp(((man.home ? 0 : man.pos.x) + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
     const sx = shakeT ? sin(time * 70) * shakeT * 0.12 : 0, wide = clamp((cam.aspect - 1.5) / 1.6);
-    const far = api.debug?.far ?? FAR; cam.fov = mix(26, 20.5, zoom); cam.position.set((pixel ? 0 : sin(time * 0.12) * 0.35) + lookX * mix(0.25, 0.7, zoom), mix(2.4 + (far - 1) * 1.6, 2.2, zoom) + sx, mix(11.4 * far, 11.4, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74 + (far - 1) * 1.9, 1.3, zoom), 0); cam.updateProjectionMatrix();
+    const far = api.debug?.far ?? FAR; cam.fov = mix(26, 20.5, zoom); cam.position.set(sin(time * 0.12) * 0.35 + lookX * mix(0.25, 0.7, zoom), mix(2.4 + (far - 1) * 1.6, 2.2, zoom) + sx, mix(11.4 * far, 11.4, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74 + (far - 1) * 1.9, 1.3, zoom), 0); cam.updateProjectionMatrix();
     sky.position.copy(cam.position);
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
@@ -1415,10 +1404,10 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   function loop(ts) {
     if (dead) return; raf = requestAnimationFrame(loop);
     if (api.paused()) { last = 0; return; }
-    const dt = last ? (ts - last) / 1000 : 0.016; if (st.still) return; if (last && dt < (pixel ? 0.044 : 0.0145)) return; last = ts;
+    const dt = last ? (ts - last) / 1000 : 0.016; if (st.still) return; if (last && dt < (FLAT ? 0.044 : 0.0145)) return; last = ts;
     for (let k = min(0.1, dt); k > 0.001; k -= 0.05) advance(min(0.05, k)); draw();
     // Weak phones get fewer pixels instead of a slow picture
-    if (dt < 0.2 && !pixel) { slow = slow * 0.96 + dt * 0.04; if (++count > 90 && slow > 0.026 && ratio > 1) { ratio = max(1, ratio - 0.35); W = 0; count = 0; } else if (count > 200 && slow > 0.03 && rim) { weak = true; count = 0; } else if (count > 200 && slow > 0.036 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; count = 0; } }
+    if (dt < 0.2 && !FLAT) { slow = slow * 0.96 + dt * 0.04; if (++count > 90 && slow > 0.026 && ratio > 1) { ratio = max(1, ratio - 0.35); W = 0; count = 0; } else if (count > 200 && slow > 0.03 && rim) { weak = true; count = 0; } else if (count > 200 && slow > 0.036 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; count = 0; } }
   }
   const lost = new Promise((r) => canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); r(); }));
   const scenePlay = {
@@ -1439,20 +1428,21 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       voiceOf(chad); if (chad.seated) chad.sq.kick(1.2);
       if (!chad.held) { chad.jump(2.5); puff(chad.pos, 5, 'star'); } chad.joy = 1; hearts(chad.pos, chad.height + 0.15); setTimeout(() => { if (!chad.held) chad.joy = 0; }, 900); },
     start() { size(); for (let k = 0; k < (st.still ? 30 : 1); k++) advance(0.03); draw(); raf = requestAnimationFrame(loop); host.appendChild(canvas); },
-    destroy() { dead = true; cancelAnimationFrame(raf); canvas.remove(); post?.dispose(); rim?.dispose(); scene.traverse((o) => { o.geometry?.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); canvas.remove(); rim?.dispose(); scene.traverse((o) => { o.geometry?.dispose(); }); renderer?.dispose(); renderer?.forceContextLoss(); },
     /** Still pictures for the theme folder: what = 1..3 (his portrait) or 'farm'. */
     picture(what, w, h, type) {
       const seen = scene.children.map((c) => [c, c.visible]), c2 = new THREE.PerspectiveCamera(21.5, w / h, 0.5, 90), man3 = what !== 'farm';
       this.set({ form: 4, stage: man3 ? what : 1, caught: false, chase: 0, loot: false, still: true });
       if (man3) { man.pos.set(0, 0, 0); man.h = [0.35, 0.3, 0.45][what - 1]; if (what === 3) man.do('chase', 'rage'); lit = false; for (let k = 0; k < 60; k++) { man.look = null; man.pos.set(0, 0, 0); man.goal = null; time = 3; man.blink = 2; step = 0.03; man.update(0.03, time); } }
       lit = false; st.stage = 1; weather(1); light(1);
+      if (FLAT) { if (man3) art.portrait(man, w, h, canvas); else { art.size(canvas, w, h); empty = true; fireOn = 0; render(); empty = false; } W = 0; return canvas.toDataURL(type, 0.9); }
       scene.children.forEach((c) => { if (!c.isLight) c.visible = man3 ? c === man.root : c === sky || c === farm.root; });
       if (man3) { c2.position.set(0, 1.35, 7); c2.lookAt(0, 1.14, 0); } else { c2.fov = 26; c2.position.set(0, 2.4 + (FAR - 1) * 1.6, 11.4 * FAR); c2.lookAt(0, 1.74 + (FAR - 1) * 1.9, 0); }
       c2.updateProjectionMatrix(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); if (man3) { scene.fog.near = 80; scene.fog.far = 90; }
-      if (pixel) { post.size(w, h); post.u.cut.value = man3 ? 1 : 0; post.render(scene, c2); } else { renderer.setClearColor(0, 0); renderer.render(scene, c2); }
-      const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; if (pixel) post.u.cut.value = 0; return url;
+      renderer.setClearColor(0, 0); renderer.render(scene, c2);
+      const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; return url;
     },
-    advance, draw, get state() { return { doing, pet, asked, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); scr.copy(p).project(cam); return [(scr.x + 1) * 0.5 * W, (1 - scr.y) * 0.5 * H]; }, man, chad, hens, st, u, thrown, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer.info.render }; }
+    advance, draw, get state() { return { doing, pet, asked, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, thrown, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
   };
   return scenePlay;
 }

@@ -58,7 +58,7 @@ const pushes = [];
       if (u.hostname === 'api.open-meteo.com' && sky.now) { sky.asked.push([name, u.searchParams.get('latitude'), u.searchParams.get('longitude')]); return reply({ current: sky.now }); }
       if (u.hostname !== 'mock.test' || (req.headers().accept || '').includes('event-stream')) return route.abort();
       const p = u.pathname.slice(1).replace(/\.json$/, '').split('/');
-      if (offline.has(name)) return route.abort();
+      if (offline.has(name) || (cloudCtl.blip && cloudCtl.blip(name, req))) return route.abort();
       lastCall = Date.now();
       if (cloudCtl.hold) await cloudCtl.hold(name, req.method(), p.join('/'));
       if (cloudCtl.clock && p[1].endsWith('_clock')) return reply(Date.now());
@@ -341,6 +341,24 @@ const pushes = [];
 
   // Four devices with wrong clocks do random things on a slow network that drops out. In the end nothing may be lost or paid twice.
   // A failure prints its seed: CHAOS=<seed> SUITES=chaos node tools/smoke.cjs repeats the same choices.
+  // One failed request must not make a phone give up the protected saves and write over the other parent
+  async function blipTests() {
+    for (const [what, hit] of [['read', (r) => r.headers()['x-firebase-etag']], ['save', (r) => r.headers()['if-match']]]) {
+      const code = `BLIP${what}`, task = (id) => ({ id, title: id, titleEn: id, icon: '⭐', domain: 'extra', basePoints: 100, enabled: true });
+      dbSet(['starquest_families', code], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: ['A', 'B'].map(task) });
+      const [dad, mum] = await Promise.all([device(`${what} dad`, 'parent.html', code), device(`${what} mum`, 'parent.html', code)]);
+      await Promise.all([dad, mum].map((p) => p.evaluate(() => { clearInterval(cloudPollTimer); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); })));
+      const price = (p, id, v) => p.evaluate(([t, n]) => { state.tasks.find((q) => q.id === t).basePoints = n; return saveState(true, false, 'config'); }, [id, v]);
+      await mum.evaluate(() => Object.assign(tags, { read: true, write: null, seen: false })); // like a phone that was just opened
+      let left = 1; cloudCtl.blip = (n, r) => n === `${what} mum` && hit(r) && left-- > 0;
+      await price(mum, 'A', 150); cloudCtl.blip = null;
+      let first = true; cloudCtl.hold = async (n, m) => { if (n === `${what} mum` && m !== 'GET' && first) { first = false; await price(dad, 'B', 250); } }; // dad saves between her read and her write
+      await price(mum, 'A', 160); cloudCtl.hold = null;
+      eq(`one failed ${what} on a bad network: saves stay protected and both parents keep their change`, [await mum.evaluate(() => [tags.read, tags.write]), dbGet(['starquest_families', code]).tasks.map((t) => t.basePoints)], [[true, true], [160, 250]]);
+      await Promise.all([dad, mum].map((p) => p.context().close()));
+    }
+  }
+
   async function chaosTests(code = 'CHAOS') {
     const seed = Number(process.env.CHAOS) || Date.now() % 1e6;
     let x = seed; const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }, int = (n) => Math.floor(rnd() * n);
@@ -989,6 +1007,7 @@ const pushes = [];
   // The visitor from space, sounds, holidays, the cover while starting, and praise that names the deed
   async function visitTests() {
     const p = await device('visit', '', 'VISIT');
+    const LOOK = process.env.LOOK || 'chad_poly'; await p.evaluate((l) => { window.LOOK = l; }, LOOK); // LOOK=chad SUITES=visit drives the pixel scene
     await p.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 12000 });
     const parent = await device('visit parent', 'parent.html', 'VISIT');
     await parent.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 12000 });
@@ -1019,7 +1038,7 @@ const pushes = [];
       const res = [];
       for (const [form, stage] of [[0, 1], [0, 2], [0, 3], [1, 1]]) {
         const host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-        const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say() {}, sound() {}, layout() {}, paused: () => true, debug: { visit: 999 } });
+        const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say() {}, sound() {}, layout() {}, paused: () => true, debug: { visit: 999 } });
         s.set({ form, stage, caught: false, chase: 0.5, loot: false, still: false, sky: null }); s.start();
         const seen = new Set();
         for (let t = 0; t < 30; t += 0.05) { s.advance(0.05); const c = s.state.chad; if (!c.held) seen.add(`${c.pos.x.toFixed(2)},${c.pos.z.toFixed(2)}`); }
@@ -1031,7 +1050,7 @@ const pushes = [];
       const res = [];
       for (const form of [7, 3]) {
         const host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-        const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say() {}, sound() {}, layout() {}, paused: () => true, debug: { act: 'fly', visit: 999 } });
+        const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say() {}, sound() {}, layout() {}, paused: () => true, debug: { act: 'fly', visit: 999 } });
         s.set({ form, stage: 1, caught: false, chase: 0, loot: false, still: false, sky: null }); s.start();
         let top = 0, landed = false; const sides = new Set();
         for (let t = 0; t < 24; t += 0.05) { s.advance(0.05); const c = s.state.chad; top = Math.max(top, c.y); if (top > 0.6 && c.y === 0) landed = true; sides.add(((Math.round(c.h / (Math.PI / 2)) % 4) + 4) % 4); }
@@ -1042,7 +1061,7 @@ const pushes = [];
     // Drives the scene without a clock: fn gets { s, heard, go(seconds, each), at(position), tap(position) }
     const stage3d = (mood, fn, arg) => p.evaluate(async ([mood, src, arg]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:390px;height:232px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(`say ${l}`), sound: (n) => heard.push(n), woke: (n) => heard.push(`woke ${n}`), layout() {}, paused: () => true, debug: { visit: 999 } });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(`say ${l}`), sound: (n) => heard.push(n), woke: (n) => heard.push(`woke ${n}`), layout() {}, paused: () => true, debug: { visit: 999 } });
       const base = { form: 4, stage: 1, caught: false, chase: 0, loot: false, still: false, hour: 12, awake: [], sky: null };
       const set = (m) => s.set({ ...base, ...m }), go = (secs, each) => { for (let t = 0; t < secs; t += 1 / 40) { s.advance(1 / 40); if (each) each(s.state); } };
       set(mood); s.start(); s.draw(); go(0.1);
@@ -1071,7 +1090,7 @@ const pushes = [];
     }), [false, true, true, true, true, 'can', true]);
     const sky = (more) => ({ alt: 40, az: 0, track: 0.5, south: true, moon: 0.5, cloud: 0, rain: 0, snow: 0, cover: 0, fog: 0, storm: false, wind: 0.2, flag: '', ...more });
     eq('the picture looks west: the sun sets behind the hills, rises behind us, and the shadows follow', [await stage3d({ hour: 7, sky: sky({ alt: 5, az: 100 }) }, ({ st, go }) => { go(1); return [st().sunAt.z > 0, st().sun.z > 0]; }), ...await Promise.all([8, 2, -4].map((alt) => stage3d({ hour: 19, sky: sky({ alt, az: -110 }) }, ({ st, go }) => { go(1); return [st().sunAt.z < 0, st().sunAt.y > 0, st().sun.z < 0]; })))], [[true, true], [true, true, true], [true, false, true], [true, false, true]]);
-    eq('sunset in the low-poly theme: the sun goes down on the left, light and shade part into warm and cool, the golden edge is there only then', await Promise.all([[5, -110, 0], [5, -110, 1], [40, -110, 0], [5, 100, 0], [-12, -110, 0]].map(([alt, az, cloud]) => stage3d({ hour: 18, sky: sky({ alt, az, cloud }) }, ({ st, go, s }) => { go(3); s.draw(); const x = st(); return [x.golden, x.sunAt.x < -0.1, x.warm.r > x.warm.b * 2.5 && x.shade.b > x.shade.r * 1.25]; }))), [[true, true, true], [false, true, false], [false, false, false], [false, false, false], [false, true, false]]);
+    if (LOOK === 'chad_poly') eq('sunset in the low-poly theme: the sun goes down on the left, light and shade part into warm and cool, the golden edge is there only then', await Promise.all([[5, -110, 0], [5, -110, 1], [40, -110, 0], [5, 100, 0], [-12, -110, 0]].map(([alt, az, cloud]) => stage3d({ hour: 18, sky: sky({ alt, az, cloud }) }, ({ st, go, s }) => { go(3); s.draw(); const x = st(); return [x.golden, x.sunAt.x < -0.1, x.warm.r > x.warm.b * 2.5 && x.shade.b > x.shade.r * 1.25]; }))), [[true, true, true], [false, true, false], [false, false, false], [false, false, false], [false, true, false]]);
     eq('after sunset the sky and the ground go from orange to purple, blue-violet and deep blue before it is dark', await Promise.all([-1, -4.5, -7, -10, -18].map((alt) => stage3d({ hour: 19, sky: sky({ alt, az: -110 }) }, ({ st, go }) => { go(3); const x = st(), k = x.mid, tone = (c) => (c.r > c.b ? 'orange' : c.r > c.b * 0.6 ? 'purple' : c.r > c.b * 0.18 ? 'violet' : 'blue'); return [k.r + k.g + k.b < 0.08 ? 'dark' : tone(k), x.shade.r / x.shade.b]; }))).then((l) => [l.map((x) => x[0]), l.slice(1, 4).every((x, i, a) => !i || x[1] < a[i - 1][1] * 0.8)]), [['orange', 'purple', 'violet', 'blue', 'dark'], true]);
     eq('the fire burns in the evening only, and a tap brings a song or marshmallows', [await stage3d({ hour: 13, sky: sky({}) }, ({ st, go }) => { go(3); return st().fire > 0.1; }), await stage3d({ hour: 20.5, sky: sky({ alt: -20 }) }, ({ st, go, tap }) => { go(3); st().hens.forEach((h) => { h.away = true; }); const f = st().farm.pieces.find((o) => o.kind === 'fire'), hit = tap(f.g), d = new Set(); go(8, (x) => d.add(x.doing)); return [st().fire > 0.5, hit, d.has('guitar') || d.has('roast')]; })], [false, [true, 'fire', true]]);
     eq('flags on the two national days only', await p.evaluate(() => [[9, 1], [0, 26], [9, 2], [11, 25]].map(([m, d]) => caasiSky.flagDay(new Date(2027, m, d, 12).getTime()))), ['cn', 'au', '', '']);
@@ -1097,7 +1116,7 @@ const pushes = [];
     eq('snow lies in a cold winter, never on a December farm in Melbourne', await p.evaluate(() => { const dec = Date.UTC(2026, 11, 25), jul = Date.UTC(2026, 6, 10), c = (ms, lat, w, f) => caasiSky.snowCover(ms, { lat }, w, f) > 0; return [c(dec, -37.8, null), c(dec, 60, null), c(dec, 45, { snow: 0.2, temp: -1 }), c(dec, 45, { snow: 0, temp: 8 }), c(jul, 60, null), c(jul, -37.8, { snow: 0, temp: 9 }), c(jul, -36, null, true)]; }), [false, true, true, false, false, false, true]);
     const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(l), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(l), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
       s.set({ form: 4, stage, caught, chase: 0.5, loot: false, still: false, sky: null }); s.start();
       let came = false, tapped = false, held = false, away = false, back = 0;
       for (let t = 0; t < 34 && !(came && !s.state.u && back++ > 5); t += 0.05) { s.advance(0.05); const { u, hens } = s.state; came = came || Boolean(u); held = held || hens.some((h) => h.held); away = away || hens.some((h) => h.away); if (tap && u && u.beam > 0.9 && !tapped) tapped = s.ufoTap(); }
@@ -1113,7 +1132,7 @@ const pushes = [];
     eq('also while Chad sits in the cage', await play(3, true, 'egg', true), fight);
     const quiet = await p.evaluate(async () => {
       const calls = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say() {}, sound: (n) => { if (n === 'boom') calls.push(n); }, layout() {}, paused: () => true, visit: () => calls.push('visit'), won: () => calls.push('won'), shown: () => calls.push('shown') });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say() {}, sound: (n) => { if (n === 'boom') calls.push(n); }, layout() {}, paused: () => true, visit: () => calls.push('visit'), won: () => calls.push('won'), shown: () => calls.push('shown') });
       const mood = { form: 4, stage: 1, caught: false, chase: 0, loot: false, still: false, sky: { alt: -30, cloud: 0, rain: 0, snow: 0, fog: 0, storm: false } };
       const go = (secs, tap) => { calls.length = 0; for (let t = 0; t < secs; t += 0.05) { s.advance(0.05); if (tap && s.state.u?.beam > 0.9) s.ufoTap(); } return calls.join(' ').replace(/boom( boom)+/, 'booms'); };
       s.set(mood); s.start(); const none = go(90);
@@ -1360,10 +1379,10 @@ const pushes = [];
     eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
-  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   // These steer the mock database, so they take turns
   let turn = Promise.resolve();
-  ['clock', 'plain', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { return run(); })); });
+  ['clock', 'plain', 'blip', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { return run(); })); });
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();

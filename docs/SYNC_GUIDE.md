@@ -19,6 +19,7 @@ How the code is built is in `ARCHITECTURE.md` section 4. This file says **why**,
 | Same action, same id | Two devices, or a retry, must produce one record | `L-<submission>`, `L-THM-<theme>`, `L-UFO-<day>`; otherwise `uid()` |
 | Every balance change has a ledger entry | The merge rebuilds the balance from entries the other side lacks | `state.ledger` |
 | Write only on the copy you read | Otherwise the last writer erases the others | `readTagged()`, `writeTagged()`: ETag, `if-match`, on 412 read, merge, write again |
+| One failed request proves nothing | A dropped connection looks like a refused header; giving up tags after it let a phone write over the other parent (fixed in v65) | `readTagged()`, `sendTagged()`, `NO_TAGS` |
 | Merge, do not replace | Each side may hold something the other has not seen | `mergeKidBuckets()`, `merge3()` with `configBase` |
 | Statuses only move forward | An old copy must not reopen a claimed reward | `SUB_RANK`, `RED_RANK` |
 | Deleting needs a trace | Otherwise a device with an old copy brings it back | `deletedTaskIds`, `configBase`, `forceResetAt` |
@@ -44,11 +45,12 @@ Never use the production database. `tools/smoke.cjs` has a mock that behaves lik
 | --- | --- |
 | `clock` | wrong clocks, saves in the same moment, offline, a slow answer, one chest on two devices |
 | `plain` | the same on a database without ETag support |
+| `blip` | one failed read or save must not switch the protected saves off |
 | `chaos` | four devices with wrong clocks do 70 random things on a slow network that drops out; then coins, ledger and prices must be exact on all of them |
 | `chaosplain` | the same without ETag; prices may rarely fall back there, coins never |
 
 ```
-SUITES=clock,plain node tools/smoke.cjs
+SUITES=clock,plain,blip node tools/smoke.cjs
 SUITES=chaos node tools/smoke.cjs               # new random choices each time
 CHAOS=109 SUITES=chaos node tools/smoke.cjs     # the choices of seed 109
 ```

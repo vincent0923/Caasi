@@ -455,35 +455,42 @@ function keepKidBucket(kidId, merged, more) {
 // Conditional writes: the database gives every copy a tag (ETag) and refuses a write (412) when the copy changed
 // after it was read. Then it is read, merged and written again, so two devices can never write over each other.
 // Should a browser or server not support this, the write goes out plainly and the next poll repairs a lost change.
-const tags = { read: true, write: null }; // write: null = not tried yet
+// A dropped connection looks the same as a refused header. So support is given up only when it never worked on this
+// device and the request without the header went through right after a failed one, NO_TAGS times in a row.
+const tags = { read: true, write: null, seen: false, readFails: 0, writeFails: 0 }; // write: null = not tried yet
+const NO_TAGS = 3;
 async function readTagged(url) {
-  if (tags.read) {
-    let res = null;
-    try { res = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } }); } catch (e) { /* no network, or the header is not allowed */ }
-    if (res) {
-      const etag = res.headers.get('ETag');
-      if (res.ok && !etag) tags.read = false; // the browser may not see it
+  while (tags.read) {
+    try {
+      const res = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } }), etag = res.headers.get('ETag');
+      if (etag) { tags.seen = true; tags.readFails = 0; } else if (res.ok) tags.read = false; // the browser may not see it
       return { res, etag };
+    } catch (e) {
+      if (tags.seen) throw e; // it worked before, so this is the network
+      await fetch(url, { cache: 'no-store' }); // throws without a network
+      if (++tags.readFails >= NO_TAGS) tags.read = false;
     }
-    res = await fetch(url, { cache: 'no-store' });
-    tags.read = false; // it was the header
-    return { res, etag: null };
   }
   return { res: await fetch(url, { cache: 'no-store' }), etag: null };
 }
-async function writeTagged(url, etag, body) {
-  const put = (more) => fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...more }, body: JSON.stringify(body) });
-  if (!etag || tags.write === false) return put({});
-  try {
-    const res = await put({ 'if-match': etag });
-    tags.write = true;
-    return res;
-  } catch (e) {
-    if (tags.write) throw e; // it worked before, so this is the network
-    const res = await put({});
-    tags.write = false;
-    return res;
+/** Sends `tagged`, or `plain` where the database or browser does not know tags. */
+async function sendTagged(url, etag, tagged, plain) {
+  while (etag && tags.write !== false) {
+    try {
+      const res = await tagged();
+      tags.write = true;
+      return res;
+    } catch (e) {
+      if (tags.write) throw e;
+      await fetch(url, { cache: 'no-store' });
+      if (++tags.writeFails >= NO_TAGS) tags.write = false;
+    }
   }
+  return plain();
+}
+function writeTagged(url, etag, body) {
+  const put = (more) => fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...more }, body: JSON.stringify(body) });
+  return sendTagged(url, etag, () => put({ 'if-match': etag }), () => put({}));
 }
 const WRITE_TRIES = 6;
 const shortWait = (n) => new Promise((ok) => setTimeout(ok, 40 * n + Math.random() * 120 * n));
@@ -535,36 +542,6 @@ async function writeKidBucket(kidId, forceOverwrite, tries = 1) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   return true;
-}
-
-// --- Safe writes: "only if nobody changed it since I read it" (optimistic concurrency, HTTP If-Match) ---
-// The database compares and writes in one step. When somebody else was first it answers 412: read, merge and try again.
-let etagWorks = true; // false once a browser or proxy turns out not to pass the header on
-const sendJson = (url, method, body, headers = {}) => fetch(url, { method, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
-async function readForUpdate(url) {
-  if (etagWorks) {
-    try {
-      const res = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } }), tag = res.headers.get('ETag');
-      if (res.ok && !tag) etagWorks = false;
-      return { res, tag };
-    } catch (e) { /* offline, or the header is refused: the plain request below tells */ }
-  }
-  const res = await fetch(url, { cache: 'no-store' });
-  etagWorks = false;
-  return { res, tag: null };
-}
-/** Reads `url`, lets `make(remote)` merge and return the new content, and writes it. `partial`: other fields in the cloud stay.
-    A copy that cannot be read is never overwritten; the next poll tries again. */
-async function cloudUpdate(url, make, partial = false) {
-  for (let turn = 0; ; turn++) {
-    const { res, tag } = await readForUpdate(url);
-    if (!res.ok) return res;
-    const remote = await res.json(), body = make(remote);
-    if (!tag) return sendJson(url, partial ? 'PATCH' : 'PUT', body); // a lost write is noticed by the next pull and sent again
-    const done = await sendJson(url, 'PUT', partial ? Object.assign({}, remote, body) : body, { 'if-match': tag });
-    if (done.status !== 412 || turn >= 7) return done;
-    await new Promise((ok) => setTimeout(ok, Math.random() * 80 * (turn + 1)));
-  }
 }
 
 // --- Family config: parents can edit on two phones, so changes are merged field by field ---
@@ -669,18 +646,8 @@ async function writeConfig(tries = 1) {
   const fields = Object.assign({ updatedAt: version, writers: { ...remote?.writers, [getCaasiDeviceId()]: version } }, sent);
   // The database accepts a tag only with PUT, which replaces everything: other fields go along unchanged
   const plain = () => fetch(url, { method: 'PATCH', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
-  let res;
-  if (etag && tags.write !== false) {
-    try {
-      res = await fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'if-match': etag }, body: JSON.stringify({ ...remote, ...fields }) });
-      tags.write = true;
-    } catch (e) {
-      if (tags.write) throw e;
-      res = await plain();
-      tags.write = false;
-    }
-    if (res.status === 412 && tries < WRITE_TRIES) { await shortWait(tries); return writeConfig(tries + 1); }
-  } else res = await plain();
+  const res = await sendTagged(url, etag, () => fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'if-match': etag }, body: JSON.stringify({ ...remote, ...fields }) }), plain);
+  if (res.status === 412 && tries < WRITE_TRIES) { await shortWait(tries); return writeConfig(tries + 1); }
   if (!res.ok) return res;
   const before = remote ? { wrote: Number(remote.writers?.[getCaasiDeviceId()]) || 0, data: configOf(remote) } : null;
   state.configPrev = tags.write || !before ? null : [...(state.configPrev || [before]), { wrote: version, data: sent }].slice(-5);

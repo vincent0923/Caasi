@@ -23,7 +23,7 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 | `scene` | optional live scene, see below |
 
 ## Live scene
-`"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` use the same script; `style: "pixel"` draws it as pixel art.
+`"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` share one source, so both have the same movements, taps and skies. `chad_poly` draws it with WebGL. `chad` (`style: "pixel"`) places flat sprites with its own small painter and needs no WebGL.
 
 - `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused, visit, won, shown, woke })`. It returns `set({ form, stage, caught, chase, loot, still, hour, awake, sky, ufo, show })`, `start()`, `heroTap()`, `poke()`, `tap(x, y)`, `asleep()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
 - `tap(x, y)` (css pixels) lets the thing at that place answer and returns its name. `poke()` counts every touch of the hero: three in a row and the keeper picks him up. `say(topic)` is only called after a tap or when the UFO comes; topics are `line, morning, sing, share, care, won` (`SAYINGS` in `caasi-keeper.js`).
@@ -33,12 +33,15 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
 - Without WebGL the theme shows its still pictures and the portrait.
 
-The script is generated, do not edit it in the theme folder. The source is `tools/theme-art/scene3d.js`:
+The scripts are generated, do not edit them in the theme folder. The source is `tools/theme-art/scene3d.js`; the constant `FLAT` in it is true for the pixel theme, which adds `pixel/paint.js` (sprites, light, shadows, snow) and the sprite sheet `pixel/atlas.png`:
 ```
 mkdir art && cd art && npm i esbuild three && cd ..
+python3 tools/theme-art/pixel/draw.py                                                            # pixel sprites, stills of Chad and the nest; needs Pillow and numpy
 NODE_MODULES=$PWD/art/node_modules node tools/theme-art/scene3d.mjs                            # both Chad themes
-THREE_MODULE=$PWD/art/node_modules/three/build/three.module.js node tools/theme-art/chad-poly.mjs   # still pictures, needs Playwright on NODE_PATH
+THREE_MODULE=$PWD/art/node_modules/three/build/three.module.js node tools/theme-art/chad-poly.mjs   # still pictures, needs Playwright on NODE_PATH; build the scripts first
 ```
+Chad's own forms in the pixel theme (`pixel/birds.png`) were traced from the kid's drawings. The drawings are private and not in the repository, so change those sprites by hand.
+The king: the black feathers are his tail, standing up behind him (three thin ones on the left, three thicker ones on the right). They are not hair.
 Keep `art/` out of the repository.
 
 ## `theme.css`
