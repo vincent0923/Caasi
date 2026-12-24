@@ -665,9 +665,13 @@ const HOURS = { am: [NIGHT,
   { alt: -3.5, top: 0x3a5c9c, mid: 0xf0a0b4, low: 0x7088bc, sun: 0xffc4c0, power: 0.7, sky: 0xc4b4dc, earth: 0x8c7c98, fill: 1.4, fog: 0xa8a4c8, front: 1 }, // dawn: a pink belt over the shadow of the earth
   { alt: 2, top: 0x5c8ed0, mid: 0xffc4b0, low: 0xb8a8d4, sun: 0xffb488, power: 2.5, sky: 0xe8ccd8, earth: 0xd8a888, fill: 1.4, fog: 0xdcc0cc, front: 0.85 }, // sunrise
   { alt: 12, top: 0x5ab0e6, mid: 0xbfe8ee, low: 0xfff4dc, sun: 0xffe9c0, power: 3, sky: 0xd8f0f4, earth: 0xe4d4a0, fill: 1.55, fog: 0xdcf0ec, front: 0.85 }, // fresh morning
-  ...DAY], pm: [NIGHT,
-  { alt: -9, top: 0x0f1c52, mid: 0x2a4a94, low: 0x6c78b8, sun: 0x9aa6f0, power: 0.7, sky: 0x7088d0, earth: 0x454668, fill: 1.15, fog: 0x3a4a86, front: 0.95 }, // blue hour
-  { alt: -4, top: 0x2c2f78, mid: 0x8a4a92, low: 0xff7a5e, sun: 0xff9a7a, power: 0.6, sky: 0xa890d0, earth: 0x80586c, fill: 1.35, fog: 0x8a628e, front: 1.1 }, // afterglow
+  ...DAY], pm: [{ ...NIGHT, alt: -17 },
+  // After sunset the whole place, sky and ground, goes from orange to purple, blue-violet and deep blue before it is dark
+  { alt: -13, top: 0x091340, mid: 0x142a70, low: 0x2a4690, sun: 0x90a8f4, power: 0.9, sky: 0x4460c8, earth: 0x202c62, fill: 1, fog: 0x1c3074, front: 0.88 }, // last blue
+  { alt: -10, top: 0x10206a, mid: 0x2348ac, low: 0x5078d4, sun: 0x8ea4f8, power: 0.75, sky: 0x4060e4, earth: 0x283688, fill: 1.12, fog: 0x2a48a0, front: 0.9 }, // deep blue
+  { alt: -7, top: 0x25267c, mid: 0x5546b4, low: 0xa06ac4, sun: 0xa89af8, power: 0.65, sky: 0x6c58e4, earth: 0x44349a, fill: 1.22, fog: 0x5548a4, front: 0.95 }, // blue-violet
+  { alt: -4.5, top: 0x35297e, mid: 0x8c409c, low: 0xec6484, sun: 0xe89ac0, power: 0.6, sky: 0xa858d8, earth: 0x74388c, fill: 1.32, fog: 0x844e98, front: 1.02 }, // purple
+  { alt: -2, top: 0x3f4090, mid: 0xb85c88, low: 0xff8246, sun: 0xff9a7a, power: 0.8, sky: 0xd888b0, earth: 0xa45468, fill: 1.4, fog: 0xb8708a, front: 1.1 }, // afterglow
   { alt: 0, top: 0x3c5aa4, mid: 0xe08a7c, low: 0xff9238, sun: 0xff8040, power: 2.2, sky: 0xd0a8b8, earth: 0xc0805c, fill: 1.45, fog: 0xe09a74, front: 1.15 }, // sunset
   { alt: 7, top: 0x4a8acc, mid: 0xe8c79c, low: 0xffc46a, sun: 0xffb862, power: 3, sky: 0xe2d4cc, earth: 0xe8a868, fill: 1.45, fog: 0xecc896, front: 1.15 }, // golden hour
   { alt: 18, top: 0x4a9ade, mid: 0xb4dcec, low: 0xffe6b0, sun: 0xffdfa6, power: 3.3, sky: 0xd8e8f2, earth: 0xf0c888, fill: 1.55, fog: 0xdde6dc, front: 1.1 }, // late afternoon
@@ -696,6 +700,26 @@ void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = ivec2(res) - 1; vec4 c = te
   gl_FragColor = vec4(o, 1.0); }` }));
   quad.frustumCulled = false; const flat = new THREE.Scene(), eye = new THREE.Camera(); flat.add(quad);
   return { u, size(w, h) { target.setSize(w, h); u.res.value.set(w, h); }, render(scene, cam) { renderer.setClearColor(0, 1); renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(flat, eye); }, dispose() { target.dispose(); } };
+}
+// Sunset of the low-poly theme: a golden edge on the side of the sun, drawn from the depth of the picture
+function rimPass(renderer) {
+  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4) });
+  const u = { map: { value: target.texture }, depth: { value: target.depthTexture }, res: { value: new THREE.Vector2() }, sunP: { value: new THREE.Vector2(0.7, 0.6) }, k: { value: 0 }, wide: { value: 1.8 }, haze: { value: 0 }, gold: { value: new THREE.Color(0xffb04a) } };
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false,
+    vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D map, depth; uniform vec2 res, sunP; uniform float k, wide, haze; uniform vec3 gold;
+float dist(vec2 p){ float z = texture2D(depth, p / res).r * 2.0 - 1.0; return 90.0 / (90.5 - z * 89.5); }
+void main(){ vec2 p = gl_FragCoord.xy; vec4 c = texture2D(map, p / res); float d = dist(p); vec2 to = sunP * res - p; float far = length(to / res.y); vec2 dir = normalize(to);
+  dir = normalize(dir + vec2(-0.25, 0.75)); float rim = 0.0; // light comes from behind and above, a little from the sun's side
+  if (d < 60.0) for (int i = 1; i <= 6; i++) { float s = float(i) / 6.0; for (int j = -1; j <= 1; j++) { float a = float(j) * 0.7; vec2 q = mat2(cos(a), sin(a), -sin(a), cos(a)) * dir * wide * s; float gap = dist(p + q) - d; rim += step(0.42 + d * 0.012, gap) * (1.0 - s * 0.75) * (j == 0 ? 1.0 : 0.6); } }
+  rim = clamp(rim / 3.2, 0.0, 1.0) * mix(1.0, 0.45, smoothstep(0.25, 1.3, far)) * smoothstep(60.0, 20.0, d);
+  c.rgb = mix(c.rgb, gold * (1.5 + 0.8 * rim), rim * k); c.rgb += gold * haze * exp(-far * far * 9.0) * (d < 60.0 ? 0.55 : 0.12);
+  gl_FragColor = vec4(c.rgb, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}` }));
+  quad.frustumCulled = false; const flat = new THREE.Scene(), eye = new THREE.Camera(); flat.add(quad);
+  return { u, dispose() { target.depthTexture.dispose(); target.dispose(); quad.geometry.dispose(); quad.material.dispose(); }, size(w, h) { target.setSize(w, h); u.res.value.set(w, h); }, render(scene, cam) { renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(flat, eye); } };
 }
 
 export async function mount(host, api) {
@@ -1308,22 +1332,31 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
 
   // ----- Light of this hour, this weather and this mood -----
+  const SHADE = new THREE.Color(0x7f8cff), SHADE2 = new THREE.Color(0x5a64c8), GOLD = new THREE.Color(0xffa526), fromLeft = V(-0.3, 0.37, -0.88), frontC = front.color.clone(), base = { sky: hemi.color.clone(), earth: hemi.groundColor.clone(), sun: sun.color.clone() }; let lowSun = 0;
   const col = new THREE.Color(), GREY = new THREE.Color(), now = { power: 3, fill: 1.5, front: 0.95, dir: V(-4, 8, 6), evil: 0, dark: 0, alt: 45 }; let lit = false;
   function light(dt) {
     const s = st.sky || CALM, k = lit ? 1 - Math.exp(-1.6 * dt) : 1, mood = st.caught || st.stage === 3 ? 'evil' : st.stage === 2 ? 'hungry' : '';
-    now.alt = mix(now.alt, clamp(s.alt, -14, 62), k);
+    now.alt = mix(now.alt, clamp(s.alt, -18, 62), k);
     const az = (s.az ?? (s.south ? 90 - 180 * s.track : 90 + 180 * s.track)) * PI / 180, rising = sin(az) > 0.001, list = HOURS[rising ? 'am' : 'pm']; // az: from north over east
     let i = 0; while (i < list.length - 2 && now.alt > list[i + 1].alt) i++;
     const a = list[i], b = list[i + 1], f = clamp((now.alt - a.alt) / (b.alt - a.alt)), [tint, much] = TINT[mood] || [GREY, 0], cloud = clamp((air.cloud - 0.35) / 0.65), day = clamp((now.alt + 4) / 5), night = clamp((-now.alt - 2) / 7), moonlight = 0.5 - 0.5 * cos(s.moon * PI * 2);
     const paint = (to, name, grey, t2 = 1) => { col.copy(a[name]).lerp(b[name], f); const l = col.r * 0.3 + col.g * 0.55 + col.b * 0.15; col.lerp(GREY.setRGB(l * 0.62, l * 0.68, l * 0.77), cloud * grey); if (much) col.lerp(tint, much * t2 * (0.45 + 0.55 * max(day, 0.25))); to.lerp(col, k); };
     paint(skyU.top.value, 'top', 0.75, 0.8); paint(skyU.mid.value, 'mid', 0.75); paint(skyU.low.value, 'low', 0.8); paint(skyU.sunC.value, 'sun', 0, 0);
-    paint(hemi.color, 'sky', 0.5, 0.5); paint(hemi.groundColor, 'earth', 0.5, 0.4); paint(sun.color, 'sun', 0.7, 0.5); paint(scene.fog.color, 'fog', 0.7, 0.7);
+    paint(base.sky, 'sky', 0.5, 0.5); paint(base.earth, 'earth', 0.5, 0.4); paint(base.sun, 'sun', 0.7, 0.5); paint(scene.fog.color, 'fog', 0.7, 0.7);
     now.power = mix(now.power, mix(a.power, b.power, f) * (1 - cloud * 0.6 - air.rain * 0.15) * mix(1, 0.72 + 0.5 * moonlight, night), k); now.fill = mix(now.fill, mix(a.fill, b.fill, f) * (1 - air.rain * 0.08), k); now.front = mix(now.front, mix(a.front, b.front, f), k);
     // Real directions: north is to the right, east behind the viewer. At night the moon stands in the middle of the picture
     const el = now.alt * PI / 180, dusk = Math.exp(-((now.alt / 7) ** 2)); if (now.alt > -4.5) tA.set(cos(el) * cos(az), max(0.28, sin(el)), cos(el) * sin(az)); else tA.set(0.1, 0.74, -0.66);
-    now.dir.lerp(tA.normalize().multiplyScalar(11), k); sun.intensity = now.power + flash * 2; hemi.intensity = now.fill + flash * 1.6 + spark * 0.5; front.intensity = now.front; sun.position.copy(now.dir).multiplyScalar(1.7);
-    skyU.sunAt.value.set(clamp(cos(az) * 0.08, -0.035, 0.035) - 0.005, (now.alt + 1) * 0.0155 - 0.068, rising ? 1 : -1); skyU.moonAt.value.set(0, 0.092, -1); skyU.dusk.value = rising ? 0 : dusk;
-    skyU.day.value = day; skyU.night.value = night; skyU.clear.value = (1 - cloud * 0.94) * (1 - air.fog * 0.95); for (const n of ['low', 'mid', 'top']) if (air.fog > 0.02) skyU[n].value.lerp(scene.fog.color, air.fog * (n === 'top' ? 0.6 : 0.95)); skyU.phase.value = s.moon; skyU.pulse.value = 1 + max(-0.3, moonSp.x); skyU.south.value = s.south ? -1 : 1; skyU.time.value = time; skyU.flash.value = flash; skyU.moonlight.value = moonlight;
+    const west = !pixel && !rising; if (west && now.alt > -4.5) tA.lerp(fromLeft, THREE.MathUtils.smoothstep(40 - now.alt, 0, 25)); // the sun goes down on the left, behind the barn
+    now.dir.lerp(tA.normalize().multiplyScalar(11), k); sun.intensity = now.power + flash * 2; hemi.intensity = now.fill + flash * 1.6 + spark * 0.5; front.intensity = now.front;
+    // Warm and cool: what the low sun reaches turns gold, the shade turns a little blue. Clouds take it away.
+    const fair = west ? 1 - cloud * cloud : 0, q = fair * 0.95 * Math.exp(-((now.alt / 9) ** 2)) * clamp((now.alt + 5) / 5), up = clamp((now.alt + 0.6) / 2.4); lowSun = fair * dusk * clamp((now.alt + 6.5) / 5);
+    const after = rising ? 0 : clamp(-now.alt / 3), set = west ? clamp((now.alt + 7) / 3) : 0; // after sunset the ground takes the colour of the sky
+    hemi.color.copy(base.sky).lerp(SHADE, 0.75 * q); hemi.groundColor.copy(base.earth).lerp(SHADE2, 0.7 * q); front.color.copy(frontC).lerp(SHADE, 0.3 * q).lerp(base.sky, 0.8 * after); sun.color.copy(base.sun).lerp(GOLD, 0.6 * q);
+    front.intensity *= 1 + 0.55 * lowSun; hemi.intensity *= mix(1, mix(1.25, 1, up), set) * (1 + 0.14 * lowSun); sun.intensity *= mix(1, mix(0.12, (1 + 1.3 * lowSun) * (1 + 0.55 * q), up), set);
+    sun.position.copy(now.dir).multiplyScalar(1.7);
+    skyU.sunAt.value.set(west ? now.alt * 0.004 - 0.2 : clamp(cos(az) * 0.08, -0.035, 0.035) - 0.005, (now.alt + 1) * 0.0155 - 0.068, rising ? 1 : -1); skyU.moonAt.value.set(0, 0.092, -1); skyU.dusk.value = rising ? 0 : dusk;
+    skyU.day.value = day; skyU.night.value = rising ? night : clamp((-now.alt - 4.5) / 8); // the first stars come out when it turns blue
+    skyU.clear.value = (1 - cloud * 0.94) * (1 - air.fog * 0.95); for (const n of ['low', 'mid', 'top']) if (air.fog > 0.02) skyU[n].value.lerp(scene.fog.color, air.fog * (n === 'top' ? 0.6 : 0.95)); skyU.phase.value = s.moon; skyU.pulse.value = 1 + max(-0.3, moonSp.x); skyU.south.value = s.south ? -1 : 1; skyU.time.value = time; skyU.flash.value = flash; skyU.moonlight.value = moonlight;
     const dim = max(night, cloud * 0.35), flicker = 0.94 + sin(time * 9) * 0.03 + sin(time * 23) * 0.02;
     lamp.intensity = (11 * dim + lampOn * 14) * flicker; near.intensity = 4.2 * night + cloud * 0.8; { const who = man.home ? chad.pos : man.pos; near.position.set(who.x + 0.25, 1.55, who.z + 1.5); } bulb.material.color.setRGB(mix(0.45, 1, dim), mix(0.4, 0.8, dim), mix(0.35, 0.42, dim)); pane.material.opacity = damp(pane.material.opacity, dim * (man.home ? 0.6 : 1), 3, dt); halos.forEach((h) => { h.material.opacity = pane.material.opacity * h.userData.k * flicker; }); snowOn = lit ? damp(snowOn, s.cover || 0, 0.8, dt) : s.cover || 0; farm.grassMat.emissive.setRGB(0.5, 0.56, 0.64).multiplyScalar(snowOn * mix(0.3, 1, day));
     now.evil = mix(now.evil, mood === 'evil' ? 1 : 0, k); glow.color.set(0xffa448).lerp(col.set(0xff6a4a), now.evil); glow.intensity = (now.evil * 4.5 + (1 - now.evil) * dim * (man.home ? 3 : 6.5)) * flicker; at(glow, -3.75, 1.7, -2.1);
@@ -1335,13 +1368,19 @@ void main(){ vec3 n = normalize(d); float h = n.y;
 
   // ----- Frame -----
   let W = 0, H = 0, ratio = min(2, devicePixelRatio || 1);
-  const post = pixel ? pixelPass(renderer) : null; let art = 1.45; // css pixels per drawn pixel
+  const post = pixel ? pixelPass(renderer) : null; let rim = null, weak = false; let art = 1.45; // css pixels per drawn pixel
   function size() {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h || (w === W && h === H)) return; W = w; H = h;
-    if (pixel) { const dpr = devicePixelRatio || 1, n = max(1, Math.round(art * dpr)) / dpr, pw = Math.ceil(w / n), ph = Math.ceil(h / n); renderer.setPixelRatio(1); renderer.setSize(pw, ph, false); post.size(pw, ph); Object.assign(canvas.style, { width: `${pw * n}px`, height: `${ph * n}px`, imageRendering: 'pixelated' }); cam.aspect = pw / ph; } else { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); cam.aspect = w / h; }
+    if (pixel) { const dpr = devicePixelRatio || 1, n = max(1, Math.round(art * dpr)) / dpr, pw = Math.ceil(w / n), ph = Math.ceil(h / n); renderer.setPixelRatio(1); renderer.setSize(pw, ph, false); post.size(pw, ph); Object.assign(canvas.style, { width: `${pw * n}px`, height: `${ph * n}px`, imageRendering: 'pixelated' }); cam.aspect = pw / ph; } else { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); if (rim) sizeRim(w, h); cam.aspect = w / h; }
     cam.updateProjectionMatrix();
   }
-  const render = () => (pixel ? post.render(scene, cam) : renderer.render(scene, cam));
+  const sizeRim = (w, h) => { rim.size(w * ratio, h * ratio); rim.u.wide.value = 1.8 * ratio; };
+  const render = () => {
+    if (pixel) return post.render(scene, cam);
+    if (lowSun < 0.03 || weak) { rim?.dispose(); rim = null; return renderer.render(scene, cam); } // costs nothing the rest of the day
+    if (!rim) { if (!renderer.extensions.has('EXT_color_buffer_float') && !renderer.extensions.has('EXT_color_buffer_half_float')) { weak = true; return renderer.render(scene, cam); } rim = rimPass(renderer); const c = renderer.getSize(new THREE.Vector2()); sizeRim(c.x, c.y); }
+    tB.copy(skyU.sunAt.value).normalize().multiplyScalar(40).add(cam.position).project(cam); rim.u.sunP.value.set((tB.x + 1) / 2, (tB.y + 1) / 2); rim.u.k.value = 0.75 * lowSun; rim.u.haze.value = 0.16 * lowSun; rim.render(scene, cam);
+  };
   const scr = V(), boxOf = (x, y0, z, y1) => { scr.set(x, y0, z).project(cam); const by = (1 - scr.y) * 0.5 * H, bx = (scr.x + 1) * 0.5 * W; scr.set(x, y1, z).project(cam); return { x: bx, y: by, h: by - (1 - scr.y) * 0.5 * H }; };
   function advance(dt) {
     step = dt; time += dt; size();
@@ -1379,7 +1418,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     const dt = last ? (ts - last) / 1000 : 0.016; if (st.still) return; if (last && dt < (pixel ? 0.044 : 0.0145)) return; last = ts;
     for (let k = min(0.1, dt); k > 0.001; k -= 0.05) advance(min(0.05, k)); draw();
     // Weak phones get fewer pixels instead of a slow picture
-    if (dt < 0.2 && !pixel) { slow = slow * 0.96 + dt * 0.04; if (++count > 90 && slow > 0.026 && ratio > 1) { ratio = max(1, ratio - 0.35); W = 0; count = 0; } else if (count > 200 && slow > 0.036 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; count = 0; } }
+    if (dt < 0.2 && !pixel) { slow = slow * 0.96 + dt * 0.04; if (++count > 90 && slow > 0.026 && ratio > 1) { ratio = max(1, ratio - 0.35); W = 0; count = 0; } else if (count > 200 && slow > 0.03 && rim) { weak = true; count = 0; } else if (count > 200 && slow > 0.036 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; count = 0; } }
   }
   const lost = new Promise((r) => canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); r(); }));
   const scenePlay = {
@@ -1400,7 +1439,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       voiceOf(chad); if (chad.seated) chad.sq.kick(1.2);
       if (!chad.held) { chad.jump(2.5); puff(chad.pos, 5, 'star'); } chad.joy = 1; hearts(chad.pos, chad.height + 0.15); setTimeout(() => { if (!chad.held) chad.joy = 0; }, 900); },
     start() { size(); for (let k = 0; k < (st.still ? 30 : 1); k++) advance(0.03); draw(); raf = requestAnimationFrame(loop); host.appendChild(canvas); },
-    destroy() { dead = true; cancelAnimationFrame(raf); canvas.remove(); post?.dispose(); scene.traverse((o) => { o.geometry?.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy() { dead = true; cancelAnimationFrame(raf); canvas.remove(); post?.dispose(); rim?.dispose(); scene.traverse((o) => { o.geometry?.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); },
     /** Still pictures for the theme folder: what = 1..3 (his portrait) or 'farm'. */
     picture(what, w, h, type) {
       const seen = scene.children.map((c) => [c, c.visible]), c2 = new THREE.PerspectiveCamera(21.5, w / h, 0.5, 90), man3 = what !== 'farm';
@@ -1413,7 +1452,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       if (pixel) { post.size(w, h); post.u.cut.value = man3 ? 1 : 0; post.render(scene, c2); } else { renderer.setClearColor(0, 0); renderer.render(scene, c2); }
       const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; if (pixel) post.u.cut.value = 0; return url;
     },
-    advance, draw, get state() { return { doing, pet, asked, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); scr.copy(p).project(cam); return [(scr.x + 1) * 0.5 * W, (1 - scr.y) * 0.5 * H]; }, man, chad, hens, st, u, thrown, glowing, info: renderer.info.render }; }
+    advance, draw, get state() { return { doing, pet, asked, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); scr.copy(p).project(cam); return [(scr.x + 1) * 0.5 * W, (1 - scr.y) * 0.5 * H]; }, man, chad, hens, st, u, thrown, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer.info.render }; }
   };
   return scenePlay;
 }

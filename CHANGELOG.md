@@ -11,7 +11,9 @@ Entries for v35–v54 were reconstructed from the git history.
 - **The farm answers taps.** Trees, clouds, pumpkins, windmill, lantern, barn, fire, grass, moon and all animals react. A tap on a chicken: Joe feeds them. Three taps on the same one: he picks it up and strokes it. The milk can: he brings water. The fire at night: guitar or marshmallows, and a piece for the chickens.
 - **Joe is quiet.** He mostly stands or strolls and never starts to talk. Tap him to ask: what should I do now, what did I do well, what can I do more of, what do you do all day.
 - **Night.** From 22:00 Joe is in the house and the animals sleep and dream; taps do not wake them. From 6:00 a tap wakes them, at 8:00 they wake up alone.
-- **Sky.** Twelve skies between dawn and night. The picture looks west: the sun grows, turns yolk orange and sinks behind the hills, sunrise is behind us, and shadows follow the sun. The moon is smaller, in the middle, and shows its real phase. Darker nights with warm light from the farmhouse, a campfire, snow on roofs and trees in a cold winter.
+- **Sky.** Fifteen skies between dawn and night. The picture looks west: the sun grows, turns yolk orange and sinks behind the hills, sunrise is behind us, and shadows follow the sun. The moon is smaller, in the middle, and shows its real phase. Darker nights with warm light from the farmhouse, a campfire, snow on roofs and trees in a cold winter.
+- **Sunset in the 3D theme.** The sun sinks on the left behind the barn. What it reaches turns gold with a golden edge, the shade turns a little blue, faces stay warm. It is weaker under clouds and switches itself off on a slow phone.
+- **After sunset** sky, hills and ground go from orange to purple, blue-violet and deep blue before it is dark. The first stars come out when it turns blue.
 - The Chinese flag on 1 October and the Australian flag on 26 January.
 - Chad moves softly: the twitching is gone (it came from two movements fighting each other).
 - Today: tick boxes on every card, and the send bar is always there. Prizes tab removed; coins, minutes and pocket money are in one line.
