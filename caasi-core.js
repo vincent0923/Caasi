@@ -24,9 +24,9 @@ function getDefaultState() {
       totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
       bedtimeStreak: 0, weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
-      activeTheme: 'nintendo', unlockedThemes: ['nintendo'], chadGiftClaimed: false,
+      activeTheme: 'nintendo', unlockedThemes: ['nintendo'], giftsClaimed: [],
       selectedFormTier: null,
-      chadFormTier: null, // Chad has nine forms, so his pick is kept apart; null follows the level
+      formTiers: {}, // picks for themes with their own level list; the others share selectedFormTier
       badges: []
     },
     security: { pin: '202688', recoveryQuestion: '我们家的复原密语 / Family Secret Word?', recoveryAnswer: 'FAMILY', failedAttempts: 0, lockoutUntil: 0 },
@@ -39,6 +39,8 @@ function getDefaultState() {
     kidData: {},
     zones: null,
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
+    categoriesVersion: 0, // 1 once the tasks use the v58 categories
+    keeper: null, // which tasks are important: { cats, pace, fine, paused, since }, see caasi-keeper.js
     redeemAssets: null,
     tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
     submissions: [],
@@ -233,10 +235,12 @@ function getBedtimeRun(night) {
 }
 function syncDerivedProgress() {
   const p = state.profile;
-  // Chad is a free gift in the chest. v56 unlocked him for everyone, so the flag decides, not unlockedThemes.
-  if (p.activeTheme === 'chad') p.chadGiftClaimed = true;
-  p.unlockedThemes = p.unlockedThemes.filter(id => id !== 'chad');
-  if (p.chadGiftClaimed) p.unlockedThemes.unshift('chad');
+  if (p.chadFormTier) p.formTiers = Object.assign({ chad: p.chadFormTier }, p.formTiers); // v57
+  delete p.chadFormTier;
+  Object.values(THEMES).forEach(th => {
+    if (th.gift && p.activeTheme === th.id && !p.giftsClaimed.includes(th.id)) p.giftsClaimed.push(th.id);
+    if ((th.free || p.giftsClaimed.includes(th.id)) && !p.unlockedThemes.includes(th.id)) p.unlockedThemes.unshift(th.id);
+  });
   const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
@@ -413,7 +417,7 @@ function mergeKidBuckets(localB, remoteB) {
     completedQuests: Math.max(0, (Number(baseP.completedQuests) || 0) + extraQuests),
     bedtimeStreak: Number(baseP.bedtimeStreak) || 0,
     weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
-    chadGiftClaimed: Boolean(lP.chadGiftClaimed || rP.chadGiftClaimed),
+    giftsClaimed: Array.from(new Set([...(lP.giftsClaimed || []), ...(rP.giftsClaimed || [])])),
     silverClaimed: Boolean(baseP.silverClaimed),
     goldClaimed: Boolean(baseP.goldClaimed),
     weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
@@ -500,6 +504,8 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
         deviceBindings: state.deviceBindings,
         tasks: state.tasks,
         zoneTasksVersion: state.zoneTasksVersion || 0,
+        categoriesVersion: state.categoriesVersion || 0,
+        keeper: state.keeper || null,
         security: state.security,
         zones: state.zones || (state.profile && state.profile.zones) || null,
         redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
@@ -574,6 +580,9 @@ async function pullFromCloud(silent = true, force = false) {
       if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
       if (remote.tasks) state.tasks = remote.tasks;
       state.zoneTasksVersion = Number(remote.zoneTasksVersion) || 0;
+      state.categoriesVersion = Number(remote.categoriesVersion) || 0;
+      if (!state.categoriesVersion) state.tasks.forEach(upgradeTaskDomain);
+      state.keeper = remote.keeper || null;
       if (remote.security) state.security = remote.security;
       if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
       if (Array.isArray(remote.redeemAssets) && remote.redeemAssets.length) state.redeemAssets = remote.redeemAssets;
@@ -590,8 +599,9 @@ async function pullFromCloud(silent = true, force = false) {
 
     // One-time upgrade, only from a parent device and only on top of the config just pulled.
     // The boot pull can finish before caasi-edition.js has loaded; the next poll then does it.
-    if (isParent && window.addZoneTasks && remote.tasks && !Number(remote.zoneTasksVersion)) {
-      window.addZoneTasks();
+    if (isParent && window.addZoneTasks && remote.tasks && !(Number(remote.zoneTasksVersion) && Number(remote.categoriesVersion))) {
+      if (!Number(remote.zoneTasksVersion)) window.addZoneTasks();
+      if (!Number(remote.categoriesVersion)) window.upgradeCategories();
       saveState(true, false, 'config');
       changed = true;
     }
@@ -762,10 +772,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function applyTheme(themeId) {
-  const t = THEMES[themeId] ? themeId : 'nintendo';
+  // The parent screens have their own design. A theme that has not been downloaded yet shows the base one.
+  const t = THEMES[themeId] && state.mode !== 'parent' ? themeId : 'nintendo';
   const th = THEMES[t];
-  // The parent screens have their own design; Chad's pixel frames would break it
-  document.documentElement.setAttribute('data-theme', t === 'chad' && state.mode === 'parent' ? 'nintendo' : t);
+  useThemeStyles(t);
+  document.documentElement.setAttribute('data-theme', t);
   document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-Hans';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', th.swatches[0]);
@@ -888,11 +899,19 @@ function getLevelInfo() {
   return { level, currentInLevel, needed: 100, pct: Math.min(100, currentInLevel), title: titles[titleIdx], completedQuests: Number(p.completedQuests) || 0, masteryXP: mastery };
 }
 
-const FORM_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const FORM_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 function getFormLevels(themeId = state.profile.activeTheme) {
-  return themeId === 'chad' ? THEMES.chad.forms.map(f => f.level) : [0, 5, 15];
+  return (THEMES[themeId] || THEMES.nintendo).forms.map(f => f.level);
 }
-function getFormTierKey(themeId = state.profile.activeTheme) { return themeId === 'chad' ? 'chadFormTier' : 'selectedFormTier'; }
+// Themes with the standard levels share one pick; the others remember their own. null follows the level.
+function getChosenTier(themeId = state.profile.activeTheme) {
+  return THEMES[themeId]?.ownLevels ? state.profile.formTiers[themeId] : state.profile.selectedFormTier;
+}
+function setChosenTier(tier, themeId = state.profile.activeTheme) {
+  if (THEMES[themeId]?.ownLevels) state.profile.formTiers[themeId] = tier;
+  else state.profile.selectedFormTier = tier;
+}
+function getPendingGift() { return Object.values(THEMES).find(th => th.gift && !state.profile.giftsClaimed.includes(th.id)) || null; }
 
 function getEvolutionInfo(levelOverride, themeId) {
   const lv = (typeof levelOverride === 'number') ? levelOverride : getLevelInfo().level;
@@ -907,7 +926,7 @@ function getEvolutionInfo(levelOverride, themeId) {
 
 function getDisplayTier(themeId) {
   const maxUnlocked = getEvolutionInfo(undefined, themeId).tier;
-  const chosen = state.profile[getFormTierKey(themeId)];
+  const chosen = getChosenTier(themeId);
   if (chosen && chosen >= 1 && chosen <= maxUnlocked) return chosen;
   return maxUnlocked;
 }
@@ -919,7 +938,7 @@ function getActiveHeroForm(themeId) {
 }
 
 function getHeroAuraFilter(tier, th) {
-  if (th.id === 'chad') return 'none'; // glows blur the pixels
+  if (th.aura === false) return 'none';
   if (tier >= 3) return `drop-shadow(0 0 18px ${th.swatches[1]}) drop-shadow(0 0 8px ${th.swatches[2] || '#FFC800'}) drop-shadow(0 10px 12px rgba(0,0,0,0.55))`;
   if (tier === 2) return `drop-shadow(0 0 12px ${th.swatches[1]}) drop-shadow(0 8px 10px rgba(0,0,0,0.5))`;
   return 'drop-shadow(0 8px 10px rgba(0,0,0,0.45))';
@@ -930,8 +949,8 @@ function checkEvolutionUnlock(prevLevel) {
   const newTier = getEvolutionInfo().tier;
   // Every theme moves on to its newest form, whichever one is being worn
   let grew = false;
-  ['chad', 'nintendo'].forEach(id => {
-    if (getEvolutionInfo(undefined, id).tier > getEvolutionInfo(prevLevel, id).tier) { state.profile[getFormTierKey(id)] = null; grew = true; }
+  Object.keys(THEMES).forEach(id => {
+    if (getEvolutionInfo(undefined, id).tier > getEvolutionInfo(prevLevel, id).tier) { setChosenTier(null, id); grew = true; }
   });
   if (grew) saveState();
   if (newTier > oldTier) {
@@ -939,7 +958,7 @@ function checkEvolutionUnlock(prevLevel) {
     const oldForm = th.forms[oldTier - 1] || th.forms[0];
     const newForm = th.forms[newTier - 1] || th.forms[0];
     const lang = activeLang();
-    document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? (th.id === 'chad' ? 'CHAD GREW UP!' : `STAGE ${newTier === 3 ? 'III MAX' : 'II'} EVOLUTION!`) : (th.id === 'chad' ? 'Chad 长大了！' : `第 ${newTier} 阶段形态进化觉醒`);
+    document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? (th.growEn || `STAGE ${FORM_ROMANS[newTier - 1]}${newTier === th.forms.length ? ' MAX' : ''} EVOLUTION!`) : (th.growZh || `第 ${newTier} 阶段形态进化觉醒`);
     document.getElementById('evo-reveal-name').textContent = lang === 'en' ? newForm.nameEn : newForm.nameZh;
     document.getElementById('evo-reveal-gear').textContent = lang === 'en' ? newForm.gearEn : newForm.gearZh;
     document.getElementById('evo-reveal-old-img').src = oldForm.img;
@@ -1213,10 +1232,11 @@ function renderShell() {
     else { gBtn.className = 'btn-3d btn-white flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5'; gStat.textContent = '🔒'; gBtn.disabled = true; }
 
     const lootBanner = document.getElementById('loot-banner');
-    const hasGift = !state.profile.chadGiftClaimed;
+    const gift = getPendingGift()?.gift;
+    const hasGift = Boolean(gift);
     lootBanner.classList.toggle('hidden', unclaimed.length === 0 && !hasGift);
-    document.getElementById('loot-banner-title').textContent = hasGift ? (lang === 'en' ? 'A free gift is in your chest!' : '宝箱里有一份免费礼物！') : t.lootBannerTitle(unclaimed.length);
-    document.getElementById('loot-banner-sub').textContent = hasGift ? (lang === 'en' ? 'Somebody is going cluck cluck in there...' : '里面传来咯咯咯的声音……') : t.lootBannerSub;
+    document.getElementById('loot-banner-title').textContent = hasGift ? (lang === 'en' ? gift.bannerEn : gift.bannerZh) : t.lootBannerTitle(unclaimed.length);
+    document.getElementById('loot-banner-sub').textContent = hasGift ? (lang === 'en' ? gift.teaserEn : gift.teaserZh) : t.lootBannerSub;
     document.getElementById('loot-banner-cta').textContent = t.lootBannerCta;
     const chestReady = hasGift || unclaimed.length > 0 || (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) || (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400);
     document.getElementById('stage-chest-dot').classList.toggle('hidden', !chestReady);
@@ -1530,8 +1550,8 @@ function renderChildShop(container) {
                 <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
               </div>
               <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
-              ${th.id === 'chad' && !owned
-                ? `<button type="button" data-open-gift class="btn-3d btn-gold w-full py-2 font-bold text-xs">🎁 ${lang === 'en' ? 'OPEN GIFT' : '打开礼物'}</button>`
+              ${th.gift && !owned
+                ? `<button type="button" data-open-gift="${th.id}" class="btn-3d btn-gold w-full py-2 font-bold text-xs">🎁 ${lang === 'en' ? 'OPEN GIFT' : '打开礼物'}</button>`
                 : owned
                 ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? 'ON' : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
                 : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-bold text-xs">${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`

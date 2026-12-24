@@ -1,4 +1,4 @@
-# Caasi Technical Architecture (`v56`)
+# Caasi Technical Architecture (`v58`)
 
 Static PWA: plain HTML/CSS/JS, no build step, no npm dependencies. GitHub Pages serves `main`.
 Tailwind, Lucide, canvas-confetti and Google Fonts load from CDNs and are not cached by the service worker.
@@ -20,13 +20,15 @@ Both editions share one origin, so in the same browser profile they also share `
 Order matters: later files wrap or replace globals defined earlier.
 
 1. `caasi-assets.js`: loads 32 images (see section 6).
-2. `caasi-data.js`: `I18N`, `THEMES`, `QUEST_ZONES`, `DEFAULT_TASKS`, `STORAGE_KEY`, `AudioEngine`, `Juice`.
+2. `caasi-data.js`: `I18N`, an empty `THEMES`, `BASE_THEME` (offline fallback), `QUEST_ZONES`, `DEFAULT_TASKS`, `STORAGE_KEY`, `AudioEngine`, `Juice`.
+   Then `caasi-themes.js`: fills `THEMES` from the last download, then from `themes/` on the site (section 7).
 3. `caasi-core.js`: `state`, persistence, cloud sync and merge, levels, `renderShell()`, kid views.
 4. `caasi-ui.js`: original parent views, dialogs, global click handler, boot, pairing link.
 5. `caasi-edition.js`: edition rules, `APP_VER`, caps, extra preset tasks, auto-update, ledger translation.
 6. `caasi-redeem.js`: parent direct redeem, kid equivalent-value view, reward settings.
 7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
 8. `caasi-adaptive.js`: Adaptive Engine and its sync.
+   Then `caasi-keeper.js`: the keeper's mood, the moving stage scene, the daily coins and the parent card (section 8).
 9. `caasi-parent-tools.js` (parent only): AI task import/export and file backup/restore. Imported text is validated in `planImport()`; a new task field must be added there and in `toSimple()`/`applyFields()`. A new family-config field must be added to `BACKUP_FIELDS`.
 
 Where the live version of a function comes from:
@@ -48,7 +50,7 @@ Where the live version of a function comes from:
 
 One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
-- **Family config**: `kids`, `deviceBindings`, `tasks`, `security`, `zones`, `redeemAssets`, `adaptiveEngine`.
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `security`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`.
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
 - **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `bedtimeStreak` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. Manual resets set `weekResetAt` or `streakResetAt`.
@@ -61,13 +63,13 @@ Lifecycles:
 
 Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest: common 10, rare 25, epic 60, legendary 100. Spending never lowers the level.
 
-Health tasks (`domain: 'health'`) use a diminishing price: `getRepeatInfo()` and `applyRepeat()` in core, applied last in `getLiveTaskPoints()`, on top of any adaptive price. It is derived from the kid's submissions and never applies while `state.mode === 'parent'`.
+Eating tasks (`domain: 'health'`) use a diminishing price: `getRepeatInfo()` and `applyRepeat()` in core, applied last in `getLiveTaskPoints()`, on top of any adaptive price. It is derived from the kid's submissions and never applies while `state.mode === 'parent'`.
 
-Chad is unlocked by `profile.chadGiftClaimed`, set when the kid claims the gift. `syncDerivedProgress()` adds or removes `chad` in `unlockedThemes` to match.
+Task categories (`domain`): `study`, `housekeeping`, `health` (shown as Eating) and `active` (Sleep & Sport). `upgradeTaskDomain()` converts v57 tasks; `upgradeCategories()` saves that once per family from a parent device.
 
-Hero forms: most themes have three, unlocked at LV.0/5/15 and picked with `profile.selectedFormTier`. Chad has nine (`CHAD_FORMS` in `caasi-data.js`), picked with `profile.chadFormTier`. `null` follows the level. Go through `getEvolutionInfo()`, `getDisplayTier()` and `getFormTierKey()`.
+Gift themes are unlocked by `profile.giftsClaimed`, themes with `free` for everyone; `syncDerivedProgress()` adds both to `unlockedThemes`.
 
-Chad's images are local files in `chad/`, drawn by `python3 tools/chad-art.py` (Pillow and numpy, maintainers only) and precached in `sw.js`. They do not use the asset bundle. While the parent screens are showing, `applyTheme()` uses `nintendo` instead of `chad`, because Chad's CSS would override the parent design.
+Hero forms: themes without their own `level` values share LV.0/5/15 and `profile.selectedFormTier`. The others store the pick in `profile.formTiers[themeId]`. `null` follows the level. Go through `getEvolutionInfo()`, `getDisplayTier()`, `getChosenTier()` and `setChosenTier()`.
 
 ## 4. Cloud sync (Firebase Realtime Database over REST)
 
@@ -119,3 +121,18 @@ Nothing applies until a parent approves it. Approved values are stored per kid i
 ## 7. Notifications
 
 Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Settings are per device; the pairing link carries the shared ntfy topic.
+
+## 7. Themes
+
+Every theme is data in `themes/<id>/`; the app holds no theme-specific code. Format and publishing: `themes/README.md`.
+`caasi-themes.js` reads `themes/index.json` at boot, on foreground and every 10 minutes and downloads only themes whose `rev` changed. Definitions and CSS are kept in `localStorage` (`caasi_themes_v1`), images in the `caasi-themes-v1` cache; `sw.js` keeps that cache across app versions. Invalid themes are skipped and the last good copy stays. An unknown `activeTheme` shows the base theme without changing the profile. Parent screens always use the base theme.
+
+## 8. The keeper
+
+`getKeeperState()` derives everything from `state.keeper` (family config) and the submissions; the mood is never stored.
+
+- Important = enabled and (`task.critical` or its category is in `keeper.cats`). Weight = stars, doubled for `critical`.
+- Daily target = pace share (20 / 33 / 50 %) of all important stars possible per day.
+- Per day with r = done / target: +20·r² (at most +40), and at the end of a day under target −100/21 · min(1, 2·(1−r)). Three weeks below half means caught; mood 20 frees.
+- Mood 75+ kind, 50+ hungry, below evil. `keeper.since` restarts the count; changing categories or ending a pause sets it.
+- `chargeKeeperDays()` runs only in the Kid Edition after a successful pull. Ledger id `L-KEEPER-<day number>` makes each day chargeable once across devices; at most 7 days back, never below zero.

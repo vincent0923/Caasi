@@ -12,13 +12,13 @@
 
   // --- Task format shared with the AI ---
   const STARS_TO_RARITY = { 1: 'common', 2: 'rare', 3: 'epic', 4: 'legendary' };
-  const CATEGORIES = ['study', 'housekeeping', 'health', 'extra'];
+  const CATEGORIES = ['study', 'housekeeping', 'health', 'active'];
   const DEADLINES = ['none', 'daily_2130', 'weekly_thu', 'weekly_sun'];
   const PHOTOS = ['none', 'optional', 'required'];
   const FIELD_LABELS = {
     title: ['中文名称', 'Chinese name'], titleEn: ['英文名称', 'English name'], desc: ['中文说明', 'Chinese note'], descEn: ['英文说明', 'English note'],
     icon: ['图标', 'Icon'], points: ['分值', 'Points'], stars: ['星级', 'Stars'], category: ['类别', 'Category'], zone: ['分区', 'Zone'],
-    limit: ['次数上限', 'Limit'], deadline: ['截止', 'Deadline'], photo: ['拍照', 'Photo'], enabled: ['启用', 'Enabled']
+    limit: ['次数上限', 'Limit'], deadline: ['截止', 'Deadline'], photo: ['拍照', 'Photo'], critical: ['重点', 'Important'], enabled: ['启用', 'Enabled']
   };
 
   function capToLimit(cap) {
@@ -35,7 +35,7 @@
     return {
       id: q.id, title: q.title || '', titleEn: q.titleEn || '', desc: q.desc || '', descEn: q.descEn || '', icon: q.icon || '⭐',
       points: q.isHomeworkLadder ? 'auto' : q.basePoints, stars: getTaskStars(q), category: q.domain, zone: q.zone,
-      limit: capToLimit(getTaskCap(q)), deadline: q.deadlineType || 'none', photo: q.photoPolicy || 'none', enabled: q.enabled !== false
+      limit: capToLimit(getTaskCap(q)), deadline: q.deadlineType || 'none', photo: q.photoPolicy || 'none', critical: q.critical === true, enabled: q.enabled !== false
     };
   }
 
@@ -57,11 +57,12 @@
 - icon：一个 emoji
 - points：分值，25 的倍数，25 到 5000（"auto" 表示由 App 自动计算，不能改）
 - stars：难度 1 到 4
-- category：study 学习、housekeeping 家务、health 健康、extra 课外活动
+- category：study 学习（学校、悟空课、钢琴等）、housekeeping 家务收拾、health 吃饭喝奶、active 睡觉刷牙和运动（网球等）
 - zone：只能用这些 id：${getManagedZones().map((z) => `${z.id} ${z.labelZh}`).join('、')}
 - limit：次数上限，写法 "unlimited"、"1/day"、"2/week"、"1/3days"（每 3 天 1 次）
 - deadline：none、daily_2130 每天 21:30、weekly_thu 周四 21:00、weekly_sun 周日 21:00
 - photo：none 不用、optional 选填、required 必须
+- critical：true 表示重点任务，一直没做的话 App 里的农场主会变成厨师追小鸡；一般是 false
 - enabled：true 或 false
 
 现有任务：
@@ -134,7 +135,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
           if (cap) next.limit = capToLimit(cap);
           else fail(`看不懂次数上限「${value}」`, `cannot read limit "${value}"`);
         } else {
-          const allowed = { stars: [1, 2, 3, 4], category: CATEGORIES, deadline: DEADLINES, photo: PHOTOS, enabled: [true, false] }[field];
+          const allowed = { stars: [1, 2, 3, 4], category: CATEGORIES, deadline: DEADLINES, photo: PHOTOS, critical: [true, false], enabled: [true, false] }[field];
           // A task may already hold a value outside the list; sending it back unchanged is fine
           if (allowed.includes(value) || (existing && toSimple(existing)[field] === value)) next[field] = value;
           else fail(`「${field}」不能是「${value}」，可用：${allowed.join('、')}`, `"${field}" cannot be "${value}"; use ${allowed.join(', ')}`);
@@ -150,7 +151,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
       } else {
         const missing = ['title', 'titleEn', 'points', 'category', 'zone', 'limit'].filter((f) => !(f in input));
         if (missing.length) fail(`新任务缺少：${missing.join('、')}`, `new task is missing: ${missing.join(', ')}`);
-        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ desc: '', descEn: '', icon: '⭐', stars: 1, deadline: 'none', photo: 'optional', enabled: true }, next) });
+        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ desc: '', descEn: '', icon: '⭐', stars: 1, deadline: 'none', photo: 'optional', critical: false, enabled: true }, next) });
       }
     });
     if (!list.length) errors.push(L('里面没有任务', 'It contains no tasks'));
@@ -158,7 +159,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   }
 
   function applyFields(q, f) {
-    ['title', 'titleEn', 'desc', 'descEn', 'icon', 'enabled'].forEach((k) => { if (k in f) q[k] = f[k]; });
+    ['title', 'titleEn', 'desc', 'descEn', 'icon', 'critical', 'enabled'].forEach((k) => { if (k in f) q[k] = f[k]; });
     if ('points' in f && f.points !== 'auto') q.basePoints = f.points;
     if ('stars' in f) { q.stars = f.stars; q.rarity = STARS_TO_RARITY[f.stars]; }
     if ('category' in f) q.domain = f.category;
@@ -248,7 +249,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   }
 
   function showValue(field, value) {
-    if (field === 'enabled') return value ? L('开', 'on') : L('关', 'off');
+    if (field === 'enabled' || field === 'critical') return value ? L('开', 'on') : L('关', 'off');
     if (field === 'zone') return getZoneMeta(value).label;
     if (field === 'category') return (QUEST_DOMAINS.find((d) => d.id === value) || {})[en() ? 'labelEn' : 'labelZh'] || value;
     if (field === 'limit') return formatCapLabel(limitToCap(value), activeLang());
@@ -338,7 +339,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   }
 
   // --- Backup & restore ---
-  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'security', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'keeper', 'security', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
 
   async function exportBackup() {
     commitActiveKidState(false);

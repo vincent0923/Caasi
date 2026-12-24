@@ -1,0 +1,78 @@
+{
+  "id": "nintendo",
+  "name": "Super Nintendo Bros.",
+  "shortEn": "Nintendo",
+  "shortZh": "任天堂兄弟",
+  "emoji": "🍄",
+  "cost": 0,
+  "stageImg": "asset:watermarked_img_11975706977692050119",
+  "campImg": "asset:watermarked_img_13632528048477812072",
+  "taglineEn": "Super Smash Bros. Ultimate angular arcade HUD + 8-bit coin SFX",
+  "taglineZh": "大乱斗斜切街机高对比 UI + 经典 8-bit 金币音效",
+  "swatches": ["#FF4B4B", "#FFC800", "#58CC02", "#1CB0F6"],
+  "confetti": ["#FF4B4B", "#FFC800", "#1CB0F6", "#58CC02", "#CE82FF"],
+  "coinChar": "★",
+  "forms": [
+    {
+      "img": "asset:hero_nintendo",
+      "nameEn": "Red-Cap Rookie",
+      "nameZh": "红帽新手",
+      "gearEn": "Classic Star Cap",
+      "gearZh": "经典星帽"
+    },
+    {
+      "img": "asset:hero_nintendo_t2",
+      "nameEn": "Fire-Cape Hero",
+      "nameZh": "烈焰披风勇者",
+      "gearEn": "Fireball + Star Cape",
+      "gearZh": "烈焰火球 + 星辰披风"
+    },
+    {
+      "img": "asset:hero_nintendo_t3",
+      "nameEn": "Galaxy Star Sovereign",
+      "nameZh": "银河星神",
+      "gearEn": "Star Crown + Cosmic Armor",
+      "gearZh": "星辰王冠 + 银河圣甲"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [620, 0, 0.07, "sine", 0.12]
+    ],
+    "submit": [
+      [523.25, 0, 0.1, "triangle", 0.15],
+      [783.99, 0.09, 0.16, "triangle", 0.16]
+    ],
+    "coin": [
+      [987.77, 0, 0.16, "square", 0.09],
+      [1318.51, 0.065, 0.16, "square", 0.09],
+      [1567.98, 0.13, 0.16, "square", 0.09]
+    ],
+    "fanfare": [
+      [523, 0, 0.15, "triangle", 0.14],
+      [659, 0.075, 0.15, "triangle", 0.14],
+      [784, 0.15, 0.15, "triangle", 0.14],
+      [1046, 0.225, 0.15, "triangle", 0.14],
+      [1318, 0.3, 0.15, "triangle", 0.14],
+      [1568, 0.375, 0.45, "triangle", 0.14]
+    ],
+    "redeem": [
+      [587.33, 0, 0.22, "sine", 0.15],
+      [739.99, 0.08, 0.22, "sine", 0.15],
+      [880, 0.16, 0.22, "sine", 0.15],
+      [1174.66, 0.24, 0.22, "sine", 0.15]
+    ],
+    "error": [
+      [210, 0, 0.12, "sawtooth", 0.1],
+      [170, 0.12, 0.18, "sawtooth", 0.1]
+    ],
+    "evolve": [
+      [392, 0, 0.28, "square", 0.12],
+      [494, 0.085, 0.28, "square", 0.12],
+      [587, 0.17, 0.28, "square", 0.12],
+      [784, 0.255, 0.28, "square", 0.12],
+      [988, 0.34, 0.28, "triangle", 0.12],
+      [1175, 0.425, 0.28, "triangle", 0.12]
+    ]
+  }
+}

@@ -27,4 +27,6 @@ Read `ARCHITECTURE.md` before changing code, and `docs/KNOWN_ISSUES.md` before d
 4. `node tools/smoke.cjs` (needs Playwright on `NODE_PATH`; uses a mock Firebase). Add a case for each sync or points bug you fix.
 5. Merge everything to `main` in one push. Partial pushes serve mixed versions to live devices.
 
+Themes only: change `themes/<id>/`, run `node tools/themes.mjs build`, then push to `main`. No version bump. Format: `themes/README.md`.
+
 A new `caasi-*.js` module must be added to `sw.js`, `parent.html`, and `index.html` if the Kid Edition needs it.

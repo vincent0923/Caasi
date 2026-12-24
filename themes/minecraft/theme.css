@@ -1,0 +1,101 @@
+[data-theme="minecraft"] {
+  --bg-page: #2E2218;
+  --bg-pattern: linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px);
+  --bg-size: 24px 24px;
+  --surface: #3D3125;
+  --surface-alt: #2F251C;
+  --surface-gold: linear-gradient(180deg, #4B4021 0%, #3A3016 100%);
+  --border: #635342;
+  --border-bottom: #1E1710;
+  --gold-border: #FCEE4B;
+  --gold-bottom: #8E7B14;
+  --ink: #F5F5F0;
+  --ink-muted: #C2B8A8;
+  --accent-1: #56A82E;
+  --accent-1-dark: #37701A;
+  --accent-2: #3CD0D4;
+  --accent-2-dark: #1E8A8E;
+  --accent-3: #63C74D;
+  --accent-3-dark: #3B8526;
+  --accent-gold: #FCEE4B;
+  --accent-gold-dark: #B59F15;
+  --accent-gold-ink: #2B2400;
+  --accent-purple: #A855F7;
+  --accent-purple-dark: #6D28D9;
+  --radius-card: 0px;
+  --radius-btn: 0px;
+  --card-shadow: inset 0 2px 0 rgba(255,255,255,0.1), 0 6px 0 rgba(0,0,0,0.35);
+  --font-main: ui-monospace, "Cascadia Mono", "SF Mono", "Noto Sans SC", "PingFang SC", monospace;
+}
+/* ==========================================
+   BESPOKE THEME UI OVERHAULS (v21)
+   ========================================== */
+
+/* 1. MINECRAFT — Pixel Stone / Block Bevel GUI (Zero Toy Roundness) */
+[data-theme="minecraft"] .pop-card,
+[data-theme="minecraft"] .finch-row {
+  border-radius: 0 !important;
+  border: 3px solid #17120D !important;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.16), inset -2px -2px 0 rgba(0,0,0,0.45), 4px 4px 0 rgba(0,0,0,0.5) !important;
+}
+[data-theme="minecraft"] .pop-card-gold,
+[data-theme="minecraft"] .finch-row-gold {
+  border-radius: 0 !important;
+  border: 3px solid #FCEE4B !important;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.28), inset -2px -2px 0 rgba(120,90,0,0.6), 4px 4px 0 rgba(0,0,0,0.55) !important;
+}
+[data-theme="minecraft"] .finch-stage {
+  border-radius: 0 !important;
+  border: 4px solid #17120D !important;
+  box-shadow: inset 0 0 0 2px #7D7D7D, 0 6px 0 rgba(0,0,0,0.5) !important;
+}
+[data-theme="minecraft"] .btn-3d {
+  border-radius: 0 !important;
+  border: 2.5px solid #17120D !important;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.34), inset -2px -3px 0 rgba(0,0,0,0.42), 2px 2px 0 rgba(0,0,0,0.5) !important;
+  text-shadow: 1.5px 1.5px 0 rgba(0,0,0,0.65);
+  letter-spacing: 0.03em;
+}
+[data-theme="minecraft"] .btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.45), inset -2px -2px 0 rgba(255,255,255,0.18) !important;
+}
+[data-theme="minecraft"] .btn-white {
+  background: #787878 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-green {
+  background: #4CA32C !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-blue {
+  background: #28B8BC !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-gold {
+  background: #F5DF32 !important;
+  color: #241C00 !important;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.45);
+}
+[data-theme="minecraft"] .btn-purple {
+  background: #7C3AED !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .btn-red {
+  background: #C92E27 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="minecraft"] .stage-pill {
+  border-radius: 0 !important;
+  background: rgba(34, 27, 21, 0.92) !important;
+  color: #F5F5F0 !important;
+  border: 2.5px solid #8B8B8B !important;
+  box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #B5B5B5, 3px 3px 0 rgba(0,0,0,0.5) !important;
+}
+[data-theme="minecraft"] #hud-points { color: #FCEE4B !important; }
+[data-theme="minecraft"] .finch-check-btn { border-radius: 0 !important; }
+[data-theme="minecraft"] nav[aria-label],
+[data-theme="minecraft"] #mobile-bottom-nav {
+  background: #231B14 !important;
+  border-top: 3px solid #635342 !important;
+}

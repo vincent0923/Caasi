@@ -8,7 +8,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2' };
 const DAY = 86400000;
 let failed = 0;
 function eq(name, got, want) {
@@ -41,7 +41,7 @@ const pushes = [];
   async function open(page, url) {
     await page.goto('about:blank');
     await page.goto(base + url);
-    await page.waitForFunction(() => window.__caasiAdaptiveLoaded);
+    await page.waitForFunction(() => window.__caasiKeeperLoaded && THEMES.chad_poly);
     await page.waitForTimeout(500);
   }
   async function device(name, url, family, clockAt) {
@@ -152,7 +152,7 @@ const pushes = [];
     eq('check-in sends a notification', pushes.some((p) => /Today's Review/.test(p.message)), true);
 
     // Redeem and ledger
-    await kid.evaluate(() => { state.profile.chadGiftClaimed = true; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); });
+    await kid.evaluate(() => { state.profile.giftsClaimed = ['chad_poly']; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); });
     await settle(kid);
     await dad.evaluate(() => pullFromCloud(true, true));
     await dad.evaluate(() => { state.parentTab = 'redeem'; renderShell(); document.querySelector('[data-custom-redeem-input="asset_2"]').value = 1; });
@@ -196,7 +196,7 @@ const pushes = [];
     const nine = Date.parse('2027-01-04T10:00:00Z');
     const bed = (at, status) => kid.evaluate(([iso, st]) => state.submissions.unshift({ id: 'B' + iso, taskId: 'DDL-03', taskTitle: 'Bed', status: st, rarity: 'rare', finalPoints: 100, createdAt: iso }), [new Date(at).toISOString(), status]);
     const streak = () => kid.evaluate(() => { renderShell(); return state.profile.bedtimeStreak; });
-    const claim = () => kid.evaluate(() => { state.profile.chadGiftClaimed = true; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); return state.ledger.filter((i) => i.id.startsWith('L-STR5-')).length; });
+    const claim = () => kid.evaluate(() => { state.profile.giftsClaimed = ['chad_poly']; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); return state.ledger.filter((i) => i.id.startsWith('L-STR5-')).length; });
     const bonuses = [];
     for (let n = 0; n < 5; n++) {
       const at = nine + n * DAY + (n === 2 ? DAY / 24 * 10 : 0);
@@ -439,37 +439,43 @@ const pushes = [];
 
   async function chadTests() {
     // A kid who already plays with another theme
-    dbSet(['starquest_families', 'CHAD'], { updatedAt: 1, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] });
-    dbSet(['starquest_families', 'CHAD_kids', 'kid_1'], { updatedAt: Date.now() - 3600000, profile: { activeTheme: 'minecraft', unlockedThemes: ['nintendo', 'minecraft'], selectedFormTier: 1, baseLevel: 22, masteryXP: 40, currentPoints: 900 }, ledger: [], submissions: [], redemptions: [] });
+    const kidData = (profile) => ({ updatedAt: Date.now() - 3600000, profile, ledger: [], submissions: [], redemptions: [] });
+    const family = { updatedAt: 1, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] };
+    dbSet(['starquest_families', 'CHAD'], family);
+    dbSet(['starquest_families', 'CHAD_kids', 'kid_1'], kidData({ activeTheme: 'minecraft', unlockedThemes: ['nintendo', 'minecraft'], selectedFormTier: 1, baseLevel: 22, masteryXP: 40, currentPoints: 900 }));
     const kid = await device('chad kid', '', 'CHAD');
     await kid.evaluate(() => pullFromCloud(true, false));
     await kid.evaluate(() => { state.childTab = 'themes'; state.shopSubTab = 'themes'; renderShell(); });
-    const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src'), state.profile.currentPoints]);
-    eq('Chad waits in the chest, nothing else changes', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden')), await kid.locator('#view-container [data-open-gift]').count()], ['minecraft', '1,nintendo,minecraft', true, 1]);
+    const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src').split('?')[0], state.profile.currentPoints]);
+    const banner = () => kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden'));
+    eq('3D Chad waits in the chest, pixel Chad is free, nothing else changes', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container [data-open-gift="chad_poly"]').count()], ['minecraft', '1,chad,nintendo,minecraft', true, 1]);
     await kid.locator('#stage-chest-btn').evaluate((b) => b.click());
     if (process.env.SHOT_DIR) { await shot(kid, 'gift'); }
     await kid.locator('#claim-loot-confirm-btn').evaluate((b) => b.click());
     await settle(kid);
     const saved = dbGet(['starquest_families', 'CHAD_kids', 'kid_1']).profile;
-    eq('claiming is free, applies at once and is saved', [saved.activeTheme, saved.chadGiftClaimed, saved.currentPoints, await kid.locator('#loot-dialog').evaluate((d) => d.open), await kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden'))], ['chad', true, 900, false, false]);
+    eq('claiming is free, applies at once and is saved', [saved.activeTheme, saved.giftsClaimed, saved.currentPoints, await kid.locator('#loot-dialog').evaluate((d) => d.open), await banner()], ['chad_poly', ['chad_poly'], 900, false, false]);
+    eq('Chad starts at the form for the level', await look(), ['chad_poly', './themes/chad_poly/form-6.webp', 900]);
     await kid.evaluate(() => pullFromCloud(true, true));
-    eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'minecraft'; renderShell(); const r = [state.profile.chadGiftClaimed, state.profile.unlockedThemes.includes('chad')]; state.profile.activeTheme = 'chad'; renderShell(); return r; }), [true, true]);
-    eq('Chad starts at the form for the level', await look(), ['chad', './chad/chad-6.png', 900]);
+    eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'minecraft'; renderShell(); const r = [getPendingGift(), state.profile.unlockedThemes.includes('chad_poly')]; state.profile.activeTheme = 'chad_poly'; renderShell(); return r; }), [null, true]);
     const levels = [0, 2, 3, 6, 10, 15, 20, 30, 40, 50, 99];
-    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad').tier), levels), [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
+    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
     eq('other themes keep their three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'minecraft').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
     await kid.evaluate(() => openEvoArmoryModal());
     eq('album shows nine forms, six unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [9, 6]);
     await kid.locator('[data-select-evo="2"]').evaluate((b) => b.click());
-    eq('an earlier Chad can be worn', (await look())[1], './chad/chad-2.png');
+    eq('an earlier Chad can be worn', (await look())[1], './themes/chad_poly/form-2.webp');
     await kid.evaluate(() => { document.getElementById('evo-armory-dialog').close(); state.profile.baseLevel = 30; checkEvolutionUnlock(22); renderShell(); });
     await kid.waitForFunction(() => document.getElementById('evo-reveal-dialog').open);
-    eq('levelling up shows the new Chad', [(await look())[1], await kid.locator('#evo-reveal-new-img').getAttribute('src'), await kid.evaluate(() => state.profile.selectedFormTier)], ['./chad/chad-7.png', './chad/chad-7.png', 1]);
-    eq('all Chad images load', await kid.evaluate(async () => {
-      const urls = [...THEMES.chad.forms.map((f) => f.img), THEMES.chad.stageImg, THEMES.chad.chestImg];
-      const ok = await Promise.all(urls.map((src) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src; })));
-      return ok.filter(Boolean).length;
-    }), 11);
+    eq('levelling up shows the new Chad', [(await look())[1], await kid.locator('#evo-reveal-kicker').textContent(), await kid.evaluate(() => state.profile.selectedFormTier)], ['./themes/chad_poly/form-7.webp', 'CHAD GREW UP!', 1]);
+    eq('all theme images and fonts load', await kid.evaluate(async () => {
+      const urls = Object.values(THEMES).flatMap((t) => [...t.forms.map((f) => f.img), t.stageImg, t.chestImg]).filter((u) => u.startsWith('./themes/'));
+      const bad = [];
+      await Promise.all(urls.map(async (src) => { const i = new Image(); i.src = src; try { await i.decode(); } catch (e) { bad.push(src); } }));
+      for (const id of ['chad', 'chad_poly']) { useThemeStyles(id); for (const f of document.fonts) if (/Jersey|Fredoka/.test(f.family)) await f.load().catch(() => bad.push(f.family)); }
+      useThemeStyles('chad_poly');
+      return [urls.length, bad];
+    }), [22, []]);
     for (const f of ['manifest.webmanifest', 'manifest-parent.webmanifest']) {
       const sizes = await kid.evaluate(async (m) => {
         const { icons } = await (await fetch(m)).json();
@@ -480,7 +486,151 @@ const pushes = [];
     await settle(kid);
     const dad = await device('chad dad', 'parent.html', 'CHAD');
     await dad.evaluate(() => pullFromCloud(true, false));
-    eq('parent screens keep their own look', await dad.evaluate(() => { renderShell(); return [state.profile.activeTheme, document.documentElement.dataset.theme]; }), ['chad', 'nintendo']);
+    eq('parent screens keep their own look', await dad.evaluate(() => { renderShell(); return [state.profile.activeTheme, document.documentElement.dataset.theme, document.getElementById('caasi-theme-css').textContent.length < 200]; }), ['chad_poly', 'nintendo', true]);
+
+    // A kid who claimed pixel Chad in v57 and wears an earlier form
+    dbSet(['starquest_families', 'V57'], family);
+    dbSet(['starquest_families', 'V57_kids', 'kid_1'], kidData({ activeTheme: 'chad', unlockedThemes: ['chad', 'nintendo'], chadGiftClaimed: true, chadFormTier: 2, baseLevel: 12, currentPoints: 50 }));
+    const old = await device('v57 kid', '', 'V57');
+    await old.evaluate(() => pullFromCloud(true, false));
+    eq('a v57 kid keeps pixel Chad and gets the 3D gift', await old.evaluate(() => { renderShell(); return [document.documentElement.dataset.theme, getDisplayTier(), getPendingGift()?.id, state.profile.currentPoints]; }), ['chad', 2, 'chad_poly', 50]);
+  }
+
+  // Themes come from the server, without an app update
+  async function themeTests() {
+    const kid = await device('theme kid', '', 'THEME');
+    const cloudFiles = {}; // path → text served to this device instead of the file on disk (null = missing)
+    await kid.context().route('**/themes/**', (route) => {
+      const text = cloudFiles[new URL(route.request().url()).pathname];
+      if (text === undefined) return route.continue();
+      return text === null ? route.fulfill({ status: 404 }) : route.fulfill({ body: text });
+    });
+    const index = JSON.parse(fs.readFileSync(path.join(root, 'themes/index.json'), 'utf8'));
+    const poly = JSON.parse(fs.readFileSync(path.join(root, 'themes/chad_poly/theme.json'), 'utf8'));
+    const publish = async (id, rev, def, css) => {
+      if (def) Object.assign(cloudFiles, { [`/themes/${id}/theme.json`]: typeof def === 'string' ? def : JSON.stringify(def), [`/themes/${id}/theme.css`]: css });
+      const at = index.themes.findIndex((t) => t.id === id);
+      if (at < 0) index.themes.push({ id, rev }); else index.themes[at] = { id, rev };
+      cloudFiles['/themes/index.json'] = JSON.stringify(index);
+    };
+    const space = { ...poly, id: 'space', name: 'Space', shortEn: 'Space', shortZh: '太空', cost: 0, free: true, gift: undefined, stageImg: 'bg.webp', forms: [{ img: 'a.webp', nameEn: 'Rookie', nameZh: '新手' }] };
+    await publish('space', 'aaa1', space, '[data-theme="space"] { --surface: #112233; }');
+    eq('a new theme arrives while the app is open', await kid.evaluate(async () => { const changed = await checkThemes(); state.profile.activeTheme = 'space'; saveState(true); renderShell(); return [changed, state.profile.unlockedThemes.includes('space'), document.documentElement.dataset.theme, getComputedStyle(document.documentElement).getPropertyValue('--surface').trim()]; }), [true, true, 'space', '#112233']);
+    await publish('space', 'aaa2', { ...space, name: 'Deep Space' }, '[data-theme="space"] { --surface: #445566; }');
+    eq('a changed theme replaces the old one', await kid.evaluate(async () => { await checkThemes(); return [THEMES.space.name, getComputedStyle(document.documentElement).getPropertyValue('--surface').trim()]; }), ['Deep Space', '#445566']);
+    await publish('space', 'aaa3', '{ broken', '');
+    await publish('empty', 'bbb1', { id: 'empty', name: 'Empty' }, '');
+    eq('broken themes are skipped and the last good copy stays', await kid.evaluate(async () => { await checkThemes(); renderShell(); return [THEMES.space.name, 'empty' in THEMES, document.documentElement.dataset.theme]; }), ['Deep Space', false, 'space']);
+    cloudFiles['/themes/index.json'] = null;
+    await kid.evaluate(() => saveState(false));
+    await kid.reload();
+    await kid.waitForFunction(() => window.__caasiKeeperLoaded);
+    eq('without the theme server the downloaded themes still start', await kid.evaluate(() => [Object.keys(THEMES).length, document.documentElement.dataset.theme]), [10, 'space']);
+    eq('a first start without themes falls back and keeps the choice', await kid.evaluate(() => { localStorage.removeItem('caasi_themes_v1'); saveState(false); }).then(() => kid.reload()).then(() => kid.waitForFunction(() => window.__caasiKeeperLoaded)).then(() => kid.evaluate(() => { renderShell(); return [Object.keys(THEMES).join(), document.documentElement.dataset.theme, state.profile.activeTheme]; })), ['nintendo', 'nintendo', 'space']);
+    delete cloudFiles['/themes/index.json'];
+    eq('themes come back once the server answers', await kid.evaluate(async () => { await checkThemes(); return Object.keys(THEMES).length; }), 9);
+
+    // With the real service worker: themes survive without a network
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.route((u) => u.hostname !== 'localhost', (r) => r.abort());
+    const page = await ctx.newPage();
+    await page.goto(base);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(() => navigator.serviceWorker.controller).catch(() => {});
+    await page.reload();
+    await page.waitForFunction(() => window.__caasiKeeperLoaded && THEMES.chad_poly);
+    await page.evaluate(() => { claimGift(THEMES.chad_poly); });
+    await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 9);
+    await ctx.setOffline(true);
+    await page.reload();
+    await page.waitForFunction(() => window.__caasiKeeperLoaded);
+    eq('3D Chad works offline', await page.evaluate(async () => { renderShell(); const i = document.querySelector('#stage-hero-avatar img'); await i.decode(); return [document.documentElement.dataset.theme, i.naturalWidth]; }), ['chad_poly', 480]);
+  }
+
+  // The keeper's mood, the four categories and the daily coins
+  async function keeperTests() {
+    const DAY = 86400000;
+    const base = { rarity: 'common', stars: 1, zone: 'kid_room', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 } };
+    const tasks = [['T1', 'housekeeping'], ['T2', 'housekeeping'], ['T3', 'study'], ['M1', 'health']].map(([id, domain]) => ({ ...base, id, title: id, titleEn: id, domain }));
+    const family = (days, more = {}) => ({ updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], tasks, keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * DAY, ...more } });
+    const bucket = { updatedAt: Date.now() - 3600000, profile: { activeTheme: 'chad_poly', unlockedThemes: ['nintendo', 'chad_poly'], giftsClaimed: ['chad_poly'], currentPoints: 250, baseLevel: 22 }, ledger: [], submissions: [], redemptions: [] };
+    const start = (code, days, more) => { dbSet(['starquest_families', code], family(days, more)); dbSet(['starquest_families', `${code}_kids`, 'kid_1'], bucket); };
+
+    start('KEEP', 0);
+    const kid = await device('keeper kid', '', 'KEEP');
+    await kid.evaluate(() => pullFromCloud(true, true));
+    const mood = await kid.evaluate((D) => {
+      state.tasks = state.tasks.filter((t) => /^[TM]\d$/.test(t.id));
+      const at = (days, work = []) => {
+        state.keeper.since = Date.now() - days * D;
+        state.submissions = work.map(([id, ago, status = 'claimed'], i) => ({ id: `W${i}`, taskId: id, status, createdAt: new Date(Date.now() - ago * D).toISOString() }));
+        const k = getKeeperState(); return [k.stage, k.caught];
+      };
+      const every = (ids) => Array.from({ length: 41 }, (_, d) => ids.map((id) => [id, d])).flat();
+      return { days: [0, 4, 8, 14, 21, 22, 40].map((d) => at(d)), good: at(40, every(['T1'])), meals: at(40, every(['M1'])), freed: at(24, [['T1', 0]]), rejected: at(24, [['T1', 0, 'rejected']]), pending: at(24, [['T2', 0, 'pending']]) };
+    }, DAY);
+    eq('kind, hungry, evil, and caught after three full weeks', mood.days, [[1, false], [1, false], [2, false], [3, false], [3, false], [3, true], [3, true]]);
+    eq('keeping up keeps him kind', mood.good, [1, false]);
+    eq('only the chosen categories count', mood.meals, [3, true]);
+    eq('one good day frees Chad, also before approval, but not if rejected', [mood.freed, mood.pending, mood.rejected].map((x) => x[1]), [false, false, true]);
+    eq('a marked task counts in any category', await kid.evaluate(() => { const q = state.tasks.find((t) => t.id === 'M1'); state.submissions = []; q.critical = true; const first = getKeeperTasks()[0].id; q.critical = false; return [first, getKeeperTasks().length]; }), ['M1', 3]);
+
+    // Caught: 100 a day, never below zero, never twice
+    start('CATCH', 24);
+    const cloudKid = () => dbGet(['starquest_families', 'CATCH_kids', 'kid_1']);
+    // Extra presets of the app would be added to this small task list, so they are switched off
+    const only = (p) => p.evaluate(() => { state.tasks.forEach((t) => { if (!/^[TM]\d$/.test(t.id)) t.enabled = false; }); renderShell(); });
+    const a = await device('caught kid', '', 'CATCH');
+    await a.evaluate(() => pullFromCloud(true, true));
+    await settle(a);
+    eq('three caught days cost 100 each until nothing is left', [cloudKid().profile.currentPoints, cloudKid().ledger.map((l) => l.points).sort((x, y) => x - y)], [0, [-100, -100, -50]]);
+    const b = await device('second kid device', '', 'CATCH');
+    await b.evaluate(() => pullFromCloud(true, true)); await a.evaluate(() => pullFromCloud(true, true)); await settle(a);
+    eq('another device does not charge again', cloudKid().ledger.length, 3);
+    eq('Chad sits in the cage', await a.evaluate(() => [document.querySelector('.scene-cage').classList.contains('hidden'), document.getElementById('stage-keeper-btn').classList.contains('hidden')]), [false, false]);
+    await a.evaluate(() => document.getElementById('stage-keeper-btn').click());
+    eq('he says what to do and what it costs', await a.evaluate(() => { const t = document.getElementById('keeper-say').textContent; const n = document.querySelectorAll('[data-keeper-goto]').length; document.getElementById('keeper-dialog').close(); return [/cage/.test(t), /100 coins a day/.test(t), n]; }), [true, true, 3]);
+    await only(a);
+    eq('doing the tasks opens the cage', await a.evaluate(() => { ['T1', 'T2'].forEach((id) => state.submissions.unshift({ id: `S-${id}`, taskId: id, status: 'pending', createdAt: new Date().toISOString() })); renderShell(); return document.querySelector('.scene-cage').classList.contains('hidden'); }), true);
+
+    // Parent side
+    start('PARK', 24);
+    const dad = await device('keeper dad', 'parent.html', 'PARK');
+    await dad.evaluate(() => pullFromCloud(true, true));
+    await settle(dad);
+    eq('the parent app never charges', dbGet(['starquest_families', 'PARK_kids', 'kid_1']).profile.currentPoints, 250);
+    await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
+    const press = async (sel) => { await dad.evaluate((x) => document.querySelector(x).click(), sel); await settle(dad); };
+    await press('[data-toggle-critical="M1"]'); await press('[data-keeper-fine="0"]'); await press('[data-keeper-cat="study"]'); await press('[data-keeper-cat="housekeeping"]');
+    const saved = dbGet(['starquest_families', 'PARK']);
+    eq('parent choices reach the cloud and start fresh', [saved.tasks.find((t) => t.id === 'M1').critical, saved.keeper.fine, (saved.keeper.cats || []).length, Date.now() - saved.keeper.since < 60000], [true, 0, 0, true]);
+    await press('[data-keeper-pause]');
+    eq('pause stops everything', [dbGet(['starquest_families', 'PARK']).keeper.paused, await dad.evaluate(() => getKeeperState(Date.now() + 60 * 86400000).caught)], [true, false]);
+
+    // A v57 family gets the new categories once, prices untouched
+    const old = { updatedAt: 5, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [['网球', 'extra'], ['钢琴', 'extra'], ['喝奶', 'health'], ['晚上刷牙', 'health'], ['作业', 'study']].map(([title, domain], i) => ({ ...base, id: `O${i}`, title, titleEn: title, domain, basePoints: 325 })) };
+    dbSet(['starquest_families', 'CATS'], old);
+    const mum = await device('category mum', 'parent.html', 'CATS');
+    await mum.evaluate(() => pullFromCloud(true, false)); await settle(mum);
+    const up = dbGet(['starquest_families', 'CATS']);
+    eq('old categories are sorted into the four new ones', [up.tasks.filter((t) => t.id.startsWith('O')).map((t) => t.domain), up.tasks.find((t) => t.id === 'O0').basePoints, up.categoriesVersion, up.keeper.cats], [['active', 'study', 'health', 'active', 'study'], 325, 1, ['study', 'housekeeping']]);
+
+    // The scene really moves, in every mood, without errors
+    for (const days of [0, 8, 18]) {
+      start(`MOVE${days}`, days);
+      const p = await device(`scene ${days}`, '', `MOVE${days}`);
+      const warnings = [];
+      p.on('console', (m) => { if (m.text().startsWith('keeper')) warnings.push(m.text()); });
+      const sum = await p.evaluate(async (days) => {
+        await pullFromCloud(true, true);
+        const seen = new Set();
+        let ran = 0;
+        const sprite = document.querySelector('#stage-hero-avatar .scene-sprite');
+        for (let i = 0; i < 250 && !(i > 70 && (ran > 5 || days < 18)); i++) { seen.add(document.getElementById('stage-keeper-btn').style.transform); if (sprite.offsetWidth && sprite.style.backgroundImage.includes('move-6.webp')) ran++; await new Promise((r) => setTimeout(r, 100)); }
+        return [seen.size, ran];
+      }, days);
+      eq(`the keeper walks on day ${days}`, [sum[0] > 8, days < 18 || sum[1] > 5, warnings], [true, true, []]);
+    }
   }
 
   async function repeatTests() {
@@ -522,7 +672,9 @@ const pushes = [];
     await page.setViewportSize({ width: 1100, height: 900 });
   }
 
-  await Promise.all([syncTests(), weekTests(), zoneTests(), toolTests(), adaptiveTests(), chadTests(), repeatTests()]);
+  // SUITES=chad,keeper runs only those, so several processes can share the work
+  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, repeat: repeatTests };
+  await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();
   console.log(failed ? `\n${failed} failed` : '\nAll passed');

@@ -1,0 +1,69 @@
+{
+  "id": "minecraft",
+  "name": "Minecraft",
+  "shortEn": "Minecraft",
+  "shortZh": "Minecraft",
+  "emoji": "⛏️",
+  "cost": 500,
+  "stageImg": "asset:watermarked_img_15007204196660630055",
+  "campImg": "asset:watermarked_img_15007204196660630055",
+  "taglineEn": "Blocky grass, stone & diamond pixels + XP orb chimes",
+  "taglineZh": "草地泥土钻石像素方块 + 敲击与经验球叮铃音",
+  "swatches": ["#56A82E", "#635342", "#3CD0D4", "#FCEE4B"],
+  "confetti": ["#56A82E", "#3CD0D4", "#FCEE4B", "#8B5A2B"],
+  "coinChar": "◆",
+  "forms": [
+    {
+      "img": "asset:hero_minecraft",
+      "nameEn": "Woodland Explorer",
+      "nameZh": "木剑探索者",
+      "gearEn": "Starter Gear",
+      "gearZh": "新手木剑装备"
+    },
+    {
+      "img": "asset:hero_minecraft_t2",
+      "nameEn": "Diamond Knight",
+      "nameZh": "附魔钻石骑士",
+      "gearEn": "Diamond Armor + Shield",
+      "gearZh": "附魔钻石甲 + 盾牌"
+    },
+    {
+      "img": "asset:hero_minecraft_t3",
+      "nameEn": "Netherite Sovereign",
+      "nameZh": "下界合金战神",
+      "gearEn": "Netherite + Elytra + Totem",
+      "gearZh": "下界合金 + 鞘翅 + 不死图腾"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [320, 0, 0.055, "square", 0.11, 210]
+    ],
+    "submit": [
+      [660, 0, 0.08, "sine", 0.14],
+      [990, 0.07, 0.14, "sine", 0.14]
+    ],
+    "coin": [
+      [1046, 0, 0.14, "sine", 0.12],
+      [1318, 0.06, 0.14, "sine", 0.12],
+      [1568, 0.12, 0.14, "sine", 0.12],
+      [2093, 0.18, 0.14, "sine", 0.12]
+    ],
+    "fanfare": [
+      [523, 0, 0.15, "triangle", 0.14],
+      [659, 0.075, 0.15, "triangle", 0.14],
+      [784, 0.15, 0.15, "triangle", 0.14],
+      [1046, 0.225, 0.15, "triangle", 0.14],
+      [1318, 0.3, 0.15, "triangle", 0.14],
+      [2093, 0.375, 0.45, "triangle", 0.14]
+    ],
+    "redeem": [
+      [440, 0, 0.16, "square", 0.1],
+      [587, 0.07, 0.16, "square", 0.1],
+      [880, 0.14, 0.16, "square", 0.1]
+    ],
+    "error": [
+      [150, 0, 0.12, "square", 0.12, 95]
+    ]
+  }
+}

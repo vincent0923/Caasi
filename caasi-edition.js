@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v57';
+  const APP_VER = 'v58';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -72,7 +72,7 @@
       icon: '🪥',
       title: '早上刷牙',
       titleEn: 'Morning Brush Teeth',
-      domain: 'health',
+      domain: 'active',
       rarity: 'common',
       stars: 1,
       zone: 'kid_room',
@@ -87,7 +87,7 @@
       icon: '🪥',
       title: '晚上刷牙',
       titleEn: 'Night Brush Teeth',
-      domain: 'health',
+      domain: 'active',
       rarity: 'common',
       stars: 1,
       zone: 'kid_room',
@@ -199,6 +199,13 @@
     state.zoneTasksVersion = 1;
   };
 
+  // v58: four categories (study, chores, eating, sleep & sport) and the keeper. Safe to run twice.
+  window.upgradeCategories = function () {
+    state.tasks.forEach(upgradeTaskDomain);
+    state.categoriesVersion = 1;
+    if (!state.keeper) state.keeper = { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() };
+  };
+
   // Local only: pushing here could overwrite newer cloud settings before the first pull finishes
   function ensureDefaultTasksAndCaps() {
     if (!Array.isArray(state.tasks)) return;
@@ -207,6 +214,10 @@
     if (!state.zoneTasksVersion && !getCloudEndpoint()) {
       window.addZoneTasks();
       changed = true;
+    }
+    if (!state.categoriesVersion) {
+      if (!getCloudEndpoint()) { window.upgradeCategories(); changed = true; }
+      else state.tasks.forEach(upgradeTaskDomain); // for display until a parent device upgrades the family
     }
 
     const bedtimeTitleZh = '准时上床睡觉（周一至五 9:30 · 周末 10:30）';
@@ -454,6 +465,8 @@
         [/^(⏳|🎮|💵)\s*Requested[：:]\s*(.+)$/i, '$1 申请兑换：$2'],
         [/^↩\s*Cancelled[：:]\s*(.+)$/i, '↩ 已收回申请：$1'],
         [/^🎨\s*Unlocked Theme[：:]\s*(.+)$/i, '解锁主题：$1'],
+        [/^Chad was caught!$/, 'Chad 被抓住了！'],
+        [/^Finish important quests to set him free$/, '完成重点任务就能救它出来'],
         [/^🔥\s*5-Night Bedtime Streak Bonus!$/i, '🔥 连续 5 晚按时睡觉奖励'],
         [/^🥈\s*Weekly Silver Chest!$/i, '🥈 每周银宝箱奖励'],
         [/^👑\s*Weekly Gold Chest!$/i, '👑 每周金宝箱奖励'],

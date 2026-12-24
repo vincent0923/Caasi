@@ -14,28 +14,7 @@ function hydrateStaticAssets() {
   });
 }
 function refreshThemeAssetURIs() {
-  const map = {
-    nintendo: ['hero_nintendo', 'hero_nintendo_t2', 'hero_nintendo_t3', 'watermarked_img_11975706977692050119', 'watermarked_img_13632528048477812072'],
-    minecraft: ['hero_minecraft', 'hero_minecraft_t2', 'hero_minecraft_t3', 'watermarked_img_15007204196660630055', 'watermarked_img_15007204196660630055'],
-    rivals: ['hero_rivals', 'hero_rivals_t2', 'hero_rivals_t3', 'watermarked_img_7042628645862419273', 'watermarked_img_7042628645862419273'],
-    pacific: ['hero_pacific', 'hero_pacific_t2', 'hero_pacific_t3', 'watermarked_img_7481759137936318208', 'watermarked_img_7481759137936318208'],
-    godzilla: ['hero_godzilla', 'hero_godzilla_t2', 'hero_godzilla_t3', 'watermarked_img_4270185984016572734', 'watermarked_img_4270185984016572734'],
-    metroid: ['hero_metroid', 'hero_metroid_t2', 'hero_metroid_t3', 'watermarked_img_10858636635555935544', 'watermarked_img_10858636635555935544'],
-    gundam: ['hero_gundam', 'hero_gundam_t2', 'hero_gundam_t3', 'watermarked_img_11440343442033198700', 'watermarked_img_11440343442033198700']
-  };
-  if (typeof THEMES !== 'undefined') {
-    Object.keys(map).forEach(id => {
-      const th = THEMES[id];
-      if (!th) return;
-      const [h1, h2, h3, st, cp] = map[id];
-      th.heroImg = ASSET_URI(h1);
-      th.stageImg = ASSET_URI(st);
-      th.campImg = ASSET_URI(cp);
-      if (th.forms && th.forms[0]) th.forms[0].img = ASSET_URI(h1);
-      if (th.forms && th.forms[1]) th.forms[1].img = ASSET_URI(h2);
-      if (th.forms && th.forms[2]) th.forms[2].img = ASSET_URI(h3);
-    });
-  }
+  if (typeof window.resolveThemeImages === 'function') window.resolveThemeImages();
   if (typeof MERCHANT_CATALOG !== 'undefined') {
     if (MERCHANT_CATALOG.ST) MERCHANT_CATALOG.ST.portrait = ASSET_URI('npc_wizard');
     if (MERCHANT_CATALOG.PM) MERCHANT_CATALOG.PM.portrait = ASSET_URI('npc_gold');
@@ -183,115 +162,57 @@ const I18N = {
   }
 };
 
-// Chad's drawings by the kid, redrawn as pixel art by tools/chad-art.py. He grows through all nine.
-const CHAD_FORMS = [
-  [0, 'Cool Egg', '墨镜蛋', 'Hatched with shades on', '还没出壳就很酷'],
-  [3, 'Noodle Chad', '面条 Chad', 'All neck, no worries', '只长脖子，不长烦恼'],
-  [6, 'Puff Chad', '圆滚滚 Chad', 'Big eyes, big snacks', '眼睛大，胃口更大'],
-  [10, 'Bucket Chad', '桶里 Chad', 'Best hiding spot ever', '最棒的藏身处'],
-  [15, 'Tall Chad', '高个 Chad', 'First black tail feathers', '长出第一把黑尾巴'],
-  [20, 'Turbo Chad', '飞毛腿 Chad', 'Too fast to catch', '谁也追不上'],
-  [30, 'Party Chad', '派对 Chad', 'Every quest is a party', '每个任务都是派对'],
-  [40, 'Santa Chad', '圣诞 Chad', 'Delivers eggs, not presents', '不送礼物，送鸡蛋'],
-  [50, 'King Chad', 'Chad 国王', 'Ruler of the roost', '整个鸡窝都归他管']
-].map(([level, nameEn, nameZh, gearEn, gearZh], i) => ({ tier: i + 1, level, img: `./chad/chad-${i + 1}.png`, nameEn, nameZh, gearEn, gearZh }));
-
-const THEMES = {
-  chad: {
-    id: 'chad', heroImg: CHAD_FORMS[0].img, stageImg: './chad/farm.png', campImg: './chad/farm.png', chestImg: './chad/nest.png',
-    name: 'Chad the Chicken', shortEn: 'Chad', shortZh: '小鸡 Chad', emoji: '🐔', cost: 0,
-    taglineEn: 'Hand-drawn by our kid, in original pixel art',
-    taglineZh: '孩子亲手画的角色，原创像素风',
-    swatches: ['#FBF1D9', '#FFC23C', '#E8483C', '#5CB0DC'],
-    confetti: ['#E8483C', '#FFC23C', '#5CB0DC', '#5FAE46', '#FFFDF4'], coinChar: '●',
-    phrasesEn: ['Bok bok!', "I'm Chad!", 'Cluck yeah!', "Let's egg-splore!", 'Egg-cellent!'],
-    phrasesZh: ['咯咯哒！', '我是 Chad！', '咯咯，出发！', '蛋定，能赢！', '太蛋了不起了！'],
-    forms: CHAD_FORMS
-  },
-  nintendo: {
-    id: 'nintendo', heroImg: ASSET_URI('hero_nintendo'), stageImg: ASSET_URI('watermarked_img_11975706977692050119'), campImg: ASSET_URI('watermarked_img_13632528048477812072'), name: 'Super Nintendo Bros.', shortEn: 'Nintendo', shortZh: '任天堂兄弟', emoji: '🍄', cost: 0,
-    taglineEn: 'Super Smash Bros. Ultimate angular arcade HUD + 8-bit coin SFX',
-    taglineZh: '大乱斗斜切街机高对比 UI + 经典 8-bit 金币音效',
-    swatches: ['#FF4B4B', '#FFC800', '#58CC02', '#1CB0F6'],
-    confetti: ['#FF4B4B', '#FFC800', '#1CB0F6', '#58CC02', '#CE82FF'], coinChar: '★',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_nintendo'), nameEn: 'Red-Cap Rookie', nameZh: '红帽新手', gearEn: 'Classic Star Cap', gearZh: '经典星帽' },
-      { tier: 2, img: ASSET_URI('hero_nintendo_t2'), nameEn: 'Fire-Cape Hero', nameZh: '烈焰披风勇者', gearEn: 'Fireball + Star Cape', gearZh: '烈焰火球 + 星辰披风' },
-      { tier: 3, img: ASSET_URI('hero_nintendo_t3'), nameEn: 'Galaxy Star Sovereign', nameZh: '银河星神', gearEn: 'Star Crown + Cosmic Armor', gearZh: '星辰王冠 + 银河圣甲' }
-    ]
-  },
-  minecraft: {
-    id: 'minecraft', heroImg: ASSET_URI('hero_minecraft'), stageImg: ASSET_URI('watermarked_img_15007204196660630055'), campImg: ASSET_URI('watermarked_img_15007204196660630055'), name: 'Minecraft', shortEn: 'Minecraft', shortZh: 'Minecraft', emoji: '⛏️', cost: 500,
-    taglineEn: 'Blocky grass, stone & diamond pixels + XP orb chimes',
-    taglineZh: '草地泥土钻石像素方块 + 敲击与经验球叮铃音',
-    swatches: ['#56A82E', '#635342', '#3CD0D4', '#FCEE4B'],
-    confetti: ['#56A82E', '#3CD0D4', '#FCEE4B', '#8B5A2B'], coinChar: '◆',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_minecraft'), nameEn: 'Woodland Explorer', nameZh: '木剑探索者', gearEn: 'Starter Gear', gearZh: '新手木剑装备' },
-      { tier: 2, img: ASSET_URI('hero_minecraft_t2'), nameEn: 'Diamond Knight', nameZh: '附魔钻石骑士', gearEn: 'Diamond Armor + Shield', gearZh: '附魔钻石甲 + 盾牌' },
-      { tier: 3, img: ASSET_URI('hero_minecraft_t3'), nameEn: 'Netherite Sovereign', nameZh: '下界合金战神', gearEn: 'Netherite + Elytra + Totem', gearZh: '下界合金 + 鞘翅 + 不死图腾' }
-    ]
-  },
-  rivals: {
-    id: 'rivals', heroImg: ASSET_URI('hero_rivals'), stageImg: ASSET_URI('watermarked_img_7042628645862419273'), campImg: ASSET_URI('watermarked_img_7042628645862419273'), name: 'Roblox Rivals', shortEn: 'Rivals', shortZh: 'Roblox Rivals', emoji: '🎯', cost: 500,
-    taglineEn: 'Neon esports HUD + crisp FPS hit-marker audio',
-    taglineZh: '电竞霓虹高对比 HUD + FPS 击杀确认清脆音效',
-    swatches: ['#0B0F19', '#00E5FF', '#FF2A5F', '#00F59B'],
-    confetti: ['#00E5FF', '#FF2A5F', '#00F59B', '#FFB800'], coinChar: '⚡',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_rivals'), nameEn: 'Street Rookie', nameZh: '街头新兵', gearEn: 'Starter Jacket', gearZh: '基础赛博外套' },
-      { tier: 2, img: ASSET_URI('hero_rivals_t2'), nameEn: 'Tactical Cyber Elite', nameZh: '霓虹战术精英', gearEn: 'Dual Plasma Blasters', gearZh: '双持电浆枪 + 战术目镜' },
-      { tier: 3, img: ASSET_URI('hero_rivals_t3'), nameEn: 'Mythic Dominion', nameZh: '神话霸主', gearEn: 'Holo Wings + Twin Blades', gearZh: '全息光翼 + 双等离子刃' }
-    ]
-  },
-  pacific: {
-    id: 'pacific', heroImg: ASSET_URI('hero_pacific'), stageImg: ASSET_URI('watermarked_img_7481759137936318208'), campImg: ASSET_URI('watermarked_img_7481759137936318208'), name: 'Pacific Rim', shortEn: 'Pacific Rim', shortZh: '环太平洋', emoji: '🤖', cost: 500,
-    taglineEn: 'Deep-sea Jaeger steel & orange reactor + heavy mecha synth',
-    taglineZh: '深海钢铁蓝与反应炉橘金 + 机甲神经同步重低音',
-    swatches: ['#07131E', '#FF7A00', '#18C3E2', '#FFB020'],
-    confetti: ['#FF7A00', '#18C3E2', '#FFB020', '#FFFFFF'], coinChar: '⚙',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_pacific'), nameEn: 'Mark-I Prototype', nameZh: '一代原型机甲', gearEn: 'Heavy Steel Fists', gearZh: '重钢拳甲' },
-      { tier: 2, img: ASSET_URI('hero_pacific_t2'), nameEn: 'Mark-V Striker', nameZh: '五代突袭者', gearEn: 'Sting-Blades + Missiles', gearZh: '双炽热腕刃 + 肩部导弹' },
-      { tier: 3, img: ASSET_URI('hero_pacific_t3'), nameEn: 'Mark-VII Apex', nameZh: '七代巅峰机甲', gearEn: 'Chain-Swords + Railcannons', gearZh: '熔岩链锯剑 + 双磁轨炮' }
-    ]
-  },
-  godzilla: {
-    id: 'godzilla', heroImg: ASSET_URI('hero_godzilla'), stageImg: ASSET_URI('watermarked_img_4270185984016572734'), campImg: ASSET_URI('watermarked_img_4270185984016572734'), name: 'Godzilla', shortEn: 'Godzilla', shortZh: '哥斯拉', emoji: '🦖', cost: 500,
-    taglineEn: 'Obsidian Kaiju & atomic blue plasma + earth-shaking roar',
-    taglineZh: '黑曜怪兽底色与原子吐息电浆蓝 + 震地咆哮爆裂音',
-    swatches: ['#090A0F', '#00B4FF', '#38D6FF', '#8B5CF6'],
-    confetti: ['#00B4FF', '#38D6FF', '#8B5CF6', '#E0F7FF'], coinChar: '☢',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_godzilla'), nameEn: 'Awakened Kaiju', nameZh: '觉醒怪兽', gearEn: 'Obsidian Scales', gearZh: '黑曜重鳞' },
-      { tier: 2, img: ASSET_URI('hero_godzilla_t2'), nameEn: 'Atomic Surge', nameZh: '原子充能形态', gearEn: 'Blue Atomic Dorsal Fins', gearZh: '电浆蓝晶背鳍' },
-      { tier: 3, img: ASSET_URI('hero_godzilla_t3'), nameEn: 'Burning Thermonuclear', nameZh: '红莲核爆形态', gearEn: 'Molten Lava Core', gearZh: '红莲熔岩核心' }
-    ]
-  },
-  metroid: {
-    id: 'metroid', heroImg: ASSET_URI('hero_metroid'), stageImg: ASSET_URI('watermarked_img_10858636635555935544'), campImg: ASSET_URI('watermarked_img_10858636635555935544'), name: 'Metroid', shortEn: 'Metroid', shortZh: '银河战士', emoji: '🛸', cost: 500,
-    taglineEn: 'Deep space purple, Samus suit orange & visor green + sci-fi item jingle',
-    taglineZh: '深空暗紫、萨姆斯装甲橘红与极光绿 + 科幻道具琶音',
-    swatches: ['#12091C', '#FF5522', '#22E58A', '#C084FC'],
-    confetti: ['#FF5522', '#22E58A', '#FFAE1A', '#C084FC'], coinChar: '✦',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_metroid'), nameEn: 'Power Suit', nameZh: '基础能量装甲', gearEn: 'Classic Arm Cannon', gearZh: '基础臂炮' },
-      { tier: 2, img: ASSET_URI('hero_metroid_t2'), nameEn: 'Gravity Suit', nameZh: '紫金重力装甲', gearEn: 'Multi-Plasma Cannon', gearZh: '多管等离子臂炮' },
-      { tier: 3, img: ASSET_URI('hero_metroid_t3'), nameEn: 'Apex Dread Suit', nameZh: '终极生物装甲', gearEn: 'Hyper-Beam + Wing Fins', gearZh: '超光束巨炮 + 翼状肩甲' }
-    ]
-  },
-  gundam: {
-    id: 'gundam', heroImg: ASSET_URI('hero_gundam'), stageImg: ASSET_URI('watermarked_img_11440343442033198700'), campImg: ASSET_URI('watermarked_img_11440343442033198700'), name: 'Gundam', shortEn: 'Gundam', shortZh: '高达', emoji: '🛡️', cost: 500,
-    taglineEn: 'White armor hangar tricolors + beam saber & Newtype flash SFX',
-    taglineZh: '机库白甲三原色精密线条 + 光束军刀与新人类闪光音',
-    swatches: ['#FFFFFF', '#1D4ED8', '#DC2626', '#FACC15'],
-    confetti: ['#1D4ED8', '#DC2626', '#FACC15', '#38BDF8'], coinChar: 'V',
-    forms: [
-      { tier: 1, img: ASSET_URI('hero_gundam'), nameEn: 'RX-78 Classic', nameZh: '元祖 RX-78', gearEn: 'Classic Beam Saber', gearZh: '经典光束军刀' },
-      { tier: 2, img: ASSET_URI('hero_gundam_t2'), nameEn: 'Freedom Wing', nameZh: '自由飞翼形态', gearEn: 'Rail-Wings + Plasma Cannons', gearZh: '全展开飞翼 + 双肩炮' },
-      { tier: 3, img: ASSET_URI('hero_gundam_t3'), nameEn: 'Unicorn Destroy Mode', nameZh: '独角兽·毁灭模式', gearEn: 'Psycho-Frame + Shield Funnels', gearZh: '精神感应骨架 + 浮游盾' }
-    ]
-  }
+// Themes live in themes/ and are loaded by caasi-themes.js without an app update.
+// This copy of the base theme is only for a first start without a network.
+const THEMES = {};
+const BASE_THEME = {
+  "id": "nintendo",
+  "name": "Super Nintendo Bros.",
+  "shortEn": "Nintendo",
+  "shortZh": "任天堂兄弟",
+  "emoji": "🍄",
+  "cost": 0,
+  "stageImg": "asset:watermarked_img_11975706977692050119",
+  "campImg": "asset:watermarked_img_13632528048477812072",
+  "taglineEn": "Super Smash Bros. Ultimate angular arcade HUD + 8-bit coin SFX",
+  "taglineZh": "大乱斗斜切街机高对比 UI + 经典 8-bit 金币音效",
+  "swatches": [
+    "#FF4B4B",
+    "#FFC800",
+    "#58CC02",
+    "#1CB0F6"
+  ],
+  "confetti": [
+    "#FF4B4B",
+    "#FFC800",
+    "#1CB0F6",
+    "#58CC02",
+    "#CE82FF"
+  ],
+  "coinChar": "★",
+  "forms": [
+    {
+      "img": "asset:hero_nintendo",
+      "nameEn": "Red-Cap Rookie",
+      "nameZh": "红帽新手",
+      "gearEn": "Classic Star Cap",
+      "gearZh": "经典星帽"
+    },
+    {
+      "img": "asset:hero_nintendo_t2",
+      "nameEn": "Fire-Cape Hero",
+      "nameZh": "烈焰披风勇者",
+      "gearEn": "Fireball + Star Cape",
+      "gearZh": "烈焰火球 + 星辰披风"
+    },
+    {
+      "img": "asset:hero_nintendo_t3",
+      "nameEn": "Galaxy Star Sovereign",
+      "nameZh": "银河星神",
+      "gearEn": "Star Crown + Cosmic Armor",
+      "gearZh": "星辰王冠 + 银河圣甲"
+    }
+  ]
 };
 
 // Static manifest.webmanifest linked in <head>
@@ -319,72 +240,62 @@ const AudioEngine = {
     osc.connect(gain); gain.connect(ctx.destination);
     osc.start(now); osc.stop(now + duration + 0.03);
   },
-  profile() { return (state && state.profile && state.profile.activeTheme) || 'nintendo'; },
-  tap() {
-    const p = this.profile();
-    if (p === 'chad') this.tone(900, 0, 0.05, 'square', 0.06, 1350);
-    else if (p === 'minecraft') this.tone(320, 0, 0.055, 'square', 0.11, 210);
-    else if (p === 'rivals') this.tone(1200, 0, 0.045, 'sawtooth', 0.09, 1750);
-    else if (p === 'pacific') this.tone(180, 0, 0.09, 'sawtooth', 0.12, 130);
-    else if (p === 'godzilla') this.tone(110, 0, 0.11, 'sawtooth', 0.14, 75);
-    else if (p === 'metroid') this.tone(860, 0, 0.07, 'sine', 0.12, 1320);
-    else if (p === 'gundam') this.tone(920, 0, 0.06, 'triangle', 0.12, 1480);
-    else this.tone(620, 0, 0.07, 'sine', 0.12);
+  // Notes are [frequency, start, duration, wave, volume, slideTo]. A theme can replace any sound in its theme.json.
+  base: {
+    "tap": [
+      [620, 0, 0.07, "sine", 0.12]
+    ],
+    "submit": [
+      [523.25, 0, 0.1, "triangle", 0.15],
+      [783.99, 0.09, 0.16, "triangle", 0.16]
+    ],
+    "coin": [
+      [987.77, 0, 0.16, "square", 0.09],
+      [1318.51, 0.065, 0.16, "square", 0.09],
+      [1567.98, 0.13, 0.16, "square", 0.09]
+    ],
+    "fanfare": [
+      [523, 0, 0.15, "triangle", 0.14],
+      [659, 0.075, 0.15, "triangle", 0.14],
+      [784, 0.15, 0.15, "triangle", 0.14],
+      [1046, 0.225, 0.15, "triangle", 0.14],
+      [1318, 0.3, 0.15, "triangle", 0.14],
+      [1568, 0.375, 0.45, "triangle", 0.14]
+    ],
+    "redeem": [
+      [587.33, 0, 0.22, "sine", 0.15],
+      [739.99, 0.08, 0.22, "sine", 0.15],
+      [880, 0.16, 0.22, "sine", 0.15],
+      [1174.66, 0.24, 0.22, "sine", 0.15]
+    ],
+    "error": [
+      [210, 0, 0.12, "sawtooth", 0.1],
+      [170, 0.12, 0.18, "sawtooth", 0.1]
+    ],
+    "evolve": [
+      [392, 0, 0.28, "square", 0.12],
+      [494, 0.085, 0.28, "square", 0.12],
+      [587, 0.17, 0.28, "square", 0.12],
+      [784, 0.255, 0.28, "square", 0.12],
+      [988, 0.34, 0.28, "triangle", 0.12],
+      [1175, 0.425, 0.28, "triangle", 0.12]
+    ]
   },
-  submit() {
-    const p = this.profile();
-    if (p === 'minecraft') { this.tone(660, 0, 0.08, 'sine', 0.14); this.tone(990, 0.07, 0.14, 'sine', 0.14); }
-    else if (p === 'godzilla') { this.tone(120, 0, 0.18, 'sawtooth', 0.15, 240); this.tone(680, 0.12, 0.18, 'sine', 0.12, 1100); }
-    else if (p === 'gundam') { this.tone(540, 0, 0.16, 'sawtooth', 0.1, 1320); this.tone(1560, 0.12, 0.14, 'triangle', 0.13); }
-    else { this.tone(523.25, 0, 0.1, 'triangle', 0.15); this.tone(783.99, 0.09, 0.16, 'triangle', 0.16); }
+  play(name) {
+    const th = THEMES[state?.profile?.activeTheme];
+    ((th && th.sounds && th.sounds[name]) || this.base[name]).forEach(n => this.tone(...n));
   },
-  coin() {
-    const p = this.profile();
-    // Bok, bok, ba-GOK!
-    if (p === 'chad') { [0, 0.13, 0.26].forEach(o => this.tone(520, o, 0.07, 'square', 0.07, 380)); this.tone(560, 0.36, 0.2, 'square', 0.08, 1150); }
-    else if (p === 'minecraft') [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.06, 0.14, 'sine', 0.12));
-    else if (p === 'rivals') { this.tone(1400, 0, 0.06, 'square', 0.1, 2100); this.tone(2100, 0.07, 0.12, 'triangle', 0.13); }
-    else if (p === 'pacific') { this.tone(110, 0, 0.28, 'sawtooth', 0.15, 85); [440, 660, 880].forEach((f, i) => this.tone(f, 0.08 + i * 0.07, 0.16, 'triangle', 0.12)); }
-    else if (p === 'godzilla') { this.tone(95, 0, 0.35, 'sawtooth', 0.16, 55); this.tone(420, 0.06, 0.28, 'sine', 0.14, 1580); }
-    else if (p === 'metroid') [587, 740, 880, 1174, 1480].forEach((f, i) => this.tone(f, i * 0.065, 0.16, 'sine', 0.13));
-    else if (p === 'gundam') { this.tone(480, 0, 0.22, 'sawtooth', 0.11, 1420); [1046, 1318, 1760].forEach((f, i) => this.tone(f, 0.1 + i * 0.06, 0.18, 'triangle', 0.13)); }
-    else [987.77, 1318.51, 1567.98].forEach((f, i) => this.tone(f, i * 0.065, 0.16, 'square', 0.09));
-  },
-  fanfare() {
-    const p = this.profile();
-    const map = { nintendo: [523,659,784,1046,1318,1568], minecraft: [523,659,784,1046,1318,2093], rivals: [440,554,659,880,1108,1318], pacific: [146,220,293,440,587,880], godzilla: [110,165,220,440,880,1320], metroid: [392,493,587,784,987,1174], gundam: [523,659,784,1174,1318,1568] };
-    const notes = map[p] || map.nintendo;
-    const wave = (p === 'pacific' || p === 'godzilla') ? 'sawtooth' : (p === 'metroid' ? 'sine' : 'triangle');
-    notes.forEach((f, i) => this.tone(f, i * 0.075, i === notes.length - 1 ? 0.45 : 0.15, wave, 0.14));
-  },
-  redeem() {
-    const p = this.profile();
-    if (p === 'minecraft') { [440, 587, 880].forEach((f, i) => this.tone(f, i * 0.07, 0.16, 'square', 0.1)); }
-    else if (p === 'rivals') { [620, 1240, 1860].forEach((f, i) => this.tone(f, i * 0.055, 0.14, 'sawtooth', 0.1)); }
-    else if (p === 'pacific') { this.tone(180, 0, 0.25, 'sawtooth', 0.14, 720); this.tone(720, 0.22, 0.18, 'triangle', 0.13); }
-    else if (p === 'godzilla') { this.tone(130, 0, 0.28, 'sawtooth', 0.15, 65); this.tone(660, 0.12, 0.24, 'sine', 0.12, 1320); }
-    else if (p === 'metroid') { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, i * 0.07, 0.22, 'sine', 0.14)); }
-    else if (p === 'gundam') { [660, 990, 1320].forEach((f, i) => this.tone(f, i * 0.065, 0.18, 'triangle', 0.13)); }
-    else { [587.33, 739.99, 880, 1174.66].forEach((f, i) => this.tone(f, i * 0.08, 0.22, 'sine', 0.15)); }
-  },
+  tap() { this.play('tap'); },
+  submit() { this.play('submit'); },
+  coin() { this.play('coin'); },
+  fanfare() { this.play('fanfare'); },
+  redeem() { this.play('redeem'); },
+  error() { this.play('error'); },
+  evolve() { this.play('evolve'); },
   kick() {
     this.tone(160, 0, 0.08, 'triangle', 0.2, 420);
     this.tone(440, 0.07, 0.14, 'sine', 0.15, 760);
     this.tone(520, 0.22, 0.09, 'triangle', 0.12, 260);
-  },
-  error() {
-    const p = this.profile();
-    if (p === 'minecraft') { this.tone(150, 0, 0.12, 'square', 0.12, 95); }
-    else if (p === 'godzilla') { this.tone(85, 0, 0.22, 'sawtooth', 0.15, 45); }
-    else if (p === 'metroid') { this.tone(260, 0, 0.14, 'triangle', 0.12, 180); }
-    else if (p === 'gundam') { this.tone(310, 0, 0.1, 'square', 0.1); this.tone(220, 0.11, 0.16, 'square', 0.1); }
-    else { this.tone(210, 0, 0.12, 'sawtooth', 0.1); this.tone(170, 0.12, 0.18, 'sawtooth', 0.1); }
-  },
-  evolve() {
-    const p = this.profile();
-    const notes = (p === 'pacific' || p === 'godzilla') ? [146, 220, 293, 440, 587, 880] : [392, 494, 587, 784, 988, 1175];
-    const wave = (p === 'metroid') ? 'sine' : ((p === 'pacific' || p === 'godzilla') ? 'sawtooth' : 'square');
-    notes.forEach((f, i) => this.tone(f, i * 0.085, 0.28, i >= 4 ? 'triangle' : wave, 0.12));
   }
 };
 
@@ -456,10 +367,18 @@ const QUEST_ZONES = [
 const QUEST_DOMAINS = [
   { id: 'study', icon: '📚', labelZh: '学习', labelEn: 'Study', color: '#7C3AED' },
   { id: 'housekeeping', icon: '🏠', labelZh: '家务', labelEn: 'Chores', color: '#0284C7' },
-  { id: 'health', icon: '💚', labelZh: '健康', labelEn: 'Health', color: '#059669' },
-  { id: 'extra', icon: '🎹', labelZh: '课外活动', labelEn: 'Activities', color: '#EA580C' }
+  { id: 'health', icon: '🍽️', labelZh: '吃饭', labelEn: 'Eating', color: '#059669' },
+  { id: 'active', icon: '🏃', labelZh: '作息运动', labelEn: 'Sleep & Sport', color: '#EA580C' }
 ];
 const RARITY_TO_STARS = { common: 1, rare: 2, epic: 3, legendary: 4 };
+// Until v57 there was 'extra' (activities), and 'health' also held sleep and tooth brushing
+const ACTIVE_WORDS = /睡|刷牙|牙|洗澡|运动|网球|跑步|游泳|球|锻炼|散步|骑车|sleep|\bbed|teeth|brush|shower|sport|tennis|\brun|swim|\bball|exercise|walk|bike/i;
+function upgradeTaskDomain(q) {
+  if (q.domain !== 'extra' && q.domain !== 'health') return;
+  const active = ACTIVE_WORDS.test(`${q.title || ''} ${q.titleEn || ''}`);
+  if (active) q.domain = 'active';
+  else if (q.domain === 'extra') q.domain = 'study';
+}
 function getTaskStars(q) { return Number(q.stars) || RARITY_TO_STARS[q.rarity] || 2; }
 function getZoneMeta(zId) {
   const z = QUEST_ZONES.find(x => x.id === zId) || QUEST_ZONES[3];
@@ -480,11 +399,11 @@ const DEFAULT_TASKS = [
   { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服挂衣橱', domain: 'housekeeping', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
   { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', rarity: 'rare', stars: 2, zone: 'dining_kitchen', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
   { id: 'HLT-MILK', icon: '🥛', titleEn: 'Finish Daily Bottle of Milk', title: '每天喝完一瓶奶', domain: 'health', rarity: 'rare', stars: 2, zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true },
-  { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时上床睡觉', domain: 'health', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
-  { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '悟空课', domain: 'extra', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'EXT-WUKONG-HW', icon: '📝', titleEn: 'WuKong After-Class Homework', title: '悟空课后作业', domain: 'extra', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Piano Lesson & Practice', title: '钢琴课 & 课后练习', domain: 'extra', rarity: 'rare', stars: 2, zone: 'tv_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Focused Tennis Practice', title: '认真打网球', domain: 'extra', rarity: 'rare', stars: 2, zone: 'school', zones: ['school', 'garden'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时上床睡觉', domain: 'active', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
+  { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '悟空课', domain: 'study', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'EXT-WUKONG-HW', icon: '📝', titleEn: 'WuKong After-Class Homework', title: '悟空课后作业', domain: 'study', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Piano Lesson & Practice', title: '钢琴课 & 课后练习', domain: 'study', rarity: 'rare', stars: 2, zone: 'tv_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Focused Tennis Practice', title: '认真打网球', domain: 'active', rarity: 'rare', stars: 2, zone: 'school', zones: ['school', 'garden'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
   { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: false, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
   { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
   { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '彻底整理小孩房', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'kid_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }

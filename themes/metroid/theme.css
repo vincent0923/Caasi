@@ -1,0 +1,91 @@
+[data-theme="metroid"] {
+  --bg-page: #12091C;
+  --bg-pattern: none;
+  --bg-size: 24px 24px;
+  --surface: #1E112E;
+  --surface-alt: #160B22;
+  --surface-gold: linear-gradient(135deg, #381812 0%, #241236 100%);
+  --border: #432566;
+  --border-bottom: #FF6B2B;
+  --gold-border: #FF8C1A;
+  --gold-bottom: #C2410C;
+  --ink: #F5EDFF;
+  --ink-muted: #B89DD6;
+  --accent-1: #FF5522;
+  --accent-1-dark: #B92B00;
+  --accent-2: #22E58A;
+  --accent-2-dark: #0FA660;
+  --accent-3: #39E554;
+  --accent-3-dark: #1E9E32;
+  --accent-gold: #FFAE1A;
+  --accent-gold-dark: #B86D00;
+  --accent-gold-ink: #291400;
+  --accent-purple: #C084FC;
+  --accent-purple-dark: #9333EA;
+  --radius-card: 14px;
+  --radius-btn: 10px;
+  --card-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+/* 5. METROID — Samus Chozo Scan-Visor Bioluminescent Holo UI */
+[data-theme="metroid"] .pop-card,
+[data-theme="metroid"] .finch-row {
+  border-radius: 16px 4px 16px 4px !important;
+  border: 1.5px solid rgba(34, 229, 138, 0.42) !important;
+  border-bottom: 3.5px solid #FF5522 !important;
+  background: #1D102E !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="metroid"] .pop-card-gold,
+[data-theme="metroid"] .finch-row-gold {
+  border-radius: 16px 4px 16px 4px !important;
+  border: 2px solid #FF8C1A !important;
+  border-bottom: 4px solid #C2410C !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="metroid"] .finch-stage {
+  border-radius: 18px 6px 18px 6px !important;
+  border: 2px solid #22E58A !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="metroid"] .btn-3d {
+  border-radius: 14px 3px 14px 3px !important;
+  border: 1.5px solid rgba(34, 229, 138, 0.5) !important;
+  border-bottom: 3.5px solid rgba(0, 0, 0, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+  letter-spacing: 0.03em;
+}
+[data-theme="metroid"] .btn-white {
+  background: #271540 !important;
+  color: #D8FFE8 !important;
+  border-color: rgba(34, 229, 138, 0.45) !important;
+}
+[data-theme="metroid"] .btn-green {
+  background: #18C978 !important;
+  color: #041F12 !important;
+}
+[data-theme="metroid"] .btn-blue {
+  background: #0EA5E9 !important;
+  color: #031524 !important;
+}
+[data-theme="metroid"] .btn-gold {
+  background: #F59E0B !important;
+  color: #210B00 !important;
+}
+[data-theme="metroid"] .btn-purple {
+  background: #E03E14 !important;
+  color: #FFFFFF !important;
+  border-color: #FFAE1A !important;
+}
+[data-theme="metroid"] .stage-pill {
+  border-radius: 14px 3px 14px 3px !important;
+  background: rgba(18, 9, 28, 0.9) !important;
+  color: #D8FFE8 !important;
+  border: 1.5px solid #22E58A !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="metroid"] #hud-points { color: #FFAE1A !important; }
+[data-theme="metroid"] .finch-check-btn { border-radius: 14px 3px 14px 3px !important; }
+[data-theme="metroid"] #mobile-bottom-nav {
+  background: #10071A !important;
+  border-top: 2px solid #22E58A !important;
+}

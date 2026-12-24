@@ -1,0 +1,93 @@
+[data-theme="rivals"] {
+  --bg-page: #0B0F19;
+  --bg-pattern: none;
+  --bg-size: 26px 26px;
+  --surface: #141B2D;
+  --surface-alt: #0E1422;
+  --surface-gold: linear-gradient(135deg, #271F10 0%, #171E30 100%);
+  --border: #263354;
+  --border-bottom: #00E5FF;
+  --gold-border: #FFB800;
+  --gold-bottom: #FF6B00;
+  --ink: #F8FAFC;
+  --ink-muted: #94A3B8;
+  --accent-1: #FF2A5F;
+  --accent-1-dark: #B80F3C;
+  --accent-2: #00E5FF;
+  --accent-2-dark: #0099B8;
+  --accent-3: #00F59B;
+  --accent-3-dark: #00A86B;
+  --accent-gold: #FFB800;
+  --accent-gold-dark: #C27800;
+  --accent-gold-ink: #1B1100;
+  --accent-purple: #A855F7;
+  --accent-purple-dark: #7E22CE;
+  --radius-card: 4px;
+  --radius-btn: 0px;
+  --card-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+/* 2. ROBLOX RIVALS — Competitive FPS Tactical Chamfered Esports HUD */
+[data-theme="rivals"] .pop-card,
+[data-theme="rivals"] .finch-row {
+  border-radius: 4px !important;
+  border: 1.5px solid rgba(0, 229, 255, 0.35) !important;
+  border-bottom: 3px solid #00E5FF !important;
+  background: #141B2D !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="rivals"] .pop-card-gold,
+[data-theme="rivals"] .finch-row-gold {
+  border-radius: 4px !important;
+  border: 1.5px solid rgba(255, 184, 0, 0.6) !important;
+  border-bottom: 3px solid #FFB800 !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="rivals"] .finch-stage {
+  border-radius: 6px !important;
+  border: 2px solid #00E5FF !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="rivals"] .btn-3d {
+  border-radius: 0 !important;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  border: none !important;
+  border-bottom: 3px solid rgba(0,0,0,0.45) !important;
+  letter-spacing: 0.06em;
+}
+[data-theme="rivals"] .btn-white {
+  background: #1B243B !important;
+  color: #E2F8FF !important;
+  box-shadow: inset 0 0 0 1.5px rgba(0, 229, 255, 0.45) !important;
+}
+[data-theme="rivals"] .btn-blue {
+  background: #00CBE6 !important;
+  color: #03131E !important;
+}
+[data-theme="rivals"] .btn-green {
+  background: #00D988 !important;
+  color: #031A11 !important;
+}
+[data-theme="rivals"] .btn-gold {
+  background: #FFB800 !important;
+  color: #1A0F00 !important;
+}
+[data-theme="rivals"] .btn-purple {
+  background: #E61E50 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="rivals"] .stage-pill {
+  border-radius: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background: rgba(11, 15, 25, 0.9) !important;
+  color: #00E5FF !important;
+  border: 1.5px solid #00E5FF !important;
+}
+[data-theme="rivals"] #hud-points { color: #FFB800 !important; }
+[data-theme="rivals"] .finch-check-btn {
+  border-radius: 0 !important;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-theme="rivals"] #mobile-bottom-nav {
+  background: #080C15 !important;
+  border-top: 2px solid #00E5FF !important;
+}

@@ -1,0 +1,75 @@
+{
+  "id": "metroid",
+  "name": "Metroid",
+  "shortEn": "Metroid",
+  "shortZh": "银河战士",
+  "emoji": "🛸",
+  "cost": 500,
+  "stageImg": "asset:watermarked_img_10858636635555935544",
+  "campImg": "asset:watermarked_img_10858636635555935544",
+  "taglineEn": "Deep space purple, Samus suit orange & visor green + sci-fi item jingle",
+  "taglineZh": "深空暗紫、萨姆斯装甲橘红与极光绿 + 科幻道具琶音",
+  "swatches": ["#12091C", "#FF5522", "#22E58A", "#C084FC"],
+  "confetti": ["#FF5522", "#22E58A", "#FFAE1A", "#C084FC"],
+  "coinChar": "✦",
+  "forms": [
+    {
+      "img": "asset:hero_metroid",
+      "nameEn": "Power Suit",
+      "nameZh": "基础能量装甲",
+      "gearEn": "Classic Arm Cannon",
+      "gearZh": "基础臂炮"
+    },
+    {
+      "img": "asset:hero_metroid_t2",
+      "nameEn": "Gravity Suit",
+      "nameZh": "紫金重力装甲",
+      "gearEn": "Multi-Plasma Cannon",
+      "gearZh": "多管等离子臂炮"
+    },
+    {
+      "img": "asset:hero_metroid_t3",
+      "nameEn": "Apex Dread Suit",
+      "nameZh": "终极生物装甲",
+      "gearEn": "Hyper-Beam + Wing Fins",
+      "gearZh": "超光束巨炮 + 翼状肩甲"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [860, 0, 0.07, "sine", 0.12, 1320]
+    ],
+    "coin": [
+      [587, 0, 0.16, "sine", 0.13],
+      [740, 0.065, 0.16, "sine", 0.13],
+      [880, 0.13, 0.16, "sine", 0.13],
+      [1174, 0.195, 0.16, "sine", 0.13],
+      [1480, 0.26, 0.16, "sine", 0.13]
+    ],
+    "fanfare": [
+      [392, 0, 0.15, "sine", 0.14],
+      [493, 0.075, 0.15, "sine", 0.14],
+      [587, 0.15, 0.15, "sine", 0.14],
+      [784, 0.225, 0.15, "sine", 0.14],
+      [987, 0.3, 0.15, "sine", 0.14],
+      [1174, 0.375, 0.45, "sine", 0.14]
+    ],
+    "redeem": [
+      [523, 0, 0.22, "sine", 0.14],
+      [659, 0.07, 0.22, "sine", 0.14],
+      [784, 0.14, 0.22, "sine", 0.14],
+      [1046, 0.21, 0.22, "sine", 0.14]
+    ],
+    "error": [
+      [260, 0, 0.14, "triangle", 0.12, 180]
+    ],
+    "evolve": [
+      [392, 0, 0.28, "sine", 0.12],
+      [494, 0.085, 0.28, "sine", 0.12],
+      [587, 0.17, 0.28, "sine", 0.12],
+      [784, 0.255, 0.28, "sine", 0.12],
+      [988, 0.34, 0.28, "triangle", 0.12],
+      [1175, 0.425, 0.28, "triangle", 0.12]
+    ]
+  }
+}

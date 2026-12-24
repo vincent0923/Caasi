@@ -1,0 +1,49 @@
+/* CHAD 3D: soft toy-like cards under a clear farm sky */
+@font-face { font-family: "Fredoka"; src: url("./fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+[data-theme="chad_poly"] {
+  --bg-page: #E9F6FF;
+  --bg-pattern: linear-gradient(135deg, rgba(255, 255, 255, 0.55) 25%, transparent 25%), linear-gradient(225deg, rgba(79, 180, 232, 0.07) 25%, transparent 25%), linear-gradient(315deg, rgba(255, 255, 255, 0.4) 25%, transparent 25%), linear-gradient(45deg, rgba(79, 180, 232, 0.05) 25%, transparent 25%);
+  --bg-size: 96px 96px;
+  --surface: #FFFFFF;
+  --surface-alt: #FFF4DE;
+  --surface-gold: linear-gradient(160deg, #FFF3C9 0%, #FFE08A 100%);
+  --border: #E6EEF5;
+  --border-bottom: #CFDDE8;
+  --gold-border: #FFC53A;
+  --gold-bottom: #E09A14;
+  --ink: #2F2A44;
+  --ink-muted: #66627C;
+  --accent-1: #D93A30;
+  --accent-1-dark: #A8261F;
+  --accent-2: #1C7DB6;
+  --accent-2-dark: #135C88;
+  --accent-3: #3A8A3C;
+  --accent-3-dark: #27652A;
+  --accent-gold: #FFC53A;
+  --accent-gold-dark: #935C00;
+  --accent-gold-ink: #3B2600;
+  --accent-purple: #7A5AC8;
+  --accent-purple-dark: #583E9C;
+  --radius-card: 24px;
+  --radius-btn: 16px;
+  --card-shadow: 0 8px 22px rgba(38, 84, 122, 0.12);
+  --font-main: "Fredoka", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+}
+[data-theme="chad_poly"] :is(.pop-card, .finch-row) { border: 0; box-shadow: 0 3px 0 #D3E2EC, 0 10px 22px rgba(38, 84, 122, 0.12); }
+[data-theme="chad_poly"] .finch-row { border-radius: 22px; }
+[data-theme="chad_poly"] :is(.pop-card-gold, .finch-row-gold) { border: 3px solid #FFC53A; box-shadow: 0 4px 0 #E09A14, 0 12px 24px rgba(147, 92, 0, 0.18); }
+[data-theme="chad_poly"] .finch-stage { border: 4px solid #FFFFFF; border-radius: 30px; box-shadow: 0 4px 0 #D3E2EC, 0 14px 30px rgba(38, 84, 122, 0.2); }
+[data-theme="chad_poly"] .stage-bg-nintendo { background-position: center 78%; }
+[data-theme="chad_poly"] #stage-hero-avatar { height: 10rem; }
+[data-theme="chad_poly"] #stage-hero-avatar img { transform-origin: 50% 100%; animation: chadPolyBreathe 2.6s ease-in-out infinite; }
+[data-theme="chad_poly"] .float-bob { animation: none; }
+[data-theme="chad_poly"] #stage-hero-btn .blur-\[2px\] { width: 6.5rem; height: 0.9rem; margin-top: -0.6rem; background: rgba(92, 60, 20, 0.32); filter: blur(4px); }
+[data-theme="chad_poly"] #stage-chest-btn .blur-\[2px\] { width: 4.5rem; background: rgba(92, 60, 20, 0.3); filter: blur(4px); }
+@keyframes chadPolyBreathe { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 50% { transform: scale(1.025, 0.97) rotate(-0.8deg); } }
+@media (prefers-reduced-motion: reduce) { [data-theme="chad_poly"] #stage-hero-avatar img { animation: none; } }
+[data-theme="chad_poly"] .btn-3d { border-width: 0 0 4px; border-style: solid; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 3px 8px rgba(38, 84, 122, 0.14); }
+[data-theme="chad_poly"] .btn-white { border: 0; border-bottom: 4px solid #CFDDE8; box-shadow: 0 0 0 1.5px #E1EBF3, 0 3px 8px rgba(38, 84, 122, 0.1); }
+[data-theme="chad_poly"] .stage-pill { background: rgba(255, 255, 255, 0.94); color: #2F2A44; border: 0; box-shadow: 0 4px 12px rgba(24, 66, 100, 0.2); }
+[data-theme="chad_poly"] #hero-speech-bubble { top: 0.25rem; left: 80%; transform: none; padding: 0.3rem 0.8rem; font-size: 0.95rem; border: 0; box-shadow: 0 4px 12px rgba(24, 66, 100, 0.22); }
+[data-theme="chad_poly"] #hud-points { color: #935C00; }
+[data-theme="chad_poly"] :is(nav[aria-label], #mobile-bottom-nav) { background: #FFFFFF !important; border-top: 0; border-radius: 26px 26px 0 0; box-shadow: 0 -6px 20px rgba(38, 84, 122, 0.12); }

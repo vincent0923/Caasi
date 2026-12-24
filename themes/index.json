@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "themes": [
+    {
+      "id": "chad_poly",
+      "rev": "4a56a36bd206"
+    },
+    {
+      "id": "chad",
+      "rev": "590b640bbe54"
+    },
+    {
+      "id": "nintendo",
+      "rev": "d897fd351930"
+    },
+    {
+      "id": "minecraft",
+      "rev": "b83b2401555e"
+    },
+    {
+      "id": "rivals",
+      "rev": "8b3f3539588d"
+    },
+    {
+      "id": "pacific",
+      "rev": "745c2ac3aff1"
+    },
+    {
+      "id": "godzilla",
+      "rev": "0da507b37ca4"
+    },
+    {
+      "id": "metroid",
+      "rev": "6b1864c0b348"
+    },
+    {
+      "id": "gundam",
+      "rev": "e2323daea43b"
+    }
+  ]
+}

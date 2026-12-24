@@ -1,0 +1,69 @@
+{
+  "id": "pacific",
+  "name": "Pacific Rim",
+  "shortEn": "Pacific Rim",
+  "shortZh": "环太平洋",
+  "emoji": "🤖",
+  "cost": 500,
+  "stageImg": "asset:watermarked_img_7481759137936318208",
+  "campImg": "asset:watermarked_img_7481759137936318208",
+  "taglineEn": "Deep-sea Jaeger steel & orange reactor + heavy mecha synth",
+  "taglineZh": "深海钢铁蓝与反应炉橘金 + 机甲神经同步重低音",
+  "swatches": ["#07131E", "#FF7A00", "#18C3E2", "#FFB020"],
+  "confetti": ["#FF7A00", "#18C3E2", "#FFB020", "#FFFFFF"],
+  "coinChar": "⚙",
+  "forms": [
+    {
+      "img": "asset:hero_pacific",
+      "nameEn": "Mark-I Prototype",
+      "nameZh": "一代原型机甲",
+      "gearEn": "Heavy Steel Fists",
+      "gearZh": "重钢拳甲"
+    },
+    {
+      "img": "asset:hero_pacific_t2",
+      "nameEn": "Mark-V Striker",
+      "nameZh": "五代突袭者",
+      "gearEn": "Sting-Blades + Missiles",
+      "gearZh": "双炽热腕刃 + 肩部导弹"
+    },
+    {
+      "img": "asset:hero_pacific_t3",
+      "nameEn": "Mark-VII Apex",
+      "nameZh": "七代巅峰机甲",
+      "gearEn": "Chain-Swords + Railcannons",
+      "gearZh": "熔岩链锯剑 + 双磁轨炮"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [180, 0, 0.09, "sawtooth", 0.12, 130]
+    ],
+    "coin": [
+      [110, 0, 0.28, "sawtooth", 0.15, 85],
+      [440, 0.08, 0.16, "triangle", 0.12],
+      [660, 0.15, 0.16, "triangle", 0.12],
+      [880, 0.22, 0.16, "triangle", 0.12]
+    ],
+    "fanfare": [
+      [146, 0, 0.15, "sawtooth", 0.14],
+      [220, 0.075, 0.15, "sawtooth", 0.14],
+      [293, 0.15, 0.15, "sawtooth", 0.14],
+      [440, 0.225, 0.15, "sawtooth", 0.14],
+      [587, 0.3, 0.15, "sawtooth", 0.14],
+      [880, 0.375, 0.45, "sawtooth", 0.14]
+    ],
+    "redeem": [
+      [180, 0, 0.25, "sawtooth", 0.14, 720],
+      [720, 0.22, 0.18, "triangle", 0.13]
+    ],
+    "evolve": [
+      [146, 0, 0.28, "sawtooth", 0.12],
+      [220, 0.085, 0.28, "sawtooth", 0.12],
+      [293, 0.17, 0.28, "sawtooth", 0.12],
+      [440, 0.255, 0.28, "sawtooth", 0.12],
+      [587, 0.34, 0.28, "triangle", 0.12],
+      [880, 0.425, 0.28, "triangle", 0.12]
+    ]
+  }
+}

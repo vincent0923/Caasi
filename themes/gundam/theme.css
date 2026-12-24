@@ -1,0 +1,97 @@
+[data-theme="gundam"] {
+  --bg-page: #F2F5FA;
+  --bg-pattern: linear-gradient(90deg, rgba(29, 78, 216, 0.05) 1px, transparent 1px), linear-gradient(rgba(29, 78, 216, 0.05) 1px, transparent 1px);
+  --bg-size: 28px 28px;
+  --surface: #FFFFFF;
+  --surface-alt: #EBF0F8;
+  --surface-gold: linear-gradient(180deg, #FFFDF0 0%, #FEF3C7 100%);
+  --border: #CBD5E1;
+  --border-bottom: #1D4ED8;
+  --gold-border: #FACC15;
+  --gold-bottom: #CA8A04;
+  --ink: #0F172A;
+  --ink-muted: #475569;
+  --accent-1: #DC2626;
+  --accent-1-dark: #991B1B;
+  --accent-2: #1D4ED8;
+  --accent-2-dark: #1E3A8A;
+  --accent-3: #059669;
+  --accent-3-dark: #047857;
+  --accent-gold: #FACC15;
+  --accent-gold-dark: #CA8A04;
+  --accent-gold-ink: #3B2700;
+  --accent-purple: #2563EB;
+  --accent-purple-dark: #1E40AF;
+  --radius-card: 4px;
+  --radius-btn: 0px;
+  --card-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+}
+/* 6. GUNDAM — EFSF RX-78 White Base Mechanical Armor Plate UI */
+[data-theme="gundam"] .pop-card,
+[data-theme="gundam"] .finch-row {
+  border-radius: 3px !important;
+  border: 2px solid #94A3B8 !important;
+  border-left: 5px solid #1D4ED8 !important;
+  border-bottom: 4px solid #1E3A8A !important;
+  background: #FFFFFF !important;
+  box-shadow: 3px 3px 0 rgba(30, 58, 138, 0.22) !important;
+}
+[data-theme="gundam"] .pop-card-gold,
+[data-theme="gundam"] .finch-row-gold {
+  border-radius: 3px !important;
+  border: 2px solid #EAB308 !important;
+  border-left: 5px solid #DC2626 !important;
+  border-bottom: 4px solid #CA8A04 !important;
+  box-shadow: 3px 3px 0 rgba(202, 138, 4, 0.25) !important;
+}
+[data-theme="gundam"] .finch-stage {
+  border-radius: 4px !important;
+  border: 2.5px solid #1D4ED8 !important;
+  border-bottom: 5px solid #DC2626 !important;
+  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.16) !important;
+}
+[data-theme="gundam"] .btn-3d {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  border: none !important;
+  border-bottom: 3.5px solid rgba(15, 23, 42, 0.35) !important;
+  letter-spacing: 0.05em;
+}
+[data-theme="gundam"] .btn-white {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  box-shadow: inset 0 0 0 1.5px #1D4ED8 !important;
+}
+[data-theme="gundam"] .btn-blue {
+  background: #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="gundam"] .btn-red,
+[data-theme="gundam"] .btn-purple {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="gundam"] .btn-gold {
+  background: #FACC15 !important;
+  color: #1E1500 !important;
+}
+[data-theme="gundam"] .btn-green {
+  background: #059669 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="gundam"] .stage-pill {
+  border-radius: 2px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #0F172A !important;
+  border: 2px solid #1D4ED8 !important;
+  box-shadow: 3px 3px 0 #1E3A8A !important;
+}
+[data-theme="gundam"] #hud-points { color: #DC2626 !important; }
+[data-theme="gundam"] .finch-check-btn {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+[data-theme="gundam"] #mobile-bottom-nav {
+  background: #FFFFFF !important;
+  border-top: 3px solid #1D4ED8 !important;
+}

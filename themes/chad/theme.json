@@ -1,0 +1,106 @@
+{
+  "id": "chad",
+  "name": "Pixel Chad",
+  "shortEn": "Pixel Chad",
+  "shortZh": "像素 Chad",
+  "emoji": "🐔",
+  "cost": 0,
+  "stageImg": "farm.png",
+  "chestImg": "nest.png",
+  "free": true,
+  "aura": false,
+  "growEn": "CHAD GREW UP!",
+  "growZh": "Chad 长大了！",
+  "taglineEn": "Hand-drawn by our kid, in original pixel art",
+  "taglineZh": "孩子亲手画的角色，原创像素风",
+  "swatches": ["#FBF1D9", "#FFC23C", "#E8483C", "#5CB0DC"],
+  "confetti": ["#E8483C", "#FFC23C", "#5CB0DC", "#5FAE46", "#FFFDF4"],
+  "coinChar": "●",
+  "phrasesEn": ["Bok bok!", "I'm Chad!", "Cluck yeah!", "Let's egg-splore!", "Egg-cellent!"],
+  "phrasesZh": ["咯咯哒！", "我是 Chad！", "咯咯，出发！", "蛋定，能赢！", "太蛋了不起了！"],
+  "forms": [
+    {
+      "level": 0,
+      "img": "chad-1.png",
+      "nameEn": "Cool Egg",
+      "nameZh": "墨镜蛋",
+      "gearEn": "Hatched with shades on",
+      "gearZh": "还没出壳就很酷"
+    },
+    {
+      "level": 3,
+      "img": "chad-2.png",
+      "nameEn": "Noodle Chad",
+      "nameZh": "面条 Chad",
+      "gearEn": "All neck, no worries",
+      "gearZh": "只长脖子，不长烦恼"
+    },
+    {
+      "level": 6,
+      "img": "chad-3.png",
+      "nameEn": "Puff Chad",
+      "nameZh": "圆滚滚 Chad",
+      "gearEn": "Big eyes, big snacks",
+      "gearZh": "眼睛大，胃口更大"
+    },
+    {
+      "level": 10,
+      "img": "chad-4.png",
+      "nameEn": "Bucket Chad",
+      "nameZh": "桶里 Chad",
+      "gearEn": "Best hiding spot ever",
+      "gearZh": "最棒的藏身处"
+    },
+    {
+      "level": 15,
+      "img": "chad-5.png",
+      "nameEn": "Tall Chad",
+      "nameZh": "高个 Chad",
+      "gearEn": "First black tail feathers",
+      "gearZh": "长出第一把黑尾巴"
+    },
+    {
+      "level": 20,
+      "img": "chad-6.png",
+      "nameEn": "Turbo Chad",
+      "nameZh": "飞毛腿 Chad",
+      "gearEn": "Too fast to catch",
+      "gearZh": "谁也追不上"
+    },
+    {
+      "level": 30,
+      "img": "chad-7.png",
+      "nameEn": "Party Chad",
+      "nameZh": "派对 Chad",
+      "gearEn": "Every quest is a party",
+      "gearZh": "每个任务都是派对"
+    },
+    {
+      "level": 40,
+      "img": "chad-8.png",
+      "nameEn": "Santa Chad",
+      "nameZh": "圣诞 Chad",
+      "gearEn": "Delivers eggs, not presents",
+      "gearZh": "不送礼物，送鸡蛋"
+    },
+    {
+      "level": 50,
+      "img": "chad-9.png",
+      "nameEn": "King Chad",
+      "nameZh": "Chad 国王",
+      "gearEn": "Ruler of the roost",
+      "gearZh": "整个鸡窝都归他管"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [900, 0, 0.05, "square", 0.06, 1350]
+    ],
+    "coin": [
+      [520, 0, 0.07, "square", 0.07, 380],
+      [520, 0.13, 0.07, "square", 0.07, 380],
+      [520, 0.26, 0.07, "square", 0.07, 380],
+      [560, 0.36, 0.2, "square", 0.08, 1150]
+    ]
+  }
+}

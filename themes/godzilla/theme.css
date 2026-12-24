@@ -1,0 +1,93 @@
+[data-theme="godzilla"] {
+  --bg-page: #090A0F;
+  --bg-pattern: none;
+  --bg-size: 100% 100%;
+  --surface: #141824;
+  --surface-alt: #0E111A;
+  --surface-gold: linear-gradient(135deg, #10253F 0%, #1C1635 100%);
+  --border: #253454;
+  --border-bottom: #00B4FF;
+  --gold-border: #38D6FF;
+  --gold-bottom: #0284C7;
+  --ink: #EEF6FF;
+  --ink-muted: #8DA4C7;
+  --accent-1: #00B4FF;
+  --accent-1-dark: #0077B6;
+  --accent-2: #38D6FF;
+  --accent-2-dark: #0284C7;
+  --accent-3: #2DD4BF;
+  --accent-3-dark: #0D9488;
+  --accent-gold: #38D6FF;
+  --accent-gold-dark: #0077B6;
+  --accent-gold-ink: #031526;
+  --accent-purple: #8B5CF6;
+  --accent-purple-dark: #6D28D9;
+  --radius-card: 10px;
+  --radius-btn: 8px;
+  --card-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+/* 4. GODZILLA — Monarch Obsidian Shard & Atomic Plasma Glow */
+[data-theme="godzilla"] .pop-card,
+[data-theme="godzilla"] .finch-row {
+  border-radius: 3px 14px 3px 14px !important;
+  border: 1.5px solid #26406E !important;
+  border-bottom: 4px solid #00B4FF !important;
+  background: #131826 !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="godzilla"] .pop-card-gold,
+[data-theme="godzilla"] .finch-row-gold {
+  border-radius: 3px 14px 3px 14px !important;
+  border: 2px solid #38D6FF !important;
+  border-bottom: 4px solid #8B5CF6 !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="godzilla"] .finch-stage {
+  border-radius: 6px 18px 6px 18px !important;
+  border: 2px solid #00B4FF !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="godzilla"] .btn-3d {
+  border-radius: 3px 12px 3px 12px !important;
+  border: 1.5px solid rgba(56, 214, 255, 0.55) !important;
+  border-bottom: 3.5px solid #005C99 !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+  letter-spacing: 0.04em;
+}
+[data-theme="godzilla"] .btn-white {
+  background: #182238 !important;
+  color: #E0F2FE !important;
+  border-color: #2A4B7C !important;
+}
+[data-theme="godzilla"] .btn-blue {
+  background: #009BE0 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="godzilla"] .btn-green {
+  background: #14B8A6 !important;
+  color: #031B1A !important;
+}
+[data-theme="godzilla"] .btn-gold {
+  background: #0284C7 !important;
+  color: #FFFFFF !important;
+  border-bottom-color: #4C1D95 !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="godzilla"] .btn-purple {
+  background: #6D28D9 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="godzilla"] .stage-pill {
+  border-radius: 3px 12px 3px 12px !important;
+  background: rgba(9, 12, 20, 0.9) !important;
+  color: #E0F7FF !important;
+  border: 1.5px solid #38D6FF !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="godzilla"] #hud-points { color: #38D6FF !important; }
+[data-theme="godzilla"] .finch-check-btn { border-radius: 3px 12px 3px 12px !important; }
+[data-theme="godzilla"] #mobile-bottom-nav {
+  background: #07090F !important;
+  border-top: 2px solid #00B4FF !important;
+}

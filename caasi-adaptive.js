@@ -559,7 +559,7 @@
             </button>
           </div>
         </div>
-        <p class="text-xs text-muted">${lang === 'en' ? '🔁 Always on for health tasks: 2nd time in a day pays half, 3rd and later a quarter. Each recent day it was done takes off 5% (up to 30%).' : '🔁 健康类任务一直自动递减：同一任务当天第 2 次半价，第 3 次起 1/4；最近 6 天每做过一天再少 5%（最多少 30%）。'}</p>
+        <p class="text-xs text-muted">${lang === 'en' ? '🔁 Always on for health tasks: 2nd time in a day pays half, 3rd and later a quarter. Each recent day it was done takes off 5% (up to 30%).' : '🔁 吃饭类任务一直自动递减：同一任务当天第 2 次半价，第 3 次起 1/4；最近 6 天每做过一天再少 5%（最多少 30%）。'}</p>
       </div>
     `;
   }

@@ -2,6 +2,17 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v58 (2026-12-24)
+- **Themes are separate from the app.** Every theme is now data in `themes/<id>/` (texts, colours, sounds, images). The app checks for changes on start, when it comes to the front and every 10 minutes, so a new or changed theme arrives without an app update. Broken themes are skipped; downloaded themes work offline.
+- **New theme: Chad 3D**, low-poly models of the kid's nine drawings, with a farm and a golden egg. It is a free gift in the chest.
+- Pixel Chad stays as a free theme. Themes, picks and points are unchanged.
+- **Chad 3D moves.** He strolls, pecks, runs laps and is looked after by Farmer Joe, who feeds, waters and pets him.
+- **The keeper reacts to important tasks.** Kind farmer → hungry, apron on → evil cook who chases Chad. The longer important tasks are neglected, the closer he gets. After about three weeks he catches Chad (a cage, nothing violent) and it costs 100 C a day until one good day of tasks frees him. Parents choose the categories, single tasks (⚠️), the pace and the cost, and can pause it.
+- **Four task categories**: Study (also Wukong and piano), Chores, Eating, Sleep & Sport. Existing tasks are sorted once by a parent device; prices do not change. The repeat discount now only covers Eating.
+- AI import/export knows `critical`.
+- Parent screens always use their own design, whichever theme the kid picked.
+- Tools: `tools/themes.mjs` (build and check), `tools/theme-art/` (art generators).
+
 ## v57 (2026-12-24)
 - **Chad is a gift in the chest**: the kid opens the chest, claims him for free, and the theme is applied at once. Kids who already use Chad keep him.
 - **Health tasks pay less when repeated**, so meals cannot be farmed. The 2nd time in a day pays half, the 3rd and later a quarter. Each of the last 6 days a task was done takes off another 5% (up to 30%). Counted per task; rejected requests and parent awards do not count. The kid sees the reason, and parents keep seeing the full price.

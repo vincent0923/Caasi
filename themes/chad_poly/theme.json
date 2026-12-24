@@ -1,0 +1,195 @@
+{
+  "id": "chad_poly",
+  "name": "Chad the Chicken 3D",
+  "shortEn": "Chad 3D",
+  "shortZh": "立体 Chad",
+  "emoji": "🐥",
+  "cost": 0,
+  "stageImg": "farm.webp",
+  "chestImg": "nest.webp",
+  "aura": false,
+  "growEn": "CHAD GREW UP!",
+  "growZh": "Chad 长大了！",
+  "taglineEn": "Our kid's drawings as low-poly 3D models",
+  "taglineZh": "孩子的画变成低多边形 3D 模型",
+  "swatches": ["#E9F6FF", "#FFC53A", "#F0493E", "#4FB4E8"],
+  "confetti": ["#F0493E", "#FFC53A", "#4FB4E8", "#7CC65A", "#FFFFFF"],
+  "coinChar": "●",
+  "phrasesEn": ["Bok bok!", "I'm Chad!", "Cluck yeah!", "Let's egg-splore!", "Egg-cellent!"],
+  "phrasesZh": ["咯咯哒！", "我是 Chad！", "咯咯，出发！", "蛋定，能赢！", "太蛋了不起了！"],
+  "forms": [
+    {
+      "level": 0,
+      "img": "form-1.webp",
+      "nameEn": "Cool Egg",
+      "nameZh": "墨镜蛋",
+      "gearEn": "Hatched with shades on",
+      "gearZh": "还没出壳就很酷",
+      "move": "move-1.webp"
+    },
+    {
+      "level": 3,
+      "img": "form-2.webp",
+      "nameEn": "Noodle Chad",
+      "nameZh": "面条 Chad",
+      "gearEn": "All neck, no worries",
+      "gearZh": "只长脖子，不长烦恼",
+      "move": "move-2.webp"
+    },
+    {
+      "level": 6,
+      "img": "form-3.webp",
+      "nameEn": "Puff Chad",
+      "nameZh": "圆滚滚 Chad",
+      "gearEn": "Big eyes, big snacks",
+      "gearZh": "眼睛大，胃口更大",
+      "move": "move-3.webp"
+    },
+    {
+      "level": 10,
+      "img": "form-4.webp",
+      "nameEn": "Bucket Chad",
+      "nameZh": "桶里 Chad",
+      "gearEn": "Best hiding spot ever",
+      "gearZh": "最棒的藏身处",
+      "move": "move-4.webp"
+    },
+    {
+      "level": 15,
+      "img": "form-5.webp",
+      "nameEn": "Tall Chad",
+      "nameZh": "高个 Chad",
+      "gearEn": "First black tail feathers",
+      "gearZh": "长出第一把黑尾巴",
+      "move": "move-5.webp"
+    },
+    {
+      "level": 20,
+      "img": "form-6.webp",
+      "nameEn": "Turbo Chad",
+      "nameZh": "飞毛腿 Chad",
+      "gearEn": "Too fast to catch",
+      "gearZh": "谁也追不上",
+      "move": "move-6.webp"
+    },
+    {
+      "level": 30,
+      "img": "form-7.webp",
+      "nameEn": "Party Chad",
+      "nameZh": "派对 Chad",
+      "gearEn": "Every quest is a party",
+      "gearZh": "每个任务都是派对",
+      "move": "move-7.webp"
+    },
+    {
+      "level": 40,
+      "img": "form-8.webp",
+      "nameEn": "Santa Chad",
+      "nameZh": "圣诞 Chad",
+      "gearEn": "Delivers eggs, not presents",
+      "gearZh": "不送礼物，送鸡蛋",
+      "move": "move-8.webp"
+    },
+    {
+      "level": 50,
+      "img": "form-9.webp",
+      "nameEn": "King Chad",
+      "nameZh": "Chad 国王",
+      "gearEn": "Ruler of the roost",
+      "gearZh": "整个鸡窝都归他管",
+      "move": "move-9.webp"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [900, 0, 0.05, "square", 0.06, 1350]
+    ],
+    "coin": [
+      [520, 0, 0.07, "square", 0.07, 380],
+      [520, 0.13, 0.07, "square", 0.07, 380],
+      [520, 0.26, 0.07, "square", 0.07, 380],
+      [560, 0.36, 0.2, "square", 0.08, 1150]
+    ]
+  },
+  "gift": {
+    "bannerEn": "A free gift is in your chest!",
+    "bannerZh": "宝箱里有一份免费礼物！",
+    "teaserEn": "Somebody is going cluck cluck in there...",
+    "teaserZh": "里面传来咯咯咯的声音……",
+    "noteEn": "Your drawings came to life in 3D! Chad grows up as you level up.",
+    "noteZh": "你的画变成立体的啦！你升级，Chad 也会长大。",
+    "claimEn": "🐥 CLAIM & PLAY!",
+    "claimZh": "🐥 领取，马上换上！",
+    "cheer": "🐥 BOK BOK!"
+  },
+  "scene": {
+    "heroFrames": {
+      "walk": [0, 6],
+      "eat": [6, 3],
+      "happy": [9, 2]
+    },
+    "cage": "cage.webp",
+    "props": {
+      "img": "props.webp",
+      "names": ["grain", "water", "worm"]
+    },
+    "keeper": {
+      "stages": [
+        {
+          "img": "keeper-1.webp",
+          "portrait": "keeper-1-still.webp",
+          "frames": {
+            "walk": [0, 6],
+            "idle": [6, 2],
+            "feed": [8, 3],
+            "water": [11, 2],
+            "pet": [13, 3]
+          },
+          "nameEn": "Farmer Joe",
+          "nameZh": "农场主阿乔",
+          "sayEn": "Chad is happy and so am I! Next you could do {tasks}.",
+          "sayZh": "Chad 很开心，我也很开心！接下来可以做{tasks}。",
+          "linesEn": ["Good boy, Chad!", "Yummy, right?", "Eat up, little one!"],
+          "linesZh": ["Chad 真乖！", "好吃吧？", "多吃点，小家伙！"]
+        },
+        {
+          "img": "keeper-2.webp",
+          "portrait": "keeper-2-still.webp",
+          "frames": {
+            "walk": [0, 6],
+            "idle": [6, 2],
+            "drink": [8, 3],
+            "talk": [11, 2]
+          },
+          "nameEn": "Hungry Joe",
+          "nameZh": "饿肚子的阿乔",
+          "sayEn": "My tummy is rumbling... You haven't done {tasks} lately. Do it and I'll be nice again.",
+          "sayZh": "我的肚子咕咕叫……你最近没做{tasks}。做了我就变回好人。",
+          "linesEn": ["So hungry...", "Hmm... chicken...", "Is it dinner time yet?"],
+          "linesZh": ["好饿啊……", "嗯……鸡……", "开饭了没有？"]
+        },
+        {
+          "img": "keeper-3.webp",
+          "portrait": "keeper-3-still.webp",
+          "frames": {
+            "walk": [0, 6],
+            "idle": [6, 2],
+            "gloat": [8, 2]
+          },
+          "nameEn": "Chef Joe",
+          "nameZh": "邪恶大厨阿乔",
+          "sayEn": "Fried chicken time! You haven't done {tasks}. Do it and I'll back off!",
+          "sayZh": "炸鸡时间到！你一直没做{tasks}。做了我就退后！",
+          "linesEn": ["Come here, Chad!", "Dinner is running away!", "I will get you!"],
+          "linesZh": ["Chad，别跑！", "我的晚餐跑啦！", "我来抓你啦！"]
+        }
+      ],
+      "caught": {
+        "sayEn": "Ha ha, I got Chad! Do {tasks} and I will open the cage.",
+        "sayZh": "哈哈，抓到 Chad 啦！完成{tasks}，我就把笼子打开。",
+        "linesEn": ["Got you, Chad!", "He is mine now!", "Who will open the cage?"],
+        "linesZh": ["抓到你啦！", "现在归我啦！", "谁来打开笼子呢？"]
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+[data-theme="pacific"] {
+  --bg-page: #07131E;
+  --bg-pattern: linear-gradient(rgba(24, 195, 226, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(24, 195, 226, 0.06) 1px, transparent 1px);
+  --bg-size: 32px 32px;
+  --surface: #0D2033;
+  --surface-alt: #091726;
+  --surface-gold: linear-gradient(135deg, #2B1A08 0%, #102438 100%);
+  --border: #1D4363;
+  --border-bottom: #FF7A00;
+  --gold-border: #FF9500;
+  --gold-bottom: #B85600;
+  --ink: #E6F4FF;
+  --ink-muted: #8AB4D4;
+  --accent-1: #FF7A00;
+  --accent-1-dark: #B85200;
+  --accent-2: #18C3E2;
+  --accent-2-dark: #0B8299;
+  --accent-3: #22D3A6;
+  --accent-3-dark: #118E70;
+  --accent-gold: #FFB020;
+  --accent-gold-dark: #B56E00;
+  --accent-gold-ink: #241200;
+  --accent-purple: #38BDF8;
+  --accent-purple-dark: #0284C7;
+  --radius-card: 4px;
+  --radius-btn: 0px;
+  --card-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+/* 3. PACIFIC RIM — PPDC Jaeger Mecha Cockpit Armor Plates */
+[data-theme="pacific"] .pop-card,
+[data-theme="pacific"] .finch-row {
+  border-radius: 4px !important;
+  border: 2px solid #1E496E !important;
+  border-top: 2px solid #18C3E2 !important;
+  border-bottom: 4px solid #FF7A00 !important;
+  background: #0D2033 !important;
+  box-shadow: inset 0 1px 0 rgba(24, 195, 226, 0.25), 0 6px 18px rgba(0, 0, 0, 0.4) !important;
+}
+[data-theme="pacific"] .pop-card-gold,
+[data-theme="pacific"] .finch-row-gold {
+  border-radius: 4px !important;
+  border: 2px solid #FF9500 !important;
+  border-bottom: 4px solid #B85200 !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+[data-theme="pacific"] .finch-stage {
+  border-radius: 6px !important;
+  border: 2.5px solid #18C3E2 !important;
+  border-bottom: 5px solid #FF7A00 !important;
+}
+[data-theme="pacific"] .btn-3d {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  border: none !important;
+  border-bottom: 3px solid rgba(0, 0, 0, 0.5) !important;
+  letter-spacing: 0.05em;
+}
+[data-theme="pacific"] .btn-white {
+  background: #122B42 !important;
+  color: #D9F2FF !important;
+  box-shadow: inset 0 0 0 1.5px #18C3E2 !important;
+}
+[data-theme="pacific"] .btn-blue {
+  background: #14B5D4 !important;
+  color: #031521 !important;
+}
+[data-theme="pacific"] .btn-green {
+  background: #18B890 !important;
+  color: #021A14 !important;
+}
+[data-theme="pacific"] .btn-gold {
+  background: #F59E0B !important;
+  color: #1F0D00 !important;
+}
+[data-theme="pacific"] .btn-purple {
+  background: #E06800 !important;
+  color: #FFFFFF !important;
+}
+[data-theme="pacific"] .stage-pill {
+  border-radius: 3px !important;
+  background: rgba(7, 19, 30, 0.9) !important;
+  color: #E6F4FF !important;
+  border: 1.5px solid #18C3E2 !important;
+}
+[data-theme="pacific"] #hud-points { color: #FFB020 !important; }
+[data-theme="pacific"] .finch-check-btn {
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+[data-theme="pacific"] #mobile-bottom-nav {
+  background: #06101A !important;
+  border-top: 2.5px solid #FF7A00 !important;
+}

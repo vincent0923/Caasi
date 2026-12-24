@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkThemes } from './themes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -60,6 +61,7 @@ function check() {
   for (const f of readdirSync(root).filter((x) => x.endsWith('.webmanifest'))) {
     try { JSON.parse(read(f)); } catch (e) { errors.push(`${f}: ${e.message}`); }
   }
+  errors.push(...checkThemes().map((e) => `themes/${e}`));
   if (!read('CHANGELOG.md').includes(`## v${version} `)) errors.push(`CHANGELOG.md: no entry for v${version}`);
 
   if (errors.length) { console.error(errors.map((e) => `✗ ${e}`).join('\n')); process.exit(1); }

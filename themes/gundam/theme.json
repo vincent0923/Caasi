@@ -1,0 +1,70 @@
+{
+  "id": "gundam",
+  "name": "Gundam",
+  "shortEn": "Gundam",
+  "shortZh": "高达",
+  "emoji": "🛡️",
+  "cost": 500,
+  "stageImg": "asset:watermarked_img_11440343442033198700",
+  "campImg": "asset:watermarked_img_11440343442033198700",
+  "taglineEn": "White armor hangar tricolors + beam saber & Newtype flash SFX",
+  "taglineZh": "机库白甲三原色精密线条 + 光束军刀与新人类闪光音",
+  "swatches": ["#FFFFFF", "#1D4ED8", "#DC2626", "#FACC15"],
+  "confetti": ["#1D4ED8", "#DC2626", "#FACC15", "#38BDF8"],
+  "coinChar": "V",
+  "forms": [
+    {
+      "img": "asset:hero_gundam",
+      "nameEn": "RX-78 Classic",
+      "nameZh": "元祖 RX-78",
+      "gearEn": "Classic Beam Saber",
+      "gearZh": "经典光束军刀"
+    },
+    {
+      "img": "asset:hero_gundam_t2",
+      "nameEn": "Freedom Wing",
+      "nameZh": "自由飞翼形态",
+      "gearEn": "Rail-Wings + Plasma Cannons",
+      "gearZh": "全展开飞翼 + 双肩炮"
+    },
+    {
+      "img": "asset:hero_gundam_t3",
+      "nameEn": "Unicorn Destroy Mode",
+      "nameZh": "独角兽·毁灭模式",
+      "gearEn": "Psycho-Frame + Shield Funnels",
+      "gearZh": "精神感应骨架 + 浮游盾"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [920, 0, 0.06, "triangle", 0.12, 1480]
+    ],
+    "submit": [
+      [540, 0, 0.16, "sawtooth", 0.1, 1320],
+      [1560, 0.12, 0.14, "triangle", 0.13]
+    ],
+    "coin": [
+      [480, 0, 0.22, "sawtooth", 0.11, 1420],
+      [1046, 0.1, 0.18, "triangle", 0.13],
+      [1318, 0.16, 0.18, "triangle", 0.13],
+      [1760, 0.22, 0.18, "triangle", 0.13]
+    ],
+    "fanfare": [
+      [523, 0, 0.15, "triangle", 0.14],
+      [659, 0.075, 0.15, "triangle", 0.14],
+      [784, 0.15, 0.15, "triangle", 0.14],
+      [1174, 0.225, 0.15, "triangle", 0.14],
+      [1318, 0.3, 0.15, "triangle", 0.14],
+      [1568, 0.375, 0.45, "triangle", 0.14]
+    ],
+    "redeem": [
+      [660, 0, 0.18, "triangle", 0.13],
+      [990, 0.065, 0.18, "triangle", 0.13],
+      [1320, 0.13, 0.18, "triangle", 0.13]
+    ],
+    "error": [
+      [310, 0, 0.1, "square", 0.1],
+      [220, 0.11, 0.16, "square", 0.1]
+    ]
+  }
+}

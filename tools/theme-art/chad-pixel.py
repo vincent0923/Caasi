@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Draws the "Chad the Chicken" theme art into chad/. Needs Pillow and numpy; not used by the app itself.
+"""Draws the "Chad the Chicken" theme art into themes/chad/. Needs Pillow and numpy; not used by the app itself.
 
 Every shape is original pixel art based on a child's pen drawings. Edit the numbers and run:
-    python3 tools/chad-art.py
+    python3 tools/theme-art/chad-pixel.py
 """
 import os
 import numpy as np
 from PIL import Image, ImageDraw
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'chad')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+OUT = os.path.join(ROOT, 'themes', 'chad')
+ICONS = os.path.join(ROOT, 'chad')
 W, H, SCALE = 60, 64, 6
 FLOOR = 61
 INK = (43, 30, 24)
@@ -360,7 +362,7 @@ def main():
         frames[0].save(os.path.join(OUT, f'chad-{i}.png'), save_all=True, append_images=frames[1:], duration=[620, 620, 620, 140], loop=0, optimize=True)
     for name, bg, stripe in (('icon', YELLOW, YELLOW2), ('icon-parent', (92, 160, 236), (58, 118, 206))):
         for scale in (6, 16):
-            to_image(icon(bg, stripe), scale).convert('RGB').save(os.path.join(OUT, f'{name}-{32 * scale}.png'), optimize=True)
+            to_image(icon(bg, stripe), scale).convert('RGB').save(os.path.join(ICONS, f'{name}-{32 * scale}.png'), optimize=True)
     to_image(nest()).save(os.path.join(OUT, 'nest.png'), optimize=True)
     to_image(farm(), 5).convert('P', palette=Image.ADAPTIVE, colors=64).save(os.path.join(OUT, 'farm.png'), optimize=True)
 

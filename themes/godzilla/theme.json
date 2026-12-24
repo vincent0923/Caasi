@@ -1,0 +1,74 @@
+{
+  "id": "godzilla",
+  "name": "Godzilla",
+  "shortEn": "Godzilla",
+  "shortZh": "哥斯拉",
+  "emoji": "🦖",
+  "cost": 500,
+  "stageImg": "asset:watermarked_img_4270185984016572734",
+  "campImg": "asset:watermarked_img_4270185984016572734",
+  "taglineEn": "Obsidian Kaiju & atomic blue plasma + earth-shaking roar",
+  "taglineZh": "黑曜怪兽底色与原子吐息电浆蓝 + 震地咆哮爆裂音",
+  "swatches": ["#090A0F", "#00B4FF", "#38D6FF", "#8B5CF6"],
+  "confetti": ["#00B4FF", "#38D6FF", "#8B5CF6", "#E0F7FF"],
+  "coinChar": "☢",
+  "forms": [
+    {
+      "img": "asset:hero_godzilla",
+      "nameEn": "Awakened Kaiju",
+      "nameZh": "觉醒怪兽",
+      "gearEn": "Obsidian Scales",
+      "gearZh": "黑曜重鳞"
+    },
+    {
+      "img": "asset:hero_godzilla_t2",
+      "nameEn": "Atomic Surge",
+      "nameZh": "原子充能形态",
+      "gearEn": "Blue Atomic Dorsal Fins",
+      "gearZh": "电浆蓝晶背鳍"
+    },
+    {
+      "img": "asset:hero_godzilla_t3",
+      "nameEn": "Burning Thermonuclear",
+      "nameZh": "红莲核爆形态",
+      "gearEn": "Molten Lava Core",
+      "gearZh": "红莲熔岩核心"
+    }
+  ],
+  "sounds": {
+    "tap": [
+      [110, 0, 0.11, "sawtooth", 0.14, 75]
+    ],
+    "submit": [
+      [120, 0, 0.18, "sawtooth", 0.15, 240],
+      [680, 0.12, 0.18, "sine", 0.12, 1100]
+    ],
+    "coin": [
+      [95, 0, 0.35, "sawtooth", 0.16, 55],
+      [420, 0.06, 0.28, "sine", 0.14, 1580]
+    ],
+    "fanfare": [
+      [110, 0, 0.15, "sawtooth", 0.14],
+      [165, 0.075, 0.15, "sawtooth", 0.14],
+      [220, 0.15, 0.15, "sawtooth", 0.14],
+      [440, 0.225, 0.15, "sawtooth", 0.14],
+      [880, 0.3, 0.15, "sawtooth", 0.14],
+      [1320, 0.375, 0.45, "sawtooth", 0.14]
+    ],
+    "redeem": [
+      [130, 0, 0.28, "sawtooth", 0.15, 65],
+      [660, 0.12, 0.24, "sine", 0.12, 1320]
+    ],
+    "error": [
+      [85, 0, 0.22, "sawtooth", 0.15, 45]
+    ],
+    "evolve": [
+      [146, 0, 0.28, "sawtooth", 0.12],
+      [220, 0.085, 0.28, "sawtooth", 0.12],
+      [293, 0.17, 0.28, "sawtooth", 0.12],
+      [440, 0.255, 0.28, "sawtooth", 0.12],
+      [587, 0.34, 0.28, "triangle", 0.12],
+      [880, 0.425, 0.28, "triangle", 0.12]
+    ]
+  }
+}
