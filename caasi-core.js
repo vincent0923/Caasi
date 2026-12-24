@@ -24,8 +24,9 @@ function getDefaultState() {
       totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
       bedtimeStreak: 0, weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
-      activeTheme: 'nintendo', unlockedThemes: ['nintendo'],
+      activeTheme: 'chad', unlockedThemes: ['chad', 'nintendo'],
       selectedFormTier: null,
+      chadFormTier: null, // Chad has nine forms, so his pick is kept apart; null follows the level
       badges: []
     },
     security: { pin: '202688', recoveryQuestion: '我们家的复原密语 / Family Secret Word?', recoveryAnswer: 'FAMILY', failedAttempts: 0, lockoutUntil: 0 },
@@ -232,6 +233,7 @@ function getBedtimeRun(night) {
 }
 function syncDerivedProgress() {
   const p = state.profile;
+  if (!p.unlockedThemes.includes('chad')) p.unlockedThemes.unshift('chad'); // free for everyone
   const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
@@ -758,7 +760,8 @@ document.addEventListener('visibilitychange', () => {
 function applyTheme(themeId) {
   const t = THEMES[themeId] ? themeId : 'nintendo';
   const th = THEMES[t];
-  document.documentElement.setAttribute('data-theme', t);
+  // The parent screens have their own design; Chad's pixel frames would break it
+  document.documentElement.setAttribute('data-theme', t === 'chad' && state.mode === 'parent' ? 'nintendo' : t);
   document.documentElement.lang = activeLang() === 'en' ? 'en' : 'zh-Hans';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', th.swatches[0]);
@@ -766,9 +769,13 @@ function applyTheme(themeId) {
   const stageBgEl = document.querySelector('.finch-stage-bg');
   if (stageBgEl && th.stageImg) stageBgEl.style.backgroundImage = `url('${th.stageImg}')`;
   const heroImgEl = document.querySelector('#stage-hero-avatar img');
+  document.querySelectorAll('[data-asset="prop_chest"]').forEach(el => {
+    const src = th.chestImg || ASSET_URI('prop_chest');
+    if (src && el.getAttribute('src') !== src) el.src = src;
+  });
   const activeForm = getActiveHeroForm(t);
   if (heroImgEl && activeForm && activeForm.img) {
-    heroImgEl.src = activeForm.img;
+    if (heroImgEl.getAttribute('src') !== activeForm.img) heroImgEl.src = activeForm.img; // keep the idle animation running
     heroImgEl.style.filter = getHeroAuraFilter(activeForm.tier, th);
   }
 }
@@ -848,27 +855,38 @@ function getLevelInfo() {
   return { level, currentInLevel, needed: 100, pct: Math.min(100, currentInLevel), title: titles[titleIdx], completedQuests: Number(p.completedQuests) || 0, masteryXP: mastery };
 }
 
-function getEvolutionInfo(levelOverride) {
+const FORM_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+function getFormLevels(themeId = state.profile.activeTheme) {
+  return themeId === 'chad' ? THEMES.chad.forms.map(f => f.level) : [0, 5, 15];
+}
+function getFormTierKey(themeId = state.profile.activeTheme) { return themeId === 'chad' ? 'chadFormTier' : 'selectedFormTier'; }
+
+function getEvolutionInfo(levelOverride, themeId) {
   const lv = (typeof levelOverride === 'number') ? levelOverride : getLevelInfo().level;
-  if (lv >= 15) return { tier: 3, maxTier: 3, nextLv: 15, prevLv: 15, pct: 100, roman: 'III' };
-  if (lv >= 5) return { tier: 2, maxTier: 3, nextLv: 15, prevLv: 5, pct: Math.min(100, Math.round(((lv - 5) / 10) * 100)), roman: 'II' };
-  return { tier: 1, maxTier: 3, nextLv: 5, prevLv: 0, pct: Math.min(100, Math.round((lv / 5) * 100)), roman: 'I' };
+  const levels = getFormLevels(themeId);
+  const tier = levels.filter(x => lv >= x).length;
+  const maxTier = levels.length;
+  const prevLv = levels[tier - 1];
+  const nextLv = tier < maxTier ? levels[tier] : prevLv;
+  const pct = tier < maxTier ? Math.min(100, Math.round(((lv - prevLv) / (nextLv - prevLv)) * 100)) : 100;
+  return { tier, maxTier, nextLv, prevLv, pct, roman: FORM_ROMANS[tier - 1] };
 }
 
-function getDisplayTier() {
-  const maxUnlocked = getEvolutionInfo().tier;
-  const chosen = state.profile.selectedFormTier;
+function getDisplayTier(themeId) {
+  const maxUnlocked = getEvolutionInfo(undefined, themeId).tier;
+  const chosen = state.profile[getFormTierKey(themeId)];
   if (chosen && chosen >= 1 && chosen <= maxUnlocked) return chosen;
   return maxUnlocked;
 }
 
 function getActiveHeroForm(themeId) {
   const th = THEMES[themeId] || THEMES.nintendo;
-  const tier = getDisplayTier();
+  const tier = getDisplayTier(th.id);
   return (th.forms && th.forms[tier - 1]) ? th.forms[tier - 1] : { tier: 1, img: th.heroImg, nameEn: th.shortEn, nameZh: th.shortZh, gearEn: '', gearZh: '' };
 }
 
 function getHeroAuraFilter(tier, th) {
+  if (th.id === 'chad') return 'none'; // glows blur the pixels
   if (tier >= 3) return `drop-shadow(0 0 18px ${th.swatches[1]}) drop-shadow(0 0 8px ${th.swatches[2] || '#FFC800'}) drop-shadow(0 10px 12px rgba(0,0,0,0.55))`;
   if (tier === 2) return `drop-shadow(0 0 12px ${th.swatches[1]}) drop-shadow(0 8px 10px rgba(0,0,0,0.5))`;
   return 'drop-shadow(0 8px 10px rgba(0,0,0,0.45))';
@@ -877,14 +895,18 @@ function getHeroAuraFilter(tier, th) {
 function checkEvolutionUnlock(prevLevel) {
   const oldTier = getEvolutionInfo(prevLevel).tier;
   const newTier = getEvolutionInfo().tier;
+  // Every theme moves on to its newest form, whichever one is being worn
+  let grew = false;
+  ['chad', 'nintendo'].forEach(id => {
+    if (getEvolutionInfo(undefined, id).tier > getEvolutionInfo(prevLevel, id).tier) { state.profile[getFormTierKey(id)] = null; grew = true; }
+  });
+  if (grew) saveState();
   if (newTier > oldTier) {
-    state.profile.selectedFormTier = newTier;
-    saveState();
     const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
     const oldForm = th.forms[oldTier - 1] || th.forms[0];
     const newForm = th.forms[newTier - 1] || th.forms[0];
     const lang = activeLang();
-    document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? `STAGE ${newTier === 3 ? 'III MAX' : 'II'} EVOLUTION!` : `第 ${newTier} 阶段形态进化觉醒`;
+    document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? (th.id === 'chad' ? 'CHAD GREW UP!' : `STAGE ${newTier === 3 ? 'III MAX' : 'II'} EVOLUTION!`) : (th.id === 'chad' ? 'Chad 长大了！' : `第 ${newTier} 阶段形态进化觉醒`);
     document.getElementById('evo-reveal-name').textContent = lang === 'en' ? newForm.nameEn : newForm.nameZh;
     document.getElementById('evo-reveal-gear').textContent = lang === 'en' ? newForm.gearEn : newForm.gearZh;
     document.getElementById('evo-reveal-old-img').src = oldForm.img;
@@ -911,25 +933,26 @@ function openEvoArmoryModal() {
   document.getElementById('evo-armory-sub').textContent = lang === 'en'
     ? `Quests Done: ${lv.completedQuests} · Level grows by quest quality!`
     : `已完成 ${lv.completedQuests} 个任务 · 等级由任务数量与品质决定`;
-  document.getElementById('evo-prog-label').textContent = evo.tier >= 3
+  const nextRoman = FORM_ROMANS[evo.tier];
+  document.getElementById('evo-prog-label').textContent = evo.tier >= evo.maxTier
     ? (lang === 'en' ? 'Max Evolution Unlocked' : '已解锁终极形态')
-    : (lang === 'en' ? `Stage ${evo.roman} ➔ ${evo.tier === 1 ? 'II (LV.5)' : 'III (LV.15)'}` : `形态 ${evo.roman} ➔ ${evo.tier === 1 ? 'II (LV.5)' : 'III (LV.15)'}`);
-  document.getElementById('evo-prog-xp').textContent = evo.tier >= 3 ? `LV.${lv.level} (${lv.currentInLevel}/100 XP)` : `LV.${lv.level} / LV.${evo.nextLv}`;
+    : (lang === 'en' ? `Stage ${evo.roman} ➔ ${nextRoman} (LV.${evo.nextLv})` : `形态 ${evo.roman} ➔ ${nextRoman} (LV.${evo.nextLv})`);
+  document.getElementById('evo-prog-xp').textContent = evo.tier >= evo.maxTier ? `LV.${lv.level} (${lv.currentInLevel}/100 XP)` : `LV.${lv.level} / LV.${evo.nextLv}`;
   document.getElementById('evo-prog-bar').style.width = `${evo.pct}%`;
 
-  const thresholds = ['LV.0', 'LV.5', 'LV.15'];
+  const levels = getFormLevels();
   document.getElementById('evo-forms-grid').innerHTML = (th.forms || []).map((f, idx) => {
     const unlocked = evo.tier >= f.tier;
     const isEquipped = activeTier === f.tier;
-    const roman = ['I', 'II', 'III'][idx];
+    const roman = FORM_ROMANS[idx];
     return `
       <div class="rounded-2xl p-2 border-2 flex flex-col items-center text-center gap-1.5 ${isEquipped ? 'pop-card-gold' : 'surface-alt'}" style="border-color:${isEquipped ? 'var(--accent-gold)' : 'var(--border)'};">
-        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${unlocked ? 'bg-[#FFC800] text-[#3B2000]' : 'bg-black/20 text-muted'}">${f.tier === 3 ? '👑 III' : '⚡ ' + roman}</span>
+        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${unlocked ? 'bg-[#FFC800] text-[#3B2000]' : 'bg-black/20 text-muted'}">${f.tier === evo.maxTier ? '👑' : '⚡'} ${roman}</span>
         <div class="h-24 w-full flex items-end justify-center relative">
           <img src="${f.img}" alt="${unlocked ? f.nameEn : 'Locked'}" class="h-24 w-auto object-contain ${isEquipped ? 'float-bob' : ''}" style="${unlocked ? 'filter:drop-shadow(0 6px 8px rgba(0,0,0,0.4));' : 'filter:brightness(0) opacity(0.55) drop-shadow(0 0 8px rgba(255,200,0,0.45));'}">
         </div>
         <div class="text-xs font-bold leading-tight min-h-[28px] flex items-center">${unlocked ? (lang === 'en' ? f.nameEn : f.nameZh) : '???'}</div>
-        <div class="text-xs font-bold text-muted leading-tight min-h-[22px]">${unlocked ? (lang === 'en' ? f.gearEn : f.gearZh) : thresholds[idx]}</div>
+        <div class="text-xs font-bold text-muted leading-tight min-h-[22px]">${unlocked ? (lang === 'en' ? f.gearEn : f.gearZh) : `LV.${levels[idx]}`}</div>
         ${unlocked
           ? `<button type="button" data-select-evo="${f.tier}" ${isEquipped ? 'disabled' : ''} class="btn-3d ${isEquipped ? 'btn-white' : 'btn-blue'} w-full py-1 text-xs font-bold">${isEquipped ? 'ON' : (lang === 'en' ? 'USE' : '换上')}</button>`
           : `<div class="w-full py-1 text-xs font-bold text-muted opacity-70">🔒</div>`
@@ -1701,7 +1724,7 @@ function renderChildHistory(container) {
       `}
 
       <div class="pop-card p-4">
-        <h3 class="text-base font-bold mb-2.5">${t.badgesTitle} (${state.profile.unlockedThemes.length}/7)</h3>
+        <h3 class="text-base font-bold mb-2.5">${t.badgesTitle} (${state.profile.unlockedThemes.filter(id => THEMES[id]).length}/${Object.keys(THEMES).length})</h3>
         <div class="flex flex-wrap gap-2">${state.profile.badges.map(b => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${b}</span>`).join('')}</div>
       </div>
     </div>

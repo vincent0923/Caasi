@@ -8,7 +8,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.join(__dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const DAY = 86400000;
 let failed = 0;
 function eq(name, got, want) {
@@ -437,6 +437,38 @@ const pushes = [];
     eq('turning it off restores the normal price', [engine().enabled, await kid.evaluate(() => { const t = state.tasks.find((x) => x.id === 'RAR-02'); return getLiveTaskPoints(t) === t.basePoints; })], [false, true]);
   }
 
+  async function chadTests() {
+    // A kid who already plays with another theme
+    dbSet(['starquest_families', 'CHAD'], { updatedAt: 1, zoneTasksVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] });
+    dbSet(['starquest_families', 'CHAD_kids', 'kid_1'], { updatedAt: Date.now() - 3600000, profile: { activeTheme: 'minecraft', unlockedThemes: ['nintendo', 'minecraft'], selectedFormTier: 1, baseLevel: 22, masteryXP: 40, currentPoints: 900 }, ledger: [], submissions: [], redemptions: [] });
+    const kid = await device('chad kid', '', 'CHAD');
+    await kid.evaluate(() => pullFromCloud(true, false));
+    await kid.evaluate(() => { state.childTab = 'themes'; state.shopSubTab = 'themes'; renderShell(); });
+    const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src'), state.profile.currentPoints]);
+    eq('current theme, form and points stay, Chad is free', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join())], ['minecraft', '1,chad,nintendo,minecraft']);
+    await kid.locator('#view-container [data-equip-theme="chad"]').evaluate((b) => b.click());
+    eq('Chad starts at the form for the level', await look(), ['chad', './chad/chad-6.png', 900]);
+    const levels = [0, 2, 3, 6, 10, 15, 20, 30, 40, 50, 99];
+    eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad').tier), levels), [1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9]);
+    eq('other themes keep their three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'minecraft').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
+    await kid.evaluate(() => openEvoArmoryModal());
+    eq('album shows nine forms, six unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [9, 6]);
+    await kid.locator('[data-select-evo="2"]').evaluate((b) => b.click());
+    eq('an earlier Chad can be worn', (await look())[1], './chad/chad-2.png');
+    await kid.evaluate(() => { document.getElementById('evo-armory-dialog').close(); state.profile.baseLevel = 30; checkEvolutionUnlock(22); renderShell(); });
+    await kid.waitForFunction(() => document.getElementById('evo-reveal-dialog').open);
+    eq('levelling up shows the new Chad', [(await look())[1], await kid.locator('#evo-reveal-new-img').getAttribute('src'), await kid.evaluate(() => state.profile.selectedFormTier)], ['./chad/chad-7.png', './chad/chad-7.png', 1]);
+    eq('all Chad images load', await kid.evaluate(async () => {
+      const urls = [...THEMES.chad.forms.map((f) => f.img), THEMES.chad.stageImg, THEMES.chad.chestImg];
+      const ok = await Promise.all(urls.map((src) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src; })));
+      return ok.filter(Boolean).length;
+    }), 11);
+    await settle(kid);
+    const dad = await device('chad dad', 'parent.html', 'CHAD');
+    await dad.evaluate(() => pullFromCloud(true, false));
+    eq('parent screens keep their own look', await dad.evaluate(() => { renderShell(); return [state.profile.activeTheme, document.documentElement.dataset.theme]; }), ['chad', 'nintendo']);
+  }
+
   // SHOT_DIR=<dir> saves screenshots; TAILWIND=<css file> replaces the blocked CDN styles
   async function shot(page, name) {
     if (process.env.TAILWIND) await page.addStyleTag({ path: process.env.TAILWIND });
@@ -446,7 +478,7 @@ const pushes = [];
     await page.setViewportSize({ width: 1100, height: 900 });
   }
 
-  await Promise.all([syncTests(), weekTests(), zoneTests(), toolTests(), adaptiveTests()]);
+  await Promise.all([syncTests(), weekTests(), zoneTests(), toolTests(), adaptiveTests(), chadTests()]);
   await browser.close();
   server.close();
   console.log(failed ? `\n${failed} failed` : '\nAll passed');

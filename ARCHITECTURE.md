@@ -61,6 +61,10 @@ Lifecycles:
 
 Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest: common 10, rare 25, epic 60, legendary 100. Spending never lowers the level.
 
+Hero forms: most themes have three, unlocked at LV.0/5/15 and picked with `profile.selectedFormTier`. Chad has nine (`CHAD_FORMS` in `caasi-data.js`), picked with `profile.chadFormTier`. `null` follows the level. Go through `getEvolutionInfo()`, `getDisplayTier()` and `getFormTierKey()`.
+
+Chad's images are local files in `chad/`, drawn by `python3 tools/chad-art.py` (Pillow and numpy, maintainers only) and precached in `sw.js`. They do not use the asset bundle. While the parent screens are showing, `applyTheme()` uses `nintendo` instead of `chad`, because Chad's CSS would override the parent design.
+
 ## 4. Cloud sync (Firebase Realtime Database over REST)
 
 | Path under `/starquest_families/` | Content | Written by |

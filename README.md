@@ -72,7 +72,7 @@
 
 汇率和奖励设置存在 Firebase，全家设备共用；上表只是首次使用时的默认值。可在家长端「设置 → 进阶设置」修改，三个奖励位可选玩具、零食、书、电影、乐高、特权，或完全自定义。
 
-主题皮肤由小孩自己购买，`500 C / 套`，共 7 个世界，Nintendo 默认免费。
+主题皮肤共 8 个世界。**小鸡 Chad**（原创像素风，改编自孩子自己的画）和 Nintendo 免费，其余由小孩自己购买，`500 C / 套`。Chad 会随等级长大，共 9 个形态：LV.0、3、6、10、15、20、30、40、50。
 
 > v30–v39 的「小孩申请 → 扣分托管 → 家长审批/退分」流程已停用；家长端仍能处理遗留的旧申请。
 
@@ -129,10 +129,12 @@
 | `caasi-parent-tools.js` | 家长端：AI 改任务的导出/导入、本地备份与恢复 |
 | `caasi-parent-oura.js` | 家长端扁平界面、深色/浅色模式、审批历史、分区/孩子/设备管理 |
 | `caasi-adaptive.js` | Adaptive Engine：分值建议算法、审核弹窗、配置同步 |
-| `caasi-data.js` | 中英双语词典、7 大主题配置、预设任务库、Web Audio 音效与动效引擎 |
+| `caasi-data.js` | 中英双语词典、8 大主题配置、预设任务库、Web Audio 音效与动效引擎 |
 | `caasi-assets.js` | 32 套游戏角色/场景 WebP 资源缓存加载器 |
 | `sw.js` | Service Worker（Network-First 策略，自动清理旧版本缓存并保留 `caasi-assets-v1` 图片缓存） |
-| `styles.css` | 全局样式与 7 套主题变量 |
+| `styles.css` | 全局样式与 8 套主题变量 |
+| `chad/` | 小鸡 Chad 主题的像素图和字体（Jersey 20，OFL 许可） |
+| `tools/chad-art.py` | 重新生成 `chad/` 里的像素图（App 不加载） |
 | `tools/release.mjs` | 发版工具：统一升级版本号并检查一致性（App 不加载） |
 | `tools/smoke.cjs` | 浏览器回归测试：同步、分值、每周重置、连续天数 |
 | `docs/` | 二维码、Firebase 规则模板、架构/经济流程图、[已知问题](./docs/KNOWN_ISSUES.md) |

@@ -1090,7 +1090,7 @@ document.addEventListener('click', (e) => {
     state.profile.masteryXP = remXP;
     state.profile.currentPoints = newPts;
     state.profile.completedQuests = newQuests;
-    state.profile.selectedFormTier = getEvolutionInfo(newLv).tier;
+    state.profile.selectedFormTier = state.profile.chadFormTier = null; // follow the new level
     state.profile.calibratedAt = Date.now();
     lastRenderedPoints = newPts;
     saveState();
@@ -1104,7 +1104,7 @@ document.addEventListener('click', (e) => {
     state.profile.masteryXP = 0;
     state.profile.currentPoints = 0;
     state.profile.completedQuests = 0;
-    state.profile.selectedFormTier = 1;
+    state.profile.selectedFormTier = state.profile.chadFormTier = null;
     state.profile.calibratedAt = state.profile.weekResetAt = state.profile.streakResetAt = Date.now();
     lastRenderedPoints = 0;
     saveState(true, false, 'kid_force');
@@ -1164,7 +1164,8 @@ document.getElementById('stage-hero-btn').addEventListener('click', () => {
   av.classList.add('hero-jump');
   AudioEngine.coin();
   Juice.vibrate(15);
-  const list = activeLang() === 'en' ? heroPhrasesEn : heroPhrasesZh;
+  const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
+  const list = activeLang() === 'en' ? (th.phrasesEn || heroPhrasesEn) : (th.phrasesZh || heroPhrasesZh);
   bubble.textContent = list[Math.floor(Math.random() * list.length)];
   bubble.classList.remove('hidden');
   setTimeout(() => { av.classList.remove('hero-jump'); }, 500);
@@ -1209,7 +1210,7 @@ document.getElementById('evo-forms-grid')?.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-select-evo]'); if (!btn) return;
   const tier = Number(btn.getAttribute('data-select-evo'));
   if (tier >= 1 && tier <= getEvolutionInfo().tier) {
-    state.profile.selectedFormTier = tier;
+    state.profile[getFormTierKey()] = tier;
     saveState();
     AudioEngine.coin();
     Juice.vibrate(20);

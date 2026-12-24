@@ -289,6 +289,7 @@ h1, h2, h3, h4 {
 .tabular-nums, #hud-points, .font-mono {
   font-variant-numeric: tabular-nums;
 }
+#evo-armory-dialog { background: var(--surface); color: var(--ink); }
 html:has(dialog:modal) { overscroll-behavior: contain; }
 
 body {
@@ -968,3 +969,68 @@ body {
   box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 5px #16A34A;
   transform: translateY(1px) scale(0.98);
 }
+
+
+/* CHAD THE CHICKEN: paper, ink and pixel corners, after the kid's own drawings */
+@font-face { font-family: "Jersey 20"; src: url("./chad/jersey-20.woff2") format("woff2"); font-weight: 400 700; font-display: swap; size-adjust: 118%; }
+[data-theme="chad"] {
+  --bg-page: #FBF1D9;
+  --bg-pattern: linear-gradient(90deg, rgba(120, 84, 40, 0.06) 2px, transparent 2px), linear-gradient(rgba(120, 84, 40, 0.06) 2px, transparent 2px);
+  --bg-size: 24px 24px;
+  --surface: #FFFDF4;
+  --surface-alt: #F6E8C6;
+  --surface-gold: #FFE9A8;
+  --border: #2B1E18;
+  --border-bottom: #2B1E18;
+  --gold-border: #2B1E18;
+  --gold-bottom: #2B1E18;
+  --ink: #2B1E18;
+  --ink-muted: #6E5847;
+  --accent-1: #CF3A30;
+  --accent-1-dark: #96241F;
+  --accent-2: #1F75A8;
+  --accent-2-dark: #15557C;
+  --accent-3: #39802B;
+  --accent-3-dark: #265A1C;
+  --accent-gold: #FFC23C;
+  --accent-gold-dark: #8F5A00;
+  --accent-gold-ink: #2B1E18;
+  --accent-purple: #7A4FA3;
+  --accent-purple-dark: #553474;
+  --radius-card: 0px;
+  --radius-btn: 0px;
+  --card-shadow: none;
+  --font-main: "Jersey 20", "Inter", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+}
+/* Four offset shadows draw a pixel frame with notched corners */
+[data-theme="chad"] :is(.pop-card, .pop-card-gold, .finch-row, .finch-row-gold, .finch-stage) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18, 0 7px 0 rgba(43, 30, 24, 0.22) !important;
+}
+[data-theme="chad"] :is(.finch-row, .finch-row-gold) { margin-inline: 3px; }
+[data-theme="chad"] .finch-stage { margin: 3px; }
+[data-theme="chad"] .stage-bg-nintendo { background-position: center bottom; image-rendering: pixelated; }
+[data-theme="chad"] #stage-hero-avatar { height: 9.5rem; }
+[data-theme="chad"] #stage-hero-btn .blur-\[2px\],
+[data-theme="chad"] #stage-chest-btn .blur-\[2px\] { filter: none; border-radius: 0; height: 6px; margin-top: -4px; background: rgba(90, 60, 24, 0.35); }
+[data-theme="chad"] .btn-3d {
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin: 3px;
+  box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18, inset 0 -4px 0 rgba(43, 30, 24, 0.22) !important;
+}
+[data-theme="chad"] .btn-3d:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18, inset 0 4px 0 rgba(43, 30, 24, 0.22) !important; }
+[data-theme="chad"] :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg, .rounded-full, .theme-input) { border-radius: 0 !important; }
+[data-theme="chad"] .stage-pill {
+  background: #FFFDF4 !important;
+  color: #2B1E18 !important;
+  border: 0 !important;
+  margin: 3px;
+  box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18 !important;
+}
+[data-theme="chad"] #hero-speech-bubble { top: 0; left: 82%; transform: none; font-size: 1rem; box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18; border: 0; }
+[data-theme="chad"] .finch-check-btn { border-radius: 0 !important; }
+[data-theme="chad"] #hud-points { color: #2B1E18 !important; }
+[data-theme="chad"] .float-bob { animation: none; } /* the sprites breathe on their own */
+[data-theme="chad"] :is(nav[aria-label], #mobile-bottom-nav) { background: #FFFDF4 !important; border-top: 3px solid #2B1E18 !important; }

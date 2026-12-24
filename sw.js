@@ -18,7 +18,19 @@ const CORE = [
   './manifest-parent.webmanifest',
   './icon-c-coin.svg',
   './icon-c-coin-parent.svg',
-  './c-coin.svg'
+  './c-coin.svg',
+  './chad/chad-1.png',
+  './chad/chad-2.png',
+  './chad/chad-3.png',
+  './chad/chad-4.png',
+  './chad/chad-5.png',
+  './chad/chad-6.png',
+  './chad/chad-7.png',
+  './chad/chad-8.png',
+  './chad/chad-9.png',
+  './chad/farm.png',
+  './chad/nest.png',
+  './chad/jersey-20.woff2'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

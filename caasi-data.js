@@ -183,7 +183,31 @@ const I18N = {
   }
 };
 
+// Chad's drawings by the kid, redrawn as pixel art by tools/chad-art.py. He grows through all nine.
+const CHAD_FORMS = [
+  [0, 'Cool Egg', '墨镜蛋', 'Hatched with shades on', '还没出壳就很酷'],
+  [3, 'Noodle Chad', '面条 Chad', 'All neck, no worries', '只长脖子，不长烦恼'],
+  [6, 'Puff Chad', '圆滚滚 Chad', 'Big eyes, big snacks', '眼睛大，胃口更大'],
+  [10, 'Bucket Chad', '桶里 Chad', 'Best hiding spot ever', '最棒的藏身处'],
+  [15, 'Tall Chad', '高个 Chad', 'First black tail feathers', '长出第一把黑尾巴'],
+  [20, 'Turbo Chad', '飞毛腿 Chad', 'Too fast to catch', '谁也追不上'],
+  [30, 'Party Chad', '派对 Chad', 'Every quest is a party', '每个任务都是派对'],
+  [40, 'Santa Chad', '圣诞 Chad', 'Delivers eggs, not presents', '不送礼物，送鸡蛋'],
+  [50, 'King Chad', 'Chad 国王', 'Ruler of the roost', '整个鸡窝都归他管']
+].map(([level, nameEn, nameZh, gearEn, gearZh], i) => ({ tier: i + 1, level, img: `./chad/chad-${i + 1}.png`, nameEn, nameZh, gearEn, gearZh }));
+
 const THEMES = {
+  chad: {
+    id: 'chad', heroImg: CHAD_FORMS[0].img, stageImg: './chad/farm.png', campImg: './chad/farm.png', chestImg: './chad/nest.png',
+    name: 'Chad the Chicken', shortEn: 'Chad', shortZh: '小鸡 Chad', emoji: '🐔', cost: 0,
+    taglineEn: 'Hand-drawn by our kid, in original pixel art',
+    taglineZh: '孩子亲手画的角色，原创像素风',
+    swatches: ['#FBF1D9', '#FFC23C', '#E8483C', '#5CB0DC'],
+    confetti: ['#E8483C', '#FFC23C', '#5CB0DC', '#5FAE46', '#FFFDF4'], coinChar: '●',
+    phrasesEn: ['Bok bok!', "I'm Chad!", 'Cluck yeah!', "Let's egg-splore!", 'Egg-cellent!'],
+    phrasesZh: ['咯咯哒！', '我是 Chad！', '咯咯，出发！', '蛋定，能赢！', '太蛋了不起了！'],
+    forms: CHAD_FORMS
+  },
   nintendo: {
     id: 'nintendo', heroImg: ASSET_URI('hero_nintendo'), stageImg: ASSET_URI('watermarked_img_11975706977692050119'), campImg: ASSET_URI('watermarked_img_13632528048477812072'), name: 'Super Nintendo Bros.', shortEn: 'Nintendo', shortZh: '任天堂兄弟', emoji: '🍄', cost: 0,
     taglineEn: 'Super Smash Bros. Ultimate angular arcade HUD + 8-bit coin SFX',
@@ -298,7 +322,8 @@ const AudioEngine = {
   profile() { return (state && state.profile && state.profile.activeTheme) || 'nintendo'; },
   tap() {
     const p = this.profile();
-    if (p === 'minecraft') this.tone(320, 0, 0.055, 'square', 0.11, 210);
+    if (p === 'chad') this.tone(900, 0, 0.05, 'square', 0.06, 1350);
+    else if (p === 'minecraft') this.tone(320, 0, 0.055, 'square', 0.11, 210);
     else if (p === 'rivals') this.tone(1200, 0, 0.045, 'sawtooth', 0.09, 1750);
     else if (p === 'pacific') this.tone(180, 0, 0.09, 'sawtooth', 0.12, 130);
     else if (p === 'godzilla') this.tone(110, 0, 0.11, 'sawtooth', 0.14, 75);
@@ -315,7 +340,9 @@ const AudioEngine = {
   },
   coin() {
     const p = this.profile();
-    if (p === 'minecraft') [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.06, 0.14, 'sine', 0.12));
+    // Bok, bok, ba-GOK!
+    if (p === 'chad') { [0, 0.13, 0.26].forEach(o => this.tone(520, o, 0.07, 'square', 0.07, 380)); this.tone(560, 0.36, 0.2, 'square', 0.08, 1150); }
+    else if (p === 'minecraft') [1046, 1318, 1568, 2093].forEach((f, i) => this.tone(f, i * 0.06, 0.14, 'sine', 0.12));
     else if (p === 'rivals') { this.tone(1400, 0, 0.06, 'square', 0.1, 2100); this.tone(2100, 0.07, 0.12, 'triangle', 0.13); }
     else if (p === 'pacific') { this.tone(110, 0, 0.28, 'sawtooth', 0.15, 85); [440, 660, 880].forEach((f, i) => this.tone(f, 0.08 + i * 0.07, 0.16, 'triangle', 0.12)); }
     else if (p === 'godzilla') { this.tone(95, 0, 0.35, 'sawtooth', 0.16, 55); this.tone(420, 0.06, 0.28, 'sine', 0.14, 1580); }
