@@ -136,3 +136,4 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 - Per day with r = done / target: +20·r² (at most +40), and at the end of a day under target −100/21 · min(1, 2·(1−r)). Three weeks below half means caught; mood 20 frees.
 - Mood 75+ kind, 50+ hungry, below evil. `keeper.since` restarts the count; changing categories or ending a pause sets it.
 - `chargeKeeperDays()` runs only in the Kid Edition after a successful pull. Ledger id `L-KEEPER-<day number>` makes each day chargeable once across devices; at most 7 days back, never below zero.
+- The stage is drawn by the theme's own script (`scene.live`, source `tools/theme-art/scene3d.js`, interface in `themes/README.md`). `caasi-keeper.js` loads it, passes mood, form and chest state on every render, and moves the invisible hero, keeper and chest buttons along with the figures. It pauses while hidden or behind a dialog and restarts if the phone drops the graphics context.

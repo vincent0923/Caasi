@@ -2,6 +2,15 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v59 (2026-12-24)
+- **The Chad scene is now real-time 3D**, like a game: a farm with a barn, windmill, moving grass and clouds, a small flock of hens and chicks, soft shadows and a moving camera. Figures are smaller, so the stage is no longer crowded.
+- **The keeper is a new character** with messy hair, round glasses and a face that moves (eyes, eyelids, brows, mouth). Kind: throws grain the hens really peck up, waters, gives a worm, pets Chad and picks him up for a cuddle. Hungry: rubs his tummy, stirs, drinks, secretly reads a chicken cookbook. Evil: sneaks, shouts, chases with pan and knife, trips over his own feet. Caught: a cage drops, he dances and swings the key.
+- The light follows his mood: day, late afternoon, red dusk.
+- **Pixel Chad has the same scene and the same rules**, drawn as pixel art.
+- Chad's scene also plays while the parent has paused the keeper; he is always kind then.
+- On slow phones the picture gets fewer pixels instead of stuttering. Without 3D the still pictures stay.
+- Tests: new `scene` suite.
+
 ## v58 (2026-12-24)
 - **Themes are separate from the app.** Every theme is now data in `themes/<id>/` (texts, colours, sounds, images). The app checks for changes on start, when it comes to the front and every 10 minutes, so a new or changed theme arrives without an app update. Broken themes are skipped; downloaded themes work offline.
 - **New theme: Chad 3D**, low-poly models of the kid's nine drawings, with a farm and a golden egg. It is a free gift in the chest.

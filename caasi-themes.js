@@ -20,10 +20,9 @@
   }
   // The moving scene is an extra: without a valid one the theme shows its still pictures
   function hasScene(def) {
-    const s = def.scene, okFrames = (f) => f && Array.isArray(f.walk) && Object.values(f).every((x) => Array.isArray(x) && x.length === 2);
-    return Boolean(s && okFrames(s.heroFrames) && isText(s.cage) && s.props && isText(s.props.img) && Array.isArray(s.props.names) && def.forms.every((f) => isText(f.move))
-      && s.keeper && s.keeper.caught && [s.keeper.caught.sayEn, s.keeper.caught.sayZh].every(isText) && [s.keeper.caught.linesEn, s.keeper.caught.linesZh].every((l) => Array.isArray(l) && l.length) && Array.isArray(s.keeper.stages) && s.keeper.stages.length === 3
-      && s.keeper.stages.every((k) => k && okFrames(k.frames) && [k.img, k.portrait, k.nameEn, k.nameZh, k.sayEn, k.sayZh].every(isText) && [k.linesEn, k.linesZh].every((l) => Array.isArray(l) && l.length)));
+    const s = def.scene, k = s && s.keeper, lines = (x) => [x.linesEn, x.linesZh].every((l) => Array.isArray(l) && l.length);
+    return Boolean(s && isText(s.live) && k && k.caught && [k.caught.sayEn, k.caught.sayZh].every(isText) && lines(k.caught)
+      && Array.isArray(k.stages) && k.stages.length === 3 && k.stages.every((x) => x && [x.portrait, x.nameEn, x.nameZh, x.sayEn, x.sayZh].every(isText) && lines(x)));
   }
   const fileUrl = (pack, name) => `./themes/${pack.id}/${name}?r=${pack.rev}`;
   // "asset:name" is an image of the old bundle (caasi-assets.js); anything else is a file next to theme.json
@@ -47,12 +46,11 @@
   window.resolveThemeImages = function () {
     Object.values(THEMES).forEach((th) => {
       const pack = packs.find((p) => p.id === th.id) || { id: th.id, rev: '0', def: BASE_THEME };
-      th.forms.forEach((f, i) => { f.img = imageUrl(pack, pack.def.forms[i].img); f.move = imageUrl(pack, pack.def.forms[i].move); });
+      th.forms.forEach((f, i) => { f.img = imageUrl(pack, pack.def.forms[i].img); });
       if (th.scene) {
         const src = pack.def.scene;
-        th.scene.cage = imageUrl(pack, src.cage);
-        th.scene.props.img = imageUrl(pack, src.props.img);
-        th.scene.keeper.stages.forEach((k, i) => { k.img = imageUrl(pack, src.keeper.stages[i].img); k.portrait = imageUrl(pack, src.keeper.stages[i].portrait); });
+        th.scene.live = imageUrl(pack, src.live);
+        th.scene.keeper.stages.forEach((k, i) => { k.portrait = imageUrl(pack, src.keeper.stages[i].portrait); });
       }
       th.heroImg = th.forms[0].img;
       th.stageImg = imageUrl(pack, pack.def.stageImg);
@@ -71,7 +69,7 @@
     styleEl.textContent = pack ? pack.css.replace(/url\((["']?)\.\/([^"')]+)\1\)/g, (m, q, name) => `url("${fileUrl(pack, name)}")`) : '';
     // Fetch the other forms too, so the service worker has them for offline use
     const sc = pack && THEMES[id].scene;
-    if (pack) [...THEMES[id].forms.flatMap((f) => [f.img, f.move]), THEMES[id].chestImg, ...(sc ? [sc.cage, sc.props.img, ...sc.keeper.stages.flatMap((k) => [k.img, k.portrait])] : [])].forEach((src) => { if (src && !src.startsWith('data:')) new Image().src = src; });
+    if (pack) [...THEMES[id].forms.map((f) => f.img), THEMES[id].chestImg, ...(sc ? sc.keeper.stages.map((k) => k.portrait) : [])].forEach((src) => { if (src && !src.startsWith('data:')) new Image().src = src; });
   };
 
   async function load(entry) {

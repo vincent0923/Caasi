@@ -36,7 +36,7 @@ const pushes = [];
   });
   await new Promise((r) => server.listen(0, r));
   const base = `http://localhost:${server.address().port}/`;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
   async function open(page, url) {
     await page.goto('about:blank');
@@ -582,16 +582,16 @@ const pushes = [];
     const only = (p) => p.evaluate(() => { state.tasks.forEach((t) => { if (!/^[TM]\d$/.test(t.id)) t.enabled = false; }); renderShell(); });
     const a = await device('caught kid', '', 'CATCH');
     await a.evaluate(() => pullFromCloud(true, true));
-    await settle(a);
+    for (let i = 0; i < 60 && (cloudKid().ledger || []).length < 3; i++) await settle(a); // drawing without a graphics chip slows the page down
     eq('three caught days cost 100 each until nothing is left', [cloudKid().profile.currentPoints, cloudKid().ledger.map((l) => l.points).sort((x, y) => x - y)], [0, [-100, -100, -50]]);
     const b = await device('second kid device', '', 'CATCH');
     await b.evaluate(() => pullFromCloud(true, true)); await a.evaluate(() => pullFromCloud(true, true)); await settle(a);
     eq('another device does not charge again', cloudKid().ledger.length, 3);
-    eq('Chad sits in the cage', await a.evaluate(() => [document.querySelector('.scene-cage').classList.contains('hidden'), document.getElementById('stage-keeper-btn').classList.contains('hidden')]), [false, false]);
+    eq('Chad sits in the cage', await a.evaluate(() => [document.querySelector('.finch-stage-bg').dataset.keeper, document.getElementById('stage-keeper-btn').classList.contains('hidden')]), ['caught', false]);
     await a.evaluate(() => document.getElementById('stage-keeper-btn').click());
     eq('he says what to do and what it costs', await a.evaluate(() => { const t = document.getElementById('keeper-say').textContent; const n = document.querySelectorAll('[data-keeper-goto]').length; document.getElementById('keeper-dialog').close(); return [/cage/.test(t), /100 coins a day/.test(t), n]; }), [true, true, 3]);
     await only(a);
-    eq('doing the tasks opens the cage', await a.evaluate(() => { ['T1', 'T2'].forEach((id) => state.submissions.unshift({ id: `S-${id}`, taskId: id, status: 'pending', createdAt: new Date().toISOString() })); renderShell(); return document.querySelector('.scene-cage').classList.contains('hidden'); }), true);
+    eq('doing the tasks opens the cage', await a.evaluate(() => { ['T1', 'T2'].forEach((id) => state.submissions.unshift({ id: `S-${id}`, taskId: id, status: 'pending', createdAt: new Date().toISOString() })); renderShell(); return document.querySelector('.finch-stage-bg').dataset.keeper !== 'caught'; }), true);
 
     // Parent side
     start('PARK', 24);
@@ -615,21 +615,30 @@ const pushes = [];
     const up = dbGet(['starquest_families', 'CATS']);
     eq('old categories are sorted into the four new ones', [up.tasks.filter((t) => t.id.startsWith('O')).map((t) => t.domain), up.tasks.find((t) => t.id === 'O0').basePoints, up.categoriesVersion, up.keeper.cats], [['active', 'study', 'health', 'active', 'study'], 325, 1, ['study', 'housekeeping']]);
 
-    // The scene really moves, in every mood, without errors
-    for (const days of [0, 8, 18]) {
-      start(`MOVE${days}`, days);
-      const p = await device(`scene ${days}`, '', `MOVE${days}`);
+  }
+
+  async function sceneTests() {
+    // The live scene really moves, in every mood and in both looks, without errors
+    const profile = { currentPoints: 250, baseLevel: 22, giftsClaimed: ['chad_poly'] };
+    for (const [days, theme] of [[0, 'chad_poly'], [8, 'chad'], [18, 'chad_poly'], [24, 'chad']]) {
+      const code = `MOVE${days}`;
+      dbSet(['starquest_families', code], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * 86400000 } });
+      dbSet(['starquest_families', `${code}_kids`, 'kid_1'], { updatedAt: Date.now() - 3600000, profile: { ...profile, activeTheme: theme, unlockedThemes: ['nintendo', theme] }, ledger: [], submissions: [], redemptions: [] });
+      const p = await device(`scene ${days}`, '', code);
       const warnings = [];
       p.on('console', (m) => { if (m.text().startsWith('keeper')) warnings.push(m.text()); });
-      const sum = await p.evaluate(async (days) => {
+      await p.setViewportSize({ width: 390, height: 844 });
+      const res = await p.evaluate(async () => {
+        document.querySelector('.finch-stage-bg').style.cssText = 'height: 224px; width: 340px'; // the utility classes come from a CDN, which the tests block
         await pullFromCloud(true, true);
-        const seen = new Set();
-        let ran = 0;
-        const sprite = document.querySelector('#stage-hero-avatar .scene-sprite');
-        for (let i = 0; i < 250 && !(i > 70 && (ran > 5 || days < 18)); i++) { seen.add(document.getElementById('stage-keeper-btn').style.transform); if (sprite.offsetWidth && sprite.style.backgroundImage.includes('move-6.webp')) ran++; await new Promise((r) => setTimeout(r, 100)); }
-        return [seen.size, ran];
-      }, days);
-      eq(`the keeper walks on day ${days}`, [sum[0] > 8, days < 18 || sum[1] > 5, warnings], [true, true, []]);
+        const man = document.getElementById('stage-keeper-btn'), seen = new Set(), stage = document.querySelector('.finch-stage-bg');
+        for (let i = 0; i < 200 && seen.size < 8; i++) { if (stage.classList.contains('is-live')) seen.add(man.style.transform); await new Promise((r) => setTimeout(r, 100)); }
+        const inside = [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn')].every((b) => { const r = b.getBoundingClientRect(), s = stage.getBoundingClientRect(); return r.left > s.left - 60 && r.right < s.right + 60 && r.bottom < s.bottom + 5; }) || [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn'), stage].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); });
+        state.profile.activeTheme = 'nintendo'; renderShell();
+        return [seen.size >= 8, inside, stage.querySelectorAll('canvas').length, stage.classList.contains('is-live'), document.getElementById('stage-hero-btn').style.transform];
+      });
+      eq(`the live ${theme} scene moves on day ${days} and leaves nothing behind`, [res, warnings], [[true, true, 0, false, ''], []]);
+      await p.context().close();
     }
   }
 
@@ -673,7 +682,7 @@ const pushes = [];
   }
 
   // SUITES=chad,keeper runs only those, so several processes can share the work
-  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, repeat: repeatTests };
+  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, repeat: repeatTests };
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();

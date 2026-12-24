@@ -73,178 +73,93 @@
   // ===== 2. Stage scene =====
   const stageEl = document.querySelector('.finch-stage-bg');
   const heroBtn = document.getElementById('stage-hero-btn');
-  const avatar = document.getElementById('stage-hero-avatar');
+  const chestBtn = document.getElementById('stage-chest-btn');
   const add = (tag, cls, parent) => { const e = document.createElement(tag); e.className = cls; parent.appendChild(e); return e; };
+  // The theme brings the scene: a script that draws the farm and lets everybody act (tools/theme-art/scene3d.js).
+  // The app tells it the mood. The buttons follow the figures on the picture.
+  const host = add('div', 'scene-live', stageEl);
   const keeperBtn = add('button', 'keeper-actor hidden', stageEl);
   keeperBtn.id = 'stage-keeper-btn'; keeperBtn.type = 'button';
-  const keeperSprite = add('span', 'scene-sprite', keeperBtn);
-  const keeperBubble = add('span', 'keeper-bubble hidden', keeperBtn);
-  const heroSprite = add('span', 'scene-sprite', avatar);
-  const cageEl = add('img', 'scene-cage hidden', avatar);
-  cageEl.alt = '';
-  const propEl = add('span', 'scene-prop hidden', stageEl);
-  const TICK = 100;
-  const hero = { el: heroBtn, sprite: heroSprite, x: 0, flip: false };
-  const keeper = { el: keeperBtn, sprite: keeperSprite, x: -120, flip: false };
-  let scene = null; // { theme, form, stage, caught, chase }
-  let run = 0; // raising it stops the current script
-  const heroForm = () => getActiveHeroForm(scene.th.id);
-
-  function show(a, sheet, name, i) {
-    const [from, n] = sheet.frames[name] || sheet.frames.walk;
-    const total = Math.max(...Object.values(sheet.frames).map(([f, c]) => f + c));
-    if (a.src !== sheet.img) { a.src = sheet.img; a.sprite.style.backgroundImage = `url("${sheet.img}")`; a.sprite.style.backgroundSize = `${total * 100}% 100%`; }
-    a.sprite.style.backgroundPosition = `${((from + (i % n)) / (total - 1)) * 100}% 0`;
-    a.sprite.style.transform = a.flip ? 'scaleX(-1)' : '';
-  }
-  const place = (a) => { a.el.style.transform = `translateX(${Math.round(a.x)}px)`; };
-  const heroSheet = () => ({ img: heroForm().move, frames: scene.th.scene.heroFrames });
+  const keeperBubble = add('span', 'keeper-bubble hidden', stageEl);
+  let scene = null; // { th, stage, caught, chase }
+  let live = null; // { src, play }: play is empty while loading and after a failure
+  let losses = 0;
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
-  const sheetOf = (a) => (a === hero ? heroSheet() : keeperSheet());
-  function rest(a) {
-    if (a === hero) { avatar.classList.remove('is-moving'); hero.flip = false; }
-    else show(keeper, keeperSheet(), 'idle', 0);
-  }
-  const resting = () => document.hidden || state.mode !== 'child' || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
-  // One step of a script. Scripts stop here when the scene changes and wait here while nobody can see them.
-  async function tick(id, ms = TICK) {
-    do await new Promise((r) => setTimeout(r, ms)); while (id === run && resting());
-    if (id !== run) throw tick;
-  }
-  const wait = async (id, ms) => { for (let t = 0; t < ms; t += 500) await tick(id, Math.min(500, ms - t)); };
-  async function play(id, a, name, loops = 1, ms = 260) {
-    const n = (sheetOf(a).frames[name] || [0, 1])[1];
-    if (a === hero) avatar.classList.add('is-moving');
-    for (let i = 0; i < n * loops; i++) { show(a, sheetOf(a), name, i); await tick(id, ms); }
-    rest(a);
-  }
-  // speed in pixels per second; until() may end the walk early
-  async function walk(id, a, target, speed) {
-    if (a === hero) avatar.classList.add('is-moving');
-    a.flip = target < a.x;
-    for (let i = 0; Math.abs(target - a.x) > 1; i++) {
-      const step = (speed * TICK) / 1000;
-      a.x += Math.max(-step, Math.min(step, target - a.x));
-      show(a, sheetOf(a), 'walk', i); place(a);
-      await tick(id);
-    }
-    a.flip = false;
-    rest(a);
-  }
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
-  function say(text, ms = 2600) {
-    keeperBubble.textContent = text;
+  const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
+  function say(ms = 2600) {
+    if (!scene) return;
+    const k = scene.caught ? scene.th.scene.keeper.caught : keeperSheet();
+    keeperBubble.textContent = pick(en() ? k.linesEn : k.linesZh);
     keeperBubble.classList.remove('hidden');
     clearTimeout(say.timer);
     say.timer = setTimeout(() => keeperBubble.classList.add('hidden'), ms);
   }
-  const line = () => { const k = scene.caught ? scene.th.scene.keeper.caught : keeperSheet(); return pick(en() ? k.linesEn : k.linesZh); };
-  function prop(name, x) {
-    const i = scene.th.scene.props.names.indexOf(name);
-    propEl.classList.toggle('hidden', i < 0);
-    if (i < 0) return;
-    Object.assign(propEl.style, { backgroundImage: `url("${scene.th.scene.props.img}")`, backgroundPosition: `${(i / Math.max(1, scene.th.scene.props.names.length - 1)) * 100}% 0`, left: `${Math.round(x)}px` });
+  function follow(el, b, wide) {
+    const h = Math.max(44, b.h), w = Math.max(44, b.h * wide);
+    Object.assign(el.style, { width: `${Math.round(w)}px`, height: `${Math.round(h)}px`, transform: `translate(${Math.round(b.x - w / 2)}px, ${Math.round(b.y - h)}px)` });
   }
-  // Positions: hero.x is an offset from his normal place, keeper.x is his centre on the stage
-  function heroHome() { const s = stageEl.getBoundingClientRect(), b = heroBtn.getBoundingClientRect(); return b.left - s.left + b.width / 2 - hero.x; }
-  const width = () => stageEl.clientWidth;
-  const keeperHome = () => Math.max(34, Math.min(heroHome() - 120, width() * 0.2));
-
-  // Once around the farm: out on the right, back in from the left
-  async function lap(id, a, speed, home) {
-    await walk(id, a, (a === hero ? width() - heroHome() : width()) + 90, speed);
-    a.x = a === hero ? -heroHome() - 90 : -90; place(a);
-    await walk(id, a, home, speed);
+  function layout(at) {
+    follow(keeperBtn, at.man, 0.6); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
+    if (keeperBubble.offsetWidth) {
+      const half = keeperBubble.offsetWidth / 2 + 6;
+      const x = Math.max(half, Math.min(stageEl.clientWidth - half, at.man.x));
+      keeperBubble.style.transform = `translate(${Math.round(x - half + 6)}px, ${Math.round(Math.max(56, at.man.y - at.man.h - 32))}px)`;
+    }
   }
-  const acts = {
-    async lap(id) { await lap(id, hero, 130, 0); },
-    async stroll(id) {
-      const to = (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * Math.min(120, width() * 0.15));
-      await walk(id, hero, to, 60); await play(id, hero, 'eat', 2); await wait(id, 700); await walk(id, hero, 0, 60);
-    },
-    async feed(id, food = 'grain', act = 'feed') {
-      const home = heroHome();
-      await walk(id, hero, 30, 60);
-      await walk(id, keeper, Math.max(20, home - 92), 55);
-      await Promise.all([play(id, keeper, act, 3, 320), wait(id, 700).then(() => prop(food, home + 78))]);
-      say(line());
-      await play(id, hero, 'eat', 5);
-      await play(id, hero, 'happy', 3, 200);
-      prop('', 0);
-      await Promise.all([walk(id, keeper, keeperHome(), 55), walk(id, hero, 0, 50)]);
-    },
-    water: (id) => acts.feed(id, 'water', 'water'),
-    worm: (id) => acts.feed(id, 'worm', 'feed'),
-    async pet(id) {
-      await walk(id, keeper, heroHome() - 62, 55);
-      await Promise.all([play(id, keeper, 'pet', 4, 240), play(id, hero, 'happy', 7, 210)]);
-      say('❤️', 1800);
-      await wait(id, 900);
-      await walk(id, keeper, keeperHome(), 55);
-    },
-    async drink(id) { await play(id, keeper, 'drink', 2, 420); await wait(id, 600); say(line()); },
-    async talk(id) { say(line(), 3400); await play(id, keeper, 'talk', 6, 260); },
-    async stare(id) { await walk(id, keeper, heroHome() - 80, 30); say(line()); await wait(id, 2600); await walk(id, keeper, keeperHome(), 45); },
-    // The longer tasks are neglected, the smaller the gap and the faster he runs
-    async chase(id) {
-      const gap = 118 - 56 * scene.chase, behind = Math.max(24, heroHome() - gap);
-      await walk(id, keeper, behind, 14 + 16 * scene.chase);
-      if (Math.random() < 0.6) { say(line()); await wait(id, 1800); }
-      const speed = 150;
-      const follow = async () => { await wait(id, Math.round(700 - 450 * scene.chase)); await lap(id, keeper, speed - 25 + 25 * scene.chase, behind); };
-      await Promise.all([lap(id, hero, speed, 0), follow()]);
-    },
-    async gloat(id) { say(line(), 3400); await play(id, keeper, 'gloat', 6, 300); }
-  };
-  const SCRIPTS = { 1: ['feed', 'water', 'worm', 'pet', 'pet', 'lap', 'stroll'], 2: ['drink', 'talk', 'stare', 'stroll', 'lap'], 3: ['chase'] };
-
-  async function direct(id) {
-    let previous = '';
+  const mood = () => ({
+    form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
+    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), still: matchMedia('(prefers-reduced-motion: reduce)').matches
+  });
+  function stopLive() {
+    if (live && live.play) live.play.destroy();
+    live = null;
+    stageEl.classList.remove('is-live', 'is-flat');
+    keeperBubble.classList.add('hidden');
+    [heroBtn, chestBtn, keeperBtn].forEach((el) => el.removeAttribute('style'));
+  }
+  async function startLive() {
+    const mine = { src: scene.th.scene.live, play: null };
+    live = mine;
     try {
-      const target = scene.caught ? heroHome() - 88 : scene.stage === 3 ? Math.max(24, heroHome() - 118 + 56 * scene.chase) : keeperHome();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { keeper.x = target; place(keeper); rest(keeper); return; }
-      await walk(id, keeper, target, 60);
-      for (;;) {
-        await wait(id, 2500 + Math.random() * (scene.stage === 3 ? 3500 : 6000));
-        const names = scene.caught ? ['gloat'] : SCRIPTS[scene.stage];
-        const name = pick(names.length > 1 ? names.filter((n) => n !== previous) : names);
-        previous = name;
-        await acts[name](id);
-      }
-    } catch (e) { if (e !== tick) console.warn('keeper', e); }
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say: () => say(), layout, paused: resting });
+      if (live !== mine) { play.destroy(); return; }
+      mine.play = play;
+      play.set(mood()); play.start();
+      stageEl.classList.add('is-live');
+      // Phones may take the graphics memory away while the app is in the background
+      play.lost.then(() => { if (live !== mine) return; stopLive(); if (losses++ < 5) renderKeeper(); });
+    } catch (e) { // no 3D on this device, or offline before the first download: the still pictures stay
+      console.warn('keeper', e);
+      if (live === mine) stageEl.classList.add('is-flat');
+    }
   }
+  heroBtn.addEventListener('click', () => { if (live && live.play) live.play.heroTap(); });
 
   function renderKeeper() {
     const th = THEMES[document.documentElement.dataset.theme];
     const k = getKeeperState();
-    const on = state.mode === 'child' && th && th.scene && k.on;
+    const on = state.mode === 'child' && th && th.scene;
     if (!on) {
-      if (scene) { run++; scene = null; hero.x = 0; place(hero); avatar.classList.remove('is-moving'); }
-      keeperBtn.classList.add('hidden'); cageEl.classList.add('hidden'); propEl.classList.add('hidden');
+      scene = null; stopLive();
+      keeperBtn.classList.add('hidden');
       return;
     }
     const before = scene;
     scene = { th, stage: k.stage, caught: k.caught, chase: k.chase };
-    keeperBtn.classList.remove('hidden');
     const s = keeperSheet();
+    keeperBtn.classList.remove('hidden');
     keeperBtn.setAttribute('aria-label', en() ? s.nameEn : s.nameZh);
-    if (cageEl.getAttribute('src') !== th.scene.cage) cageEl.src = th.scene.cage;
-    cageEl.classList.toggle('hidden', !k.caught);
-    keeperBtn.classList.toggle('in-front', k.caught); // his bubble must not hide behind the cage
-    // A new coat, a new theme or a rescue starts a new script; small changes are picked up by the next act
-    if (before && before.th === th && before.stage === k.stage && before.caught === k.caught) return;
-    run++;
-    hero.x = 0; place(hero); avatar.classList.remove('is-moving'); propEl.classList.add('hidden');
-    if (!before) keeper.x = -90;
-    place(keeper); rest(keeper);
-    if (before && before.th === th && k.mood > 0 && (before.caught && !k.caught || before.stage > k.stage)) {
+    keeperBtn.style.backgroundImage = `url("${s.portrait}")`; // only visible without 3D
+    stageEl.dataset.keeper = k.caught ? 'caught' : k.stage;
+    if (!live || live.src !== th.scene.live) { stopLive(); startLive(); } else if (live.play) live.play.set(mood());
+    if (before && before.th.id === th.id && k.mood > 0 && (before.caught && !k.caught || before.stage > k.stage)) {
       const bubble = document.getElementById('hero-speech-bubble');
       bubble.textContent = before.caught ? L('自由啦！谢谢你！', 'I am free! Thank you!') : L('呼！谢谢你！', 'Phew! Thank you!');
       bubble.classList.remove('hidden');
       setTimeout(() => bubble.classList.add('hidden'), 3000);
       Juice.confettiBurst();
     }
-    direct(run);
   }
 
   // Tapping him explains what is going on

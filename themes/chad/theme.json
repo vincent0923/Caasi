@@ -13,11 +13,34 @@
   "growZh": "Chad 长大了！",
   "taglineEn": "Hand-drawn by our kid, in original pixel art",
   "taglineZh": "孩子亲手画的角色，原创像素风",
-  "swatches": ["#FBF1D9", "#FFC23C", "#E8483C", "#5CB0DC"],
-  "confetti": ["#E8483C", "#FFC23C", "#5CB0DC", "#5FAE46", "#FFFDF4"],
+  "swatches": [
+    "#FBF1D9",
+    "#FFC23C",
+    "#E8483C",
+    "#5CB0DC"
+  ],
+  "confetti": [
+    "#E8483C",
+    "#FFC23C",
+    "#5CB0DC",
+    "#5FAE46",
+    "#FFFDF4"
+  ],
   "coinChar": "●",
-  "phrasesEn": ["Bok bok!", "I'm Chad!", "Cluck yeah!", "Let's egg-splore!", "Egg-cellent!"],
-  "phrasesZh": ["咯咯哒！", "我是 Chad！", "咯咯，出发！", "蛋定，能赢！", "太蛋了不起了！"],
+  "phrasesEn": [
+    "Bok bok!",
+    "I'm Chad!",
+    "Cluck yeah!",
+    "Let's egg-splore!",
+    "Egg-cellent!"
+  ],
+  "phrasesZh": [
+    "咯咯哒！",
+    "我是 Chad！",
+    "咯咯，出发！",
+    "蛋定，能赢！",
+    "太蛋了不起了！"
+  ],
   "forms": [
     {
       "level": 0,
@@ -94,13 +117,125 @@
   ],
   "sounds": {
     "tap": [
-      [900, 0, 0.05, "square", 0.06, 1350]
+      [
+        900,
+        0,
+        0.05,
+        "square",
+        0.06,
+        1350
+      ]
     ],
     "coin": [
-      [520, 0, 0.07, "square", 0.07, 380],
-      [520, 0.13, 0.07, "square", 0.07, 380],
-      [520, 0.26, 0.07, "square", 0.07, 380],
-      [560, 0.36, 0.2, "square", 0.08, 1150]
+      [
+        520,
+        0,
+        0.07,
+        "square",
+        0.07,
+        380
+      ],
+      [
+        520,
+        0.13,
+        0.07,
+        "square",
+        0.07,
+        380
+      ],
+      [
+        520,
+        0.26,
+        0.07,
+        "square",
+        0.07,
+        380
+      ],
+      [
+        560,
+        0.36,
+        0.2,
+        "square",
+        0.08,
+        1150
+      ]
     ]
+  },
+  "scene": {
+    "live": "scene3d.js",
+    "style": "pixel",
+    "keeper": {
+      "stages": [
+        {
+          "portrait": "keeper-1.png",
+          "nameEn": "Farmer Joe",
+          "nameZh": "农场主阿乔",
+          "sayEn": "Chad is happy and so am I! Next you could do {tasks}.",
+          "sayZh": "Chad 很开心，我也很开心！接下来可以做{tasks}。",
+          "linesEn": [
+            "Good boy, Chad!",
+            "Yummy, right?",
+            "Eat up, little one!",
+            "Who is my best buddy?"
+          ],
+          "linesZh": [
+            "Chad 真乖！",
+            "好吃吧？",
+            "多吃点，小家伙！",
+            "谁是我的好伙伴呀？"
+          ]
+        },
+        {
+          "portrait": "keeper-2.png",
+          "nameEn": "Hungry Joe",
+          "nameZh": "饿肚子的阿乔",
+          "sayEn": "My tummy is rumbling... You haven't done {tasks} lately. Do it and I'll be nice again.",
+          "sayZh": "我的肚子咕咕叫……你最近没做{tasks}。做了我就变回好人。",
+          "linesEn": [
+            "So hungry...",
+            "Hmm... chicken...",
+            "I am not reading a cookbook!",
+            "Is it dinner time yet?"
+          ],
+          "linesZh": [
+            "好饿啊……",
+            "嗯……鸡……",
+            "我才没有在看菜谱！",
+            "开饭了没有？"
+          ]
+        },
+        {
+          "portrait": "keeper-3.png",
+          "nameEn": "Chef Joe",
+          "nameZh": "邪恶大厨阿乔",
+          "sayEn": "Fried chicken time! You haven't done {tasks}. Do it and I'll back off!",
+          "sayZh": "炸鸡时间到！你一直没做{tasks}。做了我就退后！",
+          "linesEn": [
+            "Come here, Chad!",
+            "Dinner is running away!",
+            "I will get you!"
+          ],
+          "linesZh": [
+            "Chad，别跑！",
+            "我的晚餐跑啦！",
+            "我来抓你啦！"
+          ]
+        }
+      ],
+      "caught": {
+        "sayEn": "Ha ha, I got Chad! Do {tasks} and I will open the cage.",
+        "sayZh": "哈哈，抓到 Chad 啦！完成{tasks}，我就把笼子打开。",
+        "linesEn": [
+          "Got you, Chad!",
+          "He is mine now!",
+          "Who will open the cage?"
+        ],
+        "linesZh": [
+          "抓到你啦！",
+          "现在归我啦！",
+          "谁来打开笼子呢？"
+        ]
+      }
+    }
   }
 }

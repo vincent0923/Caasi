@@ -18,7 +18,22 @@ Each folder is one theme. The app downloads them from the site, so adding or cha
 | `phrasesEn`, `phrasesZh` | what the hero says when tapped |
 | `sounds` | `tap submit coin fanfare redeem error evolve`: notes as `[frequency, start, duration, wave, volume, slideTo]` |
 | `aura: false`, `growEn`, `growZh`, `coinChar` | optional: no glow, level-up title, floating symbol |
-| `scene` | optional moving scene, see `chad_poly`: sprite strips (270×288 per frame), frames as `[first, count]`, three keeper stages, `caught`, cage and food. Each form then needs `move` |
+| `scene` | optional live scene, see below |
+
+## Live scene
+`"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` use the same script; `style: "pixel"` draws it as pixel art.
+
+- `live` is a module in the theme folder with `mount(host, { style, say, layout, paused })`. It returns `set({ form, stage, caught, chase, loot, still })`, `start()`, `heroTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
+- Without WebGL the theme shows its still pictures and the portrait.
+
+The script is generated, do not edit it in the theme folder. The source is `tools/theme-art/scene3d.js`:
+```
+mkdir art && cd art && npm i esbuild three && cd ..
+NODE_MODULES=$PWD/art/node_modules node tools/theme-art/scene3d.mjs                            # both Chad themes
+THREE_MODULE=$PWD/art/node_modules/three/build/three.module.js node tools/theme-art/chad-poly.mjs   # still pictures, needs Playwright on NODE_PATH
+```
+Keep `art/` out of the repository.
 
 ## `theme.css`
 Every selector starts with `[data-theme="<id>"]`. Files are written as `url("./file")`. The variables are at the top of `styles.css`.

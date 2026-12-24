@@ -390,20 +390,18 @@ body {
   transform: translateY(1px) scale(0.98);
 }
 
-/* Moving scene on the stage (caasi-keeper.js) */
-#stage-hero-btn { z-index: 2; }
-.scene-sprite { position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: 270 / 288; margin-left: calc(var(--actor-h, 100%) * -0.46875); background-repeat: no-repeat; }
-#stage-hero-avatar .scene-sprite { left: 0; right: 0; margin: 0 auto; display: none; }
-#stage-hero-avatar.is-moving .scene-sprite { display: block; }
-#stage-hero-avatar.is-moving > img:first-child { visibility: hidden; }
-.scene-cage { position: absolute; bottom: -0.35rem; left: 50%; height: 104%; max-width: none; transform: translateX(-50%); }
-.keeper-actor { --actor-h: 9.75rem; position: absolute; left: -2.6rem; bottom: 0.7rem; width: 5.2rem; height: var(--actor-h); z-index: 1; cursor: pointer; }
-.keeper-actor.in-front { z-index: 3; }
-.keeper-actor .scene-sprite { filter: drop-shadow(0 6px 5px rgba(60, 40, 10, 0.25)); }
-.keeper-bubble { position: absolute; bottom: 82%; left: 55%; min-width: max-content; max-width: 11rem; padding: 0.25rem 0.7rem; border-radius: 1rem; background: #fff; color: #2F2A44; font-size: 0.8rem; font-weight: 700; box-shadow: 0 3px 10px rgba(24, 66, 100, 0.25); z-index: 3; }
-.scene-prop { position: absolute; bottom: 0.9rem; width: 2.6rem; height: 1.3rem; margin-left: -1.3rem; background-size: 300% 100%; z-index: 3; pointer-events: none; }
+/* Live scene on the stage (caasi-keeper.js): the picture is one canvas, the buttons on it are invisible */
+.finch-stage-bg { position: relative; }
+.scene-live { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.scene-live canvas { display: block; width: 100%; height: 100%; animation: sceneIn 0.5s ease-out; }
+@keyframes sceneIn { from { opacity: 0; } }
+.finch-stage-bg.is-live :is(#stage-hero-btn, #stage-chest-btn), .keeper-actor { position: absolute; top: 0; left: 0; margin: 0; z-index: 2; cursor: pointer; background: center bottom / contain no-repeat; }
+.finch-stage-bg:not(.is-flat) .keeper-actor { background-image: none !important; }
+.finch-stage-bg.is-flat .keeper-actor { top: auto; bottom: 0.7rem; left: 3%; width: 5rem; height: 7.5rem; }
+.finch-stage-bg.is-live :is(#stage-hero-btn, #stage-chest-btn) > :not(#hero-speech-bubble, #stage-chest-dot) { visibility: hidden; }
+.finch-stage-bg.is-live #hero-speech-bubble { top: auto !important; bottom: calc(100% + 4px); left: 50% !important; transform: translateX(-50%) !important; }
+.keeper-bubble { position: absolute; top: 0; left: 0; min-width: max-content; padding: 0.25rem 0.7rem; border-radius: 1rem; background: #fff; color: #2F2A44; font-size: 0.8rem; font-weight: 700; box-shadow: 0 3px 10px rgba(24, 66, 100, 0.25); z-index: 3; pointer-events: none; }
 .keeper-meter { display: flex; align-items: center; gap: 0.5rem; }
 .keeper-meter > div { flex: 1; height: 0.75rem; border-radius: 1rem; overflow: hidden; background: var(--border); }
 .keeper-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F0493E, #FFC53A 50%, #58B84A); }
 .keeper-target { outline: 4px solid var(--accent-gold); outline-offset: 2px; }
-.scene-cage { animation: none !important; }

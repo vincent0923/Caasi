@@ -48,13 +48,12 @@ export function checkThemes() {
     const css = readFileSync(join(dir, 'theme.css'), 'utf8');
     const sc = def.scene;
     if (sc) {
-      forms.forEach((f, i) => { if (!f.move) err(`form ${i + 1}: "move" is missing (needed by "scene")`); });
+      if (!sc.live) err('scene: "live" is missing');
       if (sc.keeper?.stages?.length !== 3) err('scene: the keeper needs 3 stages');
-      for (const [i, k] of (sc.keeper?.stages ?? []).entries()) for (const f of ['img', 'portrait', 'nameEn', 'nameZh', 'sayEn', 'sayZh', 'linesEn', 'linesZh', 'frames']) if (!k[f]?.length && f !== 'frames' || !k[f]) err(`scene: stage ${i + 1}: "${f}" is missing`);
+      for (const [i, k] of (sc.keeper?.stages ?? []).entries()) for (const f of ['portrait', 'nameEn', 'nameZh', 'sayEn', 'sayZh', 'linesEn', 'linesZh']) if (!k[f]?.length) err(`scene: stage ${i + 1}: "${f}" is missing`);
       for (const f of ['sayEn', 'sayZh', 'linesEn', 'linesZh']) if (!sc.keeper?.caught?.[f]?.length) err(`scene: caught."${f}" is missing`);
-      if (!sc.heroFrames?.walk || !sc.cage || !sc.props?.img) err('scene: heroFrames, cage or props is missing');
     }
-    const files = [sc?.cage, sc?.props?.img, ...(sc?.keeper?.stages ?? []).flatMap((k) => [k.img, k.portrait]), ...forms.map((f) => f.move),def.stageImg, def.campImg, def.chestImg, ...forms.map((f) => f.img), ...[...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]).filter((u) => !u.startsWith('data:'))];
+    const files = [sc?.live, ...(sc?.keeper?.stages ?? []).map((k) => k.portrait), def.stageImg, def.campImg, def.chestImg, ...forms.map((f) => f.img), ...[...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]).filter((u) => !u.startsWith('data:'))];
     for (const f of files) {
       if (!f || f.startsWith('asset:')) continue;
       if (/^(https?:|\/)|\.\./.test(f) || !existsSync(join(dir, f))) err(`file not in the theme folder: ${f}`);
