@@ -463,6 +463,13 @@ const pushes = [];
       const ok = await Promise.all(urls.map((src) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src; })));
       return ok.filter(Boolean).length;
     }), 11);
+    for (const f of ['manifest.webmanifest', 'manifest-parent.webmanifest']) {
+      const sizes = await kid.evaluate(async (m) => {
+        const { icons } = await (await fetch(m)).json();
+        return Promise.all(icons.map(async (i) => { const img = new Image(); img.src = i.src; await img.decode(); return `${img.width}x${img.height}` === i.sizes; }));
+      }, f);
+      eq(`${f}: icons load at their stated size`, sizes, [true, true]);
+    }
     await settle(kid);
     const dad = await device('chad dad', 'parent.html', 'CHAD');
     await dad.evaluate(() => pullFromCloud(true, false));

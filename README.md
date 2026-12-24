@@ -120,8 +120,8 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.html` | 🔴 小孩版 PWA 入口（红色图标、`manifest.webmanifest`、`CAASI_APP_EDITION = 'kid'`） |
-| `parent.html` | 🔵 大人版 PWA 入口（蓝色图标、`manifest-parent.webmanifest`、`CAASI_APP_EDITION = 'parent'`，复用 `index.html` DOM 实现单一真相源） |
+| `index.html` | 🔴 小孩版 PWA 入口（黄底小鸡图标、`manifest.webmanifest`、`CAASI_APP_EDITION = 'kid'`） |
+| `parent.html` | 🔵 大人版 PWA 入口（蓝底小鸡图标、`manifest-parent.webmanifest`、`CAASI_APP_EDITION = 'parent'`，复用 `index.html` DOM 实现单一真相源） |
 | `caasi-edition.js` | 双端差异控制器、免密切换、小孩端纯 Firebase 同步弹窗、iPad 竖屏与 iOS 安全区适配、App 图标版本号强刷、双语账本翻译、打开自动版本检测 |
 | `caasi-core.js` | 状态管理、Firebase 实时同步适配器、等级/进化计算、小孩端核心视图 |
 | `caasi-ui.js` | 家长后台审批/任务/兑现视图、互动弹窗、单货币兑换与退分逻辑 |

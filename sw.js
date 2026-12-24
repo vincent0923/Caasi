@@ -28,6 +28,10 @@ const CORE = [
   './chad/chad-7.png',
   './chad/chad-8.png',
   './chad/chad-9.png',
+  './chad/icon-192.png',
+  './chad/icon-512.png',
+  './chad/icon-parent-192.png',
+  './chad/icon-parent-512.png',
   './chad/farm.png',
   './chad/nest.png',
   './chad/jersey-20.woff2'

@@ -259,6 +259,19 @@ def king(s, d, blink):
 FORMS = [egg, noodle, puff, bucket, tall, runner, party, santa, king]
 
 
+def icon(bg, stripe):
+    """App icon: Chad's head. It stays inside the round area that Android may crop to."""
+    s = Sprite(32, 32)
+    s.put(s.rect(0, 0, 31, 31), bg)
+    s.put(s.rect(0, 26, 31, 31), stripe)
+    head = s.ell(8, 9, 23, 24) | s.rect(8, 17, 23, 31)
+    s.shape(head, WHITE, CREAM, 2)
+    s.bitmap(11, 4, COMB, PAL)
+    s.put(s.rect(11, 14, 12, 16) | s.rect(19, 14, 20, 16), INK)
+    s.bitmap(13, 17, ['.kkkk.', 'kyyyyk', 'kyyyok', 'kkkkkk', '.krrk.', '.krdk.', '..kk..'], PAL)
+    return s.px
+
+
 def to_image(px, scale=SCALE):
     im = Image.fromarray(px, 'RGBA')
     return im.resize((im.width * scale, im.height * scale), Image.NEAREST)
@@ -345,6 +358,9 @@ def main():
             draw(s, d, blink)
             frames.append(to_image(s.px))
         frames[0].save(os.path.join(OUT, f'chad-{i}.png'), save_all=True, append_images=frames[1:], duration=[620, 620, 620, 140], loop=0, optimize=True)
+    for name, bg, stripe in (('icon', YELLOW, YELLOW2), ('icon-parent', (92, 160, 236), (58, 118, 206))):
+        for scale in (6, 16):
+            to_image(icon(bg, stripe), scale).convert('RGB').save(os.path.join(OUT, f'{name}-{32 * scale}.png'), optimize=True)
     to_image(nest()).save(os.path.join(OUT, 'nest.png'), optimize=True)
     to_image(farm(), 5).convert('P', palette=Image.ADAPTIVE, colors=64).save(os.path.join(OUT, 'farm.png'), optimize=True)
 
