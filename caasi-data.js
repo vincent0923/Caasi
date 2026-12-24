@@ -221,7 +221,6 @@ const Juice = {
   vibrate(p) { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') try { navigator.vibrate(p); } catch (e) {} },
   shake() { document.body.classList.remove('arcade-shake'); void document.body.offsetWidth; document.body.classList.add('arcade-shake'); setTimeout(() => document.body.classList.remove('arcade-shake'), 400); },
   confettiBurst() {
-    if (typeof confetti !== 'function') return;
     const t = THEMES[state.profile.activeTheme] || THEMES.nintendo;
     confetti({ particleCount: 75, spread: 80, origin: { y: 0.62 }, colors: t.confetti });
     setTimeout(() => { confetti({ particleCount: 45, angle: 60, spread: 55, origin: { x: 0.1, y: 0.65 }, colors: t.confetti }); confetti({ particleCount: 45, angle: 120, spread: 55, origin: { x: 0.9, y: 0.65 }, colors: t.confetti }); }, 160);

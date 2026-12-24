@@ -96,7 +96,7 @@ function openSubmitModal(taskId, adhoc = false) {
 
   document.getElementById('photo-before-preview').innerHTML = `<i data-lucide="camera" class="w-6 h-6" style="color:var(--accent-2)"></i><span>Before</span>`;
   document.getElementById('photo-after-preview').innerHTML = `<i data-lucide="sparkles" class="w-6 h-6" style="color:var(--accent-3)"></i><span>After</span>`;
-  if (window.lucide) lucide.createIcons();
+  drawIcons();
   document.getElementById('submit-dialog').showModal();
 }
 
@@ -777,7 +777,6 @@ window.caasiBooted = async function () {
   const stage = document.querySelector('.finch-stage-bg'), hero = document.querySelector('#stage-hero-avatar img'), th = () => THEMES[document.documentElement.dataset.theme];
   try {
     await Promise.race([window.checkThemes(), wait(2500)]);
-    await until(() => getComputedStyle(document.getElementById('submit-adhoc-wrap')).display === 'none', 2000);
     if (state.mode === 'child') {
       await until(() => !(th() && th().scene) || stage.matches('.is-live, .is-flat'), 3500);
       await until(() => hero.complete, 800);

@@ -174,6 +174,16 @@ const pushes = [];
     });
     eq('kid balance after redeem', await kid.evaluate(() => state.profile.currentPoints), 175);
     eq('ledger shows redeem amounts, old and new', [text.includes('-100 '), text.includes('-50 '), /undefined|NaN/.test(text)], [true, true, false]);
+
+    // Polling: only version numbers travel while nothing changes, and a change is still picked up
+    const asked = {};
+    for (const [n, p] of [['dad', dad], ['kid', kid]]) p.on('request', (r) => { const u = new URL(r.url()); if (u.hostname === 'mock.test' && r.method() === 'GET' && r.resourceType() !== 'eventsource') (asked[n] ||= new Set()).add(u.pathname.replace(/^.starquest_families.|\.json$/g, '')); });
+    await Promise.all([dad, kid].map((p) => p.evaluate(async () => { await pullFromCloud(true, false); })));
+    const big = ['SYNC', 'SYNC_kids', 'SYNC_kids/kid_1'];
+    eq('an idle poll downloads no config and no history', [big.filter((x) => asked.dad.has(x) || asked.kid.has(x)), asked.dad.has('SYNC/updatedAt'), asked.kid.has('SYNC_kids/kid_1/updatedAt')], [[], true, true]);
+    await kid.evaluate(() => { state.submissions.unshift({ id: 'S-POLL', taskId: 'HLT-MILK', taskTitle: 'x', domain: 'health', rarity: 'common', status: 'pending', basePoints: 25, finalPoints: 25, createdAt: new Date().toISOString() }); return saveState(true); });
+    await dad.evaluate(() => pullFromCloud(true, false));
+    eq('the next poll brings a new claim to the parent', await dad.evaluate(() => state.kidData.kid_1.submissions.some((x) => x.id === 'S-POLL')), true);
   }
 
   // After a deadline nothing new can be claimed, but claims sent in time can still be approved
@@ -475,7 +485,7 @@ const pushes = [];
     await settle(dad);
     const engine = () => dbGet(['starquest_families', 'ADAPT', 'adaptiveEngine']);
     const res = await dad.evaluate(() => ['gentle', 'balanced', 'strong'].map((strength) => {
-      const p = computeAdaptiveProposal({ mode: 'retroactive', strength });
+      const p = computeAdaptiveProposal({ strength });
       const lim = ADAPTIVE_STRENGTH_PRESETS[strength];
       const moved = [...p.boosted, ...p.cooled];
       return [p.boosted.length > 0, p.cooled.some((x) => x.taskId === 'RAR-02') && p.cooled.some((x) => x.taskId === 'HLT-MILK'), moved.filter((x) => x.points > x.basePoints * lim.maxMult + 0.01 || x.points < x.basePoints * lim.minMult - 0.01).length, moved.some((x) => x.taskId === 'ZONE-car')];
@@ -483,8 +493,10 @@ const pushes = [];
     eq('adjustments go the right way, stay in limits and skip new tasks', res, Array(3).fill([true, true, 0, false]));
 
     await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
-    await dad.locator('[data-toggle-adaptive]').click();
-    await dad.locator('#adaptive-choice-yes').click();
+    const card = () => dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); return document.getElementById('adaptive-status').innerText; });
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-manual'); }
+    eq('Manual is the default: suggestions are counted, nothing changes', [await dad.evaluate(() => [getAdaptiveEngineConfig().auto, adaptiveAutoReview(), getAppliedAdaptiveRecord()]), /[1-9]\d* (条建议|suggestions)/.test(await card())], [[false, false, null], true]);
+    await dad.locator('[data-open-adaptive-review]').click();
     const picks = dad.locator('[data-adaptive-pick]');
     const skippedId = await picks.first().getAttribute('data-adaptive-pick');
     await picks.first().click();
@@ -493,7 +505,7 @@ const pushes = [];
     await dad.locator('#adaptive-review-apply').evaluate((b) => b.click()); // off-screen without the CDN styles
     await settle(dad);
     const ov = engine().appliedByKid.kid_1.overrides;
-    eq('approved adjustments reach Firebase without the unticked one', [engine().enabled, 'RAR-02' in ov, skippedId in ov], [true, true, false]);
+    eq('approved adjustments reach Firebase without the unticked one', [engine().auto, 'RAR-02' in ov, skippedId in ov], [false, true, false]);
     const kid = await device('adaptive kid', '', 'ADAPT');
     await kid.waitForTimeout(300);
     eq('kid gets the adjusted price', await kid.evaluate(() => getLiveTaskPoints(state.tasks.find((t) => t.id === 'RAR-02'))), ov['RAR-02'].points);
@@ -517,7 +529,7 @@ const pushes = [];
     eq('another strength shows changes from the current price', (await review('strong')).length > 0, true);
     if (process.env.SHOT_DIR) { await shot(dad, 'adaptive-strong'); }
     await close();
-    // ON: once a day one small step towards the proposal, without anybody approving
+    // Auto: once a day one small step towards the proposal, without anybody approving
     const live = (p, id) => p.evaluate((x) => getLiveTaskPoints(state.tasks.find((t) => t.id === x)), id);
     const before = await dad.evaluate(() => {
       const rec = getAppliedAdaptiveRecord();
@@ -526,7 +538,8 @@ const pushes = [];
       const p = computeAdaptiveProposal();
       return Object.fromEntries([...p.boosted, ...p.cooled].map((x) => [x.taskId, [x.basePoints, x.points]]));
     });
-    await dad.evaluate(() => pullFromCloud(true, false));
+    await card();
+    await dad.locator('[data-adaptive-auto="true"]').evaluate((b) => b.click());
     await settle(dad);
     const day1 = engine().appliedByKid.kid_1;
     const stepOk = Object.entries(before).filter(([id]) => id !== 'HLT-MILK').every(([id, [from, to]]) => { const now = day1.overrides[id]?.points ?? from; return Math.sign(now - from) === Math.sign(to - from) && Math.abs(now - from) <= Math.max(25, Math.round(from / 250) * 25); });
@@ -544,21 +557,21 @@ const pushes = [];
     const mum = await device('adaptive mum', 'parent.html', 'ADAPT');
     await mum.evaluate(() => { state.adaptiveEngine = null; saveState(true, false, 'config'); });
     await settle(mum);
-    eq('an unrelated save does not switch the engine off', engine().enabled, true);
-    // OFF: prices stay, nothing moves by itself, a review by hand still works
-    await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
-    await dad.locator('[data-toggle-adaptive]').click();
+    eq('an unrelated save does not switch Auto off', engine().auto, true);
+    // Manual: prices stay, nothing moves by itself, a review by hand still works
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-auto'); }
+    await card();
+    await dad.locator('[data-adaptive-auto="false"]').evaluate((b) => b.click());
     await settle(dad);
-    if (process.env.SHOT_DIR) await shot(dad, 'adaptive-off');
-    eq('off keeps the prices and stops the daily check', [engine().enabled, await live(dad, 'RAR-02'), await dad.evaluate(() => { getAppliedAdaptiveRecord().autoAt = 0; return adaptiveAutoReview(); })], [false, before['RAR-02'][1], false]);
+    eq('Manual keeps the prices and stops the daily check', [engine().auto, await live(dad, 'RAR-02'), await dad.evaluate(() => { getAppliedAdaptiveRecord().autoAt = 0; return adaptiveAutoReview(); })], [false, before['RAR-02'][1], false]);
     await review('strong');
     await dad.locator('#adaptive-review-apply').evaluate((b) => b.click());
     await settle(dad); await kid.evaluate(() => pullFromCloud(true, false));
-    eq('a review by hand works while it is off', [engine().enabled, engine().strength, await live(kid, 'RAR-02') < before['RAR-02'][1]], [false, 'strong', true]);
+    eq('a review by hand works in Manual', [engine().auto, engine().strength, await live(kid, 'RAR-02') < before['RAR-02'][1]], [false, 'strong', true]);
     await dad.evaluate(() => document.querySelector('[data-adaptive-restore]').click());
     await settle(dad); await kid.evaluate(() => pullFromCloud(true, false));
     eq('restore brings back the set price', await live(kid, 'RAR-02'), before['RAR-02'][0]);
-    eq('prices approved before v61 do not come back when it was off', await kid.evaluate(() => { state.adaptiveEngine = { enabled: false, appliedByKid: { kid_1: { overrides: { 'RAR-02': { points: 25, basePoints: 200 } } } } }; return getAppliedAdaptiveRecord('kid_1'); }), null);
+    eq('v60 settings: off had no prices in force, on keeps them, both start in Manual', await kid.evaluate(() => [false, true].map((enabled) => { state.adaptiveEngine = { enabled, mode: 'forward', appliedByKid: { kid_1: { overrides: { 'RAR-02': { points: 25, basePoints: 200 } } } } }; return [Boolean(getAppliedAdaptiveRecord('kid_1')), getAdaptiveEngineConfig().auto]; })), [[false, false], [true, false]]);
   }
 
   async function chadTests() {

@@ -1,7 +1,7 @@
-# Caasi Technical Architecture (`v58`)
+# Caasi Technical Architecture (``)
 
 Static PWA: plain HTML/CSS/JS, no build step, no npm dependencies. GitHub Pages serves `main`.
-Tailwind, Lucide, canvas-confetti and Google Fonts load from CDNs and are not cached by the service worker.
+Only Google Fonts load from another site; styles, icons and confetti ship with the app.
 
 ## 1. Two editions, one codebase
 
@@ -36,21 +36,21 @@ Where the live version of a function comes from:
 | Function | Defined in | Replaced or wrapped by |
 | --- | --- | --- |
 | `renderShell` | core | wrapped by edition, redeem, parent-oura |
-| `renderChildShop` | core | redeem replaces every tab except Themes |
-| `renderChildQuests`, `renderChildTodayReview` | core | wrapped by adaptive |
-| `renderParentApprovals` | ui | edition, then parent-oura |
-| `renderParentTasks` | ui | parent-oura, then wrapped by adaptive |
-| `renderParentAdhocAndAward`, `renderParentSettings` | ui | parent-oura |
-| `renderParentRedemptions` | ui | redeem |
-| `openPinGate` | ui | edition (no PIN) |
-| `saveState` | core | wrapped by edition |
+| `renderChildShop` | redeem | – |
+| `renderParentApprovals`, `renderParentAdhocAndAward`, `renderParentSettings` | parent-oura | – |
+| `renderParentTasks` | parent-oura | wrapped by adaptive |
+| `renderParentRedemptions` | redeem | – |
 | `pushToCloud`, `pullFromCloud`, `getLiveTaskPoints` | core | wrapped by adaptive |
+
+`renderMainView()` finds the view of a tab in the `VIEWS` table (core) by name, so a later file only has to define the global.
+
+`vendor.css` (Tailwind classes in use) and `caasi-vendor.js` (Lucide icons in use, canvas-confetti) are generated. After using a new Tailwind class or icon run `node tools/vendor.mjs`; `release.mjs check` reports when that was forgotten. Class names must appear whole in the source: `grid-cols-${n}` is not found.
 
 ## 3. State
 
 One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
-- **Family config**: `kids`, `deviceBindings`, `tasks`, `security`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`.
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`.
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
 - **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `bedtimeStreak` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. Manual resets set `weekResetAt` or `streakResetAt`.
@@ -93,7 +93,7 @@ There is no login; the family code is the only secret the app uses. Recommended 
 
 A task, cap, zone or kid-list change **must** use `config`, or it never leaves the device.
 
-- **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing or a dialog is open.
+- **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing, a dialog is open or the app is in the background. A poll reads only the `updatedAt` of the config and of each bucket, and downloads what is newer. Anything written to these paths must therefore raise `updatedAt`.
 - **Config merge**: the whole config is one version. Locally it is `state.configUpdatedAt`, in the cloud `{code}/updatedAt`. Parents take a newer version; kids take any different one. `state.updatedAt` tracks kid activity only, so never compare it with the config. Nothing pushes config at boot, with one exception: `addZoneTasks()` upgrades a family once, after a parent device has pulled a config without `zoneTasksVersion`. Follow this pattern to add tasks to existing families; `DEFAULT_TASKS` alone does not reach them.
 - **Kid merge** (`mergeKidBuckets`): submissions and redemptions by ID, furthest status wins; ledger is a union by ID. The balance starts from the newer side and adds ledger entries found only on the other, so every balance change needs a ledger entry with a unique `id`.
 - `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
@@ -109,9 +109,15 @@ A task, cap, zone or kid-list change **must** use `config`, or it never leaves t
 | balanced (default) | 0.60–1.50× |
 | strong | 0.45–1.75× |
 
-The proposal is always worked out from `basePoints`, so approving repeatedly never compounds. The review dialog and the reminder show only the difference from the prices in force (`compareWithLive()`); an unticked task keeps its current price.
+The analysis always runs; `adaptiveEngine.auto` says whether its suggestions are used without asking.
 
-Nothing applies until a parent approves it. Approved values are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints` stays untouched, and changing it voids that task's adjustment. The homework ladder (`DDL-HW`) is excluded. Read the effective price with `getLiveTaskPoints(task)`.
+- **Manual** (default): the card counts the suggestions, the parent opens the review and picks.
+- **Auto**: `autoReview()` runs after a pull on a parent device, once per kid and local day (`autoAt`). Each price moves one step (about a tenth, at least 25 C) towards the suggestion. Days on which no parent opened the app are made up for, up to 7. It needs 3 claims. A price turned down in a review (`skipped`) stays.
+- A review by hand applies the whole change at once in both modes. Switching to Manual keeps the prices; "Back to the set prices" removes them.
+
+The proposal is always worked out from `basePoints`, so applying repeatedly never compounds. The review shows only the difference from the prices in force (`compareWithLive()`).
+
+Prices in force are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints` stays untouched, and changing it voids that task's adjustment. The homework ladder (`DDL-HW`) is excluded. Read the effective price with `getLiveTaskPoints(task)`. Kid devices never write any of this.
 
 ## 6. Caching and updates
 
@@ -119,10 +125,6 @@ Nothing applies until a parent approves it. Approved values are stored per kid i
 - `caasi-assets-v1`: image bundle, kept across versions. On first run it is extracted from an old `index.html` pinned to commit `442df65` on raw.githubusercontent.com. **Rewriting git history or renaming the repo can break images on new devices.**
 - On open and on return to the foreground, `autoCheckAppVersion()` compares `APP_VER` with `CACHE_NAME` in the live `sw.js` and reloads if they differ, once per version per session. If a release leaves the two out of step, clients reload needlessly, so always bump with `tools/release.mjs`.
 - Tapping the `vXX` badge forces a cloud pull, clears the shell cache and reloads.
-
-## 7. Notifications
-
-Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Settings are per device; the pairing link carries the shared ntfy topic.
 
 ## 7. Themes
 
@@ -156,3 +158,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 ## 11. Start and update
 
 Both pages start with `<html class="booting">`, a cover styled in the page head. `caasiBooted()` (`caasi-ui.js`) removes it when the theme list, styles and the live scene are ready; a timer in the head removes it after 9 seconds in any case. Only `caasiCheckVersion` reloads for an update, once. A new service worker alone does not.
+
+## 12. Notifications
+
+Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Settings are per device; the pairing link carries the shared ntfy topic.

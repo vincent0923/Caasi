@@ -6,6 +6,11 @@ Entries for v35–v54 were reconstructed from the git history.
 - The task editor offers a list of icons to pick from, grouped by category, with a field for any other emoji.
 - New deadlines: Monday to Friday 21:30, and 21:00 on any day of the week.
 - A task can no longer be claimed after its deadline. Daily ones open again at midnight, all others on Monday 00:00. Claims sent in time stay and can be approved later.
+- Smart prices (Adaptive Engine): the analysis always runs, and the switch is now Manual or Auto. Manual (default) shows how many suggestions there are and the parent picks. Auto moves prices a small step every day; a review by hand applies everything at once. Families that had it on start in Manual and keep their current prices.
+- Clean-up: about 1,100 lines of unused code removed (old parent views, mum/dad roles, the PIN dialog, old redeem requests).
+- Styles and icons ship with the app: no other site is needed, it looks right offline and opens faster.
+- Syncing downloads data only when something changed.
+- The menu shows the family's real exchange rates.
 
 ## v60 (2026-12-24)
 - Adaptive Engine: the review compares with the prices in force instead of the original ones, so an adjustment already applied is no longer offered again. When nothing needs changing it says so. Unticked tasks keep their current price, and full task names are shown.

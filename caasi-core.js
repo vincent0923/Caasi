@@ -542,130 +542,105 @@ function isUserInteractingWithUI() {
   return false;
 }
 
+// The version numbers are read first, the data only when it changed: this runs every 5 seconds.
+// True when `path` has to be downloaded. A copy without a version (null) always is.
+async function cloudHasNews(path, isNews) {
+  const res = await fetch(`${path}/updatedAt.json`, { cache: 'no-store' });
+  const ts = res.ok ? await res.json() : null;
+  return ts === null || isNews(Number(ts) || 0);
+}
+
+async function pullKidBucket(kidId, force) {
+  const { base, code } = getCloudBaseParts();
+  const path = `${base}/starquest_families/${code}_kids/${kidId}`;
+  const isNews = (ts) => force || ts > (Number(state.kidData?.[kidId]?.updatedAt) || 0);
+  if (!force && !(await cloudHasNews(path, isNews))) return false;
+  const res = await fetch(`${path}.json`, { cache: 'no-store' });
+  const rk = res.ok ? await res.json() : null;
+  if (!rk || !isNews(Number(rk.updatedAt) || 0)) return false;
+  ensureMultiKidState();
+  const lk = state.kidData[kidId];
+  state.kidData[kidId] = lk ? mergeKidBuckets(lk, rk) : {
+    profile: Object.assign(getDefaultState().profile, rk.profile || {}),
+    submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
+    redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
+    ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
+    updatedAt: Number(rk.updatedAt) || Date.now(),
+    forceResetAt: Number(rk.forceResetAt) || 0
+  };
+  return true;
+}
+
+async function pullDevices() {
+  const { base, code } = getCloudBaseParts();
+  const res = await fetch(`${base}/starquest_families/${code}_devices.json`, { cache: 'no-store' });
+  const devs = res.ok ? await res.json() : null;
+  if (!devs || typeof devs !== 'object') return false;
+  const names = (all) => JSON.stringify(Object.keys(all || {}).sort().map((k) => [k, all[k]?.label || '']));
+  const changed = names(devs) !== names(state.devices);
+  state.devices = devs;
+  return changed;
+}
+
 async function pullFromCloud(silent = true, force = false) {
   const parts = getCloudBaseParts();
   if (!parts) return false;
-  const url = `${parts.base}/starquest_families/${parts.code}.json`;
+  const path = `${parts.base}/starquest_families/${parts.code}`;
   const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
+  // Kid devices never edit the config, so the cloud copy is authoritative for them
+  const isNews = (ts) => { const own = Number(state.configUpdatedAt) || 0; return force || (isParent ? ts > own : ts !== own); };
   if (!isParent) pingDeviceHeartbeat();
   try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) {
-      if (!silent) showToast(activeLang() === 'en' ? `Cloud read failed (${res.status}) — check Firebase Rules` : `云端读取失败 (${res.status})，请检查 Firebase 规则`, 'warn');
-      return false;
-    }
-    const remote = await res.json();
-    if (!remote) {
-      if (!silent) showToast(activeLang() === 'en' ? 'No cloud save found yet for this code' : '云端暂无此家庭代码的存档', 'info');
-      return false;
-    }
     let changed = false;
-    const remoteTs = Number(remote.updatedAt) || 0;
-    const localTs = Number(state.configUpdatedAt) || 0;
-    // Kid devices never edit the config, so the cloud copy is authoritative for them
-    if (force || (isParent ? remoteTs > localTs : remoteTs !== localTs)) {
-      state.configUpdatedAt = remoteTs;
-      if (Array.isArray(remote.kids) && remote.kids.length) state.kids = remote.kids;
-      if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
-      if (remote.tasks) state.tasks = remote.tasks;
-      state.zoneTasksVersion = Number(remote.zoneTasksVersion) || 0;
-      state.categoriesVersion = Number(remote.categoriesVersion) || 0;
-      if (!state.categoriesVersion) state.tasks.forEach(upgradeTaskDomain);
-      state.keeper = remote.keeper || null;
-      if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
-      if (Array.isArray(remote.redeemAssets) && remote.redeemAssets.length) state.redeemAssets = remote.redeemAssets;
-      const firstId = (state.kids && state.kids[0]?.id) || 'kid_1';
-      ensureMultiKidState();
-      if (remote.profile && (!state.kidData[firstId] || !state.kidData[firstId].updatedAt)) {
-        state.kidData[firstId].profile = Object.assign(getDefaultState().profile, remote.profile);
-        if (remote.submissions) state.kidData[firstId].submissions = remote.submissions;
-        if (remote.redemptions) state.kidData[firstId].redemptions = remote.redemptions;
-        if (remote.ledger) state.kidData[firstId].ledger = remote.ledger;
+    const upgraded = state.zoneTasksVersion && state.categoriesVersion;
+    if (force || (isParent && !upgraded) || await cloudHasNews(path, isNews)) {
+      const res = await fetch(`${path}.json`, { cache: 'no-store' });
+      if (!res.ok) {
+        if (!silent) showToast(activeLang() === 'en' ? `Cloud read failed (${res.status}) — check Firebase Rules` : `云端读取失败 (${res.status})，请检查 Firebase 规则`, 'warn');
+        return false;
       }
-      changed = true;
-    }
-
-    // One-time upgrade, only from a parent device and only on top of the config just pulled.
-    // The boot pull can finish before caasi-edition.js has loaded; the next poll then does it.
-    if (isParent && window.addZoneTasks && remote.tasks && !(Number(remote.zoneTasksVersion) && Number(remote.categoriesVersion))) {
-      if (!Number(remote.zoneTasksVersion)) window.addZoneTasks();
-      if (!Number(remote.categoriesVersion)) window.upgradeCategories();
-      saveState(true, false, 'config');
-      changed = true;
-    }
-
-    if (isParent) {
-      try {
-        const [devRes, kidsRes] = await Promise.all([
-          fetch(`${parts.base}/starquest_families/${parts.code}_devices.json`, { cache: 'no-store' }),
-          fetch(`${parts.base}/starquest_families/${parts.code}_kids.json`, { cache: 'no-store' })
-        ]);
-        if (devRes.ok) {
-          const devs = await devRes.json();
-          if (devs && typeof devs === 'object') {
-            const prevKeys = Object.keys(state.devices || {}).sort().join(',');
-            const nextKeys = Object.keys(devs).sort().join(',');
-            const prevLabels = Object.keys(state.devices || {}).sort().map(k => state.devices[k]?.label || '').join('|');
-            const nextLabels = Object.keys(devs).sort().map(k => devs[k]?.label || '').join('|');
-            state.devices = devs;
-            if (prevKeys !== nextKeys || prevLabels !== nextLabels) {
-              changed = true;
-            }
-          }
+      const remote = await res.json();
+      if (!remote) {
+        if (!silent) showToast(activeLang() === 'en' ? 'No cloud save found yet for this code' : '云端暂无此家庭代码的存档', 'info');
+        return false;
+      }
+      const remoteTs = Number(remote.updatedAt) || 0;
+      if (isNews(remoteTs)) {
+        state.configUpdatedAt = remoteTs;
+        if (Array.isArray(remote.kids) && remote.kids.length) state.kids = remote.kids;
+        if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
+        if (remote.tasks) state.tasks = remote.tasks;
+        state.zoneTasksVersion = Number(remote.zoneTasksVersion) || 0;
+        state.categoriesVersion = Number(remote.categoriesVersion) || 0;
+        if (!state.categoriesVersion) state.tasks.forEach(upgradeTaskDomain);
+        state.keeper = remote.keeper || null;
+        if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
+        if (Array.isArray(remote.redeemAssets) && remote.redeemAssets.length) state.redeemAssets = remote.redeemAssets;
+        const firstId = (state.kids && state.kids[0]?.id) || 'kid_1';
+        ensureMultiKidState();
+        if (remote.profile && (!state.kidData[firstId] || !state.kidData[firstId].updatedAt)) {
+          state.kidData[firstId].profile = Object.assign(getDefaultState().profile, remote.profile);
+          if (remote.submissions) state.kidData[firstId].submissions = remote.submissions;
+          if (remote.redemptions) state.kidData[firstId].redemptions = remote.redemptions;
+          if (remote.ledger) state.kidData[firstId].ledger = remote.ledger;
         }
-        if (kidsRes.ok) {
-          const kidsMap = await kidsRes.json();
-          if (kidsMap && typeof kidsMap === 'object') {
-            ensureMultiKidState();
-            Object.keys(kidsMap).forEach(kidId => {
-              const rk = kidsMap[kidId];
-              if (!rk) return;
-              const lk = state.kidData[kidId];
-              const rTs = Number(rk.updatedAt) || 0;
-              const lTs = lk ? (Number(lk.updatedAt) || 0) : 0;
-              if (force || rTs > lTs) {
-                state.kidData[kidId] = lk ? mergeKidBuckets(lk, rk) : {
-                  profile: Object.assign(getDefaultState().profile, rk.profile || {}),
-                  submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
-                  redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
-                  ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
-                  updatedAt: rTs || Date.now(),
-                  forceResetAt: Number(rk.forceResetAt) || 0
-                };
-                changed = true;
-              }
-            });
-          }
-        }
-      } catch (e) {}
-    } else {
-      const boundId = getBoundKidIdForDevice();
-      if (boundId) {
-        try {
-          const kRes = await fetch(`${parts.base}/starquest_families/${parts.code}_kids/${boundId}.json`, { cache: 'no-store' });
-          if (kRes.ok) {
-            const rk = await kRes.json();
-            if (rk) {
-              ensureMultiKidState();
-              const lk = state.kidData[boundId];
-              const rTs = Number(rk.updatedAt) || 0;
-              const lTs = lk ? (Number(lk.updatedAt) || 0) : 0;
-              if (force || rTs > lTs) {
-                state.kidData[boundId] = lk ? mergeKidBuckets(lk, rk) : {
-                  profile: Object.assign(getDefaultState().profile, rk.profile || {}),
-                  submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
-                  redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
-                  ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
-                  updatedAt: rTs || Date.now(),
-                  forceResetAt: Number(rk.forceResetAt) || 0
-                };
-                changed = true;
-              }
-            }
-          }
-        } catch (e) {}
+        changed = true;
+      }
+
+      // One-time upgrade, only from a parent device and only on top of the config just pulled.
+      // The boot pull can finish before caasi-edition.js has loaded; the next poll then does it.
+      if (isParent && window.addZoneTasks && remote.tasks && !(Number(remote.zoneTasksVersion) && Number(remote.categoriesVersion))) {
+        if (!Number(remote.zoneTasksVersion)) window.addZoneTasks();
+        if (!Number(remote.categoriesVersion)) window.upgradeCategories();
+        saveState(true, false, 'config');
+        changed = true;
       }
     }
+
+    const boundId = isParent ? null : getBoundKidIdForDevice();
+    const ids = isParent ? [...new Set([...(state.kids || []).map((k) => k.id), ...Object.keys(state.kidData || {})])] : boundId ? [boundId] : [];
+    const news = await Promise.all([...ids.map((id) => pullKidBucket(id, force)), isParent && pullDevices()].map((x) => Promise.resolve(x).catch(() => false)));
+    changed = changed || news.some(Boolean);
 
     if (changed) {
       loadActiveKidIntoState();
@@ -746,7 +721,7 @@ let lastRenderedDay = new Date().toDateString();
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
   cloudPollTimer = setInterval(() => {
-    if (isUserInteractingWithUI()) return;
+    if (document.hidden || isUserInteractingWithUI()) return;
     if (window.__caasiPendingRender || lastRenderedDay !== new Date().toDateString()) {
       window.__caasiPendingRender = false;
       renderShell();
@@ -1257,7 +1232,7 @@ function renderShell() {
   }).join('');
 
   renderMainView();
-  if (window.lucide) lucide.createIcons();
+  drawIcons();
   if (sameView && prevScrollY > 0) {
     window.scrollTo(0, prevScrollY);
     requestAnimationFrame(() => window.scrollTo(0, prevScrollY));
@@ -1281,7 +1256,7 @@ function renderChildUnboundNotice() {
 function boostPill(q) {
   const info = window.getAdaptiveTaskInfo ? getAdaptiveTaskInfo(q) : null;
   if (!info || !info.active || info.delta <= 0 || getRepeatInfo(q).mult < 1) return '';
-  return `<span class="caasi-adaptive-boost-pill text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">🔥 +${info.delta}</span>`;
+  return `<span class="caasi-adaptive-boost-pill text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15" style="color:#059669;">🔥 +${info.delta}</span>`;
 }
 
 function renderChildTodayReview(container) {
@@ -1464,11 +1439,8 @@ function renderChildQuests(container) {
         ${filtered.map(q => {
           const rMeta = getRarityMeta(q.rarity);
           const dMeta = getDomainMeta(q.domain);
-          const zMeta = getZoneMeta(q.zone);
           const stars = getTaskStars(q);
           const isPending = !!pendingMap[q.id];
-          const isLeg = stars >= 4;
-          const isEpic = stars === 3;
           const isDoneWk = (state.profile.weeklyClaimedIds || []).includes(q.id);
           const canTap = !isDoneWk && !isPending;
           const isLate = canTap && isPastDeadline(q); // a tap says when it opens again

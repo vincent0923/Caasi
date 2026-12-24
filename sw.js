@@ -6,6 +6,8 @@ const CORE = [
   './index.html',
   './parent.html',
   './styles.css?v=61',
+  './vendor.css?v=61',
+  './caasi-vendor.js?v=61',
   './caasi-assets.js?v=61',
   './caasi-data.js?v=61',
   './caasi-sound.js?v=61',

@@ -275,7 +275,7 @@
           <p class="text-xs font-bold text-muted mt-1.5">${lang === 'en' ? 'Here is what your C Coins are worth right now!' : '看看你现在的 C Coin 可以换多少奖励吧'}</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-${Math.min(3, assets.length)} gap-3">
+        <div class="grid grid-cols-1 ${['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3'][Math.min(3, assets.length)]} gap-3">
           ${assets.map(a => {
             const equivUnits = pts / a.coinsPerUnit;
             const equivText = formatAssetValue(a, equivUnits, lang);
@@ -347,7 +347,7 @@
                   </span>
                 </div>
 
-                <div class="grid grid-cols-${Math.min(4, a.quickUnits.length)} gap-2">
+                <div class="grid gap-2" style="grid-template-columns:repeat(${Math.min(4, a.quickUnits.length)},minmax(0,1fr))">
                   ${a.quickUnits.map(u => {
                     const cost = Math.round(u * a.coinsPerUnit);
                     const canAfford = pts >= cost;

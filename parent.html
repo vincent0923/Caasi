@@ -20,13 +20,11 @@
   </style>
   <script>document.documentElement.classList.add('booting'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 9000);</script>
   <script>window.CAASI_APP_EDITION = 'parent';</script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=61">
+  <link rel="stylesheet" href="./vendor.css?v=61">
   <link rel="manifest" href="./manifest-parent.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-parent-192.png">
 </head>
@@ -45,6 +43,7 @@
       doc.body.querySelectorAll('script').forEach(s => s.remove());
       document.body.innerHTML = doc.body.innerHTML;
       const scripts = [
+        './caasi-vendor.js?v=61',
         './caasi-assets.js?v=61',
         './caasi-data.js?v=61',
         './caasi-sound.js?v=61',

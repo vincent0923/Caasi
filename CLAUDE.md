@@ -4,7 +4,7 @@ Family chores and rewards PWA, used by a real family. `main` deploys straight to
 Read `ARCHITECTURE.md` before changing code, and `docs/KNOWN_ISSUES.md` before debugging.
 
 ## Rules
-- No build step, no npm dependencies, plain scripts sharing globals.
+- No build step, no npm dependencies, plain scripts sharing globals. After using a new Tailwind class or Lucide icon, run `node tools/vendor.mjs`.
 - Never commit the family code, a pairing link or an ntfy topic. The repo is public.
 - Never test against the production Firebase database. Use a mock or a local-only state.
 - Do not rewrite git history: the app loads its images from commit `442df65`.

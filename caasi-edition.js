@@ -531,7 +531,7 @@
     });
   }
 
-  function enhanceParentTasksWithCapPanel() {
+  function addCapPanel() {
     if (state.mode !== 'parent' || state.parentTab !== 'tasks') return;
     const container = document.getElementById('view-container');
     if (!container) return;
@@ -564,38 +564,6 @@
       if (headerRow && headerRow.nextSibling) cardRoot.insertBefore(banner, headerRow.nextSibling);
       else cardRoot.appendChild(banner);
     }
-
-    container.querySelectorAll('[data-edit-task]').forEach((editBtn) => {
-      const taskId = editBtn.getAttribute('data-edit-task');
-      const row = editBtn.closest('.p-3\\.5');
-      if (!row || row.querySelector('.caasi-parent-cap-row')) return;
-      const q = state.tasks.find(x => x.id === taskId);
-      if (!q) return;
-      const cap = getTaskCap(q);
-      const usage = getTaskClaimUsage(taskId);
-      const presets = [
-        { key: 'none:0:0', label: lang === 'en' ? '∞ None' : '∞ 不限', p: 'none', m: 0, d: 0 },
-        { key: 'day:1:0', label: lang === 'en' ? '1/day' : '1次/天', p: 'day', m: 1, d: 0 },
-        { key: 'day:2:0', label: lang === 'en' ? '2/day' : '2次/天', p: 'day', m: 2, d: 0 },
-        { key: 'days:1:3', label: lang === 'en' ? '1/3d' : '1次/3天', p: 'days', m: 1, d: 3 },
-        { key: 'week:1:0', label: lang === 'en' ? '1/wk' : '1次/周', p: 'week', m: 1, d: 0 },
-        { key: 'week:2:0', label: lang === 'en' ? '2/wk' : '2次/周', p: 'week', m: 2, d: 0 }
-      ];
-      const curKey = `${cap.period}:${cap.max}:${cap.period === 'days' ? (cap.intervalDays || 3) : 0}`;
-      const isPreset = presets.some(pr => pr.key === curKey);
-
-      const capRow = document.createElement('div');
-      capRow.className = 'caasi-parent-cap-row w-full pt-2.5 mt-1 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2';
-      capRow.innerHTML = `
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-xs font-bold text-muted mr-0.5">⏱️ ${lang === 'en' ? 'Cap:' : '上限:'}</span>
-          ${presets.map(pr => `<button type="button" data-set-cap-task="${taskId}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" data-cap-days="${pr.d}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
-          <button type="button" data-custom-cap-task="${taskId}" class="caasi-cap-btn ${!isPreset ? 'active' : ''}">${!isPreset ? formatCapLabel(cap, lang) : (lang === 'en' ? 'Custom' : '自定义')}</button>
-        </div>
-        <span class="text-xs font-bold text-muted">${cap.period === 'none' ? '' : (lang === 'en' ? `Used: ${usage.used}/${cap.max}` : `本期已领 ${usage.used}/${cap.max}`)}</span>
-      `;
-      row.appendChild(capRow);
-    });
   }
 
   function openCustomCapModal(taskId) {
@@ -825,7 +793,7 @@
     }
 
     enhanceKidQuestsWithCaps();
-    enhanceParentTasksWithCapPanel();
+    addCapPanel();
     localizeRenderedLedger();
   }
 
