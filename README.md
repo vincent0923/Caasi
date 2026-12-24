@@ -142,7 +142,7 @@
 | `tools/theme-art/` | 重新生成 Chad 的像素图和 3D 图（App 不加载） |
 | `tools/release.mjs` | 发版工具：统一升级版本号并检查一致性（App 不加载） |
 | `tools/smoke.cjs` | 浏览器回归测试：同步、时钟、分值、每周重置、长按 |
-| `docs/` | 二维码、Firebase 规则模板、架构/经济流程图、[已知问题](./docs/KNOWN_ISSUES.md) |
+| `docs/` | 二维码、Firebase 规则模板、架构/经济流程图、[已知问题](./docs/KNOWN_ISSUES.md)、[多设备同步规范](./docs/SYNC_GUIDE.md) |
 
 ---
 
