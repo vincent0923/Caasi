@@ -214,7 +214,7 @@
 
     state.redemptions = state.redemptions || [];
     state.redemptions.unshift({
-      id: 'RDM-' + Date.now(),
+      id: uid('RDM-'),
       type: asset.preset === 'screen_time' ? 'ST' : (asset.preset === 'pocket_money' ? 'PM' : 'CUSTOM'),
       assetId: asset.id,
       assetPreset: asset.preset,
@@ -226,20 +226,20 @@
       status: 'fulfilled',
       initiatedBy: 'parent',
       note: lang === 'en' ? 'Redeemed directly by parent' : '家长端直接兑换',
-      createdAt: new Date().toISOString(),
-      fulfilledAt: new Date().toISOString()
+      createdAt: stamp(),
+      fulfilledAt: stamp()
     });
 
     state.ledger = state.ledger || [];
     state.ledger.unshift({
-      id: 'LDG-' + Date.now(),
+      id: uid('LDG-'),
       type: 'spend',
       title: `${asset.icon} ${lang === 'en' ? 'Redeemed' : '已兑换'}：${displayLabel}`,
       titleEn: `${asset.icon} Redeemed: ${amountLabelEn}`,
       titleZh: `${asset.icon} 已兑换：${amountLabelZh}`,
       note: lang === 'en' ? 'Redeemed directly by parent' : '家长端直接兑换',
       points: -cost,
-      time: new Date().toISOString()
+      time: stamp()
     });
 
     saveState(true);

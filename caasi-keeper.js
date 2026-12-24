@@ -28,7 +28,7 @@
   /* Each day compares the stars done in important tasks with a target.
      Reaching it gives +20 (more for extra work). Doing less than half costs 1/21 of the full mood, so it takes
      three weeks of not keeping up until the hero is caught. One full day of tasks sets him free. */
-  function getKeeperState(nowMs = Date.now()) {
+  function getKeeperState(nowMs = familyNow()) {
     const c = conf();
     const out = { on: Boolean(c && !c.paused), mood: 100, stage: 1, caught: false, chase: 0, target: 0, today: 0, fineDays: [] };
     if (!out.on) return out;
@@ -68,7 +68,7 @@
     return state.tasks.filter((q) => isImportant(q, c) && !waiting.has(q.id) && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q))
       .sort((a, b) => Number(b.critical === true) - Number(a.critical === true) || (last[a.id] || 0) - (last[b.id] || 0));
   }
-  Object.assign(window, { getKeeperState, getKeeperTasks });
+  Object.assign(window, { getKeeperState, getKeeperTasks, ufoDays: (...a) => ufoDays(...a) });
 
   // ===== 2. Stage scene =====
   const stageEl = document.querySelector('.finch-stage-bg');
@@ -118,8 +118,53 @@
       keeperBubble.style.transform = `translate(${Math.round(x - half + 6)}px, ${Math.round(Math.max(56, at.man.y - at.man.h - 26))}px)`;
     }
   }
+  // The saucer comes every 2 to 5 days. The days follow from the family and the kid, so all devices know the
+  // same plan without saving it, and parents can look it up. It comes once on such a day (profile.ufoSeen).
+  // Chasing it away is an Easter egg: coins at once, no review. The entry id holds the day, so it is paid once.
+  const EGG = 150, UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
+  function ufoDays(kidId, from, count) {
+    const seed = `${getCloudBaseParts()?.code || ''}/${kidId}`, days = [];
+    for (let d = UFO_START, i = 0; d < from + count; i++) {
+      let h = 2166136261;
+      for (const c of `${seed}/${i}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+      h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13;
+      d += 2 + ((h >>> 0) % 4);
+      if (d >= from && d < from + count) days.push(d);
+    }
+    return days;
+  }
+  let visitDay = null;
+  const ufoDue = () => {
+    const today = dayNo(familyNow());
+    return window.CAASI_APP_EDITION === 'kid' && state.mode === 'child' && state.profile.ufoSeen !== today && ufoDays(state.activeKidId, today, 1).length > 0;
+  };
+  function ufoCame() {
+    if (!ufoDue()) return;
+    visitDay = state.profile.ufoSeen = dayNo(familyNow());
+    saveState(true);
+  }
+  const EGG_LINES = [
+    ['👽', '外星人屁股开花，飞回家啦！', 'You kicked alien butt!'],
+    ['🛸', '外星人哭着回家找妈妈啦！', 'You sent the aliens crying home to Mummy!'],
+    ['🍗', '想偷鸡？你让他们只闻到了鸡屁！', 'They came for chicken. You gave them chicken farts!'],
+    ['🚀', '你把外星人吓得尿裤子啦！', 'You made the aliens pee their space pants!'],
+    ['👾', '外星人给你打了一星差评：太凶啦！', 'Alien review of your farm: 1 star, too scary!']
+  ];
+  function ufoBeaten() {
+    const id = `L-UFO-${visitDay}`;
+    if (visitDay === null || state.ledger.some((l) => l && l.id === id)) return;
+    visitDay = null;
+    const prevLevel = getLevelInfo().level, [icon, zh, eng] = pick(EGG_LINES);
+    state.profile.currentPoints += EGG; state.profile.totalXP += EGG;
+    state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: EGG, note: 'A surprise for chasing the UFO away', time: stamp() });
+    saveState(true);
+    AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.coinFountain(14);
+    Juice.celebrate(icon, L(zh, eng), `🥚 ${L('彩蛋奖励', 'Easter egg')} +${EGG} C`);
+    renderShell(); checkEvolutionUnlock(prevLevel);
+  }
   const mood = () => ({
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
+    ufo: ufoDue(), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
   });
   function stopLive() {
@@ -135,7 +180,7 @@
     const mine = { src: scene.th.scene.live, play: null, old };
     live = mine;
     try {
-      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say, sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say, visit: ufoCame, won: ufoBeaten, shown: () => window.caasiSky.fired(), sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
       mine.play = play;
       play.set(mood()); play.start();
@@ -233,13 +278,13 @@
   function chargeKeeperDays() {
     const fine = Math.max(0, Number(conf()?.fine) || 0);
     if (window.CAASI_APP_EDITION !== 'kid' || state.mode !== 'child' || !fine) return 0;
-    const today = dayNo(Date.now());
+    const today = dayNo(familyNow());
     const known = new Set(state.ledger.map((l) => l && l.id));
     const due = getKeeperState().fineDays.filter((d) => d > today - 7 && !known.has(`L-KEEPER-${d}`)); // a week at most after a break
     due.forEach((d) => {
       const points = Math.min(fine, Math.max(0, Number(state.profile.currentPoints) || 0));
       state.profile.currentPoints -= points;
-      state.ledger.unshift({ id: `L-KEEPER-${d}`, type: 'spend', title: 'Chad was caught!', points: -points, note: 'Finish important quests to set him free', time: new Date().toISOString() });
+      state.ledger.unshift({ id: `L-KEEPER-${d}`, type: 'spend', title: 'Chad was caught!', points: -points, note: 'Finish important quests to set him free', time: stamp() });
     });
     if (due.length) saveState(true);
     return due.length;
@@ -254,7 +299,7 @@
   // ===== 4. Parent card on the Tasks tab =====
   function saveKeeper(change, restart) {
     state.keeper = Object.assign({}, conf() || DEFAULT_KEEPER, change);
-    if (restart || !state.keeper.since) state.keeper.since = Date.now();
+    if (restart || !state.keeper.since) state.keeper.since = familyNow();
     AudioEngine.tap();
     saveState(true, false, 'config');
     renderShell();
@@ -278,12 +323,34 @@
         <button type="button" data-keeper-pause class="caasi-cap-btn ml-auto">${c.paused ? L('▶ 重新开始', '▶ Start again') : L('⏸ 放假暂停', '⏸ Pause')}</button></div>
     </div>`;
   }
+  /** Only for parents: a calendar of the next 30 days with a saucer on every day it comes */
+  function ufoCard() {
+    const today = dayNo(familyNow()), monday = today - (new Date(today * 86400000).getUTCDay() + 6) % 7;
+    const clean = (t) => String(t || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+    const fmt = (d, o) => new Date(d * 86400000).toLocaleDateString(L('zh-CN', 'en-AU'), { timeZone: 'UTC', ...o });
+    const long = (d) => fmt(d, { month: 'long', day: 'numeric', weekday: 'long' });
+    const calendar = (kid) => {
+      const days = ufoDays(kid.id, today, 30), cells = [];
+      for (let d = monday; d < today + 30 || (d - monday) % 7; d++) {
+        const n = new Date(d * 86400000).getUTCDate(), on = days.includes(d);
+        cells.push(`<div class="ufo-day ${d === today ? 'today' : ''} ${d < today || d >= today + 30 ? 'off' : ''}" ${on ? 'data-ufo' : ''} ${d === today ? 'aria-current="date"' : ''} aria-label="${long(d)}${on ? ' UFO' : ''}"><small>${d === monday || n === 1 ? fmt(d, { month: 'short' }) : ''}</small><b>${n}</b>${on ? '<i>🛸</i>' : ''}</div>`);
+      }
+      const joke = days[0] === today ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mt-2">🤫 ${L('UFO 今天会来！可以逗逗孩子："今天小心 UFO！要赶走它，不然它会抓走你的鸡！"', 'The UFO comes today! You could say: "Watch out for the UFO today. Chase it away, or it will take your chicken!"')}</p>` : '';
+      return `<div data-ufo-days="${clean(kid.id)}">${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${clean(kid.name)}</p>` : ''}
+        <div class="ufo-month">${[...L('一二三四五六日', 'MTWTFSS')].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div>${joke}</div>`;
+    };
+    return `<div class="pop-card p-4 space-y-3" id="ufo-card">
+      <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
+      <p class="text-xs text-muted">${L(`有 🛸 的那天，孩子打开 Chad 农场就会遇到一次。点它就能赶走，马上得 ${EGG} C。孩子看不到这个日历。`, `On a 🛸 day it comes once while the kid has the Chad farm open. A tap chases it away and pays ${EGG} C at once. The kid cannot see this calendar.`)}</p>
+      ${state.kids.map(calendar).join('')}
+    </div>`;
+  }
   const baseTasks = window.renderParentTasks;
   if (typeof baseTasks === 'function') {
     window.renderParentTasks = function (container) {
       baseTasks.apply(this, arguments);
       if (window.CAASI_APP_EDITION !== 'parent') return;
-      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard());
+      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard() + ufoCard());
       if (parentSub('tasks') === 'tools') container.querySelectorAll('[data-toggle-task]').forEach((b) => {
         const q = state.tasks.find((x) => x.id === b.dataset.toggleTask);
         const label = L('标成重点', 'Mark as important');

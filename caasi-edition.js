@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v62';
+  const APP_VER = 'v63';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -203,11 +203,13 @@
     state.zoneTasksVersion = 1;
   };
 
-  // v58: four categories (study, chores, eating, sleep & sport) and the keeper. Safe to run twice.
+  // v58: four categories (study, chores, eating, sleep & sport) and the keeper.
+  // v63: every tidy day is paid on its own, so the "all week" tasks for the same thing are switched off, once. Parents can switch them on again.
   window.upgradeCategories = function () {
     state.tasks.forEach(upgradeTaskDomain);
-    state.categoriesVersion = 1;
-    if (!state.keeper) state.keeper = { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() };
+    if (!(state.categoriesVersion >= 2)) state.tasks.forEach((t) => { if (['UPK-01', 'UPK-02', 'UPK-03', 'UPK-04'].includes(t.id)) t.enabled = false; });
+    state.categoriesVersion = CATEGORIES_VERSION;
+    if (!state.keeper) state.keeper = { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: familyNow() };
   };
 
   // Local only: pushing here could overwrite newer cloud settings before the first pull finishes
@@ -219,15 +221,20 @@
       window.addZoneTasks();
       changed = true;
     }
-    if (!state.categoriesVersion) {
+    if (!(state.categoriesVersion >= CATEGORIES_VERSION)) {
       if (!getCloudEndpoint()) { window.upgradeCategories(); changed = true; }
       else state.tasks.forEach(upgradeTaskDomain); // for display until a parent device upgrades the family
     }
 
+    if (state.configUpdatedAt && getCloudEndpoint()) { // these tasks come from the family's cloud: nothing is added on the quiet
+      if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return;
+    }
     const bedtimeTitleZh = '准时上床睡觉（周一至五 9:30 · 周末 10:30）';
     const bedtimeTitleEn = 'Bedtime On Time (Mon–Fri 9:30 PM · Weekend 10:30 PM)';
+    const own = !(getCloudEndpoint() && state.configUpdatedAt); // the task list of a cloud family changes only when a parent changes it
     const ddlTask = state.tasks.find(x => x.id === 'DDL-03');
-    if (ddlTask && (ddlTask.title === '9:30 准时上床睡觉' || ddlTask.titleEn === 'In Bed by 9:30 PM')) {
+    if (own && ddlTask && (ddlTask.title === '9:30 准时上床睡觉' || ddlTask.titleEn === 'In Bed by 9:30 PM')) {
       ddlTask.title = bedtimeTitleZh;
       ddlTask.titleEn = bedtimeTitleEn;
       changed = true;
@@ -241,7 +248,7 @@
     }
 
     EXTRA_PRESET_TASKS.forEach(pt => {
-      if (!state.tasks.some(x => x.id === pt.id) && !(state.deletedTaskIds || []).includes(pt.id)) {
+      if (own && !state.tasks.some(x => x.id === pt.id) && !(state.deletedTaskIds || []).includes(pt.id)) {
         state.tasks.push(JSON.parse(JSON.stringify(pt)));
         changed = true;
       }
@@ -250,7 +257,7 @@
       }
     });
 
-    state.tasks.forEach(q => {
+    if (own) state.tasks.forEach(q => {
       if (!q.cap) {
         q.cap = getTaskCap(q);
         changed = true;
@@ -278,7 +285,7 @@
     if (!q || cap.period === 'none' || cap.max <= 0) {
       return { cap, used: 0, remaining: Infinity, reached: false, daysUntilReset: 0 };
     }
-    const now = new Date();
+    const now = familyDate();
     const todayStart = getStartOfLocalDay(now);
     let windowStart = todayStart;
     if (cap.period === 'week') {
@@ -436,6 +443,8 @@
         [/^(⏳|🎮|💵)\s*Requested[：:]\s*(.+)$/i, '$1 申请兑换：$2'],
         [/^↩\s*Cancelled[：:]\s*(.+)$/i, '↩ 已收回申请：$1'],
         [/^🎨\s*Unlocked Theme[：:]\s*(.+)$/i, '解锁主题：$1'],
+        [/^🛸 Easter egg: aliens sent home!$/, '🛸 彩蛋：赶走外星人！'],
+        [/^A surprise for chasing the UFO away$/, '及时赶走飞碟的惊喜奖励'],
         [/^Chad was caught!$/, 'Chad 被抓住了！'],
         [/^Finish important quests to set him free$/, '完成重点任务就能救它出来'],
         [/^🔥\s*5-Night Bedtime Streak Bonus!$/i, '🔥 连续 5 晚按时睡觉奖励'],

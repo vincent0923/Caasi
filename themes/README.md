@@ -2,6 +2,8 @@
 
 Each folder is one theme. The app downloads them from the site, so adding or changing one needs no app update.
 
+Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
+
 ## Publish
 1. Change or add `themes/<id>/` (id: `a-z`, `0-9`, `_`; never rename a published id, kids own it).
 2. `node tools/themes.mjs build` checks everything and updates `index.json`. Its order is the order in the app.
@@ -23,7 +25,8 @@ Each folder is one theme. The app downloads them from the site, so adding or cha
 ## Live scene
 `"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` use the same script; `style: "pixel"` draws it as pixel art.
 
-- `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused })`. It returns `set({ form, stage, caught, chase, loot, still, sky })`, `start()`, `heroTap()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused, visit, won, shown })`. It returns `set({ form, stage, caught, chase, loot, still, sky, ufo, show })`, `start()`, `heroTap()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `ufo: true` lets the saucer come once; the scene calls `visit()` when it is there and `won()` when it was chased away. `show: 1 | 2` asks for one fireworks show; `shown()` is called when it starts.
 - `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9).
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
 - Without WebGL the theme shows its still pictures and the portrait.

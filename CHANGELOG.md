@@ -2,6 +2,27 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v63 (2026-12-25)
+- **Sync no longer depends on device clocks.** Devices take the time from the database; every save is newer than the version it was made on; two devices never use the same version number. Fixed with it:
+  - A change on a device with a slow clock was undone by an older copy, and coins earned right after a calibration or reset got lost.
+  - Two devices saving in the same moment: one change disappeared. Now it is noticed and sent again.
+  - Something done offline was only sent with the next save. Now it goes out as soon as there is a network.
+  - A chest, weekly chest or refund handled on two devices at once was paid twice.
+  - Two parents editing tasks: the second save replaced everything the first had changed. Changes are now merged field by field.
+  - A phone that had just been paired and was used before its first download replaced the balance with 0.
+  - A save during a slow download was undone by the older copy that arrived after it.
+  - Built-in tasks filled in on one device counted as a parent's change and could undo the other parent's edits.
+  - Writes are now conditional (ETag / 412): the database refuses a save made on an outdated copy, and the app merges and sends again.
+  - New random test with four devices, wrong clocks and a bad network.
+- **Buttons that move coins need a long press**: send a request, open a chest, weekly chests, buy a theme. A tap shows how. Buying a theme also asks first.
+- Opening a chest: it shakes, grows, then the card unfolds.
+- Each night and each tidy day is paid once. Gone: the bonus and counter for five bedtimes in a row, and the "all week" tasks for snacks, socks, room and cars (switched off, parents can switch them on again).
+- My wins: the week row and "Have another go" are gone.
+- UFO: comes on random days, 2 to 5 days apart, planned ahead and the same on all devices of a kid. Parents see a calendar of the next 30 days under Tasks > Farm; the kid does not. Chasing it away in time pays 150 C at once as an Easter egg, without review. It does not count towards the weekly chests.
+- Only the two Chad themes are left. The seven older ones moved to `archive/themes/`: the kid does not see them, parents find them under Settings > Themes and can release one into the kid's shop or take it back. What a kid bought stays recorded.
+- Fireworks: only on public holidays after dark, when the app is opened for the first time that evening or again after more than two hours.
+- The keeper lifts Chad into his arms and strokes him there instead of kneeling down.
+
 ## Themes (2026-12-24)
 - Chad art after the new concept pictures: warm yellow at every age, so he stands out from the white hens. The top of the shell stays on his head until he hatches.
 - New forms: Cool Chad (LV.6, spiky hair, sunglasses, wings on his hips; replaces Patchy Chad) and Flying Chad (LV.25).

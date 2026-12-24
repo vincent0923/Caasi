@@ -45,32 +45,58 @@ const pushes = [];
     await page.evaluate(() => { caasiEvening.paused = true; }); // the evening suite asks by hand
     await page.waitForTimeout(500);
   }
+  const offline = new Set();
   const sky = { now: null, asked: [] }; // answer of the mock weather service
-  async function device(name, url, family, clockAt, place) {
+  const cloudCtl = { clock: false, hold: null, late: null, refused: 0 }; // late: delays the answer, not the request. // clock: the database tells the time; hold(name, method, path): lets a test delay a request
+  async function device(name, url, family, clockAt, place, skew) {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1100, height: 900 }, timezoneId: 'Australia/Sydney', ...(place ? { geolocation: place, permissions: ['geolocation'] } : {}) });
     await ctx.route((u) => u.hostname !== 'localhost', async (route) => {
       const req = route.request();
       const u = new URL(req.url());
-      const reply = (body) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+      const reply = (body, more = {}, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'ETag', ...more }, body: JSON.stringify(body) });
       if (u.hostname === 'ntfy.sh') { pushes.push(JSON.parse(req.postData())); return reply({}); }
       if (u.hostname === 'api.open-meteo.com' && sky.now) { sky.asked.push([name, u.searchParams.get('latitude'), u.searchParams.get('longitude')]); return reply({ current: sky.now }); }
       if (u.hostname !== 'mock.test' || (req.headers().accept || '').includes('event-stream')) return route.abort();
       const p = u.pathname.slice(1).replace(/\.json$/, '').split('/');
+      if (offline.has(name)) return route.abort();
+      lastCall = Date.now();
+      if (cloudCtl.hold) await cloudCtl.hold(name, req.method(), p.join('/'));
+      if (cloudCtl.clock && p[1].endsWith('_clock')) return reply(Date.now());
+      // Like Firebase: a tag for every copy, and 412 when a write names an old one. Families with "PLAIN" have no tags.
+      const plain = p[1].includes('PLAIN'), tag = () => require('crypto').createHash('md5').update(JSON.stringify(dbGet(p) ?? null)).digest('hex'), match = req.headers()['if-match'];
+      if (plain && (match || req.headers()['x-firebase-etag'])) return route.abort();
+      if (match && req.method() === 'PATCH') return reply({ error: 'not supported' }, {}, 400);
+      if (match && match !== tag()) { cloudCtl.refused++; return reply(dbGet(p), { ETag: tag() }, 412); }
       if (req.method() === 'PUT') dbSet(p, JSON.parse(req.postData()));
       if (req.method() === 'PATCH') dbSet(p, { ...dbGet(p), ...JSON.parse(req.postData()) });
-      return reply(dbGet(p));
+      const answer = JSON.stringify(dbGet(p) ?? null), more = req.headers()['x-firebase-etag'] ? { ETag: tag() } : {};
+      if (cloudCtl.late) await cloudCtl.late(name, req.method(), p.join('/'));
+      return reply(JSON.parse(answer), more);
     });
     // The farm is slow without a graphics card: only the suites about it load it, the others see the still pictures
-    if (!/^(CHAD|V57|THEME|KEEP|CATCH|MOVE|VISIT|SKY)/.test(family)) await ctx.route('**/scene3d.js*', (r) => r.abort());
+    if (family === 'EGG') await ctx.route('**/scene3d.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export async function mount(host, api) { window.testScene = { api, mood: null }; return { lost: new Promise(() => {}), set(m) { window.testScene.mood = m; }, start() {}, destroy() {}, heroTap() {}, ufoTap() {} }; }' }));
+    else if (!/^(CHAD|V57|THEME|KEEP|CATCH|MOVE|VISIT|SKY)/.test(family)) await ctx.route('**/scene3d.js*', (r) => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', (e) => eq(`${name}: no page error`, e.message, null));
     if (clockAt) await page.clock.setFixedTime(clockAt);
+    if (skew) await page.addInitScript((ms) => { const D = Date; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + ms); } static now() { return D.now() + ms; } }; }, skew);
     const token = Buffer.from(JSON.stringify({ d: 'https://mock.test', c: family, n: 'topic' })).toString('base64url');
     await open(page, `${url}#pair=${token}`);
     return page;
   }
   const task = (page, id) => page.evaluate((i) => { const t = state.tasks.find((x) => x.id === i); return t && t.basePoints; }, id);
-  const settle = (page) => page.waitForTimeout(350);
+  let lastCall = 0; // time of the last request to the database
+  const settle = async (page) => { await page.waitForTimeout(350); for (let i = 0; i < 30 && Date.now() - lastCall < 120; i++) await page.waitForTimeout(60); };
+  // Puts a theme "Space" on the server of one device: it costs 500 C and has no live scene
+  async function sellSpace(page, more = {}) {
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(root, 'themes', f), 'utf8')), index = read('index.json');
+    index.themes.push({ id: 'space', rev: 'aaa1' });
+    const files = { 'index.json': JSON.stringify(index), 'space/theme.css': '', 'space/theme.json': JSON.stringify({ ...read('chad_poly/theme.json'), id: 'space', name: 'Space', shortEn: 'Space', shortZh: '太空', emoji: '🚀', cost: 500, gift: undefined, scene: undefined, ...more }) };
+    const serve = (r) => { const f = new URL(r.request().url()).pathname.replace(/^.*\/themes\//, ''); return files[f] === undefined ? r.fallback() : r.fulfill({ body: files[f] }); };
+    await page.context().route('**/themes/**', serve);
+    await page.evaluate(() => checkThemes());
+    return async () => { await page.context().unroute('**/themes/**', serve); await page.evaluate(() => checkThemes()); };
+  }
 
   async function syncTests() {
     const dad = await device('dad', 'parent.html', 'SYNC');
@@ -239,6 +265,116 @@ const pushes = [];
     if (process.env.SHOT_DIR) await shot(dad, 'deadline-editor');
   }
 
+  // Every device has its own idea of the time. The kid's is 7 minutes slow, Dad's 5 fast, Mum's exact.
+  async function clockTests(code = 'CLOCK') {
+    const bucket = () => dbGet(['starquest_families', `${code}_kids`, 'kid_1']), conf = () => dbGet(['starquest_families', code]);
+    const task = (id) => ({ id, title: id, titleEn: id, icon: '⭐', domain: 'extra', basePoints: 100, enabled: true });
+    const sub = (id, pts = 100) => ({ id, taskId: 'A', taskTitle: id, status: 'approved_unclaimed', basePoints: pts, finalPoints: pts, createdAt: new Date(Date.now() - 6e5).toISOString(), approvedAt: new Date(Date.now() - 6e5).toISOString() });
+    dbSet(['starquest_families', code], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: ['A', 'B', 'C'].map(task) });
+    dbSet(['starquest_families', `${code}_kids`, 'kid_1'], { updatedAt: Date.now() - 6e5, profile: { currentPoints: 500, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: ['S1', 'S2', 'S3', 'S4', 'S5'].map((x) => sub(x)) });
+    const [kid, tablet, dad, mum] = await Promise.all([device('slow kid', '', code, null, null, -420000), device('kid tablet', '', code, null, null, 1000), device('fast dad', 'parent.html', code, null, null, 300000), device('exact mum', 'parent.html', code)]);
+    const all = [kid, tablet, dad, mum];
+    const stop = () => Promise.all(all.map((p) => p.evaluate(() => { clearInterval(cloudPollTimer); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); })));
+    await stop();
+    const pull = async (...l) => { for (const p of l) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } };
+    const claim = (p, id) => p.evaluate((i) => { setLootDialogMode(null); activeLootId = i; document.getElementById('claim-loot-confirm-btn').click(); }, id);
+    const points = async () => [bucket().profile.currentPoints, ...await Promise.all(all.map((p) => p.evaluate(() => state.profile.currentPoints)))];
+
+    await dad.evaluate(() => saveState(true)); await pull(kid, tablet);
+    await kid.evaluate(() => { state.profile.activeTheme = 'chad_poly'; return saveState(true); }); await pull(tablet, dad);
+    eq('a change on a slow device is not undone by an older one', [bucket().profile.activeTheme, await tablet.evaluate(() => state.profile.activeTheme)], ['chad_poly', 'chad_poly']);
+
+    await dad.evaluate(() => { state.profile.currentPoints = 1000; state.profile.calibratedAt = nextTime(state.profile.calibratedAt); return saveState(true); }); await pull(kid, tablet, mum);
+    await claim(kid, 'S1'); await settle(kid); await pull(...all);
+    eq('coins earned after a calibration count, also on a slow device', await points(), [1100, 1100, 1100, 1100, 1100]);
+
+    await dad.evaluate(() => { state.profile.weekResetAt = nextTime(state.profile.weekResetAt); return saveState(true, false, 'kid_force'); }); await pull(kid, mum);
+    await claim(kid, 'S2'); await settle(kid); await pull(...all);
+    eq('a reset does not swallow what the slow device does next', [await points(), await kid.evaluate(() => state.profile.weeklyPoints)], [[1200, 1200, 1200, 1200, 1200], 100]);
+
+    await Promise.all([claim(kid, 'S3'), claim(tablet, 'S3')]); await settle(kid); await pull(...all, ...all);
+    eq('one chest opened on two devices pays once', [await points(), bucket().ledger.filter((l) => l.id === 'L-S3').length], [[1300, 1300, 1300, 1300, 1300], 1]);
+
+    // Both read the same version, then both write: the first write is lost in the cloud and has to come back
+    const gate = (match) => { let open; const wait = new Promise((r) => { open = r; }); let n = 0; cloudCtl.hold = async (name, method, path) => { if (method !== match.method || path !== match.path) return; if (++n >= 2) open(); await Promise.race([wait, new Promise((r) => setTimeout(r, 1500))]); }; };
+    gate({ method: 'GET', path: `starquest_families/${code}_kids/kid_1` });
+    await Promise.all([claim(kid, 'S4'), mum.evaluate(() => { state.submissions.unshift({ id: 'M1', taskId: 'ADHOC', taskTitle: 'From Mum', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: 50, finalPoints: 50, createdAt: stamp(), approvedAt: stamp() }); return saveState(true); })]);
+    cloudCtl.hold = null; await settle(kid); await pull(...all, ...all);
+    eq('two devices saving in the same moment both keep their change', [await points(), bucket().submissions.filter((s) => ['S4', 'M1'].includes(s.id)).map((s) => s.status).sort()], [[1400, 1400, 1400, 1400, 1400], ['approved_unclaimed', 'claimed']]);
+
+    offline.add('slow kid'); await claim(kid, 'S5'); await settle(kid);
+    const before = bucket().profile.currentPoints; offline.delete('slow kid');
+    await pull(kid); await pull(dad);
+    eq('what was done offline is sent as soon as there is a network', [before, bucket().profile.currentPoints, await dad.evaluate(() => state.profile.currentPoints)], [1400, 1500, 1500]);
+
+    const price = (p, id, n) => p.evaluate(([i, v]) => { state.tasks.find((t) => t.id === i).basePoints = v; return saveState(true, false, 'config'); }, [id, n]);
+    const prices = () => Object.fromEntries(conf().tasks.filter((t) => 'ABCD'.includes(t.id)).map((t) => [t.id, t.basePoints]));
+    await price(dad, 'A', 111); await price(mum, 'B', 222);
+    eq('a parent who has not seen the other change yet does not undo it', prices(), { A: 111, B: 222, C: 100 });
+    gate({ method: 'GET', path: `starquest_families/${code}` });
+    await Promise.all([price(dad, 'A', 125), price(mum, 'C', 333)]); cloudCtl.hold = null;
+    await pull(dad, mum, dad, mum);
+    eq('two parents saving in the same moment both keep their change', [prices(), ...await Promise.all([dad, mum].map((p) => p.evaluate(() => state.tasks.filter((t) => 'ABCD'.includes(t.id)).map((t) => t.basePoints).sort())))], [{ A: 125, B: 222, C: 333 }, [125, 222, 333], [125, 222, 333]]);
+    await mum.evaluate(() => { state.tasks = state.tasks.filter((t) => t.id !== 'C'); state.deletedTaskIds.push('C'); state.tasks.unshift({ id: 'D', title: 'D', domain: 'extra', basePoints: 1, enabled: true }); return saveState(true, false, 'config'); });
+    await price(dad, 'B', 250); await pull(mum);
+    eq('new and deleted tasks survive an edit on the other phone', [prices(), await mum.evaluate(() => state.tasks.map((t) => t.id).filter((i) => 'ABCD'.includes(i)).sort())], [{ D: 1, A: 125, B: 250 }, ['A', 'B', 'D']]);
+    // A read that started before our own save must not bring the old copy back: the answer is slow, the save quick
+    cloudCtl.slow = false;
+    cloudCtl.late = async (name, method, path) => { if (name === 'fast dad' && method === 'GET' && path === `starquest_families/${code}` && !cloudCtl.slow) { cloudCtl.slow = true; await new Promise((ok) => setTimeout(ok, 500)); } };
+    await dad.evaluate(async () => { const pull = pullFromCloud(true, true); await new Promise((ok) => setTimeout(ok, 100)); state.tasks.find((t) => t.id === 'A').basePoints = 150; await Promise.all([saveState(true, false, 'config'), pull]); });
+    cloudCtl.late = null; await pull(dad, mum);
+    eq('a slow read does not undo a save made meanwhile', [prices().A, await dad.evaluate(() => state.tasks.find((t) => t.id === 'A').basePoints)], [150, 150]);
+    const calls = []; cloudCtl.hold = async (name, method, path) => { if (method !== 'GET' && !path.endsWith('_clock') && !path.includes('_devices') && path.includes(`/${code}`)) calls.push(`${name} ${method} ${path}`); };
+    await pull(...all, ...all); cloudCtl.hold = null;
+    eq('then everybody agrees and nobody writes any more', calls, []);
+
+    if (code === 'CLOCK') eq('a reset does not switch protected saving off', await dad.evaluate(() => [tags.read, tags.write]), [true, true]);
+    eq('parents can see how saving works', await dad.evaluate(() => { openParentSub('settings', 'cloud'); return document.getElementById('sync-mode').textContent.slice(0, 2); }), code === 'CLOCK' ? '🛡️'.slice(0, 2) : '⚠️');
+    eq('the database refuses to write over a change it has not shown', cloudCtl.refused > 0, code === 'CLOCK');
+
+    cloudCtl.clock = true;
+    const wrong = await device('yesterday kid', '', code, null, null, -86400000);
+    await wrong.waitForFunction(() => clockOffset !== 0);
+    eq('a device set to yesterday follows the time of the database', await wrong.evaluate(() => [Math.abs(clockOffset - 86400000) < 3000, familyDate().getDate() !== new Date().getDate()]), [true, true]);
+    cloudCtl.clock = false;
+  }
+
+  // Four devices with wrong clocks do random things on a slow network that drops out. In the end nothing may be lost or paid twice.
+  // A failure prints its seed: CHAOS=<seed> SUITES=chaos node tools/smoke.cjs repeats the same choices.
+  async function chaosTests(code = 'CHAOS') {
+    const seed = Number(process.env.CHAOS) || Date.now() % 1e6;
+    let x = seed; const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }, int = (n) => Math.floor(rnd() * n);
+    const at = new Date(Date.now() - 6e5).toISOString(), LOOT = 12;
+    const names = [`${code} kid`, `${code} tablet`, `${code} dad`, `${code} mum`];
+    dbSet(['starquest_families', code], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [...'ABCDEF'].map((id) => ({ id, title: id, titleEn: id, icon: '⭐', domain: 'extra', basePoints: 100, enabled: true })) });
+    dbSet(['starquest_families', `${code}_kids`, 'kid_1'], { updatedAt: 5, profile: { currentPoints: 1000, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: Array.from({ length: LOOT }, (_, i) => ({ id: `S${i}`, taskId: 'A', taskTitle: 'A', status: 'approved_unclaimed', basePoints: 10, finalPoints: 10, createdAt: at, approvedAt: at })) });
+    const all = await Promise.all(names.map((n, i) => device(n, i > 1 ? 'parent.html' : '', code, null, null, [-420000, 3000, 300000, 0][i])));
+    const stop = () => Promise.all(all.map((p) => p.evaluate(() => { clearInterval(cloudPollTimer); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); })));
+    await stop();
+    cloudCtl.hold = cloudCtl.late = async (name) => { if (names.includes(name)) await new Promise((r) => setTimeout(r, rnd() * 160)); };
+    const prices = { A: 100, B: 100, C: 100, D: 100, E: 100, F: 100 }, gifts = []; let loot = 0;
+    const act = [
+      (p, i) => i < 2 && (loot < LOOT) && p.evaluate((ids) => ids.forEach((id) => { const s = state.submissions.find((q) => q.id === id); if (s && s.status === 'approved_unclaimed') { setLootDialogMode(null); activeLootId = id; document.getElementById('claim-loot-confirm-btn').click(); } }), [`S${loot++}`, `S${int(loot)}`]),
+      (p, i) => { if (i < 2) return null; const id = `G${gifts.length}`; gifts.push(id); return p.evaluate((g) => { state.submissions.unshift({ id: g, taskId: 'ADHOC', taskTitle: g, initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: 5, finalPoints: 5, createdAt: stamp(), approvedAt: stamp() }); saveState(true); }, id); },
+      (p, i) => { if (i < 2) return null; const id = (i === 2 ? 'ABC' : 'DEF')[int(3)]; prices[id] = 101 + int(300); return p.evaluate(([t, v]) => { state.tasks.find((q) => q.id === t).basePoints = v; saveState(true, false, 'config'); }, [id, prices[id]]); },
+      (p) => p.evaluate(() => { pullFromCloud(true); }),
+      (p, i) => { if (offline.has(names[i])) offline.delete(names[i]); else if (rnd() < 0.5) offline.add(names[i]); return null; }
+    ];
+    for (let n = 0; n < 70; n++) { const i = int(4); await act[int(5)](all[i], i); if (rnd() < 0.4) await all[0].waitForTimeout(int(120)); }
+    names.forEach((n) => offline.delete(n));
+    cloudCtl.hold = cloudCtl.late = null;
+    for (let k = 0; k < 4; k++) for (const p of all) { await p.evaluate(() => pullFromCloud(true)); await settle(p); }
+    // Open whatever is left
+    await all[0].evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); state.submissions.filter((s) => s.status === 'approved_unclaimed').map((s) => s.id).forEach((id) => { setLootDialogMode(null); activeLootId = id; document.getElementById('claim-loot-confirm-btn').click(); }); });
+    for (let k = 0; k < 2; k++) for (const p of all) { await settle(p); await p.evaluate(() => pullFromCloud(true)); await settle(p); }
+    const want = 1000 + LOOT * 10 + gifts.length * 5, cloud = dbGet(['starquest_families', `${code}_kids`, 'kid_1']);
+    const seen = await Promise.all(all.map((p) => p.evaluate(() => [state.profile.currentPoints, new Set(state.ledger.map((l) => l.id)).size, state.ledger.length, state.tasks.map((t) => `${t.id}${t.basePoints}`).sort().join()])));
+    // Without tags a price can rarely fall back when both parents save again and again on a bad network (docs/KNOWN_ISSUES.md)
+    if (code !== 'CHAOS') { eq(`chaos ${seed}: without tags the coins are right and all devices agree`, [cloud.profile.currentPoints, ...seen.map((l) => l[0]), new Set(seen.map(String)).size], [want, want, want, want, want, 1]); return; }
+    const one = [want, LOOT + gifts.length, LOOT + gifts.length, Object.entries(prices).map(([k, v]) => k + v).sort().join()];
+    eq(`chaos ${seed}: every device ends with the same coins and prices`, [cloud.profile.currentPoints, ...seen], [want, one, one, one, one]);
+  }
+
   async function weekTests() {
     // Wednesday 16 Dec 2026, 20:00 Sydney
     const wed = Date.parse('2026-12-16T09:00:00Z');
@@ -260,29 +396,17 @@ const pushes = [];
     await kid.clock.setFixedTime(new Date('2026-12-20T13:00:00Z')); // Mon 00:00
     eq('week resets on Monday 00:00', await week(), [0, false, false]);
 
-    // Bedtime streak: check-ins at 21:00, one of them at 07:00 the next morning
-    const nine = Date.parse('2027-01-04T10:00:00Z');
-    const bed = (at, status) => kid.evaluate(([iso, st]) => state.submissions.unshift({ id: 'B' + iso, taskId: 'DDL-03', taskTitle: 'Bed', status: st, rarity: 'rare', finalPoints: 100, createdAt: iso }), [new Date(at).toISOString(), status]);
-    const streak = () => kid.evaluate(() => { renderShell(); return state.profile.bedtimeStreak; });
-    const claim = () => kid.evaluate(() => { state.profile.giftsClaimed = ['chad_poly']; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); return state.ledger.filter((i) => i.id.startsWith('L-STR5-')).length; });
-    const bonuses = [];
-    for (let n = 0; n < 5; n++) {
-      const at = nine + n * DAY + (n === 2 ? DAY / 24 * 10 : 0);
-      await kid.clock.setFixedTime(new Date(at));
-      await bed(at, 'approved_unclaimed');
-      bonuses.push(await claim());
-    }
-    eq('five nights pay one bonus', [await streak(), bonuses], [5, [0, 0, 0, 0, 1]]);
-    await kid.clock.setFixedTime(new Date(nine + 5 * DAY));
-    eq('streak holds until tonight is over', await streak(), 5);
-    await bed(nine + 5 * DAY, 'pending');
-    await kid.clock.setFixedTime(new Date(nine + 6 * DAY));
-    eq('a night awaiting approval does not break it', await streak(), 5);
-    await kid.clock.setFixedTime(new Date(nine + 7 * DAY + DAY / 6 * 4));
-    eq('a missed night breaks it', await streak(), 0);
+    // Every night is paid on its own, there is no bonus for a row of nights
+    const nights = await kid.evaluate(() => {
+      state.profile.giftsClaimed = ['chad_poly']; const before = state.ledger.length;
+      for (let n = 0; n < 6; n++) {
+        state.submissions.unshift({ id: `B${n}`, taskId: 'DDL-03', taskTitle: 'Bed', status: 'approved_unclaimed', rarity: 'rare', finalPoints: 100, createdAt: new Date(Date.now() - n * 864e5).toISOString() });
+        openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click();
+      }
+      return state.ledger.slice(0, state.ledger.length - before).map((l) => l.points);
+    });
+    eq('six nights pay six times, nothing on top', nights, [100, 100, 100, 100, 100, 100]);
   }
-
-  // A v55 family with its own prices, zones and tasks gets the zone tasks once
   async function zoneTests() {
     const seed = await device('seed', 'parent.html', 'SEED');
     const old = await seed.evaluate(() => ({ kids: state.kids, tasks: state.tasks.filter((t) => !t.id.startsWith('ZONE-')) }));
@@ -589,8 +713,8 @@ const pushes = [];
     await kid.evaluate(() => { state.childTab = 'themes'; state.shopSubTab = 'themes'; renderShell(); });
     const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src').split('?')[0], state.profile.currentPoints]);
     const banner = () => kid.locator('#loot-banner').evaluate((b) => !b.classList.contains('hidden'));
-    eq('3D Chad waits in the chest, pixel Chad is free, a bought theme stays, the rest is locked', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container [data-open-gift="chad_poly"]').count()], ['minecraft', '1,chad,minecraft', true, 1]);
-    await kid.locator('#stage-chest-btn').evaluate((b) => b.click());
+    eq('3D Chad waits in the chest, pixel Chad is free, a theme that was taken out gives way to pixel Chad', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container [data-open-gift="chad_poly"]').count()], ['chad', '7,chad,minecraft', true, 1]);
+    await kid.locator('#stage-chest-btn').evaluate((b) => b.click()); await kid.waitForFunction(() => document.getElementById('loot-dialog').open);
     if (process.env.SHOT_DIR) { await shot(kid, 'gift'); }
     await kid.locator('#claim-loot-confirm-btn').evaluate((b) => b.click());
     await settle(kid);
@@ -598,10 +722,10 @@ const pushes = [];
     eq('claiming is free, applies at once and is saved', [saved.activeTheme, saved.giftsClaimed, saved.currentPoints, await kid.locator('#loot-dialog').evaluate((d) => d.open), await banner()], ['chad_poly', ['chad_poly'], 900, false, false]);
     eq('Chad starts at the form for the level', await look(), ['chad_poly', './themes/chad_poly/form-6.webp', 900]);
     await kid.evaluate(() => pullFromCloud(true, true));
-    eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'minecraft'; renderShell(); const r = [getPendingGift(), state.profile.unlockedThemes.includes('chad_poly')]; state.profile.activeTheme = 'chad_poly'; renderShell(); return r; }), [null, true]);
+    eq('the gift comes only once, even in another theme', await kid.evaluate(() => { state.profile.activeTheme = 'chad'; renderShell(); const r = [getPendingGift(), state.profile.unlockedThemes.includes('chad_poly')]; state.profile.activeTheme = 'chad_poly'; renderShell(); return r; }), [null, true]);
     const levels = [0, 2, 3, 6, 10, 15, 20, 30, 40, 50, 99];
     eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 2, 2, 4, 5, 6, 7, 9, 9, 10, 10]);
-    eq('other themes keep their three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'minecraft').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
+    eq('a theme without levels has three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'nintendo').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
     await kid.evaluate(() => openEvoArmoryModal());
     eq('album shows ten forms, seven unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [10, 7]);
     await kid.locator('[data-select-evo="2"]').evaluate((b) => b.click());
@@ -610,15 +734,19 @@ const pushes = [];
     await kid.waitForFunction(() => document.getElementById('evo-reveal-dialog').open);
     eq('levelling up shows the new Chad', [(await look())[1], await kid.locator('#evo-reveal-kicker').textContent(), await kid.evaluate(() => state.profile.selectedFormTier)], ['./themes/chad_poly/form-big.webp', 'CHAD GREW UP!', 1]);
     eq('on a holiday he wears a hat', await kid.evaluate(() => { caasiSky.hat = () => 'wealth'; renderShell(); const src = document.querySelector('#stage-hero-avatar img').getAttribute('src').split('?')[0]; caasiSky.hat = () => ''; renderShell(); return src; }), './themes/chad_poly/form-wealth.webp');
+    const closeShop = await sellSpace(kid);
     eq('a locked theme cannot be worn, 500 C open it', await kid.evaluate(() => {
       document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-      state.childTab = 'themes'; state.profile.activeTheme = 'nintendo'; saveState(false); renderShell();
+      state.childTab = 'themes'; state.profile.activeTheme = 'space'; saveState(false); renderShell();
       const r = [state.profile.activeTheme, state.profile.currentPoints, document.querySelectorAll('#view-container .theme-lock').length];
-      document.querySelector('[data-buy-theme="nintendo"]').click(); renderShell();
+      document.querySelector('[data-buy-theme="space"]').click(); document.getElementById('buy-theme-confirm').click(); renderShell();
       r.push(state.profile.activeTheme, state.profile.currentPoints, document.querySelectorAll('#view-container .theme-lock').length);
       state.profile.activeTheme = 'chad_poly'; state.profile.currentPoints = 900; saveState(true); renderShell();
       return r;
-    }), ['chad', 900, 6, 'nintendo', 400, 5]);
+    }), ['chad', 900, 1, 'space', 400, 0]);
+    await closeShop();
+    await kid.evaluate(() => renderShell());
+    eq('the base theme is never offered', await kid.evaluate(() => [Object.keys(THEMES), Boolean(THEMES.nintendo)]), [['chad_poly', 'chad'], true]);
     eq('all theme images and fonts load', await kid.evaluate(async () => {
       const urls = Object.values(THEMES).flatMap((t) => [...t.forms.map((f) => f.img), t.stageImg, t.chestImg]).filter((u) => u.startsWith('./themes/'));
       const bad = [];
@@ -638,6 +766,22 @@ const pushes = [];
     const dad = await device('chad dad', 'parent.html', 'CHAD');
     await dad.evaluate(() => pullFromCloud(true, false));
     eq('parent screens keep their own look', await dad.evaluate(() => { renderShell(); return [state.profile.activeTheme, document.documentElement.dataset.theme, document.getElementById('caasi-theme-css').textContent.length < 200]; }), ['chad_poly', 'nintendo', true]);
+
+    // Archived themes: only parents see them, until one is released
+    const shelf = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [Object.keys(THEMES).join(), document.querySelectorAll('[data-buy-theme]').length]; });
+    const press = async () => { await dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-release-theme="godzilla"]').click(); }); await settle(dad); await kid.evaluate(() => pullFromCloud(true, false)); await kid.evaluate(() => checkThemes()); await settle(kid); };
+    eq('parents see the archive', await dad.evaluate(async () => { await checkThemes(); openParentSub('settings', 'themes'); return [document.querySelectorAll('[data-archived]').length, document.querySelectorAll('#theme-archive .theme-lock').length]; }), [7, 7]);
+    const before = await shelf(); await press();
+    const opened = await shelf();
+    await kid.evaluate(() => { state.profile.currentPoints = 900; document.querySelector('[data-buy-theme="godzilla"]').click(); document.getElementById('buy-theme-confirm').click(); renderShell(); }); await settle(kid);
+    await kid.reload(); await kid.waitForFunction(() => window.__caasiKeeperLoaded);
+    const worn = await kid.evaluate(() => [state.profile.activeTheme, document.documentElement.dataset.theme, state.profile.currentPoints]);
+    await dad.evaluate(() => pullFromCloud(true, false)); await settle(dad);
+    const dadSees = await dad.evaluate(() => state.profile.activeTheme);
+    await press(); const closed = await shelf(), after = await kid.evaluate(() => state.profile.activeTheme);
+    await press();
+    eq('a released theme can be bought, taken back and stays the kid\'s', [before, opened, worn, dadSees, closed, after, await kid.evaluate(() => state.profile.unlockedThemes.includes('godzilla'))],
+      [['chad_poly,chad', 0], ['chad_poly,chad,godzilla', 1], ['godzilla', 'godzilla', 400], 'godzilla', ['chad_poly,chad', 0], 'chad', true]);
 
     // A kid who claimed pixel Chad in v57 and wears an earlier form
     dbSet(['starquest_families', 'V57'], family);
@@ -676,10 +820,10 @@ const pushes = [];
     await kid.evaluate(() => saveState(false));
     await kid.reload();
     await kid.waitForFunction(() => window.__caasiKeeperLoaded);
-    eq('without the theme server the downloaded themes still start', await kid.evaluate(() => [Object.keys(THEMES).length, document.documentElement.dataset.theme]), [10, 'space']);
-    eq('a first start without themes falls back and keeps the choice', await kid.evaluate(() => { localStorage.removeItem('caasi_themes_v1'); saveState(false); }).then(() => kid.reload()).then(() => kid.waitForFunction(() => window.__caasiKeeperLoaded)).then(() => kid.evaluate(() => { renderShell(); return [Object.keys(THEMES).join(), document.documentElement.dataset.theme, state.profile.activeTheme]; })), ['nintendo', 'nintendo', 'space']);
+    eq('without the theme server the downloaded themes still start', await kid.evaluate(() => [Object.keys(THEMES).length, document.documentElement.dataset.theme]), [3, 'space']);
+    eq('a first start without themes falls back and keeps the choice', await kid.evaluate(() => { localStorage.removeItem('caasi_themes_v1'); saveState(false); }).then(() => kid.reload()).then(() => kid.waitForFunction(() => window.__caasiKeeperLoaded)).then(() => kid.evaluate(() => { renderShell(); return [Object.keys(THEMES).join(), document.documentElement.dataset.theme, state.profile.activeTheme]; })), ['', 'nintendo', 'space']);
     delete cloudFiles['/themes/index.json'];
-    eq('themes come back once the server answers', await kid.evaluate(async () => { await checkThemes(); return Object.keys(THEMES).length; }), 9);
+    eq('themes come back once the server answers', await kid.evaluate(async () => { await checkThemes(); return Object.keys(THEMES).length; }), 2);
 
     // With the real service worker: themes survive without a network
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -710,7 +854,7 @@ const pushes = [];
     const DAY = 86400000;
     const base = { rarity: 'common', stars: 1, zone: 'kid_room', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 } };
     const tasks = [['T1', 'housekeeping'], ['T2', 'housekeeping'], ['T3', 'study'], ['M1', 'health']].map(([id, domain]) => ({ ...base, id, title: id, titleEn: id, domain }));
-    const family = (days, more = {}) => ({ updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], tasks, keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * DAY, ...more } });
+    const family = (days, more = {}) => ({ updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks, keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * DAY, ...more } });
     const bucket = { updatedAt: Date.now() - 3600000, profile: { activeTheme: 'chad_poly', unlockedThemes: ['nintendo', 'chad_poly'], giftsClaimed: ['chad_poly'], currentPoints: 250, baseLevel: 22 }, ledger: [], submissions: [], redemptions: [] };
     const start = (code, days, more) => { dbSet(['starquest_families', code], family(days, more)); dbSet(['starquest_families', `${code}_kids`, 'kid_1'], bucket); };
 
@@ -770,8 +914,44 @@ const pushes = [];
     const mum = await device('category mum', 'parent.html', 'CATS');
     await mum.evaluate(() => pullFromCloud(true, false)); await settle(mum);
     const up = dbGet(['starquest_families', 'CATS']);
-    eq('old categories are sorted into the four new ones', [up.tasks.filter((t) => t.id.startsWith('O')).map((t) => t.domain), up.tasks.find((t) => t.id === 'O0').basePoints, up.categoriesVersion, up.keeper.cats], [['active', 'study', 'health', 'active', 'study'], 325, 1, ['study', 'housekeeping']]);
+    eq('old categories are sorted into the four new ones', [up.tasks.filter((t) => t.id.startsWith('O')).map((t) => t.domain), up.tasks.find((t) => t.id === 'O0').basePoints, up.categoriesVersion, up.keeper.cats], [['active', 'study', 'health', 'active', 'study'], 325, 2, ['study', 'housekeeping']]);
+    // v63: the "all week" tidy tasks go off once; a parent can bring them back
+    const on = () => dbGet(['starquest_families', 'WEEKLY']).tasks.filter((t) => t.id.startsWith('UPK-') && t.enabled).map((t) => t.id);
+    dbSet(['starquest_families', 'WEEKLY'], { updatedAt: 5, zoneTasksVersion: 1, categoriesVersion: 1, kids: old.kids, tasks: ['UPK-01', 'UPK-03', 'UPK-05'].map((id) => ({ ...base, id, title: id, titleEn: id, domain: 'housekeeping' })) });
+    const pa = await device('weekly dad', 'parent.html', 'WEEKLY');
+    await pa.evaluate(() => pullFromCloud(true, false)); await settle(pa); const first = on();
+    await pa.evaluate(() => { state.tasks.find((t) => t.id === 'UPK-03').enabled = true; return saveState(true, false, 'config'); });
+    await pa.evaluate(() => pullFromCloud(true, true)); await settle(pa);
+    eq('weekly tidy tasks are switched off once', [first, on()], [['UPK-05'], ['UPK-03', 'UPK-05']]);
+  }
 
+  async function holdTests() {
+    dbSet(['starquest_families', 'HOLD'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [{ id: 'A', title: 'A', titleEn: 'A', icon: '⭐', domain: 'extra', basePoints: 100, enabled: true }] });
+    const now = new Date().toISOString();
+    dbSet(['starquest_families', 'HOLD_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 600, giftsClaimed: ['chad_poly'] }, ledger: [], redemptions: [], submissions: [{ id: 'S1', taskId: 'A', taskTitle: 'A', status: 'approved_unclaimed', basePoints: 100, finalPoints: 100, createdAt: now, approvedAt: now }] });
+    const kid = await device('hold kid', '', 'HOLD');
+    await kid.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
+    const coins = () => kid.evaluate(() => state.profile.currentPoints);
+    const press = async (sel, ms) => { const b = kid.locator(sel); await b.scrollIntoViewIfNeeded(); await b.hover(); await kid.mouse.down(); await kid.waitForTimeout(ms); await kid.mouse.up(); };
+    const hint = (sel) => kid.evaluate((s) => { const b = document.querySelector(s); return b.classList.contains('hold-hint') && b.dataset.hint; }, sel);
+    await kid.locator('#open-loot-btn').click();
+    const shaking = await kid.evaluate(() => [Boolean(document.querySelector('.chest-layer img')), document.getElementById('loot-dialog').open]);
+    await kid.waitForFunction(() => document.getElementById('loot-dialog').open);
+    eq('the chest moves first, then the card opens', [shaking, await kid.evaluate(() => document.querySelectorAll('.chest-layer').length)], [[true, false], 0]);
+    await kid.waitForTimeout(700);
+    await press('#claim-loot-confirm-btn', 120);
+    eq('a tap does not claim, it tells how', [await coins(), await hint('#claim-loot-confirm-btn'), await kid.evaluate(() => document.getElementById('loot-dialog').open)], [600, 'Long press to claim', true]);
+    await press('#claim-loot-confirm-btn', 1100);
+    eq('holding claims once', [await coins(), await kid.evaluate(() => state.ledger.length)], [700, 1]);
+    await sellSpace(kid);
+    await kid.evaluate(() => { state.childTab = 'themes'; renderShell(); });
+    await kid.waitForTimeout(400);
+    await press('[data-buy-theme="space"]', 60);
+    const asked = await kid.evaluate(() => [document.getElementById('buy-theme-dialog').open, state.profile.currentPoints]);
+    await press('#buy-theme-confirm', 120);
+    const tapped = [await coins(), await hint('#buy-theme-confirm')];
+    await press('#buy-theme-confirm', 1100);
+    eq('a theme is bought only after a question and a long press', [asked, tapped, await coins(), await kid.evaluate(() => [state.profile.activeTheme, document.getElementById('buy-theme-dialog').open])], [[true, 700], [700, 'Long press to buy'], 200, ['space', false]]);
   }
 
   async function sceneTests() {
@@ -779,19 +959,20 @@ const pushes = [];
     const profile = { currentPoints: 250, baseLevel: 22, giftsClaimed: ['chad_poly'] };
     for (const [days, theme] of [[0, 'chad_poly'], [8, 'chad'], [18, 'chad_poly'], [24, 'chad']]) {
       const code = `MOVE${days}`;
-      dbSet(['starquest_families', code], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * 86400000 } });
+      dbSet(['starquest_families', code], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * 86400000 } });
       dbSet(['starquest_families', `${code}_kids`, 'kid_1'], { updatedAt: Date.now() - 3600000, profile: { ...profile, activeTheme: theme, unlockedThemes: ['nintendo', theme] }, ledger: [], submissions: [], redemptions: [] });
       const p = await device(`scene ${days}`, '', code);
       const warnings = [];
       p.on('console', (m) => { if (m.text().startsWith('keeper')) warnings.push(m.text()); });
       await p.setViewportSize({ width: 390, height: 844 });
+      await sellSpace(p, { free: true });
       const res = await p.evaluate(async () => {
         document.querySelector('.finch-stage-bg').style.cssText = 'height: 224px; width: 340px'; // the utility classes come from a CDN, which the tests block
         await pullFromCloud(true, true);
         const man = document.getElementById('stage-keeper-btn'), seen = new Set(), stage = document.querySelector('.finch-stage-bg');
         for (let i = 0; i < 200 && seen.size < 8; i++) { if (stage.classList.contains('is-live')) seen.add(man.style.transform); await new Promise((r) => setTimeout(r, 100)); }
         const inside = [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn')].every((b) => { const r = b.getBoundingClientRect(), s = stage.getBoundingClientRect(); return r.left > s.left - 60 && r.right < s.right + 60 && r.bottom < s.bottom + 5; }) || [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn'), stage].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); });
-        state.profile.badges.push('🍄 Nintendo'); state.profile.activeTheme = 'nintendo'; saveState(false); renderShell();
+        state.profile.activeTheme = 'space'; saveState(false); renderShell();
         return [seen.size >= 8, inside, stage.querySelectorAll('canvas').length, stage.classList.contains('is-live'), document.getElementById('stage-hero-btn').style.transform];
       });
       eq(`the live ${theme} scene moves on day ${days} and leaves nothing behind`, [res, warnings], [[true, true, 0, false, ''], []]);
@@ -846,6 +1027,17 @@ const pushes = [];
     eq('the hungry man throws stones', await play(2, false, 'hen', true), fight);
     eq('the evil cook throws pan and knife', await play(3, false, 'hen', true), fight);
     eq('also while Chad sits in the cage', await play(3, true, 'egg', true), fight);
+    const quiet = await p.evaluate(async () => {
+      const calls = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
+      const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say() {}, sound: (n) => { if (n === 'boom') calls.push(n); }, layout() {}, paused: () => true, visit: () => calls.push('visit'), won: () => calls.push('won'), shown: () => calls.push('shown') });
+      const mood = { form: 4, stage: 1, caught: false, chase: 0, loot: false, still: false, sky: { alt: -30, cloud: 0, rain: 0, snow: 0, fog: 0, storm: false } };
+      const go = (secs, tap) => { calls.length = 0; for (let t = 0; t < secs; t += 0.05) { s.advance(0.05); if (tap && s.state.u?.beam > 0.9) s.ufoTap(); } return calls.join(' ').replace(/boom( boom)+/, 'booms'); };
+      s.set(mood); s.start(); const none = go(90);
+      s.set({ ...mood, ufo: true }); const ufo = go(75, true);
+      s.set({ ...mood, show: 2 }); const show = go(75);
+      s.destroy(); host.remove(); return [none, ufo, show];
+    });
+    eq('saucer and fireworks come only when the app asks, and once', quiet, ['', 'visit won', 'shown booms']);
     eq('every sound can be made', await p.evaluate(() => { const bad = caasiSound.names.filter((n) => { const d = caasiSound.make(n, 2); return d.length < 2000 || d.some((v) => !(Math.abs(v) <= 1)) || !d.some((v) => Math.abs(v) > 0.1); }); Object.values(THEMES).forEach((t) => Object.entries(t.sounds || {}).forEach(([k, l]) => { if (caasiSound.notes(l).some((v) => !(Math.abs(v) <= 1))) bad.push(`${t.id} ${k}`); })); return bad; }), []);
     const day = (list) => p.evaluate((l) => l.map(([y, m, d]) => (caasiSky.holiday(+new Date(y, m - 1, d, 21)) || [0])[0]), list);
     const hats = (list) => p.evaluate((l) => l.map(([y, m, d]) => caasiSky.hat(+new Date(y, m - 1, d, 12))), list);
@@ -859,9 +1051,45 @@ const pushes = [];
     }), [[], true]);
   }
 
+  // Easter egg and fireworks, with a scene that does nothing by itself
+  async function eggTests() {
+    dbSet(['starquest_families', 'EGG'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }] });
+    dbSet(['starquest_families', 'EGG_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 100, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: [] });
+    const open = async (name, at) => { const p = await device(name, '', 'EGG', at); await p.waitForFunction(() => window.testScene); return p; };
+    const D = 86400000, one = Date.UTC(2026, 11, 28) / D;
+    const dad = await device('egg dad', 'parent.html', 'EGG', one * D + D / 24);
+    const plan = await dad.evaluate((d) => ufoDays('kid_1', d, 40), one);
+    eq('the plan: 2 to 5 days apart', plan.slice(1).every((d, i) => d - plan[i] >= 2 && d - plan[i] <= 5), true);
+    eq('parents see the next 30 days', await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return document.querySelectorAll('.ufo-day[data-ufo]').length; }), plan.filter((d) => d < one + 30).length);
+    eq('today is marked in the calendar', await dad.evaluate(() => [...document.querySelectorAll('.ufo-day.today b')].map((x) => x.textContent)), ['28']);
+    const noon = plan[0] * D + D / 24, kid = await open('egg kid', noon), tablet = await open('egg tablet', noon); // 12:00 in Melbourne
+    const visit = async (p, win) => { const due = await p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return false; api.visit(); if (w) { api.won(); api.won(); } return true; }, win); await settle(p); return due; };
+    const both = [await visit(kid, true), await visit(tablet, true)];
+    const words = await kid.evaluate(() => document.querySelector('.kid-extra')?.textContent);
+    for (const p of [kid, tablet, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); }
+    const cloud = () => dbGet(['starquest_families', 'EGG_kids', 'kid_1']);
+    eq('the Easter egg pays 150 once, also with two devices', [both, words, cloud().profile.currentPoints, cloud().ledger.filter((l) => l.id.startsWith('L-UFO-')).length, await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], '🥚 Easter egg +150 C', 250, 1, [250, 0, 0]]);
+    const came = [];
+    for (let d = plan[0] + 1; d < one + 40; d++) { await kid.clock.setFixedTime(new Date(d * D + D / 24)); if (await visit(kid, false)) came.push(d); if (await visit(kid, false)) came.push('twice'); }
+    eq('it comes on the planned days, once', came, plan.slice(1));
+    eq('nothing in the kid app gives the plan away', await kid.evaluate(() => document.querySelectorAll('#ufo-card, [data-ufo-days]').length), 0);
+    eq('who does nothing gets nothing', cloud().profile.currentPoints, 250);
+    const at = async (iso) => { await kid.clock.setFixedTime(new Date(iso)); };
+    const hide = (v) => kid.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+    const show = () => kid.evaluate(() => { renderShell(); const n = window.testScene.mood.show; if (n) window.testScene.api.shown(); return n; });
+    const reopen = async (from, to) => { await at(from); await hide(true); await at(to); await hide(false); return show(); };
+    eq('fireworks: first opening on a holiday evening, and after more than two hours', [
+      await reopen('2027-01-25T08:00:00Z', '2027-01-25T10:30:00Z'), // the evening before
+      await reopen('2027-01-25T10:40:00Z', '2027-01-26T10:30:00Z'), await show(), // Australia Day 21:30, then a redraw
+      await reopen('2027-01-26T10:31:00Z', '2027-01-26T11:30:00Z'), // one hour later
+      await reopen('2027-01-26T11:31:00Z', '2027-01-26T13:40:00Z'), // more than two hours later, past midnight
+      await reopen('2027-01-26T13:41:00Z', '2027-01-27T10:30:00Z') // the day after
+    ], [0, 2, 0, 0, 2, 0]);
+  }
+
   // Place and weather: found by any parent device, only read by the kid
   async function weatherTests() {
-    const family = { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] };
+    const family = { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }] };
     const until = async (page, fn) => { for (let i = 0; i < 40 && !(await page.evaluate(fn)); i++) await settle(page); };
     dbSet(['starquest_families', 'SKY'], family);
     const kid = await device('sky kid', '', 'SKY');
@@ -936,7 +1164,7 @@ const pushes = [];
   async function eveningTests() {
     const at = (t) => new Date(`2026-12-16T${t}+11:00`);
     const task = (id, more = {}) => ({ id, icon: '🧹', title: id, titleEn: id, domain: 'housekeeping', rarity: 'common', stars: 1, zone: '', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 }, addedAt: 0, ...more });
-    dbSet(['starquest_families', 'NIGHT'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [...['E1', 'E2', 'E3', 'E4'].map((id) => task(id)), task('PHOTO', { photoPolicy: 'required' }), task('WEEK', { cap: { period: 'week', max: 1 } })] });
+    dbSet(['starquest_families', 'NIGHT'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [...['E1', 'E2', 'E3', 'E4'].map((id) => task(id)), task('PHOTO', { photoPolicy: 'required' }), task('WEEK', { cap: { period: 'week', max: 1 } })] });
     const kid = await device('evening kid', '', 'NIGHT', at('20:20:00'));
     const dad = await device('evening dad', 'parent.html', 'NIGHT', at('20:20:00'));
     await kid.evaluate(async () => { await pullFromCloud(true, true); state.tasks = state.tasks.filter((t) => /^(E\d|PHOTO|WEEK)$/.test(t.id)); state.profile.giftsClaimed = ['chad_poly', 'chad']; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); await saveState(true); });
@@ -953,7 +1181,7 @@ const pushes = [];
     eq('not again within ten minutes', await check('20:36:00'), [false, false]);
     eq('a second time later', await check('20:45:00'), [true, true]);
     for (const id of ['E1', 'E2', 'E3']) await kid.locator(`#evening-dialog [data-review-toggle="${id}"]`).click();
-    await kid.locator('#evening-dialog [data-submit-today-review]').click();
+    await kid.locator('#evening-dialog [data-submit-today-review]').hover(); await kid.mouse.down(); await kid.waitForTimeout(1000); await kid.mouse.up();
     await kid.waitForSelector('#evening-dialog .kid-handover');
     eq('ticked tasks are sent and the kid is told to show a parent', await kid.evaluate(() => [state.submissions.map((s) => `${s.taskId}/${s.status}/${s.finalPoints}`).sort(), document.querySelectorAll('#evening-dialog .kid-sticker').length]), [['E1/pending/100', 'E2/pending/100', 'E3/pending/100'], 3]);
     await kid.locator('[data-evening="close"]').click();
@@ -1048,7 +1276,10 @@ const pushes = [];
     eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
-  const suites = { evening: eveningTests, sync: syncTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  // These steer the mock database, so they take turns
+  let turn = Promise.resolve();
+  ['clock', 'plain', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { cloudCtl.refused = 0; return run(); })); });
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();

@@ -73,11 +73,11 @@
 
   // New tasks keep their set price for a week; "never claimed" says nothing about them yet
   const NEW_TASK_MS = 7 * 86400000;
-  function isNewTask(q) { return Date.now() - (Number(q.addedAt) || 0) < NEW_TASK_MS; }
+  function isNewTask(q) { return familyNow() - (Number(q.addedAt) || 0) < NEW_TASK_MS; }
   function isAdaptiveEligible(q) { return Boolean(q) && q.enabled !== false && !q.isHomeworkLadder && !isNewTask(q); }
 
   // Strictly newer than the last version, even if this device's clock is slow
-  function touchAdaptiveConfig(cfg) { cfg.updatedAt = Math.max(Date.now(), (Number(cfg.updatedAt) || 0) + 1); }
+  function touchAdaptiveConfig(cfg) { cfg.updatedAt = nextVersion(cfg.updatedAt); }
 
   function getAdaptiveEligibleClaims(kidId, opts = {}) {
     const cfg = getAdaptiveEngineConfig();
@@ -246,7 +246,7 @@
       if (points === item.basePoints) delete overrides[id];
       else overrides[id] = { points, basePoints: item.basePoints, delta: points - item.basePoints, mult: Number((points / item.basePoints).toFixed(2)), rawClaims: item.rawClaims };
     });
-    cfg.appliedByKid[kidId] = Object.assign({ skipped: {} }, old, { overrides, autoAt: Date.now() }, more);
+    cfg.appliedByKid[kidId] = Object.assign({ skipped: {} }, old, { overrides, autoAt: familyNow() }, more);
     touchAdaptiveConfig(cfg);
   }
 
@@ -261,7 +261,7 @@
     let done = false;
     state.kids.forEach(({ id }) => {
       const rec = getAppliedAdaptiveRecord(id) || {};
-      const days = rec.autoAt ? Math.min(7, dayNo(Date.now()) - dayNo(rec.autoAt)) : 1;
+      const days = rec.autoAt ? Math.min(7, dayNo(familyNow()) - dayNo(rec.autoAt)) : 1;
       if (days < 1) return;
       const proposal = computeAdaptiveProposal({ kidId: id });
       if (proposal.analyzedCount < MIN_CLAIMS) return; // says too little yet
@@ -287,7 +287,7 @@
     const bp = Number(q && q.basePoints) || 0;
     if (!q || q.isHomeworkLadder) {
       const pts = q && q.isHomeworkLadder && typeof getHomeworkTier === 'function'
-        ? getHomeworkTier((() => { const d = new Date().getDay(); return d >= 1 && d <= 4 ? d : 4; })()).pts
+        ? getHomeworkTier((() => { const d = familyDate().getDay(); return d >= 1 && d <= 4 ? d : 4; })()).pts
         : bp;
       return { active: false, basePoints: bp, livePoints: pts, delta: 0, mult: 1, rawClaims: null };
     }
@@ -477,7 +477,7 @@
     const { up, down } = compareWithLive(proposal, applied);
     const open = [...up, ...down].filter((x) => !(applied && applied.skipped && applied.skipped[x.taskId] === x.points)).length;
     const L = (zh, en) => (lang === 'en' ? en : zh);
-    const ago = applied && applied.autoAt ? dayNo(Date.now()) - dayNo(applied.autoAt) : null;
+    const ago = applied && applied.autoAt ? dayNo(familyNow()) - dayNo(applied.autoAt) : null;
     const when = ago === null ? '' : ago < 1 ? L('今天', 'today') : ago === 1 ? L('昨天', 'yesterday') : L(`${ago} 天前`, `${ago} days ago`);
     const status = proposal.analyzedCount < MIN_CLAIMS ? L('孩子做的任务还太少，看不出要调什么。', 'Too few claims so far to suggest anything.')
       : !open ? L('现在的分值刚好，没有新建议。', 'Prices fit well, no new suggestions.')

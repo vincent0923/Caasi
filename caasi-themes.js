@@ -7,6 +7,17 @@
   const CHECK_MS = 10 * 60000;
   const DEFAULT_LEVELS = [0, 5, 15];
   let packs = []; // [{ id, rev, def, css }] in display order
+  let listed = null; // ids on the server, null until it has answered
+  // Archived themes stay on the server. Only parents see them, until a parent releases one for the family.
+  function released() {
+    try { return (typeof state === 'undefined' ? JSON.parse(localStorage.getItem('starquest_pwa_state_v11')) : state)?.releasedThemes || []; } catch (e) { return []; }
+  }
+  const isParent = window.CAASI_APP_EDITION === 'parent';
+  /** True for a theme the kid may not use any more, not for one that has not been downloaded yet */
+  window.themeIsGone = (id) => Boolean(listed) && !listed.some((t) => t.id === id && (!t.archived || released().includes(id)));
+  window.archivedThemes = () => packs.filter((p) => p.archived).map((p) => THEMES[p.id]);
+  // A check that is already running does not know the new choice, so one more follows it
+  window.refreshThemes = () => { rebuild(); Promise.resolve(running).then(() => window.checkThemes()); };
 
   const isText = (v) => typeof v === 'string' && v.length > 0;
   // A broken theme must never break the app: it is skipped and the previous copy stays
@@ -24,7 +35,7 @@
     return Boolean(s && isText(s.live) && k && k.caught && [k.caught.sayEn, k.caught.sayZh].every(isText) && lines(k.caught)
       && Array.isArray(k.stages) && k.stages.length === 3 && k.stages.every((x) => x && [x.portrait, x.nameEn, x.nameZh, x.sayEn, x.sayZh].every(isText) && lines(x)));
   }
-  const fileUrl = (pack, name) => `./themes/${pack.id}/${name}?r=${pack.rev}`;
+  const fileUrl = (pack, name) => `./${pack.archived ? 'archive/' : ''}themes/${pack.id}/${name}?r=${pack.rev}`;
   // "asset:name" is an image of the old bundle (caasi-assets.js); anything else is a file next to theme.json
   function imageUrl(pack, ref) {
     if (!ref) return '';
@@ -32,19 +43,20 @@
   }
 
   function rebuild() {
-    const list = packs.some((p) => p.id === 'nintendo') ? packs : [...packs, { id: 'nintendo', rev: '0', def: BASE_THEME, css: '' }];
-    Object.keys(THEMES).forEach((id) => delete THEMES[id]);
-    list.forEach(({ id, def }) => {
-      THEMES[id] = Object.assign({}, def, {
+    const list = packs.some((p) => p.id === 'nintendo') ? packs : [...packs, { id: 'nintendo', def: BASE_THEME, hidden: true }], open = released();
+    Object.getOwnPropertyNames(THEMES).forEach((id) => delete THEMES[id]);
+    list.forEach(({ id, def, hidden, archived }) => {
+      // The base theme and the archive can be looked up but are not in the list: the kid cannot see or choose them
+      Object.defineProperty(THEMES, id, { configurable: true, writable: true, enumerable: !hidden && (!archived || open.includes(id)), value: Object.assign({}, def, {
         scene: hasScene(def) ? JSON.parse(JSON.stringify(def.scene)) : null,
         ownLevels: def.forms.some((f) => f.level !== undefined),
         forms: def.forms.map((f, i) => Object.assign({ gearEn: '', gearZh: '' }, f, { tier: i + 1, level: f.level ?? DEFAULT_LEVELS[i] }))
-      });
+      }) });
     });
     window.resolveThemeImages();
   }
   window.resolveThemeImages = function () {
-    Object.values(THEMES).forEach((th) => {
+    Object.getOwnPropertyNames(THEMES).map((id) => THEMES[id]).forEach((th) => {
       const pack = packs.find((p) => p.id === th.id) || { id: th.id, rev: '0', def: BASE_THEME };
       th.forms.forEach((f, i) => {
         f.img = imageUrl(pack, pack.def.forms[i].img);
@@ -77,12 +89,12 @@
 
   async function load(entry) {
     const old = packs.find((p) => p.id === entry.id);
-    if (old && old.rev === entry.rev) return old;
+    if (old && old.rev === entry.rev && Boolean(old.archived) === entry.archived) return old;
     try {
       const [j, c] = await Promise.all(['theme.json', 'theme.css'].map((n) => fetch(fileUrl(entry, n))));
       if (!j.ok || !c.ok) return old;
       const def = await j.json();
-      return isUsable(def, entry.id) ? { id: entry.id, rev: entry.rev, def, css: await c.text() } : old;
+      return isUsable(def, entry.id) ? { id: entry.id, rev: entry.rev, archived: entry.archived, def, css: await c.text() } : old;
     } catch (e) { return old; }
   }
   let running = null;
@@ -92,9 +104,11 @@
       if (!res.ok) return false;
       const index = await res.json();
       if (index.format !== FORMAT || !Array.isArray(index.themes)) return false;
-      const entries = index.themes.filter((t) => t && /^[a-z0-9_]{1,40}$/.test(t.id) && /^[a-z0-9]{1,40}$/.test(t.rev));
+      const valid = (l, archived) => (Array.isArray(l) ? l : []).filter((t) => t && /^[a-z0-9_]{1,40}$/.test(t.id) && /^[a-z0-9]{1,40}$/.test(t.rev)).map((t) => ({ id: t.id, rev: t.rev, archived }));
+      const all = [...valid(index.themes, false), ...valid(index.archived, true)], entries = all.filter((t) => !t.archived || isParent || released().includes(t.id));
       const next = (await Promise.all(entries.map(load))).filter(Boolean);
-      const key = (l) => l.map((p) => `${p.id}@${p.rev}`).join();
+      listed = all;
+      const key = (l) => l.map((p) => `${p.id}@${p.rev}${p.archived ? 'a' : ''}`).join();
       if (!next.length || key(next) === key(packs)) return false;
       packs = next;
       rebuild();

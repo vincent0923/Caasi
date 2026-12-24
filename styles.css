@@ -449,12 +449,6 @@ body {
 .kid-sticker i { position: absolute; right: -6px; bottom: -5px; font-style: normal; font-size: 19px; }
 .kid-sticker.gift { border-color: #FFC800; }
 .kid-sticker.wait { opacity: 0.8; }
-.kid-week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
-.kid-day { display: flex; flex-direction: column; align-items: center; padding: 5px 0; border-radius: 14px; }
-.kid-day small { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
-.kid-day span { font-size: 25px; height: 34px; line-height: 34px; color: var(--ink-muted); }
-.kid-day b { font-size: 13px; height: 18px; }
-.kid-day.today { background: var(--surface-alt); box-shadow: inset 0 0 0 2px var(--accent-2); }
 .kid-handover { font-size: 52px; line-height: 1.2; display: flex; justify-content: center; align-items: center; gap: 14px; }
 .kid-handover span { animation: kidHand 1.5s ease-in-out infinite; }
 
@@ -499,3 +493,28 @@ body {
 }
 
 .theme-lock { position: absolute; top: 6px; right: 6px; z-index: 1; font-size: 1.25rem; }
+
+/* Buttons that move coins: hold to confirm (caasi-kid.js) */
+#confirm-submit-btn, #claim-loot-confirm-btn, #silver-chest-btn, #gold-chest-btn, #buy-theme-confirm, [data-submit-today-review] { position: relative; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.is-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 255, 255, .5); transform-origin: left; animation: hold-fill .8s linear both; pointer-events: none; }
+@keyframes hold-fill { from { transform: scaleX(0); } }
+.hold-hint::before { content: attr(data-hint); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 6px 12px; border-radius: 12px; background: #2b2430; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 5; }
+
+.chest-layer { transition: background .9s; }
+.chest-layer.is-dark { background: rgba(15, 23, 42, .55); }
+.chest-layer img { object-fit: contain; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, .35)); }
+#loot-dialog.from-chest[open] { animation: chest-unfold .55s cubic-bezier(.3, 1.35, .5, 1); }
+@keyframes chest-unfold { from { transform: scale(.25); opacity: 0; } }
+.kid-party.is-long > * { animation-duration: 4.1s; }
+.kid-party .kid-extra { margin-top: 10px; background: var(--gold, #FFC93C); color: #3B2500; }
+.ufo-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.ufo-month > small { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.ufo-day { position: relative; height: 50px; border-radius: 12px; background: var(--surface-alt); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ufo-day small { position: absolute; top: 4px; left: 5px; font-size: 10px; line-height: 1; color: var(--ink-muted); }
+.ufo-day b { font-size: 15px; }
+.ufo-day.off { opacity: .35; }
+.ufo-day.today { box-shadow: inset 0 0 0 3px var(--accent-2, #1CB0F6); }
+.ufo-day i { position: absolute; top: -7px; right: -3px; font-size: 24px; line-height: 1; font-style: normal; transform: rotate(12deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+.theme-shelf { position: relative; height: 104px; background: center / cover; display: flex; align-items: flex-end; justify-content: center; }
+.theme-shelf img { height: 92px; object-fit: contain; }
+.theme-shelf img.is-locked { filter: brightness(.55) grayscale(1); }

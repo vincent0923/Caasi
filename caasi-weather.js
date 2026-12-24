@@ -84,6 +84,22 @@
     if (victoria && m === 11 && week === 2 && nth === 1) return [1, '墨尔本杯赛马日', 'Melbourne Cup Day'];
     return null;
   }
+  // Fireworks: on the evening of a public holiday, when the app is opened for the first time that evening
+  // or again after more than two hours. One show each time. A night belongs to the day it started on.
+  const FIRE = 'caasi_fireworks';
+  const fire = (() => { try { return JSON.parse(localStorage.getItem(FIRE)) || {}; } catch (e) { return {}; } })();
+  const keepFire = () => { try { localStorage.setItem(FIRE, JSON.stringify(fire)); } catch (e) {} };
+  const evening = () => familyNow() - DAY / 2, nightKey = () => new Date(evening()).toDateString();
+  let longAway = false;
+  const opened = () => { longAway = familyNow() - (Number(fire.seen) || 0) > 2 * 3600000; };
+  const left = () => { fire.seen = familyNow(); longAway = false; keepFire(); };
+  opened();
+  document.addEventListener('visibilitychange', () => (document.hidden ? left() : opened()));
+  window.addEventListener('pagehide', left);
+  /** 0 = no show due, 1 = small, 2 = big. The scene waits for darkness and dry weather. */
+  function fireworks() { const h = holiday(evening()); return h && (fire.night !== nightKey() || longAway) ? h[0] : 0; }
+  function fired() { fire.night = nightKey(); longAway = false; keepFire(); }
+
   /** Today's hat for Chad: Santa around Christmas, God of Wealth from New Year's Eve to the Lantern Festival, a party hat on other public holidays. */
   function hat(ms = Date.now()) {
     const d = new Date(ms), m = d.getMonth() + 1, day = d.getDate(), l = lunar(d), next = lunar(new Date(d.getFullYear(), m - 1, day + 1, 12));
@@ -99,7 +115,7 @@
     const day = s.alt > -0.833, t = sunTimes(ms, p);
     let track = 0.5; // how far the sun or the moon is on its way across the sky
     if (t.rise && t.set) track = day ? (ms - t.rise) / (t.set - t.rise) : ((ms - t.set + DAY) % DAY) / (DAY - (t.set - t.rise));
-    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, festive: (holiday(ms) || [0])[0], hat: hat(ms) };
+    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, hat: hat(ms) };
   }
 
   // ----- Sharing -----
@@ -196,7 +212,7 @@
     document.addEventListener('click', (e) => { if (e.target.closest('[data-sky-locate]')) { AudioEngine.tap(); locate(true); } });
   }
 
-  window.caasiSky = { current, sunTimes, moonPhase, holiday, hat, refresh, locate, get data() { return data; } };
+  window.caasiSky = { current, sunTimes, moonPhase, holiday, fireworks, fired, hat, refresh, locate, get data() { return data; } };
   const start = () => { if (!document.hidden) refresh(); };
   setInterval(start, CHECK);
   document.addEventListener('visibilitychange', start);

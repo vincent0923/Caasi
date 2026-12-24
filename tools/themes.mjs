@@ -7,28 +7,29 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '../themes');
+const root = join(dirname(fileURLToPath(import.meta.url)), '../themes'), archive = join(root, '../archive/themes');
 const indexFile = join(root, 'index.json');
 const SOUNDS = ['tap', 'submit', 'coin', 'fanfare', 'redeem', 'error', 'evolve'];
 const readIndex = () => (existsSync(indexFile) ? JSON.parse(readFileSync(indexFile, 'utf8')) : { format: 1, themes: [] });
-const folders = () => readdirSync(root).filter((f) => statSync(join(root, f)).isDirectory()).sort();
+const folders = (base = root) => (existsSync(base) ? readdirSync(base).filter((f) => statSync(join(base, f)).isDirectory()).sort() : []);
 
-function rev(id) {
+function rev(id, base = root) {
   const h = createHash('sha256');
-  for (const f of readdirSync(join(root, id)).sort()) h.update(f).update(readFileSync(join(root, id, f)));
+  for (const f of readdirSync(join(base, id)).sort()) h.update(f).update(readFileSync(join(base, id, f)));
   return h.digest('hex').slice(0, 12);
 }
 
 export function checkThemes() {
   const errors = [];
-  const listed = readIndex().themes;
-  for (const id of folders()) if (!listed.some((t) => t.id === id)) errors.push(`${id}: not in index.json, run "node tools/themes.mjs build"`);
+  const { themes, archived = [] } = readIndex();
+  const listed = [...themes, ...archived.map((t) => ({ ...t, base: archive }))];
+  for (const id of [...folders(), ...folders(archive)]) if (!listed.some((t) => t.id === id)) errors.push(`${id}: not in index.json, run "node tools/themes.mjs build"`);
   for (const t of listed) {
-    const dir = join(root, t.id);
+    const dir = join(t.base ?? root, t.id);
     const err = (m) => errors.push(`${t.id}: ${m}`);
     if (!/^[a-z0-9_]{1,40}$/.test(t.id)) err('the id may only use a-z, 0-9 and _');
     if (!existsSync(join(dir, 'theme.json')) || !existsSync(join(dir, 'theme.css'))) { err('theme.json or theme.css is missing'); continue; }
-    if (t.rev !== rev(t.id)) err('changed since the last build, run "node tools/themes.mjs build"');
+    if (t.rev !== rev(t.id, t.base)) err('changed since the last build, run "node tools/themes.mjs build"');
     let def;
     try { def = JSON.parse(readFileSync(join(dir, 'theme.json'), 'utf8')); } catch (e) { err(e.message); continue; }
     if (def.id !== t.id) err(`theme.json has id "${def.id}"`);
@@ -69,7 +70,7 @@ const cmd = process.argv[1] === fileURLToPath(import.meta.url) ? process.argv[2]
 if (cmd === 'build') {
   const order = readIndex().themes.map((t) => t.id).filter((id) => existsSync(join(root, id)));
   const ids = [...order, ...folders().filter((id) => !order.includes(id))];
-  writeFileSync(indexFile, `${JSON.stringify({ format: 1, themes: ids.map((id) => ({ id, rev: rev(id) })) }, null, 2)}\n`);
+  writeFileSync(indexFile, `${JSON.stringify({ format: 1, themes: ids.map((id) => ({ id, rev: rev(id) })), archived: folders(archive).map((id) => ({ id, rev: rev(id, archive) })) }, null, 2)}\n`);
 }
 if (cmd === 'build' || cmd === 'check') {
   const errors = checkThemes();

@@ -54,10 +54,10 @@ Parent tabs have sub pages: `SUBS` in parent-oura, `parentSub(tab)` tells which 
 
 One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
-- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `releasedThemes` (archived themes a parent put into the kid's shop), `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
-- **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `bedtimeStreak` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. Manual resets set `weekResetAt` or `streakResetAt`.
+- **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `unlockedThemes` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. A manual reset sets `weekResetAt`.
 - **Local only**: UI filters, language, notification settings, `cloudSync`. The device ID is stored separately in `caasi_device_id_v1`.
 
 Lifecycles:
@@ -98,9 +98,19 @@ There is no login; the family code is the only secret the app uses. Recommended 
 A task, cap, zone or kid-list change **must** use `config`, or it never leaves the device.
 
 - **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing, a dialog is open or the app is in the background. A poll reads only the `updatedAt` of the config and of each bucket, and downloads what is newer. Anything written to these paths must therefore raise `updatedAt`.
-- **Config merge**: the whole config is one version. Locally it is `state.configUpdatedAt`, in the cloud `{code}/updatedAt`. Parents take a newer version; kids take any different one. `state.updatedAt` tracks kid activity only, so never compare it with the config. Nothing pushes config at boot, with one exception: `addZoneTasks()` upgrades a family once, after a parent device has pulled a config without `zoneTasksVersion`. Follow this pattern to add tasks to existing families; `DEFAULT_TASKS` alone does not reach them.
+- **Clock**: never use `Date.now()` for data. `familyNow()` / `familyDate()` follow the clock of the database (`syncClock()` writes a server timestamp to `{code}_clock` every 5 minutes at most). `stamp()` makes the time of a record, always after the last calibration or reset; `nextTime(prev)` a mark later than the previous one. Day and week borders still use the time zone of the device.
+- **Versions**: `nextVersion(...seen)` is higher than every version seen, and its fraction differs per device. "News" means a *different* version, not a newer time.
+- **Conditional writes** (`readTagged`, `writeTagged`): read with `X-Firebase-ETag`, write with `if-match`. Status 412 means the copy changed meanwhile: read, merge, write again. Without tag support the app writes plainly and repairs lost changes at the next poll.
+- **A device that has never read a kid** (`cloudAt` undefined) never brings its own balance into the merge, only its new records.
+- **Kid write** (`pushKidBucketToCloud`): read, merge, write, one at a time. The bucket keeps `cloudAt` (version last seen) and `dirty` (has something the cloud lacks); both stay on the device. A pull that finds something missing in the cloud, or `dirty` after being offline, sends again.
+- **Same action on two devices** must give the same record: ledger ids are derived from what is paid (`L-<submission>`, `L-SC-<week>`, `L-REJ-<redemption>`, `L-THM-<theme>`, `L-UFO-<day>`), everything else uses `uid()`.
+- **Queue**: `inConfigQueue()` keeps reading and writing the config apart on one device. Filling in defaults on a cloud family must not touch `state.tasks`, it would count as a parent's change.
+- **Test**: `SUITES=chaos,chaosplain node tools/smoke.cjs` lets four devices with wrong clocks act at random on a bad network. `CHAOS=<seed>` repeats a run.
+- **Config merge** (`takeConfig`, `merge3`): `state.configBase` is the last cloud copy. What changed here since then is merged field by field into the new one; if both changed the same field, the later save wins. `writers` holds the last version of each parent device: if a device finds an older version of itself there, its last change was written over and is joined in and sent again. The version is `state.configUpdatedAt`, in the cloud `{code}/updatedAt`. `state.updatedAt` tracks kid activity only, so never compare it with the config. Nothing pushes config at boot, with one exception: `addZoneTasks()` upgrades a family once, after a parent device has pulled a config without `zoneTasksVersion`. Follow this pattern to add tasks to existing families; `DEFAULT_TASKS` alone does not reach them.
 - **Kid merge** (`mergeKidBuckets`): submissions and redemptions by ID, furthest status wins; ledger is a union by ID. The balance starts from the newer side and adds ledger entries found only on the other, so every balance change needs a ledger entry with a unique `id`.
 - `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
+- **Buttons that move coins** (`HOLD` in `caasi-kid.js`) need a long press; a tap shows `data-hint`. Scripts and tests may still use `.click()`.
+- **UFO**: `ufoDays(kidId, from, count)` computes the days from family and kid, nothing is saved but `profile.ufoSeen`. Parents see them in `ufoCard()`; never show them in the Kid Edition.
 - A kid device not bound to a kid does not push when the family has several kids.
 
 ## 5. Adaptive Engine

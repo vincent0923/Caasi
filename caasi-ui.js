@@ -59,7 +59,7 @@ function openSubmitModal(taskId, adhoc = false) {
     }
     const hwWrap = document.getElementById('submit-hw-wrap');
     if (q.isHomeworkLadder) {
-      const today = new Date().getDay();
+      const today = familyDate().getDay();
       selectedHwDay = (today >= 1 && today <= 4) ? today : 4;
       hwWrap.classList.remove('hidden');
       document.getElementById('submit-hw-label').textContent = lang === 'en' ? 'Select finish evening (+300 each day early!):' : '选择完成晚上（每早 1 天多 +300 分）：';
@@ -112,7 +112,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   if (isAdhocSubmit) {
     const customTitle = document.getElementById('submit-adhoc-title').value.trim();
     if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '请填写你做了什么事哦', 'warn'); return; }
-    state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: 'ADHOC', taskTitle: `${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
+    state.submissions.unshift({ id: uid('SUB-'), taskId: 'ADHOC', taskTitle: `${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
     saveState(); document.getElementById('submit-dialog').close(); Juice.sendOff(['✋']);
     sendPushNotification('Caasi Ad-hoc Quest!', `Kid submitted: ${customTitle}`);
     renderShell(); return;
@@ -129,7 +129,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
   const subPts = hwTier ? hwTier.pts : getLiveTaskPoints(q);
   const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
-  state.submissions.unshift({ id: 'SUB-' + Date.now(), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: new Date().toISOString() });
+  state.submissions.unshift({ id: uid('SUB-'), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
   saveState(); document.getElementById('submit-dialog').close(); Juice.sendOff([q.icon || '⭐']);
   sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${subPts} pts)`);
   renderShell();
@@ -195,29 +195,20 @@ function openNextLootModal() {
   document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `+${adj} extra from Mum & Dad` : `爸妈多给了 +${adj}`) : (adj < 0 ? `Adjusted ${adj}` : '');
   document.getElementById('loot-dialog').showModal();
 }
-document.getElementById('open-loot-btn').addEventListener('click', () => { AudioEngine.tap(); openNextLootModal(); });
+document.getElementById('open-loot-btn').addEventListener('click', (e) => { AudioEngine.tap(); openChestSlowly(e.currentTarget.querySelector('img')); });
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
   if (activeGiftId) { claimGift(THEMES[activeGiftId]); return; }
   const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
-  const night = loot.taskId === 'DDL-03' ? getNightIndex(loot.createdAt) : null;
-  const runBefore = night === null ? 0 : getBedtimeRun(night);
   loot.status = 'claimed';
-  loot.claimedAt = new Date().toISOString();
+  loot.claimedAt = stamp();
   const prevLevel = getLevelInfo().level;
   const masteryGain = getMasteryGainForTask(loot.taskId, loot.rarity);
   state.profile.currentPoints += loot.finalPoints;
   state.profile.totalXP = (state.profile.totalXP || 0) + loot.finalPoints;
   state.profile.completedQuests = (state.profile.completedQuests || 0) + 1;
   state.profile.masteryXP = (state.profile.masteryXP || 0) + masteryGain;
-  if (night !== null) {
-    if (runBefore < 5 && getBedtimeRun(night) >= 5) {
-      state.profile.currentPoints += 100; state.profile.totalXP += 100;
-      state.ledger.unshift({ id: 'L-STR5-' + Date.now(), type: 'earn', title: '5-Night Bedtime Streak Bonus!', points: 100, note: '5 nights in a row on time', time: new Date().toISOString() });
-      if (!state.profile.badges.includes('5-Night Streak')) state.profile.badges.push('5-Night Streak');
-    }
-  }
   if ((loot.taskId.startsWith('UPK-') || loot.taskId.startsWith('LEG-')) && !state.profile.badges.includes('👑 Habit Legend')) state.profile.badges.push('👑 Habit Legend');
-  state.ledger.unshift({ id: 'L-' + Date.now(), type: 'earn', title: loot.taskTitle, points: loot.finalPoints, note: loot.parentNote || 'Approved', time: new Date().toISOString() });
+  state.ledger.unshift({ id: `L-${loot.id}`, type: 'earn', title: loot.taskTitle, points: loot.finalPoints, note: loot.parentNote || 'Approved', time: stamp() });
   saveState(); document.getElementById('loot-dialog').close();
   AudioEngine.coin(); setTimeout(() => AudioEngine.fanfare(), 210);
   Juice.vibrate([30, 40, 30, 40, 90]); Juice.celebrate((state.tasks.find((q) => q.id === loot.taskId) || {}).icon || '🎁', `${loot.taskTitle} · +${loot.finalPoints}`); Juice.coinFountain(16);
@@ -227,6 +218,16 @@ document.getElementById('claim-loot-confirm-btn').addEventListener('click', () =
   if (state.submissions.some((s) => s.status === 'approved_unclaimed')) setTimeout(() => { if (state.mode === 'child' && !document.querySelector('dialog[open]')) openNextLootModal(); }, 2300);
 });
 
+/** Buys a theme. Reached only through the question in askBuyTheme() (caasi-kid.js). */
+function buyThemeNow(buyTheme) {
+  const th = THEMES[buyTheme];
+  if (state.profile.unlockedThemes.includes(buyTheme) || state.profile.currentPoints < th.cost) return;
+  state.profile.currentPoints -= th.cost; state.profile.unlockedThemes.push(buyTheme); state.profile.activeTheme = buyTheme;
+  if (!state.profile.badges.includes(`${th.emoji} ${th.shortEn}`)) state.profile.badges.push(`${th.emoji} ${th.shortEn}`);
+  state.ledger.unshift({ id: `L-THM-${th.id}`, type: 'spend', title: `Unlocked Theme: ${th.name}`, points: -th.cost, note: 'Switch anytime!', time: stamp() });
+  saveState(); applyTheme(buyTheme); AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.floatingScore(`${th.emoji} UNLOCKED!`);
+  showToast(`Unlocked ${th.name}!`, 'gold'); renderShell();
+}
 const WEEKLY_CHESTS = {
   silver: { need: 1500, bonus: 100, icon: '🥈', name: 'Silver', id: 'L-SC-', coins: 14, buzz: [30, 40, 30, 40, 90] },
   gold: { need: 2400, bonus: 200, icon: '👑', name: 'Gold', id: 'L-GC-', coins: 20, buzz: [40, 40, 40, 40, 110] }
@@ -238,7 +239,7 @@ function claimWeeklyChest(tier) {
   const prevLevel = getLevelInfo().level;
   p[`${tier}Claimed`] = true; p.currentPoints += c.bonus; p.totalXP += c.bonus;
   if (!p.badges.includes(badge)) p.badges.push(badge);
-  state.ledger.unshift({ id: c.id + Date.now(), type: 'earn', title: `${c.icon} Weekly ${c.name} Chest!`, points: c.bonus, note: `${c.need.toLocaleString('en')} weekly points reached`, time: new Date().toISOString() });
+  state.ledger.unshift({ id: c.id + Math.max(getWeekStart(), Number(p.weekResetAt) || 0), type: 'earn', title: `${c.icon} Weekly ${c.name} Chest!`, points: c.bonus, note: `${c.need.toLocaleString('en')} weekly points reached`, time: stamp() });
   saveState(); AudioEngine.fanfare(); Juice.vibrate(c.buzz); Juice.shake(); Juice.confettiBurst(); Juice.coinFountain(c.coins); Juice.floatingScore(`+${c.bonus} ${c.name.toUpperCase()}!`);
   renderShell(); checkEvolutionUnlock(prevLevel);
 }
@@ -303,7 +304,7 @@ document.querySelectorAll('.quick-adj-btn').forEach(btn => btn.addEventListener(
 document.getElementById('reject-submission-btn').addEventListener('click', () => {
   if (!activeApproveContext || activeApproveContext.mode !== 'submission') return;
   const sub = state.submissions.find(s => s.id === activeApproveContext.submissionId);
-  if (sub) { sub.status = 'rejected'; sub.rejectedAt = new Date().toISOString(); sub.parentNote = document.getElementById('approve-parent-note').value.trim(); }
+  if (sub) { sub.status = 'rejected'; sub.rejectedAt = stamp(); sub.parentNote = document.getElementById('approve-parent-note').value.trim(); }
   saveState(); document.getElementById('approve-dialog').close(); renderShell();
 });
 document.getElementById('confirm-approve-btn').addEventListener('click', () => {
@@ -311,9 +312,9 @@ document.getElementById('confirm-approve-btn').addEventListener('click', () => {
   const note = document.getElementById('approve-parent-note').value.trim(), finalPts = activeApproveContext.currentPoints, adj = finalPts - activeApproveContext.basePoints;
   if (activeApproveContext.mode === 'submission') {
     const sub = state.submissions.find(s => s.id === activeApproveContext.submissionId);
-    if (sub) { sub.status = 'approved_unclaimed'; sub.parentAdjustment = adj; sub.finalPoints = finalPts; sub.parentNote = note; sub.approvedAt = new Date().toISOString(); }
+    if (sub) { sub.status = 'approved_unclaimed'; sub.parentAdjustment = adj; sub.finalPoints = finalPts; sub.parentNote = note; sub.approvedAt = stamp(); }
   } else {
-    state.submissions.unshift({ id: 'AWD-' + Date.now(), taskId: activeApproveContext.taskId, taskTitle: activeApproveContext.taskTitle, initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: activeApproveContext.basePoints, parentAdjustment: adj, finalPoints: finalPts, parentNote: note, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
+    state.submissions.unshift({ id: uid('AWD-'), taskId: activeApproveContext.taskId, taskTitle: activeApproveContext.taskTitle, initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: activeApproveContext.basePoints, parentAdjustment: adj, finalPoints: finalPts, parentNote: note, createdAt: stamp(), approvedAt: stamp() });
   }
   saveState(); document.getElementById('approve-dialog').close(); AudioEngine.submit();
   showToast(`+${finalPts} PTS Loot Box sent!`, 'gold');
@@ -395,7 +396,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const photoPolicy = document.getElementById('edit-task-photo').value;
   const cap = keyToCap(document.getElementById('edit-task-cap').value), critical = document.getElementById('edit-task-critical').checked;
   if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, ex.zone !== zone ? { zones: [zone] } : {}, { titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, cap, critical }); }
-  else state.tasks.unshift({ id: 'CST-' + Date.now(), addedAt: Date.now(), titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, cap, critical, enabled: true });
+  else state.tasks.unshift({ id: uid('CST-'), addedAt: familyNow(), titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, cap, critical, enabled: true });
   saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved', 'success'); renderShell();
 });
 
@@ -463,15 +464,7 @@ document.addEventListener('click', (e) => {
     showToast(`${THEMES[equipTheme].emoji} ${THEMES[equipTheme].name}!`, 'gold'); renderShell(); return;
   }
   const buyTheme = e.target.closest('[data-buy-theme]')?.getAttribute('data-buy-theme');
-  if (buyTheme && THEMES[buyTheme]) {
-    const th = THEMES[buyTheme];
-    if (state.profile.unlockedThemes.includes(buyTheme) || state.profile.currentPoints < th.cost) return;
-    state.profile.currentPoints -= th.cost; state.profile.unlockedThemes.push(buyTheme); state.profile.activeTheme = buyTheme;
-    if (!state.profile.badges.includes(`${th.emoji} ${th.shortEn}`)) state.profile.badges.push(`${th.emoji} ${th.shortEn}`);
-    state.ledger.unshift({ id: 'L-THM-' + Date.now(), type: 'spend', title: `Unlocked Theme: ${th.name}`, points: -th.cost, note: 'Switch anytime!', time: new Date().toISOString() });
-    saveState(); applyTheme(buyTheme); AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.floatingScore(`${th.emoji} UNLOCKED!`);
-    showToast(`Unlocked ${th.name}!`, 'gold'); renderShell(); return;
-  }
+  if (buyTheme && THEMES[buyTheme]) { askBuyTheme(buyTheme); return; }
 
   const submitTaskId = e.target.closest('[data-open-submit]')?.getAttribute('data-open-submit');
   if (submitTaskId) { AudioEngine.tap(); Juice.vibrate(15); openSubmitModal(submitTaskId, false); return; }
@@ -492,7 +485,7 @@ document.addEventListener('click', (e) => {
     const r = state.redemptions.find(x => x.id === approveSpendId && (x.status === 'pending_approval' || x.status === 'pending_fulfill'));
     if (r) {
       r.status = 'fulfilled';
-      r.approvedAt = new Date().toISOString();
+      r.approvedAt = stamp();
       saveState(true); AudioEngine.redeem(); Juice.confettiBurst();
       showToast(activeLang() === 'en' ? `Approved ${r.rewardAmount}!` : `已同意兑现 ${r.rewardAmount}（积分已扣除）`, 'success');
       sendPushNotification('✅ Caasi 申请已同意', `爸妈已同意你的 ${r.rewardAmount}`);
@@ -509,12 +502,12 @@ document.addEventListener('click', (e) => {
       if (refund > 0) {
         state.profile.currentPoints = (Number(state.profile.currentPoints) || 0) + refund;
         state.ledger.unshift({
-          id: 'L-REJ-' + Date.now(),
+          id: `L-REJ-${r.id}`,
           type: 'earn',
           title: `↩ ${activeLang() === 'en' ? 'Refunded:' : '申请未通过退分：'} ${r.rewardAmount}`,
           points: refund,
           note: activeLang() === 'en' ? 'Returned by parents' : '爸妈不同意，积分已退还',
-          time: new Date().toISOString()
+          time: stamp()
         });
       }
       saveState(true); AudioEngine.tap();
@@ -572,7 +565,7 @@ document.addEventListener('click', (e) => {
     state.profile.currentPoints = newPts;
     state.profile.completedQuests = newQuests;
     state.profile.selectedFormTier = null; state.profile.formTiers = {}; // follow the new level
-    state.profile.calibratedAt = Date.now();
+    state.profile.calibratedAt = nextTime(state.profile.calibratedAt);
     lastRenderedPoints = newPts;
     saveState();
     AudioEngine.coin();
@@ -586,15 +579,15 @@ document.addEventListener('click', (e) => {
     state.profile.currentPoints = 0;
     state.profile.completedQuests = 0;
     state.profile.selectedFormTier = null; state.profile.formTiers = {};
-    state.profile.calibratedAt = state.profile.weekResetAt = state.profile.streakResetAt = Date.now();
+    state.profile.calibratedAt = state.profile.weekResetAt = nextTime(state.profile.calibratedAt);
     lastRenderedPoints = 0;
-    saveState(true, false, 'kid_force');
+    saveState(true);
     AudioEngine.submit();
     showToast(activeLang() === 'en' ? 'Reset to LV.0 Starter Village!' : '已归零回到 LV.0 新手村', 'gold');
     renderShell();
     return;
   }
-  if (e.target.closest('#reset-week-btn')) { state.profile.weekResetAt = Date.now(); saveState(true, false, 'kid_force'); AudioEngine.submit(); renderShell(); return; }
+  if (e.target.closest('#reset-week-btn')) { state.profile.weekResetAt = nextTime(state.profile.weekResetAt); saveState(true); AudioEngine.submit(); renderShell(); return; }
   if (e.target.closest('#factory-reset-btn')) { state = getDefaultState(); state.mode = 'parent'; saveState(true, true, 'kid_force'); lastRenderedPoints = state.profile.currentPoints; renderShell(); return; }
 });
 
@@ -603,7 +596,7 @@ document.addEventListener('submit', (e) => {
     e.preventDefault();
     const title = document.getElementById('adhoc-title-input').value.trim(), note = document.getElementById('adhoc-note-input').value.trim();
     if (!title) return;
-    state.submissions.unshift({ id: 'ADHOC-' + Date.now(), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `You helped with: ${title}`, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
+    state.submissions.unshift({ id: uid('ADHOC-'), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `You helped with: ${title}`, createdAt: stamp(), approvedAt: stamp() });
     saveState(); AudioEngine.submit(); showToast(`Sent +${parentAdhocPoints} PTS for "${title}"!`, 'gold');
     sendPushNotification('Surprise Ad-hoc Reward!', `You earned +${parentAdhocPoints} PTS for "${title}"!`);
     document.getElementById('adhoc-title-input').value = ''; document.getElementById('adhoc-note-input').value = '';
@@ -643,12 +636,12 @@ document.getElementById('stage-hero-btn').addEventListener('click', () => {
   setTimeout(() => { bubble.classList.add('hidden'); }, 1500);
 });
 
-document.getElementById('stage-chest-btn').addEventListener('click', () => {
+document.getElementById('stage-chest-btn').addEventListener('click', (e) => {
   AudioEngine.tap();
   const hasLoot = Boolean(getPendingGift()) || state.submissions.some(s => s.status === 'approved_unclaimed');
-  if (hasLoot) { openNextLootModal(); return; }
-  if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { claimWeeklyChest('silver'); return; }
-  if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { claimWeeklyChest('gold'); return; }
+  if (hasLoot) { openChestSlowly(e.currentTarget); return; }
+  if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { hintHold(document.getElementById('silver-chest-btn')); return; }
+  if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { hintHold(document.getElementById('gold-chest-btn')); return; }
   showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦', 'gold');
 });
 

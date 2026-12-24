@@ -4,7 +4,7 @@
   const EVENING = { from: 20 * 60 + 30, times: 3, gap: 10 * 60000, key: 'caasi_evening_v1' };
   const L = (zh, en) => (activeLang() === 'en' ? en : zh);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString();
+  const isToday = (iso) => new Date(iso).toDateString() === familyDate().toDateString();
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const picked = () => window.__todayReviewSelected || (window.__todayReviewSelected = new Set());
   const note = (icon, text) => `<div class="text-center py-10"><div class="text-5xl mb-2">${icon}</div><p class="text-base font-bold">${text}</p></div>`;
@@ -114,7 +114,7 @@
 
   /** Claims every ticked task that is still allowed. Returns their icons. */
   function sendPicked() {
-    const nowIso = new Date().toISOString(), sent = [];
+    const nowIso = stamp(), sent = [];
     [...picked()].forEach((id, i) => {
       const q = state.tasks.find((x) => x.id === id && x.enabled);
       if (!q) return;
@@ -150,19 +150,14 @@
   };
   const isWin = (s) => s.status === 'claimed' || s.status === 'approved_unclaimed';
   function sticker(s, i) {
-    const cls = { approved_unclaimed: 'gift', pending: 'wait', rejected: 'again' }[s.status] || '';
-    return `<button type="button" data-sticker="${esc(s.id)}" class="kid-sticker ${cls}" style="--i:${i}" aria-label="${esc(subTitle(s))}">${subIcon(s)}${cls ? `<i>${{ gift: '🎁', wait: '⏳', again: '↩' }[cls]}</i>` : ''}</button>`;
+    const cls = { approved_unclaimed: 'gift', pending: 'wait' }[s.status] || '';
+    return `<button type="button" data-sticker="${esc(s.id)}" class="kid-sticker ${cls}" style="--i:${i}" aria-label="${esc(subTitle(s))}">${subIcon(s)}${cls ? `<i>${{ gift: '🎁', wait: '⏳' }[cls]}</i>` : ''}</button>`;
   }
   function winsPage(en, limit, more) {
     const subs = state.submissions.slice().sort((a, b) => new Date(getSubHistoryTs(b) || 0) - new Date(getSubHistoryTs(a) || 0));
-    const wins = subs.filter(isWin), waiting = subs.filter((s) => s.status === 'pending'), again = subs.filter((s) => s.status === 'rejected' && s.initiatedBy !== 'parent' && Date.now() - new Date(getSubHistoryTs(s)) < 3 * 86400000);
+    const wins = subs.filter(isWin), waiting = subs.filter((s) => s.status === 'pending');
     const byDay = new Map();
     wins.forEach((s) => { const k = getLocalDateKey(getSubHistoryTs(s)); byDay.set(k, [...(byDay.get(k) || []), s]); });
-    const now = new Date(), monday = now.getDate() - (now.getDay() + 6) % 7;
-    const week = [...'一二三四五六日'].map((zh, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth(), monday + i), n = (byDay.get(getLocalDateKey(d.toISOString())) || []).length, today = d.toDateString() === now.toDateString();
-      return `<div class="kid-day ${n ? 'full' : ''} ${today ? 'today' : ''}"><small>${en ? 'MTWTFSS'[i] : zh}</small><span>${n ? '⭐' : d > now ? '' : '·'}</span><b>${n || ''}</b></div>`;
-    }).join('');
     const box = (title, list) => (list.length ? `<div class="pop-card p-4"><h3 class="text-base font-bold mb-2.5">${title}</h3><div class="kid-stickers">${list.map(sticker).join('')}</div></div>` : '');
     const days = [];
     let left = limit;
@@ -177,9 +172,7 @@
     }
     const badges = state.profile.badges;
     return `
-      <div class="pop-card p-3"><div class="kid-week">${week}</div></div>
       ${box(`⏳ ${L('爸妈在看', 'Mum & Dad are looking')}`, waiting)}
-      ${box(`💪 ${L('再试一次', 'Have another go')}`, again)}
       ${days.join('') || `<div class="pop-card">${note('🌱', L('做完一个任务，这里就多一张贴纸', 'Finish a quest to get your first sticker'))}</div>`}
       ${more(wins.length)}
       ${badges.length ? `<div class="pop-card p-4"><h3 class="text-base font-bold mb-2.5">🏅 ${L('我的奖章', 'My badges')}</h3><div class="flex flex-wrap gap-2">${badges.map((b) => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${esc(badgeText(b))}</span>`).join('')}</div></div>` : ''}`;
@@ -209,7 +202,7 @@
     if (!s) return;
     AudioEngine.tap();
     if (s.status === 'approved_unclaimed') { openNextLootModal(); return; }
-    const say = { pending: L('爸妈还在看', 'Mum & Dad are still looking'), rejected: s.parentNote || L('还差一点，再试一次吧', 'Not quite yet. Have another go!') }[s.status] || s.parentNote;
+    const say = s.status === 'pending' ? L('爸妈还在看', 'Mum & Dad are still looking') : s.parentNote;
     dialog('sticker-dialog', `<div class="text-center space-y-2">
       <div class="kid-pic-big">${subIcon(s)}</div>
       <h3 class="text-xl font-bold">${esc(subTitle(s))}</h3>
@@ -238,9 +231,9 @@
     layer('kid-letter', `${some.map((x, i) => { const a = (i / some.length) * 6.283 - 1.57; return `<span style="--x:${Math.round(Math.cos(a) * 130)}px;--y:${Math.round(Math.sin(a) * 130)}px;--i:${i}">${x}</span>`; }).join('')}<b>💌</b><p>${L('送给爸爸妈妈啦！', 'Off to Mum & Dad!')}</p>`, 1900);
   };
   /** A big picture of what was done, with a different party every time */
-  Juice.celebrate = function (icon, title) {
-    if (calm()) return;
-    layer('kid-party', `<div class="kid-rays"></div><b>${icon}</b><p>${esc(title)}</p>`, 2100);
+  Juice.celebrate = function (icon, title, extra) {
+    if (calm()) { if (extra) showToast(`${title} ${extra}`, 'success'); return; }
+    layer('kid-party', `<div class="kid-rays"></div><b>${icon}</b><p>${esc(title)}</p>${extra ? `<p class="kid-extra">${esc(extra)}</p>` : ''}`, extra ? 4200 : 2100).classList.toggle('is-long', Boolean(extra));
     const colors = (THEMES[state.profile.activeTheme] || THEMES.nintendo).confetti;
     const parties = [
       () => { const shapes = [confetti.shapeFromText({ text: icon, scalar: 3 })]; for (let i = 0; i < 5; i++) setTimeout(() => confetti({ particleCount: 7, startVelocity: 12, spread: 160, gravity: 0.7, ticks: 190, scalar: 3, shapes, origin: { x: 0.1 + i * 0.2, y: -0.05 } }), i * 130); },
@@ -269,7 +262,7 @@
 
   // ===== 5. Evening reminder: did you claim everything? =====
   function eveningLog() {
-    const day = new Date().toDateString(), kid = state.activeKidId || '';
+    const day = familyDate().toDateString(), kid = state.activeKidId || '';
     let log = null;
     try { log = JSON.parse(localStorage.getItem(EVENING.key)); } catch (e) {}
     return log && log.day === day && log.kid === kid ? log : { day, kid, shown: 0, at: 0 };
@@ -303,7 +296,7 @@
     else document.getElementById('evening-dialog')?.close();
   }
   function eveningCheck() {
-    const now = new Date(), log = eveningLog();
+    const now = familyDate(), log = eveningLog();
     if ((window.CAASI_APP_EDITION || 'kid') !== 'kid' || document.hidden) return false;
     if (now.getHours() * 60 + now.getMinutes() < EVENING.from || log.shown >= EVENING.times || now - log.at < EVENING.gap) return false;
     if (document.querySelector('dialog[open]') || document.querySelector('.kid-layer') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return false;
@@ -322,6 +315,77 @@
   later();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
   setInterval(tick, 30000);
+
+  // ===== 5. Buttons that move coins have to be held =====
+  // A tap by accident must not send a request, open a chest or buy a theme.
+  const HOLD = '#confirm-submit-btn, #claim-loot-confirm-btn, #silver-chest-btn, #gold-chest-btn, #buy-theme-confirm, [data-submit-today-review]', HOLD_MS = 800;
+  let held = null, heldDone = false;
+  const holdButton = (e) => (state.mode === 'child' && e.target.closest ? e.target.closest(HOLD) : null);
+  const letGo = () => { if (!held) return; clearTimeout(held.timer); held.b.classList.remove('is-holding'); held = null; };
+  document.addEventListener('pointerdown', (e) => {
+    letGo(); heldDone = false;
+    const b = holdButton(e);
+    if (!b || b.disabled) return;
+    b.classList.remove('hold-hint');
+    b.classList.add('is-holding');
+    AudioEngine.tap();
+    held = { b, x: e.clientX, y: e.clientY, timer: setTimeout(() => { letGo(); heldDone = true; Juice.vibrate(30); b.click(); }, HOLD_MS) };
+  });
+  document.addEventListener('pointermove', (e) => { if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 24) letGo(); });
+  ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, letGo));
+  document.addEventListener('contextmenu', (e) => { if (holdButton(e)) e.preventDefault(); });
+  document.addEventListener('click', (e) => {
+    const b = holdButton(e);
+    // b.click() above is not trusted; a keyboard or screen reader activates the focused button on purpose
+    if (!b || !e.isTrusted || (e.detail === 0 && document.activeElement === b)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!heldDone) hintHold(b);
+  }, true);
+  window.hintHold = (b) => {
+    b.dataset.hint = b.matches('#buy-theme-confirm') ? L('长按购买', 'Long press to buy') : b.matches('#confirm-submit-btn, [data-submit-today-review]') ? L('长按送出', 'Long press to send') : L('长按领奖', 'Long press to claim');
+    b.classList.add('hold-hint');
+    setTimeout(() => b.classList.remove('hold-hint'), 1800);
+  };
+
+  // The chest shakes where it stands, grows slowly to the middle, then the card unfolds from it
+  let opening = false;
+  window.openChestSlowly = async function (from) {
+    if (opening || document.querySelector('dialog[open]')) return;
+    const r = from.getBoundingClientRect(), box = document.getElementById('loot-dialog');
+    if (calm() || !r.width || !document.body.animate) { openNextLootModal(); return; }
+    opening = true;
+    const size = Math.min(230, innerWidth * 0.56), start = Math.max(48, Math.min(r.width, r.height)) / size;
+    const x = r.left + r.width / 2 - innerWidth / 2, y = r.top + r.height / 2 - innerHeight / 2;
+    const layer = Object.assign(document.createElement('div'), { className: 'kid-layer chest-layer' }), gift = getPendingGift();
+    const img = Object.assign(document.createElement('img'), { alt: '', src: (gift && gift.chestImg) || (THEMES[state.profile.activeTheme] || {}).chestImg || ASSET_URI('prop_chest') });
+    img.style.width = img.style.height = `${size}px`;
+    layer.append(img); document.body.append(layer);
+    const at = (k, turn, s) => ({ transform: `translate(${x * (1 - k)}px, ${y * (1 - k)}px) rotate(${turn}deg) scale(${s})` });
+    try {
+      Juice.vibrate([20, 60, 20, 60, 20, 60, 40]);
+      await img.animate([0, -13, 12, -15, 14, -16, 15, -10, 0].map((a) => at(0, a, start)), { duration: 950, fill: 'forwards' }).finished;
+      layer.classList.add('is-dark'); AudioEngine.play('coin');
+      await img.animate([at(0, 0, start), at(1, -4, 0.92), at(1, 4, 1), at(1, 0, 1.12)], { duration: 1100, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    } catch (e) { /* cut short: just open it */ }
+    opening = false;
+    if (state.mode === 'child' && !document.querySelector('dialog[open]')) {
+      box.classList.add('from-chest'); openNextLootModal();
+      setTimeout(() => box.classList.remove('from-chest'), 700);
+    }
+    layer.remove();
+  };
+
+  window.askBuyTheme = function (id) {
+    const th = THEMES[id], pts = Number(state.profile.currentPoints) || 0;
+    if (state.profile.unlockedThemes.includes(id) || pts < th.cost) return;
+    AudioEngine.tap();
+    dialog('buy-theme-dialog', `<div class="text-center space-y-3">
+      <div class="text-5xl">${th.emoji}</div>
+      <h3 class="text-xl font-bold">${L(`要买「${esc(th.name)}」吗？`, `Buy ${esc(th.name)}?`)}</h3>
+      <p class="text-lg font-bold tabular-nums">${cCoinImg('w-5 h-5')} ${pts.toLocaleString()} → ${(pts - th.cost).toLocaleString()}</p>
+      <button type="button" id="buy-theme-confirm" data-theme-id="${esc(id)}" class="btn-3d btn-gold w-full py-3.5 text-base font-bold">👇 ${L('长按购买', 'Long press to buy')} · ${th.cost} C</button>
+      <button type="button" data-close-dialog="buy-theme-dialog" class="btn-3d btn-white w-full py-3 text-base font-bold">${L('先不买', 'Not now')}</button></div>`);
+  };
 
   // ===== Taps =====
   document.addEventListener('click', (e) => {
@@ -354,6 +418,8 @@
       if (was) setTimeout(() => showEvening('show'), calm() ? 0 : 1500);
       return;
     }
+    const buy = at('#buy-theme-confirm')?.dataset.themeId;
+    if (buy) { document.getElementById('buy-theme-dialog').close(); buyThemeNow(buy); return; }
     const ev = at('[data-evening]')?.dataset.evening;
     if (ev) { AudioEngine.tap(); if (ev === 'none' && waitingList().length) showEvening('show'); else document.getElementById('evening-dialog').close(); return; }
     const st = at('[data-sticker]')?.dataset.sticker;

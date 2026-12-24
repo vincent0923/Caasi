@@ -372,9 +372,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     const sub = findAward(id);
     if (!sub) { showToast(L('孩子已经领走了，不能再改', 'Already claimed, so it cannot be changed'), 'warn'); renderShell(); return true; }
     change(sub);
-    // Always later than the version it replaces, also when the phones' clocks differ
-    const last = new Date(sub.editedAt || sub.approvedAt || sub.createdAt).getTime() || 0;
-    sub.editedAt = new Date(Math.max(Date.now(), last + 1)).toISOString();
+    sub.editedAt = stamp(sub.editedAt || sub.approvedAt || sub.createdAt);
     const ok = await saveState(true) || !getCloudEndpoint();
     showToast(ok ? L('已改好', 'Changed') : L('已改好，联网后会同步', 'Changed here. It syncs once online.'), ok ? 'success' : 'warn');
     renderShell();
@@ -408,7 +406,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     let sure = false; // the second tap takes it back
     dlg.querySelector('#edit-award-undo').onclick = (e) => {
       if (!sure) { sure = true; e.currentTarget.textContent = L('再点一次撤回', 'Tap again'); return; }
-      run((s) => { s.status = 'rejected'; s.rejectedAt = new Date().toISOString(); });
+      run((s) => { s.status = 'rejected'; s.rejectedAt = stamp(); });
     };
   }
   let hold = null, swallowClick = false;
@@ -428,7 +426,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   document.getElementById('edit-task-delete').addEventListener('click', () => { AudioEngine.tap(); askDelete(document.getElementById('edit-task-id').value); });
 
   // --- Backup & restore ---
-  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'releasedThemes', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
 
   async function exportBackup() {
     commitActiveKidState(false);
@@ -471,11 +469,12 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   }
 
   async function restoreBackup(data) {
+    const newest = Math.max(0, ...Object.values(state.kidData || {}).map((b) => Number(b.updatedAt) || 0), Number(state.adaptiveEngine?.updatedAt) || 0);
     BACKUP_FIELDS.forEach((k) => { state[k] = data[k] ?? getDefaultState()[k]; });
-    const now = Date.now();
     // forceResetAt makes other devices take this copy instead of merging their newer records back in
-    Object.values(state.kidData).forEach((b) => { b.updatedAt = b.forceResetAt = now; });
-    if (state.adaptiveEngine) state.adaptiveEngine.updatedAt = now;
+    Object.values(state.kidData).forEach((b) => { b.forceResetAt = nextTime(Math.max(Number(b.forceResetAt) || 0, newest)); b.updatedAt = nextVersion(b.forceResetAt); b.dirty = true; });
+    state.configBase = state.configPrev = null; // the whole config of the backup counts
+    if (state.adaptiveEngine) state.adaptiveEngine.updatedAt = nextVersion(newest);
     if (!state.kids.some((k) => k.id === state.activeKidId)) state.activeKidId = state.kids[0].id;
     loadActiveKidIntoState();
     window.syncManagedZonesToGlobal();
@@ -544,9 +543,37 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     return r;
   };
 
+  // Themes that were taken out of the app: parents can look at them and put them into the kid's shop
+  function themeArchive() {
+    const open = state.releasedThemes || [], list = archivedThemes();
+    return `<div id="theme-archive" class="pop-card p-4 sm:p-5 space-y-3">
+      <h3 class="text-base font-semibold">${L('收起来的主题', 'Archived themes')}</h3>
+      <p class="text-xs text-muted">${L('孩子看不到这些主题。点「放出来」，它就会出现在孩子的「装扮」页，用金币买。随时可以收回，买过的记录会保留。', 'The kid cannot see these. Release one and it appears under Looks, to be bought with coins. You can take it back any time; what was bought stays recorded.')}</p>
+      ${list.length ? `<div class="grid grid-cols-2 gap-3">${list.map((th) => {
+        const on = open.includes(th.id);
+        return `<div class="rounded-2xl surface-alt border overflow-hidden" data-archived="${esc(th.id)}">
+          <div class="theme-shelf" style="background-image:url('${th.stageImg}')"><img src="${th.heroImg}" alt="" class="${on ? '' : 'is-locked'}">${on ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}</div>
+          <div class="p-2.5 space-y-2"><p class="text-sm font-semibold truncate">${esc(L(th.shortZh, th.shortEn))}</p>
+            <button type="button" data-release-theme="${esc(th.id)}" class="btn-3d ${on ? 'btn-white' : 'btn-blue'} w-full py-2 text-xs">${on ? L('收回', 'Take back') : L(`放出来 · ${th.cost} C`, `Release · ${th.cost} C`)}</button></div>
+        </div>`;
+      }).join('')}</div>` : `<p class="text-sm text-muted">${L('连上网后会显示', 'Shown once you are online')}</p>`}
+    </div>`;
+  }
+  document.addEventListener('click', (e) => {
+    const id = e.target.closest('[data-release-theme]')?.dataset.releaseTheme;
+    if (!id) return;
+    const open = state.releasedThemes || [], on = !open.includes(id), th = THEMES[id];
+    state.releasedThemes = on ? [...open, id] : open.filter((x) => x !== id);
+    AudioEngine.tap();
+    refreshThemes(); saveState(true, false, 'config'); renderShell();
+    showToast(on ? L(`「${th.shortZh}」已放进孩子的装扮页`, `${th.shortEn} is in the kid's Looks page now`) : L(`「${th.shortZh}」已收回`, `${th.shortEn} was taken back`), 'success');
+  });
+
   const prevSettings = window.renderParentSettings;
   window.renderParentSettings = function (container) {
     const r = prevSettings.apply(this, arguments);
+    if (parentSub('settings') === 'cloud' && getCloudEndpoint()) container.firstElementChild.insertAdjacentHTML('beforeend', `<p id="sync-mode" class="text-xs text-muted px-1">${tags.write ? L('🛡️ 防撞车保存：已启用', '🛡️ Protected saving: on') : tags.write === null && tags.read ? L('🛡️ 防撞车保存：下次保存任务或设置时检测', '🛡️ Protected saving: checked at the next save of tasks or settings') : L('⚠️ 防撞车保存：备用方式。请避免两位家长同时改任务', '⚠️ Protected saving: fallback. Two parents should not edit tasks at the same time')}</p>`);
+    if (parentSub('settings') === 'themes') container.firstElementChild.insertAdjacentHTML('beforeend', themeArchive());
     if (parentSub('settings') !== 'backup') return r;
     const last = Number(localStorage.getItem(BACKUP_KEY));
     const days = Math.floor((Date.now() - last) / 86400000);

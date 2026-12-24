@@ -17,7 +17,7 @@ function getDefaultState() {
     profile: {
       currentPoints: 0,
       totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
-      bedtimeStreak: 0, weeklyPoints: 0,
+      weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
       activeTheme: DEFAULT_THEME, unlockedThemes: [DEFAULT_THEME], giftsClaimed: [],
       selectedFormTier: null,
@@ -33,8 +33,9 @@ function getDefaultState() {
     kidData: {},
     zones: null,
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
+    releasedThemes: [], // archived themes a parent put into the kid's shop
     deletedTaskIds: [], // built-in tasks a parent deleted; without this list they would be added again
-    categoriesVersion: 0, // 1 once the tasks use the v58 categories
+    categoriesVersion: 0, // 1: v58 categories, 2: no weekly tidy tasks (v63)
     keeper: null, // which tasks are important: { cats, pace, fine, paused, since }, see caasi-keeper.js
     redeemAssets: null,
     tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
@@ -55,8 +56,9 @@ function loadState() {
     merged.lang = Object.assign(getDefaultState().lang, parsed.lang || {});
     merged.cloudSync = Object.assign(getDefaultState().cloudSync, parsed.cloudSync || {});
     if (!merged.cloudSync.dbUrl) merged.cloudSync.dbUrl = 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app';
-    // Fill fields missing from older saves; values edited by parents always win
-    if (Array.isArray(merged.tasks)) {
+    // Fill fields missing from older saves; values edited by parents always win.
+    // Tasks that came from the family's cloud stay exactly as they are there.
+    if (Array.isArray(merged.tasks) && !merged.configUpdatedAt) {
       const defMap = {};
       DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
       merged.tasks = merged.tasks.map(t => defMap[t.id]
@@ -102,6 +104,43 @@ function getCaasiDeviceLabel() {
   const shortId = id.replace(/^DEV-/, '#');
   return `${hw} ${shortId}`;
 }
+
+// --- Family time: no two devices have the same clock, so nothing below may depend on a device clock being right ---
+// 1. The database tells its own time; `clockOffset` is how far this device is off (seconds of network delay are ignored).
+let clockOffset = Number(localStorage.getItem('caasi_clock_offset')) || 0;
+const familyNow = () => Date.now() + clockOffset;
+const familyDate = () => new Date(familyNow());
+let clockAskedAt = null;
+async function syncClock() {
+  const parts = getCloudBaseParts(), sent = Date.now();
+  if (!parts || (clockAskedAt !== null && Math.abs(sent - clockAskedAt) < 300000)) return;
+  clockAskedAt = sent;
+  try {
+    const res = await fetch(`${parts.base}/starquest_families/${parts.code}_clock.json`, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: '{".sv":"timestamp"}' });
+    const server = res.ok ? Number(await res.json()) : 0, back = Date.now();
+    if (!(server > 0) || back < sent || back - sent > 10000) return;
+    const off = Math.round(server - (sent + back) / 2), next = Math.abs(off) < 2000 ? 0 : off;
+    if (Math.abs(next - clockOffset) < 1000) return;
+    clockOffset = next;
+    localStorage.setItem('caasi_clock_offset', String(next));
+  } catch (e) { clockAskedAt = null; }
+}
+// 2. A change is always newer than the version it was made on, whatever the clock says. The fraction belongs to
+//    this device, so two devices saving in the same millisecond never produce the same version.
+const nextTime = (prev = 0) => Math.max(Math.floor(familyNow()), Math.floor(Number(prev) || 0) + 1);
+function nextVersion(...seen) {
+  let h = 7;
+  for (const c of getCaasiDeviceId()) h = (h * 31 + c.charCodeAt(0)) % 3989;
+  return nextTime(Math.max(0, ...seen.map((v) => Number(v) || 0))) + (h + 1) / 4000;
+}
+// 3. A record made after a calibration or reset is never dated before it. (A mark more than an hour ahead is a wrong clock.)
+function stamp(...after) {
+  const now = familyNow(), p = state.profile || {};
+  const marks = [p.calibratedAt, p.weekResetAt, ...after.map((x) => (typeof x === 'string' ? new Date(x).getTime() : x))];
+  return new Date(Math.max(now, ...marks.map((x) => Math.floor(Number(x) || 0) + 1).filter((x) => x < now + 3600000))).toISOString();
+}
+// 4. Ids made in the same millisecond on two devices differ. What may happen only once gets a fixed id instead.
+const uid = (prefix) => `${prefix}${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
 function makeDefaultKidBucket(baseProfile) {
   const defP = getDefaultState().profile;
@@ -162,14 +201,16 @@ function commitActiveKidState(bumpTs = false, forceReset = false) {
   ensureMultiKidState();
   const kidId = getEffectiveKidId();
   const prev = state.kidData[kidId] || makeDefaultKidBucket();
-  const now = Date.now();
   state.kidData[kidId] = {
     profile: state.profile,
     submissions: state.submissions,
     redemptions: state.redemptions,
     ledger: state.ledger,
-    updatedAt: bumpTs ? now : (Number(prev.updatedAt) || Number(state.updatedAt) || 0),
-    forceResetAt: forceReset ? now : (Number(prev.forceResetAt) || 0)
+    updatedAt: bumpTs ? nextVersion(prev.updatedAt) : (Number(prev.updatedAt) || Number(state.updatedAt) || 0),
+    forceResetAt: forceReset ? nextTime(Math.max(Number(prev.forceResetAt) || 0, Number(prev.updatedAt) || 0)) : (Number(prev.forceResetAt) || 0),
+    // Only on this device: the cloud version last seen, and whether something still has to be sent
+    cloudAt: prev.cloudAt,
+    dirty: bumpTs || Boolean(prev.dirty)
   };
 }
 
@@ -198,32 +239,9 @@ function loadActiveKidIntoState() {
   syncDerivedProgress();
 }
 
-// --- Weekly progress & bedtime streak are derived from history, so they roll over without a reset job ---
-function getWeekStart(d = new Date()) {
+// --- Weekly progress is derived from history, so it rolls over without a reset job ---
+function getWeekStart(d = familyDate()) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
-}
-// Bedtime check-ins before noon count for the previous night
-function getNightIndex(value) {
-  const d = new Date(value);
-  if (isNaN(d.getTime())) return null;
-  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) - (d.getHours() < 12 ? 1 : 0);
-}
-// Claimed nights in the unbroken run containing `night`. Nights awaiting approval or claim do not break it.
-function getBedtimeRun(night) {
-  const since = Number(state.profile.streakResetAt) || 0;
-  const nights = new Map();
-  state.submissions.forEach(s => {
-    if (!s || s.taskId !== 'DDL-03' || !['pending', 'approved_unclaimed', 'claimed'].includes(s.status)) return;
-    if (new Date(s.createdAt).getTime() <= since) return;
-    const n = getNightIndex(s.createdAt);
-    if (n !== null) nights.set(n, nights.get(n) || s.status === 'claimed');
-  });
-  if (!nights.has(night)) return 0;
-  let first = night;
-  while (nights.has(first - 1)) first--;
-  let count = 0;
-  for (let n = first; nights.has(n); n++) if (nights.get(n)) count++;
-  return count;
 }
 function syncDerivedProgress() {
   const p = state.profile;
@@ -237,21 +255,19 @@ function syncDerivedProgress() {
     || state.ledger.some(i => i && String(i.id).startsWith('L-THM-') && String(i.title).includes(th.name));
   const known = Object.values(THEMES);
   p.unlockedThemes = [...known.filter(opened).map(th => th.id), ...p.unlockedThemes.filter(id => !THEMES[id])];
-  if (THEMES[p.activeTheme] && !p.unlockedThemes.includes(p.activeTheme)) p.activeTheme = DEFAULT_THEME;
+  if (window.CAASI_APP_EDITION !== 'parent' && themeIsGone(p.activeTheme) || THEMES[p.activeTheme] && !p.unlockedThemes.includes(p.activeTheme)) p.activeTheme = DEFAULT_THEME;
   const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
   const hasPrefix = (i, list) => list.some(x => String(i.id || '').startsWith(x));
   p.weeklyPoints = weekLedger
-    .filter(i => !hasPrefix(i, ['L-SC-', 'L-GC-', 'L-CXL-', 'L-REJ-']))
+    .filter(i => !hasPrefix(i, ['L-SC-', 'L-GC-', 'L-CXL-', 'L-REJ-', 'L-UFO-']))
     .reduce((sum, i) => sum + (Number(i.points) || 0), 0);
   p.silverClaimed = weekLedger.some(i => hasPrefix(i, ['L-SC-']));
   p.goldClaimed = weekLedger.some(i => hasPrefix(i, ['L-GC-']));
   p.weeklyClaimedIds = Array.from(new Set(state.submissions
     .filter(s => s && s.status === 'claimed' && (String(s.taskId).startsWith('UPK-') || s.taskId === 'DDL-HW') && inWeek(s.createdAt))
     .map(s => s.taskId)));
-  const tonight = getNightIndex(Date.now());
-  p.bedtimeStreak = getBedtimeRun(tonight) || getBedtimeRun(tonight - 1);
 }
 
 function getCloudBaseParts() {
@@ -283,7 +299,7 @@ async function pingDeviceHeartbeat() {
         deviceId: devId,
         label: getCaasiDeviceLabel(),
         edition: 'kid',
-        lastSeen: Date.now()
+        lastSeen: familyNow()
       })
     });
   } catch (e) {}
@@ -296,32 +312,19 @@ function _ledgerEntryKey(item) {
 }
 
 function mergeKidBuckets(localB, remoteB) {
-  const l = localB || makeDefaultKidBucket();
-  const r = remoteB || makeDefaultKidBucket();
+  let l = localB || makeDefaultKidBucket();
+  let r = remoteB || makeDefaultKidBucket();
   const lTs = Number(l.updatedAt) || 0;
   const rTs = Number(r.updatedAt) || 0;
   const rReset = Number(r.forceResetAt) || 0;
   const lReset = Number(l.forceResetAt) || 0;
 
-  if (rReset > lTs && rReset >= lReset) {
-    return {
-      profile: Object.assign(getDefaultState().profile, r.profile || {}),
-      submissions: Array.isArray(r.submissions) ? r.submissions : [],
-      redemptions: Array.isArray(r.redemptions) ? r.redemptions : [],
-      ledger: Array.isArray(r.ledger) ? r.ledger : [],
-      updatedAt: rTs || rReset,
-      forceResetAt: rReset
-    };
-  }
-  if (lReset > rTs && lReset > rReset) {
-    return {
-      profile: Object.assign(getDefaultState().profile, l.profile || {}),
-      submissions: Array.isArray(l.submissions) ? l.submissions : [],
-      redemptions: Array.isArray(l.redemptions) ? l.redemptions : [],
-      ledger: Array.isArray(l.ledger) ? l.ledger : [],
-      updatedAt: lTs || lReset,
-      forceResetAt: lReset
-    };
+  if (rReset !== lReset) {
+    // One copy has not seen the last reset. Only what happened after it is added to the other copy.
+    const at = Math.max(lReset, rReset), [top, old] = rReset > lReset ? [r, l] : [l, r];
+    const late = (list) => (Array.isArray(list) ? list : []).filter((x) => x && [x.time, x.createdAt, x.approvedAt, x.claimedAt, x.editedAt, x.rejectedAt].some((t) => t && new Date(t).getTime() > at));
+    l = { profile: top.profile, submissions: late(old.submissions), redemptions: late(old.redemptions), ledger: late(old.ledger), updatedAt: 0 };
+    r = top;
   }
 
   const SUB_RANK = { pending: 1, approved_unclaimed: 2, rejected: 3, claimed: 4 };
@@ -338,7 +341,8 @@ function mergeKidBuckets(localB, remoteB) {
   });
   const mergedSubs = Array.from(subMap.values()).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
-  const RED_RANK = { pending_approval: 1, pending_fulfill: 2, rejected: 3, cancelled: 3, fulfilled: 4 };
+  // Given back beats given: the coins were returned
+  const RED_RANK = { pending_approval: 1, pending_fulfill: 2, fulfilled: 3, cancelled: 4, rejected: 5 };
   const redMap = new Map();
   [...(Array.isArray(r.redemptions) ? r.redemptions : []), ...(Array.isArray(l.redemptions) ? l.redemptions : [])].forEach(rd => {
     if (!rd || !rd.id) return;
@@ -346,7 +350,7 @@ function mergeKidBuckets(localB, remoteB) {
     if (!prev) { redMap.set(rd.id, rd); return; }
     const sRank = RED_RANK[rd.status] || 0;
     const pRank = RED_RANK[prev.status] || 0;
-    if (sRank >= pRank) redMap.set(rd.id, rd);
+    if (sRank > pRank) redMap.set(rd.id, rd);
   });
   const mergedReds = Array.from(redMap.values()).sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
@@ -364,7 +368,9 @@ function mergeKidBuckets(localB, remoteB) {
   const lCal = Number(lP.calibratedAt) || 0;
   const rCal = Number(rP.calibratedAt) || 0;
   const calTs = Math.max(lCal, rCal);
-  const baseIsRemote = (rCal !== lCal) ? (rCal > lCal) : (rTs > lTs);
+  // A device that has never read this kid from the cloud does not know the balance, however new its copy is
+  const blind = Boolean(remoteB) && localB && localB.cloudAt === undefined;
+  const baseIsRemote = (rCal !== lCal) ? (rCal > lCal) : (rReset !== lReset || blind || rTs > lTs);
   const baseP = baseIsRemote ? rP : lP;
   const baseLedger = baseIsRemote ? rLedger : lLedger;
   const otherLedger = baseIsRemote ? lLedger : rLedger;
@@ -406,13 +412,12 @@ function mergeKidBuckets(localB, remoteB) {
   const mergedProfile = Object.assign({}, baseP, {
     calibratedAt: calTs,
     weekResetAt: Math.max(Number(lP.weekResetAt) || 0, Number(rP.weekResetAt) || 0),
-    streakResetAt: Math.max(Number(lP.streakResetAt) || 0, Number(rP.streakResetAt) || 0),
     currentPoints: Math.max(0, (Number(baseP.currentPoints) || 0) + ptsDelta),
     totalXP: Math.max(0, (Number(baseP.totalXP) || 0) + earnXpDelta),
     masteryXP: Math.max(0, (Number(baseP.masteryXP) || 0) + extraMastery),
     baseLevel: Number(baseP.baseLevel) || 0,
+    ufoSeen: Math.max(Number(lP.ufoSeen) || 0, Number(rP.ufoSeen) || 0),
     completedQuests: Math.max(0, (Number(baseP.completedQuests) || 0) + extraQuests),
-    bedtimeStreak: Number(baseP.bedtimeStreak) || 0,
     weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
     giftsClaimed: Array.from(new Set([...(lP.giftsClaimed || []), ...(rP.giftsClaimed || [])])),
     silverClaimed: Boolean(baseP.silverClaimed),
@@ -432,50 +437,263 @@ function mergeKidBuckets(localB, remoteB) {
   };
 }
 
-async function pushKidBucketToCloud(kidId, forceOverwrite = false) {
+/** True when `merged` holds a record, or a newer state of one, that the cloud copy does not have. */
+function cloudLacks(remote, merged) {
+  const sign = (x) => `${x.status || ''}|${x.editedAt || x.approvedAt || ''}`;
+  return ['submissions', 'redemptions', 'ledger'].some((k) => {
+    const have = new Map((Array.isArray(remote[k]) ? remote[k] : []).filter(Boolean).map((x) => [_ledgerEntryKey(x), sign(x)]));
+    return merged[k].some((x) => have.get(_ledgerEntryKey(x)) !== sign(x));
+  });
+}
+/** Takes over a merged copy. The device-only fields survive the merge. */
+function keepKidBucket(kidId, merged, more) {
+  const prev = state.kidData[kidId] || {};
+  state.kidData[kidId] = Object.assign(merged, { cloudAt: prev.cloudAt, dirty: Boolean(prev.dirty) }, more);
+}
+
+// Conditional writes: the database gives every copy a tag (ETag) and refuses a write (412) when the copy changed
+// after it was read. Then it is read, merged and written again, so two devices can never write over each other.
+// Should a browser or server not support this, the write goes out plainly and the next poll repairs a lost change.
+const tags = { read: true, write: null }; // write: null = not tried yet
+async function readTagged(url) {
+  if (tags.read) {
+    let res = null;
+    try { res = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } }); } catch (e) { /* no network, or the header is not allowed */ }
+    if (res) {
+      const etag = res.headers.get('ETag');
+      if (res.ok && !etag) tags.read = false; // the browser may not see it
+      return { res, etag };
+    }
+    res = await fetch(url, { cache: 'no-store' });
+    tags.read = false; // it was the header
+    return { res, etag: null };
+  }
+  return { res: await fetch(url, { cache: 'no-store' }), etag: null };
+}
+async function writeTagged(url, etag, body) {
+  const put = (more) => fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...more }, body: JSON.stringify(body) });
+  if (!etag || tags.write === false) return put({});
+  try {
+    const res = await put({ 'if-match': etag });
+    tags.write = true;
+    return res;
+  } catch (e) {
+    if (tags.write) throw e; // it worked before, so this is the network
+    const res = await put({});
+    tags.write = false;
+    return res;
+  }
+}
+const WRITE_TRIES = 6;
+const shortWait = (n) => new Promise((ok) => setTimeout(ok, 40 * n + Math.random() * 120 * n));
+
+// One write per kid at a time: a slow older write must not finish after a newer one
+const kidPushes = {};
+function pushKidBucketToCloud(kidId, forceOverwrite = false) {
+  const run = () => writeKidBucket(kidId, forceOverwrite);
+  const job = (kidPushes[kidId] || Promise.resolve()).then(run, run);
+  const tail = job.catch(() => {}).then(() => { if (kidPushes[kidId] === tail) delete kidPushes[kidId]; });
+  kidPushes[kidId] = tail;
+  return job;
+}
+async function writeKidBucket(kidId, forceOverwrite, tries = 1) {
   const parts = getCloudBaseParts();
   if (!parts || !kidId) return false;
   ensureMultiKidState();
-  let bucket = state.kidData[kidId];
-  if (!bucket) return false;
+  if (!state.kidData[kidId]) return false;
   const kidUrl = `${parts.base}/starquest_families/${parts.code}_kids/${kidId}.json`;
+  let etag = null;
   if (!forceOverwrite) {
-    try {
-      const rRes = await fetch(kidUrl, { cache: 'no-store' });
-      if (rRes.ok) {
-        const remoteKid = await rRes.json();
-        if (remoteKid && typeof remoteKid === 'object') {
-          bucket = mergeKidBuckets(bucket, remoteKid);
-          // Always move past the remote version, or a device with a slow clock pushes changes nobody pulls
-          bucket.updatedAt = Math.max(Number(bucket.updatedAt) || 0, (Number(remoteKid.updatedAt) || 0) + 1);
-          state.kidData[kidId] = bucket;
-          if (kidId === getEffectiveKidId()) loadActiveKidIntoState();
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-        }
-      }
-    } catch (e) {}
+    const read = await readTagged(kidUrl);
+    if (!read.res.ok) return false; // never overwrite a copy that could not be read; the next poll tries again
+    etag = read.etag;
+    const remoteKid = await read.res.json();
+    if (remoteKid && typeof remoteKid === 'object') {
+      const own = state.kidData[kidId]; // read now: it may have changed while waiting for the network
+      keepKidBucket(kidId, mergeKidBuckets(own, remoteKid), { updatedAt: nextVersion(own.updatedAt, remoteKid.updatedAt) });
+      if (kidId === getEffectiveKidId()) loadActiveKidIntoState();
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
   }
-  const res = await fetch(kidUrl, {
-    method: 'PUT',
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      kidId,
-      updatedAt: bucket.updatedAt || Date.now(),
-      forceResetAt: bucket.forceResetAt || 0,
-      profile: bucket.profile,
-      submissions: bucket.submissions,
-      redemptions: bucket.redemptions,
-      ledger: bucket.ledger
-    })
+  const bucket = state.kidData[kidId], version = bucket.updatedAt || nextVersion();
+  const res = await writeTagged(kidUrl, etag, {
+    kidId,
+    updatedAt: version,
+    forceResetAt: bucket.forceResetAt || 0,
+    profile: bucket.profile,
+    submissions: bucket.submissions,
+    redemptions: bucket.redemptions,
+    ledger: bucket.ledger
   });
-  return res.ok;
+  if (res.status === 412 && tries < WRITE_TRIES) { await shortWait(tries); return writeKidBucket(kidId, false, tries + 1); }
+  if (!res.ok) return false;
+  const now = state.kidData[kidId];
+  if (now) {
+    now.cloudAt = version;
+    if ((now.updatedAt || version) === version) now.dirty = false; // else something changed meanwhile and is sent next
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  return true;
+}
+
+// --- Safe writes: "only if nobody changed it since I read it" (optimistic concurrency, HTTP If-Match) ---
+// The database compares and writes in one step. When somebody else was first it answers 412: read, merge and try again.
+let etagWorks = true; // false once a browser or proxy turns out not to pass the header on
+const sendJson = (url, method, body, headers = {}) => fetch(url, { method, cache: 'no-store', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+async function readForUpdate(url) {
+  if (etagWorks) {
+    try {
+      const res = await fetch(url, { cache: 'no-store', headers: { 'X-Firebase-ETag': 'true' } }), tag = res.headers.get('ETag');
+      if (res.ok && !tag) etagWorks = false;
+      return { res, tag };
+    } catch (e) { /* offline, or the header is refused: the plain request below tells */ }
+  }
+  const res = await fetch(url, { cache: 'no-store' });
+  etagWorks = false;
+  return { res, tag: null };
+}
+/** Reads `url`, lets `make(remote)` merge and return the new content, and writes it. `partial`: other fields in the cloud stay.
+    A copy that cannot be read is never overwritten; the next poll tries again. */
+async function cloudUpdate(url, make, partial = false) {
+  for (let turn = 0; ; turn++) {
+    const { res, tag } = await readForUpdate(url);
+    if (!res.ok) return res;
+    const remote = await res.json(), body = make(remote);
+    if (!tag) return sendJson(url, partial ? 'PATCH' : 'PUT', body); // a lost write is noticed by the next pull and sent again
+    const done = await sendJson(url, 'PUT', partial ? Object.assign({}, remote, body) : body, { 'if-match': tag });
+    if (done.status !== 412 || turn >= 7) return done;
+    await new Promise((ok) => setTimeout(ok, Math.random() * 80 * (turn + 1)));
+  }
+}
+
+// --- Family config: parents can edit on two phones, so changes are merged field by field ---
+const CATEGORIES_VERSION = 2; // one-time task upgrades, see upgradeCategories()
+const CONFIG_LISTS = ['kids', 'tasks', 'zones', 'redeemAssets'];
+function configNow() {
+  return {
+    kids: state.kids,
+    deviceBindings: state.deviceBindings,
+    tasks: state.tasks,
+    zoneTasksVersion: state.zoneTasksVersion || 0,
+    categoriesVersion: state.categoriesVersion || 0,
+    deletedTaskIds: state.deletedTaskIds || [],
+    releasedThemes: state.releasedThemes || [],
+    keeper: state.keeper || null,
+    zones: state.zones || (state.profile && state.profile.zones) || null,
+    redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
+  };
+}
+const configOf = (remote) => JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(configNow()).map((k) => [k, remote[k] ?? (k.endsWith('Version') ? 0 : null)])))); // a missing version is 0, not a difference
+/** Text that is the same for equal data. Firebase sorts the keys and drops empty values. */
+function canon(x) {
+  if (Array.isArray(x)) return x.length ? `[${x.map(canon).join()}]` : '';
+  if (x && typeof x === 'object') { const l = Object.keys(x).sort().map((k) => [k, canon(x[k])]).filter(([, v]) => v !== ''); return l.length ? `{${l.map(([k, v]) => `${k}:${v}`).join()}}` : ''; }
+  return x === null || x === undefined ? '' : JSON.stringify(x);
+}
+/** Three-way merge: what only one side changed since `base` is kept from that side. Both changed the same field: `mine`. */
+function merge3(base, mine, theirs) {
+  const b = canon(base), m = canon(mine), t = canon(theirs);
+  if (m === b || m === t) return theirs;
+  if (t === b) return mine;
+  const list = [mine, theirs].every((x) => Array.isArray(x) || x === null || x === undefined) && (Array.isArray(mine) || Array.isArray(theirs));
+  if (list) {
+    const id = (x) => (x && typeof x === 'object' ? x.id : x), map = (l) => new Map((l || []).map((x) => [id(x), x]));
+    const [B, M, T] = [map(base), map(mine), map(theirs)], keep = (k) => (B.has(k) ? M.has(k) && T.has(k) : true);
+    const order = (l) => canon((l || []).map(id).filter((k) => B.has(k) && M.has(k) && T.has(k)));
+    const [first, second] = order(mine) === order(base) ? [T, M] : [M, T];
+    return [...[...second.keys()].filter((k) => !first.has(k)), ...first.keys()].filter(keep).map((k) => (M.has(k) && T.has(k) ? merge3(B.get(k), M.get(k), T.get(k)) : M.get(k) ?? T.get(k)));
+  }
+  if ([mine, theirs].every((x) => x && typeof x === 'object' && !Array.isArray(x))) {
+    const res = {};
+    new Set([...Object.keys(theirs), ...Object.keys(mine)]).forEach((k) => { const v = merge3(base?.[k], mine[k], theirs[k]); if (v !== undefined) res[k] = v; });
+    return res;
+  }
+  return mine;
+}
+function applyConfig(c) {
+  CONFIG_LISTS.forEach((k) => { if (Array.isArray(c[k]) && c[k].length) state[k] = c[k]; });
+  if (c.deviceBindings && typeof c.deviceBindings === 'object') state.deviceBindings = c.deviceBindings;
+  state.zoneTasksVersion = Number(c.zoneTasksVersion) || 0;
+  state.categoriesVersion = Number(c.categoriesVersion) || 0;
+  state.deletedTaskIds = Object.values(c.deletedTaskIds || []);
+  const themes = Object.values(c.releasedThemes || []), before = canon(state.releasedThemes);
+  state.releasedThemes = themes;
+  if (canon(themes) !== before) refreshThemes();
+  state.keeper = c.keeper || null;
+}
+const familyKey = () => { const p = getCloudBaseParts(); return p ? `${p.base}|${p.code}` : ''; };
+/** Brings the cloud config into this device. Returns true when this device has changes the cloud lacks. */
+function takeConfig(remote, isParent) {
+  const theirs = configOf(remote), at = Number(remote.updatedAt) || 0;
+  let merged = theirs;
+  // What the cloud does not have at all (such as built-in zones) is not a change made here
+  CONFIG_LISTS.forEach((k) => { if (theirs[k] === null && state.configBase && state.configBase[k] == null) state.configBase[k] = JSON.parse(JSON.stringify(configNow()[k])); });
+  if (isParent) {
+    // Just paired with this family: what was set up here before belongs to nobody
+    if (state.configFamily !== familyKey()) { state.configBase = state.configPrev = null; state.configDirty = false; state.configFamily = familyKey(); }
+    // `writers` holds the last version of every parent device. If ours is an older one, somebody wrote over our last change.
+    // Then the join starts from the copy of ours that they did know. Only kept when the database has no tags.
+    const sentLog = state.configPrev || [], known = remote.writers?.[getCaasiDeviceId()], last = sentLog[sentLog.length - 1];
+    const twin = last && state.configBase && at !== state.configUpdatedAt && known !== last.wrote && (sentLog.find((x) => x.wrote === known) || sentLog[0]);
+    // Then first join the two writes, and after that what was changed here since our write.
+    const joined = twin ? merge3(twin.data, state.configBase, theirs) : theirs;
+    if (state.configBase) merged = merge3(state.configBase, configNow(), joined);
+    else if (state.configDirty) merged = Object.assign({}, theirs, configNow());
+    state.configBase = theirs;
+    state.configDirty = canon(merged) !== canon(theirs);
+  }
+  applyConfig(JSON.parse(JSON.stringify(merged)));
+  // What the cloud does not have yet is filled with defaults here. Those are not changes made by a parent.
+  if (isParent) { const own = configNow(); Object.keys(theirs).forEach((k) => { if (theirs[k] === null && merged[k] === null) theirs[k] = JSON.parse(JSON.stringify(own[k])); }); }
+  state.configUpdatedAt = at;
+  return Boolean(state.configDirty);
+}
+// Reading and writing the config never overlap: a copy read before our own write must not come in after it
+let configQueue = Promise.resolve();
+function inConfigQueue(fn) {
+  const job = configQueue.then(fn, fn);
+  configQueue = job.catch(() => {});
+  return job;
+}
+const pushConfig = () => inConfigQueue(() => writeConfig());
+async function writeConfig(tries = 1) {
+  const parts = getCloudBaseParts();
+  if (!parts) return { ok: false, status: 0 };
+  const url = `${parts.base}/starquest_families/${parts.code}.json`;
+  const { res: now, etag } = await readTagged(url);
+  if (!now.ok) return now;
+  const remote = await now.json();
+  if (remote && remote.tasks && (state.configBase || state.configFamily !== familyKey()) && (Number(remote.updatedAt) || 0) !== state.configUpdatedAt) takeConfig(remote, true);
+  const sent = JSON.parse(JSON.stringify(configNow())), version = nextVersion(Number(remote?.updatedAt) || 0, state.configUpdatedAt);
+  const fields = Object.assign({ updatedAt: version, writers: { ...remote?.writers, [getCaasiDeviceId()]: version } }, sent);
+  // The database accepts a tag only with PUT, which replaces everything: other fields go along unchanged
+  const plain = () => fetch(url, { method: 'PATCH', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
+  let res;
+  if (etag && tags.write !== false) {
+    try {
+      res = await fetch(url, { method: 'PUT', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'if-match': etag }, body: JSON.stringify({ ...remote, ...fields }) });
+      tags.write = true;
+    } catch (e) {
+      if (tags.write) throw e;
+      res = await plain();
+      tags.write = false;
+    }
+    if (res.status === 412 && tries < WRITE_TRIES) { await shortWait(tries); return writeConfig(tries + 1); }
+  } else res = await plain();
+  if (!res.ok) return res;
+  const before = remote ? { wrote: Number(remote.writers?.[getCaasiDeviceId()]) || 0, data: configOf(remote) } : null;
+  state.configPrev = tags.write || !before ? null : [...(state.configPrev || [before]), { wrote: version, data: sent }].slice(-5);
+  state.configBase = sent;
+  state.configFamily = familyKey();
+  state.configUpdatedAt = version;
+  state.configDirty = canon(configNow()) !== canon(sent); // changed again while sending
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  return res;
 }
 
 async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
   const parts = getCloudBaseParts();
   if (!parts) return false;
-  const url = `${parts.base}/starquest_families/${parts.code}.json`;
   const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
   const effectiveScope = scope === 'auto' ? (isParent ? 'kid' : 'kid') : scope;
   const forceOverwrite = (effectiveScope === 'kid_force');
@@ -495,19 +713,7 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
     }
 
     if (effectiveScope === 'config' || effectiveScope === 'all') {
-      const configPayload = {
-        updatedAt: state.configUpdatedAt || Date.now(),
-        kids: state.kids,
-        deviceBindings: state.deviceBindings,
-        tasks: state.tasks,
-        zoneTasksVersion: state.zoneTasksVersion || 0,
-        categoriesVersion: state.categoriesVersion || 0,
-        deletedTaskIds: state.deletedTaskIds || [],
-        keeper: state.keeper || null,
-        zones: state.zones || (state.profile && state.profile.zones) || null,
-        redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
-      };
-      const res = await fetch(url, { method: 'PATCH', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(configPayload) });
+      const res = await pushConfig();
       if (!res.ok) {
         if (!silent) showToast(activeLang() === 'en' ? `Cloud write failed (${res.status}) — check Firebase Rules` : `云端写入失败 (${res.status})，请检查 Firebase 规则`, 'warn');
         return false;
@@ -561,21 +767,27 @@ async function cloudHasNews(path, isNews) {
 async function pullKidBucket(kidId, force) {
   const { base, code } = getCloudBaseParts();
   const path = `${base}/starquest_families/${code}_kids/${kidId}`;
-  const isNews = (ts) => force || ts > (Number(state.kidData?.[kidId]?.updatedAt) || 0);
+  // Any version other than the one last seen is news. Comparing which is higher would trust the clocks.
+  const isNews = (ts) => force || ts !== state.kidData?.[kidId]?.cloudAt;
   if (!force && !(await cloudHasNews(path, isNews))) return false;
   const res = await fetch(`${path}.json`, { cache: 'no-store' });
   const rk = res.ok ? await res.json() : null;
-  if (!rk || !isNews(Number(rk.updatedAt) || 0)) return false;
+  const at = Number(rk?.updatedAt) || 0;
+  if (!rk || !isNews(at)) return false;
   ensureMultiKidState();
   const lk = state.kidData[kidId];
-  state.kidData[kidId] = lk ? mergeKidBuckets(lk, rk) : {
+  const merged = lk ? mergeKidBuckets(lk, rk) : {
     profile: Object.assign(getDefaultState().profile, rk.profile || {}),
     submissions: Array.isArray(rk.submissions) ? rk.submissions : [],
     redemptions: Array.isArray(rk.redemptions) ? rk.redemptions : [],
     ledger: Array.isArray(rk.ledger) ? rk.ledger : [],
-    updatedAt: Number(rk.updatedAt) || Date.now(),
+    updatedAt: at,
     forceResetAt: Number(rk.forceResetAt) || 0
   };
+  // Another device may have written over our last change: then it is sent again
+  keepKidBucket(kidId, merged, { cloudAt: at, dirty: Boolean(lk && lk.dirty) || cloudLacks(rk, merged) });
+  // At once: a tap while other downloads still run would otherwise save the old balance over the new one
+  if (kidId === getEffectiveKidId()) loadActiveKidIntoState();
   return true;
 }
 
@@ -596,60 +808,59 @@ async function pullFromCloud(silent = true, force = false) {
   const path = `${parts.base}/starquest_families/${parts.code}`;
   const isParent = (window.CAASI_APP_EDITION === 'parent') || state.mode === 'parent';
   // Kid devices never edit the config, so the cloud copy is authoritative for them
-  const isNews = (ts) => { const own = Number(state.configUpdatedAt) || 0; return force || (isParent ? ts > own : ts !== own); };
+  const isNews = (ts) => { const own = Number(state.configUpdatedAt) || 0; return force || ts !== own || (isParent && !state.configBase); };
   if (!isParent) pingDeviceHeartbeat();
+  syncClock();
   try {
     let changed = false;
-    const upgraded = state.zoneTasksVersion && state.categoriesVersion;
+    const upgraded = state.zoneTasksVersion && state.categoriesVersion >= CATEGORIES_VERSION;
     if (force || (isParent && !upgraded) || await cloudHasNews(path, isNews)) {
-      const res = await fetch(`${path}.json`, { cache: 'no-store' });
-      if (!res.ok) {
-        if (!silent) showToast(activeLang() === 'en' ? `Cloud read failed (${res.status}) — check Firebase Rules` : `云端读取失败 (${res.status})，请检查 Firebase 规则`, 'warn');
-        return false;
-      }
-      const remote = await res.json();
-      if (!remote) {
-        if (!silent) showToast(activeLang() === 'en' ? 'No cloud save found yet for this code' : '云端暂无此家庭代码的存档', 'info');
-        return false;
-      }
-      const remoteTs = Number(remote.updatedAt) || 0;
-      if (isNews(remoteTs)) {
-        state.configUpdatedAt = remoteTs;
-        if (Array.isArray(remote.kids) && remote.kids.length) state.kids = remote.kids;
-        if (remote.deviceBindings && typeof remote.deviceBindings === 'object') state.deviceBindings = remote.deviceBindings;
-        if (remote.tasks) state.tasks = remote.tasks;
-        state.zoneTasksVersion = Number(remote.zoneTasksVersion) || 0;
-        state.categoriesVersion = Number(remote.categoriesVersion) || 0;
-        state.deletedTaskIds = Object.values(remote.deletedTaskIds || []);
-        if (!state.categoriesVersion) state.tasks.forEach(upgradeTaskDomain);
-        state.keeper = remote.keeper || null;
-        if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
-        if (Array.isArray(remote.redeemAssets) && remote.redeemAssets.length) state.redeemAssets = remote.redeemAssets;
-        const firstId = (state.kids && state.kids[0]?.id) || 'kid_1';
-        ensureMultiKidState();
-        if (remote.profile && (!state.kidData[firstId] || !state.kidData[firstId].updatedAt)) {
-          state.kidData[firstId].profile = Object.assign(getDefaultState().profile, remote.profile);
-          if (remote.submissions) state.kidData[firstId].submissions = remote.submissions;
-          if (remote.redemptions) state.kidData[firstId].redemptions = remote.redemptions;
-          if (remote.ledger) state.kidData[firstId].ledger = remote.ledger;
+      const read = await inConfigQueue(async () => {
+        const res = await fetch(`${path}.json`, { cache: 'no-store' });
+        if (!res.ok) {
+          if (!silent) showToast(activeLang() === 'en' ? `Cloud read failed (${res.status}) — check Firebase Rules` : `云端读取失败 (${res.status})，请检查 Firebase 规则`, 'warn');
+          return false;
         }
-        changed = true;
-      }
+        const remote = await res.json();
+        if (!remote) {
+          if (!silent) showToast(activeLang() === 'en' ? 'No cloud save found yet for this code' : '云端暂无此家庭代码的存档', 'info');
+          return false;
+        }
+        const remoteTs = Number(remote.updatedAt) || 0;
+        if (isNews(remoteTs)) {
+          takeConfig(remote, isParent);
+          if (!state.categoriesVersion) state.tasks.forEach(upgradeTaskDomain);
+          const firstId = (state.kids && state.kids[0]?.id) || 'kid_1';
+          ensureMultiKidState();
+          if (remote.profile && (!state.kidData[firstId] || !state.kidData[firstId].updatedAt)) {
+            state.kidData[firstId].profile = Object.assign(getDefaultState().profile, remote.profile);
+            if (remote.submissions) state.kidData[firstId].submissions = remote.submissions;
+            if (remote.redemptions) state.kidData[firstId].redemptions = remote.redemptions;
+            if (remote.ledger) state.kidData[firstId].ledger = remote.ledger;
+          }
+          changed = true;
+        }
 
-      // One-time upgrade, only from a parent device and only on top of the config just pulled.
-      // The boot pull can finish before caasi-edition.js has loaded; the next poll then does it.
-      if (isParent && window.addZoneTasks && remote.tasks && !(Number(remote.zoneTasksVersion) && Number(remote.categoriesVersion))) {
-        if (!Number(remote.zoneTasksVersion)) window.addZoneTasks();
-        if (!Number(remote.categoriesVersion)) window.upgradeCategories();
-        saveState(true, false, 'config');
-        changed = true;
-      }
+        // One-time upgrade, only from a parent device and only on top of the config just pulled.
+        // The boot pull can finish before caasi-edition.js has loaded; the next poll then does it.
+        if (isParent && window.addZoneTasks && remote.tasks && !(Number(remote.zoneTasksVersion) && Number(remote.categoriesVersion) >= CATEGORIES_VERSION)) {
+          if (!Number(remote.zoneTasksVersion)) window.addZoneTasks();
+          if (!(Number(remote.categoriesVersion) >= CATEGORIES_VERSION)) window.upgradeCategories();
+          saveState(true, false, 'config');
+          changed = true;
+        }
+        return true;
+      });
+      if (!read) return false;
     }
 
     const boundId = isParent ? null : getBoundKidIdForDevice();
     const ids = isParent ? [...new Set([...(state.kids || []).map((k) => k.id), ...Object.keys(state.kidData || {})])] : boundId ? [boundId] : [];
     const news = await Promise.all([...ids.map((id) => pullKidBucket(id, force)), isParent && pullDevices()].map((x) => Promise.resolve(x).catch(() => false)));
     changed = changed || news.some(Boolean);
+    // Whatever could not be sent earlier (offline, or written over by another device) goes out now
+    ids.filter((id) => state.kidData[id]?.dirty && !kidPushes[id]).forEach((id) => { pushKidBucketToCloud(id).catch(() => {}); });
+    if (isParent && state.configDirty) pushConfig().catch(() => {});
 
     if (changed) {
       loadActiveKidIntoState();
@@ -699,7 +910,7 @@ async function connectAndSyncCloud() {
       await pullFromCloud(false, true);
     } else {
       window.addZoneTasks();
-      state.updatedAt = state.configUpdatedAt = Date.now();
+      state.updatedAt = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       const ok = await pushToCloud(false, true, 'all');
       renderShell();
@@ -713,7 +924,7 @@ async function connectAndSyncCloud() {
 function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
   if (syncCloud) state.updatedAt = Date.now();
   if (syncCloud && (scope === 'config' || scope === 'all')) {
-    state.configUpdatedAt = Math.max(Date.now(), (Number(state.configUpdatedAt) || 0) + 1);
+    state.configDirty = true;
   }
   if (scope !== 'config') {
     commitActiveKidState(syncCloud, scope === 'kid_force');
@@ -726,12 +937,12 @@ function saveState(syncCloud = true, pushAllKids = false, scope = 'auto') {
 
 // Auto-poll cloud every 5s + pull immediately on startup and when returning to foreground
 let cloudPollTimer = null;
-let lastRenderedDay = new Date().toDateString();
+let lastRenderedDay = familyDate().toDateString();
 function startCloudPolling() {
   if (cloudPollTimer) clearInterval(cloudPollTimer);
   cloudPollTimer = setInterval(() => {
     if (document.hidden || isUserInteractingWithUI()) return;
-    if (window.__caasiPendingRender || lastRenderedDay !== new Date().toDateString()) {
+    if (window.__caasiPendingRender || lastRenderedDay !== familyDate().toDateString()) {
       window.__caasiPendingRender = false;
       renderShell();
     }
@@ -739,6 +950,7 @@ function startCloudPolling() {
   }, 5000);
 }
 startCloudPolling();
+window.addEventListener('online', () => { if (getCloudEndpoint() && !isUserInteractingWithUI()) pullFromCloud(true, false); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && getCloudEndpoint() && !isUserInteractingWithUI()) pullFromCloud(true, false);
 });
@@ -811,7 +1023,7 @@ function getHomeworkTier(dayIndex) {
 function getRepeatInfo(q) {
   if (!q || q.domain !== 'health' || state.mode === 'parent') return { mult: 1, today: 0, days: 0 };
   const dayNo = v => { const d = new Date(v); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
-  const now = dayNo(Date.now());
+  const now = dayNo(familyNow());
   const earlier = new Set();
   let today = 0;
   state.submissions.forEach(s => {
@@ -839,7 +1051,7 @@ function getRepeatNote(q) {
 }
 function getLiveTaskPoints(q) {
   if (!q.isHomeworkLadder) return applyRepeat(q, q.basePoints);
-  const d = new Date().getDay();
+  const d = familyDate().getDay();
   return getHomeworkTier(d >= 1 && d <= 4 ? d : 4).pts;
 }
 
@@ -996,7 +1208,7 @@ const DEADLINES = [
 ];
 const deadlineLabel = (dl) => (DEADLINES.find((d) => d[0] === dl) || DEADLINES[0])[activeLang() === 'en' ? 2 : 1];
 // { end, opens }: after `end` the task cannot be claimed until `opens`. Claims sent before `end` stay valid however late a parent approves them.
-function getDeadlineWindow(dl, now = new Date()) {
+function getDeadlineWindow(dl, now = familyDate()) {
   const at = (days, h, m) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, h, m);
   const day = (now.getDay() + 6) % 7; // Monday = 0
   const week = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].indexOf(String(dl).replace('weekly_', ''));
@@ -1005,12 +1217,12 @@ function getDeadlineWindow(dl, now = new Date()) {
   if (week >= 0) return { end: at(week - day, 21, 0), opens: at(7 - day, 0, 0) };
   return null;
 }
-function isPastDeadline(q, now = new Date()) {
+function isPastDeadline(q, now = familyDate()) {
   const w = q && getDeadlineWindow(q.deadlineType, now);
   return Boolean(w && now >= w.end);
 }
 function getCountdownText(dl) {
-  const en = activeLang() === 'en', now = new Date();
+  const en = activeLang() === 'en', now = familyDate();
   const w = dl === 'weekly_reset' ? { end: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - ((now.getDay() + 6) % 7)) } : getDeadlineWindow(dl, now);
   if (!w) return T().noDl;
   if (now >= w.end) {
@@ -1058,7 +1270,7 @@ function getLocalDateKey(iso) {
 }
 function formatDateGroupLabel(dateKey, lang) {
   if (!dateKey || dateKey === 'unknown') return lang === 'en' ? 'Earlier' : '更早';
-  const now = new Date();
+  const now = familyDate();
   const todayKey = getLocalDateKey(now.toISOString());
   const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   const yestKey = getLocalDateKey(yest.toISOString());
@@ -1069,7 +1281,7 @@ function formatDateGroupLabel(dateKey, lang) {
   return d.toLocaleDateString(lang === 'en' ? 'en-AU' : 'zh-CN', { month: 'short', day: 'numeric', weekday: 'short' });
 }
 function computeApprovedHistorySummary(subs) {
-  const now = new Date();
+  const now = familyDate();
   const todayKey = getLocalDateKey(now.toISOString());
   const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
   let todayPts = 0, todayCount = 0, weekPts = 0, weekCount = 0, unclaimedCount = 0, totalCount = 0;
@@ -1111,7 +1323,7 @@ let lastRenderedPoints = state.profile.currentPoints;
 let parentAdhocPoints = 200;
 
 function renderShell() {
-  lastRenderedDay = new Date().toDateString();
+  lastRenderedDay = familyDate().toDateString();
   syncDerivedProgress();
   applyTheme(state.profile.activeTheme);
   const t = T();
@@ -1162,7 +1374,6 @@ function renderShell() {
       const evo = getEvolutionInfo(lv.level);
       evoPill.textContent = evo.roman;
     }
-    document.getElementById('hud-streak').textContent = state.profile.bedtimeStreak;
     document.getElementById('hud-xp-bar').style.width = `${lv.pct}%`;
 
     const ptsEl = document.getElementById('hud-points');
@@ -1172,7 +1383,7 @@ function renderShell() {
     } else ptsEl.textContent = state.profile.currentPoints.toLocaleString();
 
     document.getElementById('weekly-panel').classList.toggle('hidden', state.childTab !== 'quests');
-    document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''} left` : `还有 ${d} 天`))(7 - (new Date().getDay() + 6) % 7)}`;
+    document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''} left` : `还有 ${d} 天`))(7 - (familyDate().getDay() + 6) % 7)}`;
     document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
     document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
     document.getElementById('silver-chest-label').textContent = '🥈 1,500';

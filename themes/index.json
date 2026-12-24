@@ -3,39 +3,41 @@
   "themes": [
     {
       "id": "chad_poly",
-      "rev": "60a0268319b6"
+      "rev": "49215fe5d267"
     },
     {
       "id": "chad",
-      "rev": "75a4f6983ead"
-    },
-    {
-      "id": "nintendo",
-      "rev": "f5eef1d8b3b1"
-    },
-    {
-      "id": "minecraft",
-      "rev": "b83b2401555e"
-    },
-    {
-      "id": "rivals",
-      "rev": "8b3f3539588d"
-    },
-    {
-      "id": "pacific",
-      "rev": "745c2ac3aff1"
-    },
+      "rev": "ad7c7a39effd"
+    }
+  ],
+  "archived": [
     {
       "id": "godzilla",
       "rev": "0da507b37ca4"
+    },
+    {
+      "id": "gundam",
+      "rev": "e2323daea43b"
     },
     {
       "id": "metroid",
       "rev": "6b1864c0b348"
     },
     {
-      "id": "gundam",
-      "rev": "e2323daea43b"
+      "id": "minecraft",
+      "rev": "b83b2401555e"
+    },
+    {
+      "id": "nintendo",
+      "rev": "f5eef1d8b3b1"
+    },
+    {
+      "id": "pacific",
+      "rev": "745c2ac3aff1"
+    },
+    {
+      "id": "rivals",
+      "rev": "8b3f3539588d"
     }
   ]
 }

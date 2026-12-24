@@ -1238,7 +1238,7 @@
     // The list of pages; caasi-parent-tools.js fills the backup page
     const SETTINGS = [
       ['kids', '🧒', '孩子和设备', 'Kids & devices'], ['cloud', '☁️', '连接孩子的 iPad', "Connect the kid's iPad"], ['look', '🌗', '外观和语言', 'Look & language'],
-      ['notif', '🔔', '提醒', 'Notifications'], ['backup', '💾', '备份', 'Backup'], ['fix', '🔧', '修正和重置', 'Corrections & reset']
+      ['themes', '🎨', '主题', 'Themes'], ['notif', '🔔', '提醒', 'Notifications'], ['backup', '💾', '备份', 'Backup'], ['fix', '🔧', '修正和重置', 'Corrections & reset']
     ];
     window.renderParentSettings = function (container) {
       const isEn = activeLang() === 'en';
@@ -1258,6 +1258,7 @@
         return;
       }
       const views = {
+        themes: () => '', // filled by caasi-parent-tools.js
         look: () => `
           <div class="pop-card p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1512,7 +1513,7 @@
           sub.status = 'approved_unclaimed';
           sub.finalPoints = sub.basePoints;
           sub.parentAdjustment = 0;
-          sub.approvedAt = new Date().toISOString();
+          sub.approvedAt = stamp();
           saveState(true);
           if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
           showToast(activeLang() === 'en' ? `Approved +${sub.finalPoints}` : `已通过 +${sub.finalPoints}`, 'success');
@@ -1528,7 +1529,7 @@
         const sub = (state.submissions || []).find(s => s.id === qRejectId && s.status === 'pending');
         if (sub) {
           sub.status = 'rejected';
-          sub.rejectedAt = new Date().toISOString();
+          sub.rejectedAt = stamp();
           saveState(true);
           if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
           showToast(activeLang() === 'en' ? 'Knocked back' : '已退回', 'info');
@@ -1539,15 +1540,15 @@
 
       if (e.target.closest('[data-approve-all-subs]')) {
         const items = getAllPendingAcrossKids();
-        const nowIso = new Date().toISOString();
+        const nowIso = stamp();
         const touchedKids = new Set();
-        const nowMs = Date.now();
         items.forEach(({ sub, kid }) => {
           sub.status = 'approved_unclaimed';
           sub.finalPoints = sub.basePoints;
           sub.parentAdjustment = 0;
           sub.approvedAt = nowIso;
-          if (state.kidData && state.kidData[kid.id]) state.kidData[kid.id].updatedAt = nowMs;
+          const own = state.kidData && state.kidData[kid.id];
+          if (own) { own.updatedAt = nextVersion(own.updatedAt); own.dirty = true; }
           touchedKids.add(kid.id);
         });
         if (touchedKids.size) {
