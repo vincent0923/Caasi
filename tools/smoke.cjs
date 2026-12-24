@@ -78,7 +78,8 @@ const pushes = [];
     const kid = await device('kid', '', 'SYNC');
 
     // The one-time upgrade of a new family happens on the next poll and is a write of its own
-    for (let i = 0; i < 40 && !(cloud().zoneTasksVersion && cloud().categoriesVersion); i++) await settle(dad);
+    for (let i = 0; i < 40 && !(await dad.evaluate(() => state.zoneTasksVersion && state.categoriesVersion)); i++) await settle(dad);
+    await settle(dad);
     await mum.goto('about:blank');
     await kid.goto('about:blank');
     await dad.evaluate(() => {
@@ -545,10 +546,16 @@ const pushes = [];
     await page.waitForFunction(() => window.__caasiKeeperLoaded && THEMES.chad_poly);
     await page.evaluate(() => { claimGift(THEMES.chad_poly); });
     await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 9);
+    await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).some((k) => k.url.includes('chad_poly/scene3d.js')));
     await ctx.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => window.__caasiKeeperLoaded);
-    eq('3D Chad works offline', await page.evaluate(async () => { renderShell(); const i = document.querySelector('#stage-hero-avatar img'); await i.decode(); return [document.documentElement.dataset.theme, i.naturalWidth]; }), ['chad_poly', 480]);
+    eq('3D Chad works offline, the live scene too', await page.evaluate(async () => {
+      renderShell();
+      const img = () => document.querySelector('#stage-hero-avatar img'), live = () => document.querySelector('.finch-stage-bg').classList.contains('is-live');
+      for (let i = 0; i < 100 && !(img().naturalWidth && live()); i++) await new Promise((r) => setTimeout(r, 200));
+      return [document.documentElement.dataset.theme, img().naturalWidth, live()];
+    }), ['chad_poly', 480, true]);
   }
 
   // The keeper's mood, the four categories and the daily coins
