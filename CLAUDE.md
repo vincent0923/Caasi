@@ -1,0 +1,29 @@
+# Caasi: maintainer notes
+
+Family chores and rewards PWA, used by a real family. `main` deploys straight to their devices through GitHub Pages.
+Read `ARCHITECTURE.md` before changing code, and `docs/KNOWN_ISSUES.md` before debugging.
+
+## Rules
+- No build step, no npm dependencies, plain scripts sharing globals.
+- Never commit the family code, a pairing link or an ntfy topic. The repo is public.
+- Never test against the production Firebase database. Use a mock or a local-only state.
+- Do not rewrite git history: the app loads its images from commit `442df65`.
+- Do not rename `starquest_pwa_state_v11`, `starquest_families` or `caasi-assets-v1`; that orphans live data.
+
+## Before editing
+- Many functions in `caasi-core.js` and `caasi-ui.js` are replaced by later files. Check the table in `ARCHITECTURE.md` section 2 to find the live version.
+- `parent.html` reuses the DOM of `index.html`, so markup changes affect both editions.
+- UI text needs English and Chinese. Kids default to English, parents to Chinese.
+- The family's tasks and points live in Firebase. `DEFAULT_TASKS` is only a seed, so changing it is not how to change their prices.
+- Config changes (tasks, caps, zones, kids): `saveState(true, false, 'config')`. Kid data: `saveState(true)`.
+- Every balance change needs a ledger entry with `id`, `type`, `points` and `time`.
+- Show and record task prices with `getLiveTaskPoints(task)`, not `basePoints`.
+
+## Release
+1. `node tools/release.mjs bump <N>` (it reports a missing changelog entry until step 2 is done)
+2. Add `## v<N> (YYYY-MM-DD)` to `CHANGELOG.md`.
+3. `node tools/release.mjs check`
+4. Open both editions in a browser and check the console.
+5. Merge everything to `main` in one push. Partial pushes serve mixed versions to live devices.
+
+A new `caasi-*.js` module must be added to `sw.js`, `parent.html`, and `index.html` if the Kid Edition needs it.

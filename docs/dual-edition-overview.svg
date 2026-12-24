@@ -44,7 +44,7 @@
       <text x="20" y="174" font-weight="800" fill="#B91C1C">🔒 锁定小孩界面 · 无任何管理入口</text>
       <text x="20" y="198">• 📋 做任务拍照打卡、领宝箱赚 C Coin 与 XP</text>
       <text x="20" y="219">• 🎨 500 C 解锁 7 大游戏主题皮肤与进化形态</text>
-      <text x="20" y="240">• 🛍️ 直接兑换 Screen Time 或 $1/$2/$5/$10</text>
+      <text x="20" y="240">• 🛍️ 查看 C Coin 等值奖励（由家长兑换）</text>
       <text x="20" y="261">• ☁️ 设置中仅保留 Firebase 云端同步弹窗</text>
     </g>
 
@@ -87,7 +87,7 @@
     <g font-family="-apple-system,BlinkMacSystemFont,PingFang SC,sans-serif" font-size="12" fill="#1E293B">
       <text x="20" y="174" font-weight="800" fill="#1D4ED8">⚡ 全功能掌控 · 零密码秒切换</text>
       <text x="20" y="198">• ✅ 审批任务打卡（看对比照、±100 调分）</text>
-      <text x="20" y="219">• 🎟️ 审批 Screen Time 与零花钱（拒批自动退分）</text>
+      <text x="20" y="219">• 🎟️ 直接兑换屏幕时间、零花钱（长按 1 秒）</text>
       <text x="20" y="240">• 🛠️ 增删改任务清单、随时发放惊喜加分</text>
       <text x="20" y="261">• 🔗 一键复制小孩端配对链接，iPad 点开即联机</text>
     </g>

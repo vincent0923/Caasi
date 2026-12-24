@@ -1,27 +1,111 @@
-# Caasi Technical Architecture (`v34`)
+# Caasi Technical Architecture (`v54`)
 
-## 1. Zero-Build Dual-PWA Single-Repo Design
-Caasi deploys **two independent installable PWAs** from one GitHub Pages repository (`vincent0923/Caasi`, branch `main`) with zero build pipeline:
-- **Kid Edition (`index.html` + `manifest.webmanifest`)**: Red C Coin icon, `window.CAASI_APP_EDITION = 'kid'`. Strictly locked to `state.mode = 'child'`, lands on `state.childTab = 'quests'` on every launch, hides all parent management controls, and exposes only a Firebase Cloud Sync modal (`#kid-sync-dialog`).
-- **Parent Edition (`parent.html` + `manifest-parent.webmanifest`)**: Blue C Coin icon, `window.CAASI_APP_EDITION = 'parent'`. Dynamically bootstraps the full DOM from `./index.html` (keeping a single source of truth for all screens and modals), defaults to `state.mode = 'parent'`, and provides zero-PIN 1-tap switching between Parent Mode and Kid Mode.
+Static PWA: plain HTML/CSS/JS, no build step, no npm dependencies. GitHub Pages serves `main`.
+Tailwind, Lucide, canvas-confetti and Google Fonts load from CDNs and are not cached by the service worker.
 
-## 2. Script Load Order
-1. `caasi-assets.js`: Hydrates the 32 WebP visual assets from `CacheStorage` (`caasi-assets-v1`) or remote bundle; on Kid Edition, schedules `caasi-edition.js` on `DOMContentLoaded`.
-2. `caasi-data.js`: Bilingual `I18N`, 7 themes, zones/domains, `DEFAULT_TASKS`, `AudioEngine`, `Juice` FX.
-3. `caasi-core.js`: `loadState()`, `saveState()`, Firebase Realtime Database sync (`pullFromCloud`, `pushToCloud`, `connectAndSyncCloud`), decoupled XP/Leveling, and `renderShell()`.
-4. `caasi-ui.js`: Parent views, modal handlers, single-currency C Coin redemption & escrow/refund actions.
-5. `caasi-edition.js`: Edition enforcement, zero-PIN Parent toggle, Kid Firebase-only modal, iOS/iPadOS safe-area & portrait CSS, App-Icon version badge refresh (PWA + Firebase), bilingual ledger localization, and automatic version checking on open/resume.
+## 1. Two editions, one codebase
 
-## 3. Caching & Auto-Update Strategy (`sw.js`)
-- **Two Cache Buckets**:
-  - `caasi-v<N>`: App shell HTML/CSS/JS (network-first with cache fallback; purged automatically when `<N>` increments).
-  - `caasi-assets-v1`: Long-lived image asset cache (never deleted during routine version refreshes).
-- **Auto Version Refresh**: On every app open and foreground resume (`visibilitychange`, 20s throttle), `caasi-edition.js` fetches `./sw.js?vcheck=<ts>` with `{ cache: 'no-store' }`, parses `CACHE_NAME`, and if newer than `APP_VER`, pulls Firebase, clears non-asset caches, updates SW, and reloads cleanly (guarded by `sessionStorage` to prevent reload loops).
-- **Manual Force Refresh**: Tapping the `vXX` badge on the bottom-right corner of the App Icon runs `forceRefreshPwaAndFirebase()` (Firebase pull + cache purge + SW update + reload).
+| | Kid | Parent |
+| --- | --- | --- |
+| Entry | `index.html` | `parent.html` |
+| `window.CAASI_APP_EDITION` | `kid` | `parent` |
+| Start screen | child mode, Quests tab | parent mode |
+| Mode switch | none | one tap, no PIN |
 
-## 4. Firebase Realtime Database Sync
-- **Endpoint**: `${dbUrl}/starquest_families/${familyCode}.json` (family code is never hardcoded in the public repository).
-- **Frequency**:
-  - **Push**: Immediate on every mutating action (`saveState(true)`).
-  - **Pull**: Every **5 seconds** (`setInterval(..., 5000)`), immediately on boot, immediately on foreground resume (`visibilitychange`), and on manual tap of the cloud icon or App Icon version badge.
-- **Conflict Safety**: Blank devices default to `updatedAt: 0`; `connectAndSyncCloud()` checks Firebase first and pulls existing family data before pushing so a fresh device never wipes cloud state.
+`index.html` holds all the markup. `parent.html` fetches it, strips its scripts, injects the body, then loads the modules in order.
+Both editions share one origin, so in the same browser profile they also share `localStorage`.
+
+## 2. Modules and load order
+
+Order matters: later files wrap or replace globals defined earlier.
+
+1. `caasi-assets.js`: loads 32 images (see section 6).
+2. `caasi-data.js`: `I18N`, `THEMES`, `QUEST_ZONES`, `DEFAULT_TASKS`, `STORAGE_KEY`, `AudioEngine`, `Juice`.
+3. `caasi-core.js`: `state`, persistence, cloud sync and merge, levels, `renderShell()`, kid views.
+4. `caasi-ui.js`: original parent views, dialogs, global click handler, boot, pairing link.
+5. `caasi-edition.js`: edition rules, `APP_VER`, caps, extra preset tasks, auto-update, ledger translation.
+6. `caasi-redeem.js`: parent direct redeem, kid equivalent-value view, reward settings.
+7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
+8. `caasi-adaptive.js`: Adaptive Engine and its sync.
+
+Where the live version of a function comes from:
+
+| Function | Defined in | Replaced or wrapped by |
+| --- | --- | --- |
+| `renderShell` | core | wrapped by edition, redeem, parent-oura |
+| `renderChildShop` | core | redeem replaces every tab except Themes |
+| `renderChildQuests`, `renderChildTodayReview` | core | wrapped by adaptive |
+| `renderParentApprovals` | ui | edition, then parent-oura |
+| `renderParentTasks` | ui | parent-oura, then wrapped by adaptive |
+| `renderParentAdhocAndAward`, `renderParentSettings` | ui | parent-oura |
+| `renderParentRedemptions` | ui | redeem |
+| `openPinGate` | ui | edition (no PIN) |
+| `saveState` | core | wrapped by edition |
+| `pushToCloud`, `pullFromCloud`, `getLiveTaskPoints` | core | wrapped by adaptive |
+
+## 3. State
+
+One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
+
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `security`, `zones`, `redeemAssets`, `adaptiveEngine`.
+- **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
+- **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
+- **Local only**: UI filters, language, notification settings, `cloudSync`. The device ID is stored separately in `caasi_device_id_v1`.
+
+Lifecycles:
+
+- Submission: `pending` → `approved_unclaimed` → `claimed`, or `pending` → `rejected`. Points are added when the kid **claims**, not on approval.
+- Redemption: parent redeem writes `fulfilled` directly. The other statuses exist only for pre-v40 requests.
+
+Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest: common 10, rare 25, epic 60, legendary 100. Spending never lowers the level.
+
+## 4. Cloud sync (Firebase Realtime Database over REST)
+
+| Path under `/starquest_families/` | Content | Written by |
+| --- | --- | --- |
+| `{code}` | family config, including every task with its points and cap | parent |
+| `{code}/adaptiveEngine` | Adaptive Engine config | parent |
+| `{code}_kids/{kidId}` | one kid's bucket | kid and parent |
+| `{code}_devices/{deviceId}` | device label, last seen | kid |
+
+There is no login; the family code is the only secret the app uses. Database rules are not stored in this repo.
+
+`saveState(syncCloud, pushAllKids, scope)`:
+
+| `scope` | Pushes |
+| --- | --- |
+| `auto`, `kid` | the active kid's bucket, merged with the remote copy first |
+| `config` | family config only (parent) |
+| `all` | both |
+| `kid_force` | the bucket, overwriting remote and setting `forceResetAt` |
+
+A task, cap, zone or kid-list change **must** use `config`, or it never leaves the device.
+
+- **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing or a dialog is open.
+- **Config merge**: last write wins on `updatedAt`. `docs/KNOWN_ISSUES.md` #1 describes a flaw in this.
+- **Kid merge** (`mergeKidBuckets`): submissions and redemptions by ID, furthest status wins; ledger is a union by ID. The balance starts from the newer side and adds ledger entries found only on the other, so every balance change needs a ledger entry with a unique `id`.
+- `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
+- A kid device not bound to a kid does not push when the family has several kids.
+
+## 5. Adaptive Engine
+
+`computeAdaptiveProposal()` looks at up to 50 recent kid requests, weighting recent ones more, and compares each task's share with what its cap would predict. Neglected tasks go up and popular ones down, in steps of 25 C.
+
+| Strength | Range |
+| --- | --- |
+| gentle | 0.75–1.30× |
+| balanced (default) | 0.60–1.50× |
+| strong | 0.45–1.75× |
+
+Nothing applies until a parent approves it. Approved values are stored per kid in `adaptiveEngine.appliedByKid`; `basePoints` stays untouched. The homework ladder (`DDL-HW`) is excluded. Read the effective price with `getLiveTaskPoints(task)`.
+
+## 6. Caching and updates
+
+- `caasi-v<N>`: app shell, network first with cache fallback; old versions are deleted on activate.
+- `caasi-assets-v1`: image bundle, kept across versions. On first run it is extracted from an old `index.html` pinned to commit `442df65` on raw.githubusercontent.com. **Rewriting git history or renaming the repo can break images on new devices.**
+- On open and on return to the foreground, `autoCheckAppVersion()` compares `APP_VER` with `CACHE_NAME` in the live `sw.js` and reloads if they differ, once per version per session. If a release leaves the two out of step, clients reload needlessly, so always bump with `tools/release.mjs`.
+- Tapping the `vXX` badge forces a cloud pull, clears the shell cache and reloads.
+
+## 7. Notifications
+
+Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Settings are per device; the pairing link carries the shared ntfy topic.

@@ -1,5 +1,74 @@
 # Changelog
 
+Entries for v35–v54 were reconstructed from the git history.
+
+## Unreleased
+- Docs brought up to v54; added `CLAUDE.md`, `docs/KNOWN_ISSUES.md`, `.gitignore` and `tools/release.mjs`.
+- Synced a stale `?v=49` in the unused fallback loader in `caasi-assets.js`. No behaviour change.
+
+## v54 (2026-12-23)
+- Check-in tab shows and submits adaptive points; adaptive config syncs live over Firebase SSE.
+
+## v53 (2026-12-22)
+- Added the Adaptive Engine (`caasi-adaptive.js`): parent-approved point adjustments based on the last 50 requests. Off by default; `basePoints` is never changed.
+
+## v52 (2026-12-19)
+- Tapping a redeem preset repeatedly adds up the amount (0.3s cooldown).
+
+## v51 (2026-12-19)
+- Redeem presets fill the amount field; redeeming needs a 1-second hold.
+- Hotfix: `APP_VER` lagged behind the service worker version and caused an auto-reload loop.
+
+## v50 (2026-12-16)
+- Visual polish across both editions: typography, SVG icons, warmer neutrals, accessibility.
+
+## v49 (2026-12-13)
+- Approval history for parents, approved-task log for kids; claim and reject timestamps.
+
+## v48 (2026-12-12)
+- Fixed a Check-in tab crash; no polling re-render or auto-reload while the user is typing.
+- Narrowed sync scopes for PIN, pairing link and Approve All.
+
+## v47 (2026-12-12)
+- Stopped the UI jumping during background polling.
+
+## v46 (2026-12-12)
+- Added `calibratedAt` so lowering a balance or level by calibration is not undone by a merge.
+
+## v45 (2026-12-12)
+- Separated family config sync from per-kid data; added `mergeKidBuckets()`.
+
+## v44 (2026-12-11)
+- Multiple kids with separate data, device binding, device heartbeat, and the Check-in tab.
+
+## v43 (2026-12-10)
+- Removed the obsolete PIN section from Parent Settings; fixed Advanced Settings nesting.
+
+## v42 (2026-12-10)
+- Parent dark/light/auto appearance; tasks grouped by zone, difficulty or category; zone manager.
+
+## v41 (2026-12-10)
+- Flat minimalist parent UI (`caasi-parent-oura.js`).
+
+## v40 (2026-12-10)
+- Parents redeem directly; the kid shop only shows equivalent value (`caasi-redeem.js`).
+- Configurable exchange rates and 3 reward slots.
+
+## v39 (2026-12-09)
+- One approval queue for all parents; removed the Dad/Mum split.
+
+## v38 (2026-12-05)
+- Fixed a duplicate cap badge and cap pill wrapping.
+
+## v37 (2026-12-05)
+- All tasks and caps saved to Firebase; weekday 9:30 / weekend 10:30 bedtime; morning and night brush-teeth tasks.
+
+## v36 (2026-12-05)
+- Every-N-days caps; floor-tidy preset task.
+
+## v35 (2026-12-05)
+- Task claim caps (daily/weekly), managed by parents and enforced in the Kid Edition.
+
 ## v34 (2026-12-05)
 - **iPad Portrait & iOS Translucent Status Bar Fix**: Added opaque top safe-area shield (`body::before`) and standalone safe-area top padding so the iOS/iPadOS status bar never overlaps content; added dedicated iPad portrait (`700–1023px`) 2-column quest grid and centered layout.
 - **App Icon Version Badge (PWA + Firebase Refresh)**: Moved version badge (`v34`) to the bottom-right corner of the App Icon (visible on both sidebar and mobile/iPad portrait top bar); tapping force-syncs Firebase DB and refreshes PWA cache/SW.

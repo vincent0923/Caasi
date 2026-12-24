@@ -7,8 +7,8 @@
 
   <rect width="880" height="330" rx="22" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
 
-  <text x="440" y="36" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Segoe UI,sans-serif" font-size="19" font-weight="900" fill="#0F172A">单货币 C Coin 积分闭环与防纠纷托管机制</text>
-  <text x="440" y="55" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="12" font-weight="700" fill="#64748B">Single-Currency C Coin Economy · Instant Deduction · Auto-Refund on Cancel or Reject</text>
+  <text x="440" y="36" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,PingFang SC,Segoe UI,sans-serif" font-size="19" font-weight="900" fill="#0F172A">单货币 C Coin 积分闭环</text>
+  <text x="440" y="55" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="12" font-weight="700" fill="#64748B">Single-Currency C Coin Economy · Earned by Quests · Redeemed by Parents</text>
 
   <g transform="translate(24, 78)" filter="url(#fsh)">
     <rect width="176" height="122" rx="16" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="2"/>
@@ -35,10 +35,10 @@
   <g transform="translate(460, 78)" filter="url(#fsh)">
     <rect width="186" height="122" rx="16" fill="#FEFCE8" stroke="#FDE047" stroke-width="2"/>
     <text x="93" y="32" text-anchor="middle" font-size="24">🛍️</text>
-    <text x="93" y="56" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="13.5" font-weight="900" fill="#854D0E">3. 直接申请兑换</text>
-    <text x="93" y="78" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="700" fill="#713F12">🎮 ST: 150 / 400 / 2500</text>
-    <text x="93" y="98" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="700" fill="#713F12">💵 零花钱: $1 / $2 / $5 / $10</text>
-    <text x="93" y="114" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="10" fill="#A16207">提交瞬间直接扣分托管</text>
+    <text x="93" y="56" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="13.5" font-weight="900" fill="#854D0E">3. 小孩看等值</text>
+    <text x="93" y="78" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="700" fill="#713F12">营地页显示余额</text>
+    <text x="93" y="98" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="700" fill="#713F12">≈ 屏幕时间 / 零花钱</text>
+    <text x="93" y="114" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="10" fill="#A16207">小孩端没有兑换按钮</text>
   </g>
 
   <path d="M652 139 H682" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
@@ -47,15 +47,15 @@
   <g transform="translate(688, 78)" filter="url(#fsh)">
     <rect width="168" height="122" rx="16" fill="#F0FDF4" stroke="#86EFAC" stroke-width="2"/>
     <text x="84" y="32" text-anchor="middle" font-size="24">🎟️</text>
-    <text x="84" y="56" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="13.5" font-weight="900" fill="#166534">4. 审批 / 退分闭环</text>
-    <text x="84" y="78" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="800" fill="#15803D">✓ 同意兑现 → 扣分完成</text>
-    <text x="84" y="98" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="800" fill="#DC2626">✕ 拒绝 / ↩收回 → 全额秒退</text>
+    <text x="84" y="56" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="13.5" font-weight="900" fill="#166534">4. 家长直接兑换</text>
+    <text x="84" y="78" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="800" fill="#15803D">选数量 → 长按 1 秒</text>
+    <text x="84" y="98" text-anchor="middle" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="800" fill="#15803D">立即扣分并记账</text>
   </g>
 
   <g transform="translate(24, 224)">
     <rect width="832" height="82" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
-    <text x="20" y="28" font-family="-apple-system,PingFang SC,sans-serif" font-size="13" font-weight="900" fill="#0F172A">官方固定汇率表（无中间换算、无自定义输入）</text>
-    <text x="20" y="52" font-family="-apple-system,PingFang SC,sans-serif" font-size="12" font-weight="700" fill="#334155">🎮 Screen Time（严格对应 iPad 三档）：15 分钟 = 150 C   ·   1 小时 = 400 C   ·   一整天 = 2,500 C</text>
-    <text x="20" y="72" font-family="-apple-system,PingFang SC,sans-serif" font-size="12" font-weight="700" fill="#334155">💵 零花钱（100 C = $1 AUD 固定四档）：$1 (100 C) · $2 (200 C) · $5 (500 C) · $10 (1,000 C)   |   🎨 主题皮肤：500 C / 套</text>
+    <text x="20" y="28" font-family="-apple-system,PingFang SC,sans-serif" font-size="13" font-weight="900" fill="#0F172A">默认汇率（家长端「设置 → 进阶设置」可改，最多 3 种奖励）</text>
+    <text x="20" y="52" font-family="-apple-system,PingFang SC,sans-serif" font-size="12" font-weight="700" fill="#334155">🎮 屏幕时间：10 C = 1 分钟（快捷 15 / 30 / 60 分钟）</text>
+    <text x="20" y="72" font-family="-apple-system,PingFang SC,sans-serif" font-size="12" font-weight="700" fill="#334155">💵 零花钱：100 C = $1 AUD（快捷 $1 / $2 / $5 / $10）   |   🎨 主题皮肤：500 C / 套</text>
   </g>
 </svg>
