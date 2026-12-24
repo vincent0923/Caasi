@@ -11,6 +11,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Caasi 家长">
   <link rel="icon" type="image/png" href="./chad/icon-parent-192.png">
+  <style>
+    /* Cover while the page is being built or updated (removed by caasiBooted in caasi-ui.js) */
+    html.booting, html.booting body { background: #0F1115 !important; }
+    html.booting body { opacity: 0; pointer-events: none; }
+    html.booting::before { content: ''; position: fixed; inset: 0; z-index: 99999; background: #0F1115 url('./chad/icon-parent-192.png') center / 112px no-repeat; }
+    html.booting::after { content: attr(data-boot); position: fixed; left: 0; right: 0; top: calc(50% + 76px); z-index: 99999; text-align: center; font: 600 15px system-ui, sans-serif; color: #C9CED8; }
+  </style>
+  <script>document.documentElement.classList.add('booting'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 9000);</script>
   <script>window.CAASI_APP_EDITION = 'parent';</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -39,6 +47,7 @@
       const scripts = [
         './caasi-assets.js?v=59',
         './caasi-data.js?v=59',
+        './caasi-sound.js?v=59',
         './caasi-themes.js?v=59',
         './caasi-core.js?v=59',
         './caasi-ui.js?v=59',
@@ -60,7 +69,9 @@
           document.body.appendChild(s);
         });
       }
+      window.caasiBooted();
     } catch (err) {
+      document.documentElement.classList.remove('booting');
       document.body.innerHTML = '<div class="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center"><p class="font-semibold text-base">加载失败，请点击重试</p><button onclick="location.reload()" class="btn-3d btn-blue px-5 py-2.5 font-semibold text-sm">重新加载</button></div>';
     }
   })();

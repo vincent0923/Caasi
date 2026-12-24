@@ -1,0 +1,142 @@
+'use strict';
+/* Barnyard sounds, made on the device: struck wood and metal, plucked strings, animal and alien throats, noise.
+   No audio files and no beeps. caasiSound.make(name, seed) returns the samples; every seed sounds a little different.
+   AudioEngine (caasi-data.js) plays them. Notes from a theme.json are played on these instruments too. */
+(function initCaasiSound() {
+  if (window.caasiSound) return;
+  const SR = 32000, TAU = Math.PI * 2, { sin, exp, min, max, abs, floor, PI } = Math;
+  let seed = 1;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const rnd = (a, b) => a + rand() * (b - a);
+  const nz = () => rand() * 2 - 1;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const make = (sec) => new Float32Array(floor(sec * SR));
+  /** Straight lines through [time, value] points. */
+  const line = (...pts) => (t) => { let i = 1; while (i < pts.length - 1 && t > pts[i][0]) i++; const [a, x] = pts[i - 1], [b, y] = pts[i]; return mix(x, y, min(1, max(0, (t - a) / (b - a)))); };
+
+  // ----- Instruments -----
+  /** Something that is struck: every mode is [frequency, seconds until silent, loudness]. */
+  function strike(o, at, modes, gain, click = 0.3) {
+    const s = floor(at * SR);
+    for (const [f, dec, a] of modes) { if (f > SR * 0.46) continue; const w = (TAU * f) / SR, k = exp(-6.9 / (dec * SR)); let e = a * gain, ph = 0; const n = min(o.length - s, floor(dec * SR)); for (let i = 0; i < n; i++) { o[s + i] += sin(ph) * e * min(1, i / 12); ph += w; e *= k; } }
+    const n = floor(0.004 * SR); for (let i = 0; i < n && s + i < o.length; i++) o[s + i] += nz() * click * gain * (1 - i / n);
+  }
+  const wood = (f) => [[f, 0.09, 1], [f * 2.71, 0.05, 0.5], [f * 4.9, 0.025, 0.25]];
+  const metal = (f, dec = 0.5) => [[f, dec, 1], [f * 1.51, dec * 0.8, 0.45], [f * 2.76, dec * 0.7, 0.6], [f * 4.07, dec * 0.5, 0.35], [f * 5.4, dec * 0.4, 0.3], [f * 7.2, dec * 0.25, 0.18]];
+  /** A plucked nylon string. */
+  function pluck(o, at, f, sec, gain, bright = 0.5) {
+    const s = floor(at * SR), N = max(2, floor(SR / f - 0.5)), frac = SR / f - 0.5 - N, line2 = new Float32Array(N + 1); let last = 0;
+    for (let i = 0; i <= N; i++) { last = mix(last, nz(), 0.25 + bright * 0.6); line2[i] = last - (i > N * 0.8 ? last * 0.5 : 0); }
+    let p = 0, prev = 0; const n = min(o.length - s, floor(sec * SR)), loss = exp(-6.9 / (sec * f)); let body = 0;
+    for (let i = 0; i < n; i++) { const q = (p + 1) % (N + 1), v = mix(line2[p], line2[q], frac), out = (v + prev) * 0.5 * loss; prev = v; line2[p] = out; p = q; body = mix(body, out, 0.35); o[s + i] += (out * 0.75 + body * 0.9) * gain * min(1, (n - i) / 400); }
+  }
+  /** Air: noise through a moving band-pass. */
+  function air(o, at, sec, freq, q, amp) {
+    const s = floor(at * SR), n = min(o.length - s, floor(sec * SR)); let lo = 0, ba = 0;
+    for (let i = 0; i < n; i++) { const t = i / SR, f = 2 * sin(PI * min(0.24, freq(t) / SR)); const hi = nz() - lo - ba / q; ba += f * hi; lo += f * ba; o[s + i] += ba * amp(t); }
+  }
+  /** A throat: buzzing cords with a gliding pitch, shaped by three moving resonances. */
+  function voice(o, at, sec, pitch, forms, amp, { rough = 0, breath = 0.05, open = 0.35 } = {}) {
+    const s = floor(at * SR), n = min(o.length - s, floor(sec * SR)), st = forms.map(() => [0, 0]); let ph = 0, jit = 1, prev = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / SR; ph += (pitch(t) * jit) / SR; if (ph >= 1) { ph -= 1; jit = 1 + nz() * rough; }
+      const g = ph < open ? sin((PI * ph) / open) ** 2 : 0, src = (g - prev) * 3 + nz() * breath * (0.4 + g); prev = g; let y = 0;
+      forms.forEach(([f, bw, a], k) => { const r = exp((-PI * bw) / SR), c = 2 * r * Math.cos((TAU * min(SR * 0.45, f(t))) / SR), z = st[k], v = src * (1 - r) * 4 + c * z[0] - r * r * z[1]; z[1] = z[0]; z[0] = v; y += v * a; });
+      o[s + i] += y * amp(t);
+    }
+  }
+  /** A pure whistle with some breath. */
+  function whistle(o, at, sec, pitch, amp, breath = 0.12) { const s = floor(at * SR), n = min(o.length - s, floor(sec * SR)); let ph = 0; for (let i = 0; i < n; i++) { const t = i / SR; ph += pitch(t) / SR; o[s + i] += (sin(TAU * ph) + 0.12 * sin(TAU * 2 * ph) + nz() * breath) * amp(t); } }
+  const hump = (sec, a = 0.02, r = 0.05) => (t) => max(0, min(1, t / a, (sec - t) / r));
+  const fade = (dec) => (t) => exp((-6.9 * t) / dec);
+  const flat = (v) => () => v;
+  /** A small wooden room, so nothing sounds dry. */
+  function room(o, wet = 0.16, size = 1) {
+    const sum = new Float32Array(o.length);
+    for (const d of [0.0297, 0.0371, 0.0411, 0.0437]) { const N = floor(d * size * SR), b = new Float32Array(N); let p = 0, lp = 0; for (let i = 0; i < o.length; i++) { const v = b[p]; lp = mix(v, lp, 0.35); b[p] = o[i] + lp * 0.72; p = (p + 1) % N; sum[i] += v * 0.25; } }
+    for (const d of [0.005, 0.0017]) { const N = floor(d * SR), b = new Float32Array(N); let p = 0; for (let i = 0; i < sum.length; i++) { const v = b[p], x = sum[i] + v * 0.5; b[p] = x; sum[i] = v - x * 0.5; p = (p + 1) % N; } }
+    for (let i = 0; i < o.length; i++) o[i] += sum[i] * wet; return o;
+  }
+
+  // ----- Animals and people -----
+  const bok = (o, at, f = 420, long = 0.09, gain = 1) => voice(o, at, long, line([0, f * 0.8], [long * 0.35, f * 1.25], [long, f * 0.7]), [[line([0, 700], [long * 0.4, 1250], [long, 800]), 120, 1], [flat(2300), 200, 0.7], [flat(3600), 320, 0.35]], (t) => hump(long, 0.008, 0.05)(t) * gain, { rough: 0.05, breath: 0.15 });
+  const cackle = (o, at, f = 480, gain = 1) => { const l = rnd(0.26, 0.36); voice(o, at, l, line([0, f * 0.9], [l * 0.25, f * 1.7], [l * 0.7, f * 1.5], [l, f * 0.85]), [[line([0, 800], [l * 0.3, 1600], [l, 1000]), 140, 1], [flat(2700), 220, 0.8], [flat(3900), 350, 0.4]], (t) => hump(l, 0.02, 0.1)(t) * gain, { rough: 0.09, breath: 0.2 }); return l; };
+  const crow = (o, at, gain = 1, k = 1) => { const f = [[0, 520], [0.1, 760], [0.16, 640], [0.24, 980], [0.42, 940], [0.5, 1120], [0.9, 1060], [1.15, 620]].map(([t, v]) => [t * k, v]); voice(o, at, 1.15 * k, line(...f), [[line([0, 900], [0.24 * k, 1500], [0.5 * k, 1900], [1.15 * k, 1000]), 170, 1], [flat(2900), 260, 0.7], [flat(4100), 400, 0.4]], (t) => hump(1.15 * k, 0.02, 0.25 * k)(t) * (abs(t - 0.13 * k) < 0.018 || abs(t - 0.45 * k) < 0.016 ? 0.25 : 1) * gain, { rough: 0.04, breath: 0.12 }); };
+  const kazoo = (o, at, f, sec, gain) => voice(o, at, sec, (t) => f * (1 + 0.012 * sin(t * 36) - 0.06 * exp(-t * 40)), [[flat(900), 160, 0.9], [flat(1900), 220, 0.9], [flat(3300), 300, 0.7]], (t) => hump(sec, 0.02, 0.04)(t) * gain, { rough: 0.012, breath: 0.1, open: 0.18 });
+  const clap = (o, at, gain) => { for (const d of [0, 0.011, 0.021]) air(o, at + d, 0.09, flat(rnd(1100, 1500)), 1.6, (t) => exp(-t * (d > 0.02 ? 45 : 200)) * gain); };
+  const coinDrop = (o, at, f, gain) => { let t = at, gap = rnd(0.1, 0.13), g = gain; for (let i = 0; i < 5; i++) { strike(o, t, metal(f * rnd(0.985, 1.015), 0.32 - i * 0.03), g, 0.5); strike(o, t, wood(310), g * 0.5, 0.1); t += gap; gap *= 0.62; g *= 0.6; } };
+  const thump = (o, at, f, dec, gain) => { const s = floor(at * SR), n = min(o.length - s, floor(dec * SR)); let ph = 0; for (let i = 0; i < n; i++) { const t = i / SR; ph += (f * (1 + 2.2 * exp(-t * 38))) / SR; o[s + i] += sin(TAU * ph) * exp((-6.9 * t) / dec) * gain; } };
+  const pop = (o, at, f, gain) => { whistle(o, at, 0.05, line([0, f], [0.05, f * 3.2]), (t) => hump(0.05, 0.002, 0.02)(t) * gain, 0.05); air(o, at, 0.02, flat(2500), 1, (t) => exp(-t * 300) * gain); };
+
+  // ----- What the app plays -----
+  const R = {
+    tap() { const o = make(0.16); strike(o, 0, wood(rnd(720, 940)), 0.8, 0.5); return room(o, 0.08); },
+    submit() { const o = make(0.5); air(o, 0, 0.13, line([0, 900], [0.13, 4200]), 1.2, (t) => hump(0.13, 0.06, 0.05)(t) * 0.35); pop(o, 0.12, rnd(290, 360), 0.8); bok(o, 0.2, rnd(430, 520), 0.09, 0.8); return room(o); },
+    coin() { const o = make(0.85); const f = rnd(1900, 2250); coinDrop(o, 0, f, 0.6); coinDrop(o, 0.07, f * 1.19, 0.45); if (rand() < 0.6) coinDrop(o, 0.16, f * 1.34, 0.35); return room(o, 0.12); },
+    fanfare() { // the barnyard band: ukulele, kazoo, washboard, one proud hen
+      const o = make(2.1), tune = [[0, 523], [0.16, 523], [0.32, 659], [0.48, 784], [0.72, 659], [0.88, 1046]];
+      [[0, 262, 330, 392], [0.32, 349, 440, 523], [0.64, 392, 494, 587], [0.88, 262, 392, 523]].forEach(([t, ...c]) => c.forEach((f, i) => pluck(o, t + i * 0.014, f, t > 0.8 ? 1.1 : 0.5, 0.55, 0.6)));
+      tune.forEach(([t, f], i) => kazoo(o, t, f, i === 5 ? 0.55 : i === 3 ? 0.2 : 0.13, 0.34));
+      for (const t of [0.16, 0.48, 0.8, 0.96]) clap(o, t, 0.55); for (let i = 0; i < 6; i++) air(o, i * 0.16, 0.05, line([0, 3000], [0.05, 5200]), 2, (t) => hump(0.05, 0.01, 0.02)(t) * 0.16);
+      bok(o, 1.45, 430, 0.08, 0.5); bok(o, 1.56, 450, 0.08, 0.5); cackle(o, 1.66, 500, 0.6); return room(o, 0.2);
+    },
+    redeem() { // an old shop till
+      const o = make(1.25); for (let i = 0; i < 6; i++) strike(o, i * 0.022, [[rnd(1500, 2400), 0.03, 1], [rnd(3200, 4400), 0.02, 0.6]], 0.28, 0.6);
+      thump(o, 0.14, 120, 0.12, 0.5); strike(o, 0.17, metal(2093, 0.9), 0.5, 0.3); strike(o, 0.175, metal(2637, 0.7), 0.25, 0); air(o, 0.24, 0.24, line([0, 500], [0.24, 1500]), 1.4, (t) => hump(0.24, 0.05, 0.05)(t) * 0.4); strike(o, 0.48, wood(230), 0.8, 0.5);
+      for (let i = 0; i < 4; i++) strike(o, 0.5 + i * rnd(0.05, 0.07), metal(rnd(2300, 3300), 0.2), 0.2, 0.3); return room(o, 0.15);
+    },
+    error() { // a rubber chicken that is sat on
+      const o = make(0.62); voice(o, 0, 0.34, line([0, 620], [0.06, 880], [0.34, 330]), [[line([0, 900], [0.34, 600]), 110, 1], [flat(1700), 160, 1], [flat(3000), 300, 0.5]], (t) => hump(0.34, 0.015, 0.09)(t) * 0.9, { rough: 0.02, breath: 0.25, open: 0.15 }); thump(o, 0.33, 85, 0.2, 0.7); return room(o, 0.1);
+    },
+    evolve() { // cracking egg, slide whistle, rooster
+      const o = make(3); let t = 0; for (let i = 0; i < 9; i++) { strike(o, t, [[rnd(2000, 3600), 0.018, 1], [rnd(900, 1300), 0.03, 0.6]], 0.45, 0.9); t += 0.13 * 0.84 ** i; }
+      pop(o, t, 260, 0.9); whistle(o, t + 0.04, 0.62, (x) => mix(480, 1750, (x / 0.62) ** 1.4) * (1 + 0.02 * sin(x * 44)), (x) => hump(0.62, 0.04, 0.08)(x) * 0.3);
+      [523, 659, 784, 1046].forEach((f, i) => pluck(o, t + 0.68 + i * 0.03, f, 1, 0.45, 0.8)); crow(o, t + 0.74, 0.75, 0.95); return room(o, 0.22);
+    },
+    kick() { const o = make(0.5); thump(o, 0, 95, 0.2, 1); air(o, 0, 0.05, flat(1500), 1, (t) => exp(-t * 90) * 0.8); air(o, 0.05, 0.3, line([0, 1400], [0.3, 500]), 1.5, (t) => hump(0.3, 0.05, 0.2)(t) * 0.25); return room(o, 0.12); },
+    // The farm
+    cluck() { const o = make(0.6), f = rnd(380, 500), n = 1 + floor(rand() * 3); let t = 0; for (let i = 0; i < n; i++) { bok(o, t, f * rnd(0.94, 1.06), rnd(0.07, 0.1), 0.8); t += rnd(0.11, 0.17); } return room(o, 0.12); },
+    squawk() { const o = make(0.75); const l = cackle(o, 0, rnd(520, 640), 0.8); cackle(o, l * 0.85, rnd(560, 700), 0.7); return room(o, 0.14); },
+    coo() { const o = make(0.7); voice(o, 0, 0.55, (t) => 330 + 60 * sin((t / 0.55) * PI) + 14 * sin(t * 150), [[flat(620), 110, 1], [flat(1500), 200, 0.25], [flat(2600), 300, 0.1]], (t) => hump(0.55, 0.1, 0.2)(t) * 0.7, { rough: 0.02, breath: 0.08 }); return room(o); },
+    grumble() { const o = make(0.8); const f = rnd(95, 120); voice(o, 0, 0.62, (t) => f * (1 + 0.25 * sin(t * 13) + 0.2 * exp(-t * 9)), [[(t) => 480 + 220 * sin(t * 19), 100, 1], [(t) => 1150 + 350 * sin(t * 19 + 1), 150, 0.7], [flat(2500), 260, 0.3]], (t) => hump(0.62, 0.03, 0.12)(t) * (0.65 + 0.35 * sin(t * 26)) * 0.9, { rough: 0.05, breath: 0.12 }); return room(o); },
+    pump() { const o = make(0.5); for (const [t, f] of [[0, 900], [0.2, 1250]]) { air(o, t, 0.1, line([0, f], [0.1, f * 1.8]), 2, (x) => hump(0.1, 0.03, 0.02)(x) * 0.4); strike(o, t + 0.1, [[f, 0.06, 1], [f * 2.3, 0.04, 0.7], [f * 3.9, 0.03, 0.4]], 0.6, 0.8); } return room(o, 0.1); },
+    shot() { const o = make(1); thump(o, 0, 62, 0.34, 1); air(o, 0, 0.5, line([0, 2600], [0.07, 900], [0.5, 260]), 0.7, (t) => exp(-t * 13) * 1.3); pop(o, 0.01, 180, 0.4); return room(o, 0.35, 1.7); },
+    clang() { const o = make(1.1), f = rnd(390, 440); strike(o, 0, [[f, 0.7, 0.8], [f * 2.32, 0.9, 1], [f * 2.41, 0.8, 0.7], [f * 4.25, 0.6, 0.7], [f * 6.63, 0.4, 0.5], [f * 9.4, 0.2, 0.3]], 0.6, 0.9); thump(o, 0, 140, 0.1, 0.5); return room(o, 0.15); },
+    tink() { const o = make(0.6); strike(o, 0, metal(rnd(1300, 1600), 0.4), 0.6, 0.9); strike(o, 0, wood(520), 0.5, 0.5); return room(o, 0.12); },
+    whoosh() { const o = make(0.4); air(o, 0, 0.32, line([0, 500], [0.16, 2100], [0.32, 700]), 2.2, (t) => hump(0.32, 0.12, 0.15)(t) * 0.7 * (0.7 + 0.3 * sin(t * 75))); return o; },
+    ufo() { // sneaking closer: a wobbling saw blade over a purring engine
+      const o = make(3.6), a = (t) => hump(3.6, 1.8, 0.7)(t); whistle(o, 0, 3.6, (t) => 410 + 70 * sin(t * 5.2) + 26 * sin(t * 13.7) + t * 14, (t) => a(t) * 0.26 * (0.75 + 0.25 * sin(t * 31)), 0.03);
+      voice(o, 0, 3.6, (t) => 58 + 6 * sin(t * 5.2), [[(t) => 330 + 200 * sin(t * 5.2), 90, 1], [(t) => 900 + 300 * sin(t * 7), 160, 0.5]], (t) => a(t) * 0.5, { rough: 0.02 }); return room(o, 0.3, 1.5);
+    },
+    beam() { const o = make(2.8), a = hump(2.8, 0.25, 0.6); for (let i = 0; i < 3; i++) whistle(o, 0, 2.8, (t) => (620 + i * 311) * (1 + 0.1 * (t / 2.8)) * (1 + 0.03 * sin(t * (21 + i * 6))), (t) => a(t) * 0.13 * (0.6 + 0.4 * sin(t * (17 + i * 5))), 0.02); for (let t = 0.1; t < 2.4; t += rnd(0.06, 0.13)) pop(o, t, mix(300, 900, t / 2.4) * rnd(0.9, 1.1), 0.16); return room(o, 0.3, 1.4); },
+    zip() { const o = make(1); whistle(o, 0, 0.75, (t) => 420 + 2600 * (t / 0.75) ** 2.4, (t) => hump(0.75, 0.04, 0.45)(t) * 0.35, 0.1); air(o, 0, 0.8, line([0, 400], [0.8, 3600]), 1.3, (t) => hump(0.8, 0.1, 0.5)(t) * 0.4); return room(o, 0.3, 1.5); },
+    panic() { // the pilot loses his nerve
+      const o = make(2.2); let t = 0; for (let i = 0; i < 11; i++) { const l = rnd(0.07, 0.12), f = rnd(520, 900); voice(o, t, l, line([0, f], [l, f * rnd(0.7, 1.5)]), [[line([0, rnd(500, 900)], [l, rnd(900, 1500)]), 120, 1], [flat(rnd(1800, 2700)), 180, 0.8], [flat(3700), 300, 0.4]], (x) => hump(l, 0.01, 0.03)(x) * 0.6, { rough: 0.03 }); t += l + rnd(0.01, 0.04); }
+      whistle(o, 0.2, 1.8, (x) => 760 - 260 * x + 160 * sin(x * 27) + 700 * max(0, x - 1.3) ** 2 * 6, (x) => hump(1.8, 0.05, 0.5)(x) * 0.17, 0.08); for (let i = 0; i < 9; i++) { const at = 0.25 + i * 0.17 + rnd(0, 0.05); thump(o, at, rnd(90, 130), 0.07, 0.5); air(o, at, 0.07, flat(700), 1, (x) => exp(-x * 60) * 0.4); } return room(o, 0.25, 1.4);
+    },
+    rocket() { const o = make(1.25); whistle(o, 0, 1.1, (t) => 900 + 1500 * (t / 1.1) ** 0.7 + 40 * sin(t * 60), (t) => hump(1.1, 0.1, 0.4)(t) * 0.16, 0.5); return room(o, 0.4, 1.9); },
+    boom() { const o = make(2); thump(o, 0, 48, 0.7, 1); air(o, 0, 1, line([0, 900], [1, 140]), 0.8, (t) => exp(-t * 6) * 0.9); for (let i = 0; i < 46; i++) { const at = 0.25 + rand() * 1.2; air(o, at, 0.02, flat(rnd(2500, 6000)), 1.5, (t) => exp(-t * 260) * 0.3 * (1.5 - at)); } return room(o, 0.45, 2); },
+    thunder() { const o = make(3); for (let i = 0; i < 5; i++) { const at = i * rnd(0.12, 0.35), g = rnd(0.4, 1); air(o, at, 2.2, line([0, 420], [0.3, 160], [2.2, 70]), 0.7, (t) => min(1, t * 30) * exp(-t * 2.4) * g); } return room(o, 0.5, 2); }
+  };
+  /** Notes of a theme: [frequency, start, duration, wave, volume, slideTo]. The wave chooses the instrument. */
+  function notes(list) {
+    const o = make(max(...list.map((n) => n[1] + n[2])) + 0.7);
+    for (const [f, at, sec, wave = 'triangle', vol = 0.15, to] of list) {
+      const g = vol * 5, p = (t) => f * ((to || f) / f) ** min(1, t / sec);
+      if (wave === 'sawtooth') voice(o, at, sec + 0.08, p, [[(t) => 420 + 500 * sin((t / (sec + 0.08)) * PI), 110, 1], [flat(1300), 180, 0.7], [flat(2700), 300, 0.35]], (t) => hump(sec + 0.08, 0.02, 0.08)(t) * g, { rough: 0.05, breath: 0.12 });
+      else if (to) whistle(o, at, sec + 0.05, p, (t) => hump(sec + 0.05, 0.01, 0.06)(t) * g * 0.55);
+      else if (wave === 'square') kazoo(o, at, f, sec + 0.03, g * 0.8);
+      else if (wave === 'sine') strike(o, at, [[f, sec + 0.4, 1], [f * 3.93, 0.15, 0.35], [f * 9.2, 0.05, 0.12]], g * 0.8, 0.15);
+      else pluck(o, at, f, sec + 0.6, g, 0.65);
+    }
+    return room(o, 0.18);
+  }
+  function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
+  // Loudness against each other: small taps stay small
+  const LOUD = { tap: 0.3, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  window.caasiSound = {
+    rate: SR, names: Object.keys(R),
+    make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](), LOUD[name] || 0.55); },
+    notes(list, n = 1) { seed = n * 7919; return finish(notes(list), min(0.55, max(...list.map((x) => x[4] || 0.15)) * 3.4)); }
+  };
+})();

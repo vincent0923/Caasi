@@ -16,14 +16,14 @@ Each folder is one theme. The app downloads them from the site, so adding or cha
 | `stageImg`, `campImg`, `chestImg` | pictures: a file in this folder, or `asset:<name>` from the old image bundle |
 | `swatches`, `confetti` | at least 3 `#RRGGBB` colours |
 | `phrasesEn`, `phrasesZh` | what the hero says when tapped |
-| `sounds` | `tap submit coin fanfare redeem error evolve`: notes as `[frequency, start, duration, wave, volume, slideTo]` |
+| `sounds` | `tap submit coin fanfare redeem error evolve`: optional, otherwise the app's own sounds. Notes as `[frequency, start, duration, wave, volume, slideTo]`; the wave picks the instrument: `triangle` string, `sine` bell, `square` kazoo, `sawtooth` growl |
 | `aura: false`, `growEn`, `growZh`, `coinChar` | optional: no glow, level-up title, floating symbol |
 | `scene` | optional live scene, see below |
 
 ## Live scene
 `"scene": { "live": "scene3d.js", "style": "pixel", "keeper": { "stages": [3 moods], "caught": {…} } }`. `chad_poly` and `chad` use the same script; `style: "pixel"` draws it as pixel art.
 
-- `live` is a module in the theme folder with `mount(host, { style, say, layout, paused })`. It returns `set({ form, stage, caught, chase, loot, still, sky })`, `start()`, `heroTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
+- `live` is a module in the theme folder with `mount(host, { style, say, sound, layout, paused })`. It returns `set({ form, stage, caught, chase, loot, still, sky })`, `start()`, `heroTap()`, `ufoTap()`, `destroy()` and the promise `lost`. `caasi-keeper.js` calls these and keeps the buttons on top of the figures.
 - `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9).
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh`.
 - Without WebGL the theme shows its still pictures and the portrait.

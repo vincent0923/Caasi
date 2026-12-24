@@ -485,6 +485,15 @@ function claimGift(th) {
   AudioEngine.coin(); setTimeout(() => AudioEngine.fanfare(), 600);
   Juice.vibrate([30, 40, 30, 40, 90]); Juice.confettiBurst(); Juice.floatingScore(th.gift.cheer || `${th.emoji} NEW!`);
 }
+// Praise names what was done, never what the child is ("you put everything back", not "good boy")
+function whatWentWell(sub) {
+  const en = activeLang() === 'en', q = state.tasks.find((x) => x.id === sub.taskId), title = q ? taskTitle(q) : sub.taskTitle;
+  const why = {
+    housekeeping: ['家里因为你动手，变整洁了。', 'Home is tidier because you did it.'], study: ['你坐下来，把它做完了。', 'You sat down and finished it.'],
+    health: ['你好好照顾了自己的身体。', 'You looked after your body.'], active: ['你说到做到，按计划完成了。', 'You kept to the plan.']
+  }[(q || sub).domain] || ['你动手帮了忙，我们看到了。', 'You helped out, and we noticed.'];
+  return en ? `You did it: “${title}”. ${why[1]}` : `你做到了：「${title}」。${why[0]}`;
+}
 function openNextLootModal() {
   const gift = getPendingGift();
   if (gift) { openGift(gift); return; }
@@ -495,7 +504,7 @@ function openNextLootModal() {
   document.getElementById('loot-emoji').textContent = loot.initiatedBy === 'parent' ? th.emoji : '🏆';
   document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'SURPRISE PARENT AWARD!' : '爸爸妈妈主动发奖') : (lang === 'en' ? 'PARENT APPROVED!' : '家长已批准通过');
   document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
-  document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : (lang === 'en' ? '“Awesome job! Keep it up!”' : '「做得太棒了，继续保持」');
+  document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : whatWentWell(loot);
   document.getElementById('loot-pts-value').textContent = `+${loot.finalPoints}`;
   document.getElementById('claim-loot-confirm-btn').textContent = T().claimCoins;
   const adj = loot.parentAdjustment || 0;
@@ -602,8 +611,8 @@ function syncApprovePointsUI() {
 }
 function populatePraiseChips() {
   const chips = activeLang() === 'en'
-    ? ['Awesome initiative without being asked!', 'Super clean and tidy!', 'Amazing habit streak — proud of you!']
-    : ['太棒了，完全不用催就自己完成', '收得超级干净', '这周好习惯守得太好了，给你大奖'];
+    ? ['You started without being asked', 'You put everything back in its place', 'You kept at it until it was done', 'You did it several days in a row']
+    : ['没人提醒，你就自己开始了', '你把东西都放回了原位', '遇到难的地方，你坚持做完了', '你连着好几天都做到了'];
   document.getElementById('approve-praise-chips').innerHTML = chips.map(c => `<button type="button" data-praise="${c}" class="text-xs font-bold px-2.5 py-1 rounded-full surface-alt border">${c}</button>`).join('');
 }
 function openApproveModalForSubmission(subId) {
@@ -634,7 +643,7 @@ function openQuickAwardModal(taskId) {
   activeApproveContext = { mode: 'award', taskId: q.id, taskTitle: `🎁 ${q.titleEn || q.title}`, basePoints: pts, currentPoints: pts };
   document.getElementById('approve-mode-badge').textContent = activeLang() === 'en' ? '🎁 Surprise Parent Award' : '🎁 家长主动惊喜发奖';
   document.getElementById('approve-dialog-title').textContent = taskTitle(q);
-  document.getElementById('approve-parent-note').value = 'Mum & Dad noticed your awesome habit all week!';
+  document.getElementById('approve-parent-note').value = 'Mum & Dad noticed: you kept this up all week!';
   document.getElementById('confirm-approve-text').textContent = T().approveBtn;
   document.getElementById('approve-evidence-box').classList.add('hidden');
   document.getElementById('reject-submission-btn').classList.add('hidden');
@@ -1160,7 +1169,7 @@ document.addEventListener('submit', (e) => {
     e.preventDefault();
     const title = document.getElementById('adhoc-title-input').value.trim(), note = document.getElementById('adhoc-note-input').value.trim();
     if (!title) return;
-    state.submissions.unshift({ id: 'ADHOC-' + Date.now(), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `Great job helping with "${title}"!`, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
+    state.submissions.unshift({ id: 'ADHOC-' + Date.now(), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `You helped with: ${title}`, createdAt: new Date().toISOString(), approvedAt: new Date().toISOString() });
     saveState(); AudioEngine.submit(); showToast(`Sent +${parentAdhocPoints} PTS for "${title}"!`, 'gold');
     sendPushNotification('Surprise Ad-hoc Reward!', `You earned +${parentAdhocPoints} PTS for "${title}"!`);
     document.getElementById('adhoc-title-input').value = ''; document.getElementById('adhoc-note-input').value = '';
@@ -1192,17 +1201,17 @@ document.getElementById('sidebar-sound-btn').addEventListener('click', toggleSou
 document.getElementById('mobile-sound-btn').addEventListener('click', toggleSound);
 
 // Interactive Finch Stage: Tap Hero to Jump & Chime, Tap Chest to Claim!
-const heroPhrasesEn = ['Let\'s go!', '🚀 Awesome!', '⭐ Ready', 'Keep it up!'];
-const heroPhrasesZh = ['出发冒险', '🚀 超棒', '⭐ 准备好了', '继续连胜'];
+const heroPhrasesEn = ['Let\'s go!', '🚀 Here we go!', '⭐ Ready', 'One more quest!'];
+const heroPhrasesZh = ['出发冒险', '🚀 冲呀', '⭐ 准备好了', '再做一个任务'];
 document.getElementById('stage-hero-btn').addEventListener('click', () => {
   const av = document.getElementById('stage-hero-avatar');
   const bubble = document.getElementById('hero-speech-bubble');
   av.classList.remove('hero-jump');
   void av.offsetWidth;
   av.classList.add('hero-jump');
-  AudioEngine.coin();
-  Juice.vibrate(15);
   const th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
+  AudioEngine.play(th.scene ? 'cluck' : 'coin');
+  Juice.vibrate(15);
   const list = activeLang() === 'en' ? (th.phrasesEn || heroPhrasesEn) : (th.phrasesZh || heroPhrasesZh);
   bubble.textContent = list[Math.floor(Math.random() * list.length)];
   bubble.classList.remove('hidden');
@@ -1259,12 +1268,10 @@ document.getElementById('evo-forms-grid')?.addEventListener('click', (e) => {
 
 
 if ('serviceWorker' in navigator) {
-  let swReloaded = false;
+  // A new service worker alone is no reason to reload: only an older page does (one reload per update, no flicker)
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (swReloaded) return;
     if (typeof isUserInteractingWithUI === 'function' && isUserInteractingWithUI()) return;
-    swReloaded = true;
-    window.location.reload();
+    if (window.caasiCheckVersion) window.caasiCheckVersion(true);
   });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
@@ -1275,6 +1282,23 @@ if ('serviceWorker' in navigator) {
     }).catch(() => {});
   });
 }
+// The cover (class "booting", styled in the page head) hides the half-built page. It goes when the current theme,
+// its styles, pictures and the live scene are ready, or after a few seconds whatever happens.
+window.caasiBooted = async function () {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (ready, ms) => { for (let left = ms; left > 0 && !ready(); left -= 50) await wait(50); };
+  const stage = document.querySelector('.finch-stage-bg'), hero = document.querySelector('#stage-hero-avatar img'), th = () => THEMES[document.documentElement.dataset.theme];
+  try {
+    await Promise.race([window.checkThemes(), wait(2500)]);
+    await until(() => getComputedStyle(document.getElementById('hud-title')).display === 'none', 2000);
+    if (state.mode === 'child') {
+      await until(() => !(th() && th().scene) || stage.matches('.is-live, .is-flat'), 3500);
+      await until(() => hero.complete, 800);
+    }
+  } catch (e) { console.warn('boot', e); }
+  await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 300); });
+  document.documentElement.classList.remove('booting');
+};
 try {
   renderShell();
   if (getCloudEndpoint()) pullFromCloud(true, false);
@@ -1331,7 +1355,7 @@ document.getElementById('pwa-version-refresh-btn')?.addEventListener('click', as
   try {
     if ('caches' in window) {
       const keys = await caches.keys();
-      await Promise.all(keys.filter(k => k !== 'caasi-assets-v1').map(k => caches.delete(k)));
+      await Promise.all(keys.filter(k => !['caasi-assets-v1', 'caasi-themes-v1'].includes(k)).map(k => caches.delete(k)));
     }
     if ('serviceWorker' in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();

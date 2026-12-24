@@ -32,14 +32,14 @@
     "I'm Chad!",
     "Cluck yeah!",
     "Let's egg-splore!",
-    "Egg-cellent!"
+    "Egg-cellent work!"
   ],
   "phrasesZh": [
     "咯咯哒！",
     "我是 Chad！",
     "咯咯，出发！",
     "蛋定，能赢！",
-    "太蛋了不起了！"
+    "这活干得真漂亮！"
   ],
   "forms": [
     {
@@ -115,52 +115,6 @@
       "gearZh": "整个鸡窝都归他管"
     }
   ],
-  "sounds": {
-    "tap": [
-      [
-        900,
-        0,
-        0.05,
-        "square",
-        0.06,
-        1350
-      ]
-    ],
-    "coin": [
-      [
-        520,
-        0,
-        0.07,
-        "square",
-        0.07,
-        380
-      ],
-      [
-        520,
-        0.13,
-        0.07,
-        "square",
-        0.07,
-        380
-      ],
-      [
-        520,
-        0.26,
-        0.07,
-        "square",
-        0.07,
-        380
-      ],
-      [
-        560,
-        0.36,
-        0.2,
-        "square",
-        0.08,
-        1150
-      ]
-    ]
-  },
   "scene": {
     "live": "scene3d.js",
     "style": "pixel",
@@ -173,16 +127,16 @@
           "sayEn": "Chad is happy and so am I! Next you could do {tasks}.",
           "sayZh": "Chad 很开心，我也很开心！接下来可以做{tasks}。",
           "linesEn": [
-            "Good boy, Chad!",
+            "Well done, you ate it all!",
             "Yummy, right?",
             "Eat up, little one!",
-            "Who is my best buddy?"
+            "You came when I called!"
           ],
           "linesZh": [
-            "Chad 真乖！",
+            "Chad，你把谷子都吃光啦！",
             "好吃吧？",
             "多吃点，小家伙！",
-            "谁是我的好伙伴呀？"
+            "一叫你就过来啦！"
           ]
         },
         {

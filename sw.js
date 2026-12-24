@@ -8,6 +8,7 @@ const CORE = [
   './styles.css?v=59',
   './caasi-assets.js?v=59',
   './caasi-data.js?v=59',
+  './caasi-sound.js?v=59',
   './caasi-themes.js?v=59',
   './caasi-core.js?v=59',
   './caasi-ui.js?v=59',

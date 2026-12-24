@@ -405,7 +405,7 @@
   async function forceRefreshPwaAndFirebase(customMsg, isAuto = false) {
     const lang = activeLang();
     const msg = customMsg || (lang === 'en' ? 'Syncing Firebase & refreshing PWA...' : '正在刷新 Firebase 数据与最新 PWA 版本…');
-    if (typeof showToast === 'function') showToast(msg, 'info');
+    if (isAuto) { document.documentElement.dataset.boot = msg; document.documentElement.classList.add('booting'); } else if (typeof showToast === 'function') showToast(msg, 'info');
     try {
       if (typeof getCloudEndpoint === 'function' && getCloudEndpoint() && typeof pullFromCloud === 'function') {
         await Promise.race([
@@ -418,7 +418,7 @@
     try {
       if ('caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.filter(k => k !== 'caasi-assets-v1').map(k => caches.delete(k)));
+        await Promise.all(keys.filter(k => !['caasi-assets-v1', 'caasi-themes-v1'].includes(k)).map(k => caches.delete(k)) /* themes have their own versions */);
       }
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
@@ -1158,6 +1158,7 @@
   if ('serviceWorker' in navigator && document.readyState === 'complete') {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => reg.update().catch(() => {})).catch(() => {});
   }
+  window.caasiCheckVersion = autoCheckAppVersion;
   autoCheckAppVersion(true);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') autoCheckAppVersion(false);

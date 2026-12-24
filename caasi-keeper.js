@@ -80,6 +80,8 @@
   const host = add('div', 'scene-live', stageEl);
   const keeperBtn = add('button', 'keeper-actor hidden', stageEl);
   keeperBtn.id = 'stage-keeper-btn'; keeperBtn.type = 'button';
+  const ufoBtn = add('button', 'keeper-actor ufo-actor hidden', stageEl);
+  ufoBtn.type = 'button';
   const keeperBubble = add('span', 'keeper-bubble hidden', stageEl);
   let scene = null; // { th, stage, caught, chase }
   let live = null; // { src, play }: play is empty while loading and after a failure
@@ -87,10 +89,16 @@
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
-  function say(ms = 2600) {
+  // What he says about the visitor from space, by mood: [Chinese, English]
+  const UFO_LINES = {
+    ufo: [['那是什么呀？', 'What is that?'], ['它在找吃的吗？', 'Is it hungry too?'], ['谁来抢我的鸡？', 'Who wants my chicken?']],
+    fight: [['离我的鸡远一点！', 'Hands off my hens!'], ['走开！吃我一石头！', 'Shoo! Have a rock!'], ['那是我的晚餐！', 'That is MY dinner!']],
+    won: [['大家都安全啦！', 'Everyone is safe!'], ['哼，别再来了！', 'And stay away!'], ['哈！跑得真快！', 'Ha! Look at it run!']]
+  };
+  function say(topic = 'line', ms = 2600) {
     if (!scene) return;
     const k = scene.caught ? scene.th.scene.keeper.caught : keeperSheet();
-    keeperBubble.textContent = pick(en() ? k.linesEn : k.linesZh);
+    keeperBubble.textContent = UFO_LINES[topic] ? L(...UFO_LINES[topic][scene.stage - 1]) : pick(en() ? k.linesEn : k.linesZh);
     keeperBubble.classList.remove('hidden');
     clearTimeout(say.timer);
     say.timer = setTimeout(() => keeperBubble.classList.add('hidden'), ms);
@@ -101,6 +109,8 @@
   }
   function layout(at) {
     follow(keeperBtn, at.man, 0.6); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
+    ufoBtn.classList.toggle('hidden', !at.ufo);
+    if (at.ufo) follow(ufoBtn, at.ufo, 2.2);
     if (keeperBubble.offsetWidth) {
       const half = keeperBubble.offsetWidth / 2 + 6;
       const x = Math.max(half, Math.min(stageEl.clientWidth - half, at.man.x));
@@ -112,28 +122,32 @@
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
   });
   function stopLive() {
-    if (live && live.play) live.play.destroy();
+    if (live) [live, live.old].forEach((l) => { if (l && l.play) l.play.destroy(); });
     live = null;
+    ufoBtn.classList.add('hidden');
     stageEl.classList.remove('is-live', 'is-flat');
     keeperBubble.classList.add('hidden');
     [heroBtn, chestBtn, keeperBtn].forEach((el) => el.removeAttribute('style'));
   }
-  async function startLive() {
-    const mine = { src: scene.th.scene.live, play: null };
+  // old: the scene of the previous revision keeps playing until the new one is ready
+  async function startLive(old) {
+    const mine = { src: scene.th.scene.live, play: null, old };
     live = mine;
     try {
-      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say: () => say(), layout, paused: resting });
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say, sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
       mine.play = play;
       play.set(mood()); play.start();
+      if (old) { old.play.destroy(); mine.old = null; }
       stageEl.classList.add('is-live');
       // Phones may take the graphics memory away while the app is in the background
       play.lost.then(() => { if (live !== mine) return; stopLive(); if (losses++ < 5) renderKeeper(); });
     } catch (e) { // no 3D on this device, or offline before the first download: the still pictures stay
       console.warn('keeper', e);
-      if (live === mine) stageEl.classList.add('is-flat');
+      if (live === mine) { if (old) live = old; else stageEl.classList.add('is-flat'); }
     }
   }
+  ufoBtn.addEventListener('click', () => { if (live && live.play && live.play.ufoTap && live.play.ufoTap()) { Juice.vibrate([20, 30, 40]); ufoBtn.classList.add('hidden'); } });
   heroBtn.addEventListener('click', () => { if (live && live.play) live.play.heroTap(); });
 
   function renderKeeper() {
@@ -152,7 +166,8 @@
     keeperBtn.setAttribute('aria-label', en() ? s.nameEn : s.nameZh);
     keeperBtn.style.backgroundImage = `url("${s.portrait}")`; // only visible without 3D
     stageEl.dataset.keeper = k.caught ? 'caught' : k.stage;
-    if (!live || live.src !== th.scene.live) { stopLive(); startLive(); } else if (live.play) live.play.set(mood());
+    ufoBtn.setAttribute('aria-label', L('飞碟', 'Flying saucer'));
+    if (!live || live.src !== th.scene.live) { const old = before && before.th.id === th.id && live && live.play ? live : null; if (!old) stopLive(); startLive(old); } else if (live.play) live.play.set(mood());
     if (before && before.th.id === th.id && k.mood > 0 && (before.caught && !k.caught || before.stage > k.stage)) {
       const bubble = document.getElementById('hero-speech-bubble');
       bubble.textContent = before.caught ? L('自由啦！谢谢你！', 'I am free! Thank you!') : L('呼！谢谢你！', 'Phew! Thank you!');

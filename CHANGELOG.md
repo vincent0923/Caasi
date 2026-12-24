@@ -6,11 +6,16 @@ Entries for v35–v54 were reconstructed from the git history.
 - **The Chad scene is now real-time 3D**, like a game: a farm with a barn, windmill, moving grass and clouds, a small flock of hens and chicks, soft shadows and a moving camera. Figures are smaller, so the stage is no longer crowded.
 - **The keeper is a new character** with messy hair, round glasses and a face that moves (eyes, eyelids, brows, mouth). Kind: throws grain the hens really peck up, waters, gives a worm, pets Chad and picks him up for a cuddle. Hungry: rubs his tummy, stirs, drinks, secretly reads a chicken cookbook. Evil: sneaks, shouts, chases with pan and knife, trips over his own feet. Caught: a cage drops, he dances and swings the key.
 - **The sky is real.** Sun, moon (with its phase) and stars follow the sunrise and sunset at the family's place; rain, snow, fog, wind, clouds and storms follow the current weather. The keeper's mood only tints the light. At night there are a lantern, a lit window and fireflies.
+- **Fireworks** after dark: often on public holidays of Australia and China, now and then on other nights, none in rain, storm or fog. A bright moon hides most stars.
+- **A flying saucer** sneaks up now and then and beams up a hen or an egg (the hen walks home later). Tap it and the keeper fights back: shotgun, stones, or pan and knife, depending on his mood.
+- **New sounds**, made on the device from wood, metal, strings and animal voices (`caasi-sound.js`). The farm makes its own.
+- **No more flicker while updating**: a cover hides the page until the current theme is ready, an update reloads once, and downloaded themes are kept.
+- **Praise names the deed, not the child**: default notes, suggestions for parents, level titles and Chad's keeper.
 - Any parent device finds the place and the weather and shares both; kid devices need no permission. Until then it is Melbourne. Only a position rounded to about 10 km is stored (`<code>_sky`) and sent to Open-Meteo.com. The Tasks tab of the parent app shows the place, weather, sunrise and sunset.
 - **Pixel Chad has the same scene and the same rules**, drawn as pixel art.
 - Chad's scene also plays while the parent has paused the keeper; he is always kind then.
 - On slow phones the picture gets fewer pixels instead of stuttering. Without 3D the still pictures stay.
-- Tests: new `scene` and `weather` suites.
+- Tests: new `scene`, `weather` and `visit` suites.
 
 ## v58 (2026-12-24)
 - **Themes are separate from the app.** Every theme is now data in `themes/<id>/` (texts, colours, sounds, images). The app checks for changes on start, when it comes to the front and every 10 minutes, so a new or changed theme arrives without an app update. Broken themes are skipped; downloaded themes work offline.

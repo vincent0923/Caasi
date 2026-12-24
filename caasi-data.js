@@ -89,7 +89,7 @@ const I18N = {
     adhocCardSub: 'Did they help offline (e.g. sweep the garden)? Type what happened, pick points (step 100), and award instantly!',
     adhocInputLabel: 'What did they help with? (Saved to ledger)',
     adhocInputPh: 'e.g. Swept the backyard garden for Mum',
-    adhocNotePh: 'Optional praise (e.g. Garden looks spotless!)',
+    adhocNotePh: 'Optional: what went well (e.g. You swept every corner)',
     adhocSubmitBtn: 'Send Instant Loot Box & Log!',
     upkeepAwardTitle: '🏆 Parent Surprise Award (Upkeep & Legendary)',
     upkeepAwardSub: 'Noticed zero snack wrappers or socks on the floor all week? Tap to send a surprise chest!',
@@ -99,7 +99,7 @@ const I18N = {
     redeemMgrTitle: 'Camp Loot Claims', redeemMgrSub: 'Confirm after granting Screen Time or Pocket Money',
     fulfillBtn: 'Handed Over ✓', fulfilledTag: 'Given ✓',
     noRedeem: 'No ST / PM redemptions yet.',
-    titles: ['Rookie Hero', 'Tidy Star', 'Chore Master', 'Gold Knight', 'Super Captain', 'Legendary Champion'],
+    titles: ['First Steps', 'Keeping Tidy', 'Helping at Home', 'Steady Every Week', 'Starting Unasked', 'In It for the Long Run'],
     noDl: 'Anytime · No DL',
     photoNone: 'No Photo', photoOpt: 'Optional Photo', photoReq: 'Photo Required',
     sendToParents: 'Send to Parents', claimCoins: '✨ CLAIM COINS!',
@@ -127,7 +127,7 @@ const I18N = {
     adhocBannerSub: '直接报备，让爸妈给你空投金币！',
     adhocBannerBtn: '⚡ 报备加餐',
     domains: { all: '全部', housekeeping: '🏠 整理家务', study: '📚 学习修炼', health: '💤 健康活力', adhoc: '⚡ 奇遇加餐' },
-    rarities: { all: '全部稀有度', legendary: '👑 传说 · 暖心帮手', epic: '🟪 史诗 · 黄金坚持', rare: '🟦 稀有 · 自主达人', common: '⬜ 普通 · 亡羊补牢' },
+    rarities: { all: '全部稀有度', legendary: '👑 传说 · 帮家人做事', epic: '🟪 史诗 · 黄金坚持', rare: '🟦 稀有 · 自己的事自己做', common: '⬜ 普通 · 亡羊补牢' },
     btnDone: '搞定！交差！', btnWaiting: '等爸妈盖章中…',
     commonTip: '💡 攻略秘籍：整周守住不乱丢 (史诗 400★) 或主动帮爸妈 (传说 500★) 收益翻倍！',
     shopThemesTab: '🎨 皮肤商店 (500★)', shopStPmTab: '🏕️ 商人营地',
@@ -141,9 +141,9 @@ const I18N = {
     reviewBtn: '翻牌打分',
     adhocCardTitle: '⚡ 随手发大赏（生活记账本）',
     adhocCardSub: '线下临时帮了忙（比如帮妈妈扫花园）？不用建模板，写一句话、选个分数直接空投宝箱！',
-    adhocInputLabel: '小勇者干了啥好事？（自动记账）',
+    adhocInputLabel: '孩子做了什么？（自动记账）',
     adhocInputPh: '比如：帮妈妈把花园扫得干干净净',
-    adhocNotePh: '夸娃一句话（可选，比如：今天超给力！）',
+    adhocNotePh: '说说做对了什么（可选，比如：你把每个角落都扫到了）',
     adhocSubmitBtn: '🎁 咻！直接空投宝箱并记账！',
     upkeepAwardTitle: '🏆 抓到好习惯！空投惊喜宝箱',
     upkeepAwardSub: '发现整周都没乱丢零食袋或袜子？直接点一下给娃空投大惊喜！',
@@ -153,7 +153,7 @@ const I18N = {
     redeemMgrTitle: '小勇者兑换单', redeemMgrSub: '给了游戏时间或零花钱后，点一下盖章消单',
     fulfillBtn: '已发福利 ✓', fulfilledTag: '已兑现 ✓',
     noRedeem: '小勇者还没去商人那儿花钱呢',
-    titles: ['见习小勇者', '整理小旋风', '家务小能手', '黄金大骑士', '星际队长', '传说大英雄'],
+    titles: ['刚刚起步', '天天收一点', '动手帮家里', '每周都坚持', '不用催就做', '长期坚持'],
     noDl: '随时开刷',
     photoNone: '免拍照', photoOpt: '可晒图', photoReq: '必晒图',
     sendToParents: '交差领赏！', claimCoins: '✨ 爆金币收下！',
@@ -228,62 +228,35 @@ const AudioEngine = {
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return this.ctx;
   },
-  tone(freq, startOffset, duration, type = 'triangle', gainVal = 0.15, slideTo = null) {
-    const ctx = this.ensure(); if (!ctx) return;
-    const now = ctx.currentTime + startOffset;
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.type = type; osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(gainVal, now + 0.014);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(now); osc.stop(now + duration + 0.03);
+  buffers: new Map(),
+  /** The samples come from caasi-sound.js. Short sounds have a few versions, so they never repeat exactly. */
+  buffer(name, notes) {
+    const versions = notes || ['fanfare', 'evolve'].includes(name) ? 1 : 3, n = 1 + Math.floor(Math.random() * versions);
+    const key = notes ? JSON.stringify(notes) : `${name}/${n}`;
+    if (!this.buffers.has(key)) {
+      const data = notes ? caasiSound.notes(notes) : caasiSound.make(name, n);
+      const buf = this.ctx.createBuffer(1, data.length, caasiSound.rate);
+      buf.getChannelData(0).set(data);
+      this.buffers.set(key, buf);
+    }
+    return this.buffers.get(key);
   },
-  // Notes are [frequency, start, duration, wave, volume, slideTo]. A theme can replace any sound in its theme.json.
-  base: {
-    "tap": [
-      [620, 0, 0.07, "sine", 0.12]
-    ],
-    "submit": [
-      [523.25, 0, 0.1, "triangle", 0.15],
-      [783.99, 0.09, 0.16, "triangle", 0.16]
-    ],
-    "coin": [
-      [987.77, 0, 0.16, "square", 0.09],
-      [1318.51, 0.065, 0.16, "square", 0.09],
-      [1567.98, 0.13, 0.16, "square", 0.09]
-    ],
-    "fanfare": [
-      [523, 0, 0.15, "triangle", 0.14],
-      [659, 0.075, 0.15, "triangle", 0.14],
-      [784, 0.15, 0.15, "triangle", 0.14],
-      [1046, 0.225, 0.15, "triangle", 0.14],
-      [1318, 0.3, 0.15, "triangle", 0.14],
-      [1568, 0.375, 0.45, "triangle", 0.14]
-    ],
-    "redeem": [
-      [587.33, 0, 0.22, "sine", 0.15],
-      [739.99, 0.08, 0.22, "sine", 0.15],
-      [880, 0.16, 0.22, "sine", 0.15],
-      [1174.66, 0.24, 0.22, "sine", 0.15]
-    ],
-    "error": [
-      [210, 0, 0.12, "sawtooth", 0.1],
-      [170, 0.12, 0.18, "sawtooth", 0.1]
-    ],
-    "evolve": [
-      [392, 0, 0.28, "square", 0.12],
-      [494, 0.085, 0.28, "square", 0.12],
-      [587, 0.17, 0.28, "square", 0.12],
-      [784, 0.255, 0.28, "square", 0.12],
-      [988, 0.34, 0.28, "triangle", 0.12],
-      [1175, 0.425, 0.28, "triangle", 0.12]
-    ]
+  start(name, notes, volume = 1) {
+    try {
+      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      src.buffer = this.buffer(name, notes); gain.gain.value = volume;
+      src.connect(gain); gain.connect(this.ctx.destination); src.start();
+    } catch (e) { console.warn('sound', e); }
   },
   play(name) {
+    if (!window.caasiSound || !this.ensure()) return;
     const th = THEMES[state?.profile?.activeTheme];
-    ((th && th.sounds && th.sounds[name]) || this.base[name]).forEach(n => this.tone(...n));
+    this.start(name, th && th.sounds && th.sounds[name]); // a theme can bring its own notes in theme.json
+    if (!this.warm) { this.warm = true; ['coin', 'submit', 'cluck', 'error', 'fanfare'].forEach((n, i) => setTimeout(() => this.buffer(n, THEMES[state?.profile?.activeTheme]?.sounds?.[n]), 400 + i * 150)); }
+  },
+  /** Sounds the farm makes by itself: only once the user has touched the app, and never when muted. */
+  ambient(name, volume = 1) {
+    if (!this.muted && window.caasiSound && this.ctx && this.ctx.state === 'running' && !document.hidden) this.start(name, null, volume);
   },
   tap() { this.play('tap'); },
   submit() { this.play('submit'); },
@@ -292,11 +265,7 @@ const AudioEngine = {
   redeem() { this.play('redeem'); },
   error() { this.play('error'); },
   evolve() { this.play('evolve'); },
-  kick() {
-    this.tone(160, 0, 0.08, 'triangle', 0.2, 420);
-    this.tone(440, 0.07, 0.14, 'sine', 0.15, 760);
-    this.tone(520, 0.22, 0.09, 'triangle', 0.12, 260);
-  }
+  kick() { this.play('kick'); }
 };
 
 const Juice = {

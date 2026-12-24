@@ -863,6 +863,8 @@ function applyRepeat(q, points) {
   const { mult } = getRepeatInfo(q);
   return mult === 1 ? points : Math.min(points, Math.max(5, Math.round((points * mult) / 5) * 5));
 }
+// Badges are stored by name; this is only how the old label reads now
+const badgeText = (b) => (b === '👑 Habit Legend' ? (activeLang() === 'en' ? '👑 Helped the family' : '👑 帮家里做了事') : b);
 function getRepeatNote(q) {
   const { mult, today, days } = getRepeatInfo(q);
   if (mult === 1) return '';
@@ -1015,7 +1017,7 @@ function openEvoArmoryModal() {
 
   const badges = state.profile.badges || [];
   document.getElementById('evo-badges-row').innerHTML = badges.length
-    ? badges.map(b => `<span class="px-2 py-1 rounded-full text-xs font-bold surface-alt border">${b}</span>`).join('')
+    ? badges.map(b => `<span class="px-2 py-1 rounded-full text-xs font-bold surface-alt border">${badgeText(b)}</span>`).join('')
     : `<span class="text-xs font-bold text-muted">${lang === 'en' ? '🏆 Common +10 · Rare +25 · Epic +60 · Legendary +100 Mastery XP' : '🏆 补救 +10 · 日常 +25 · 史诗 +60 · 传说 +100 升级经验（100升1级）'}</span>`;
 
   const dlg = document.getElementById('evo-armory-dialog');
@@ -1782,7 +1784,7 @@ function renderChildHistory(container) {
 
       <div class="pop-card p-4">
         <h3 class="text-base font-bold mb-2.5">${t.badgesTitle} (${state.profile.unlockedThemes.filter(id => THEMES[id]).length}/${Object.keys(THEMES).length})</h3>
-        <div class="flex flex-wrap gap-2">${state.profile.badges.map(b => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${b}</span>`).join('')}</div>
+        <div class="flex flex-wrap gap-2">${state.profile.badges.map(b => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${badgeText(b)}</span>`).join('')}</div>
       </div>
     </div>
   `;

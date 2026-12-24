@@ -58,6 +58,29 @@
     if (w.cloud > 30) return ['⛅', '多云', 'Partly cloudy'];
     return ['☀️', '晴朗', 'Clear'];
   }
+  // Evenings with fireworks: public holidays of Australia and China, by the calendar of this device. 2 = the big ones.
+  // Anzac Day, Good Friday and Qingming are holidays too, but days of remembrance: no fireworks.
+  const lunar = (d) => { // [month, day] of the Chinese calendar, or null on devices without it
+    try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(d).map((x) => [x.type, x.value])); return /^\d+$/.test(p.month) ? [Number(p.month), Number(p.day)] : null; } catch (e) { return null; }
+  };
+  function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), h = (19 * a + b - d - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, n = h + l - 7 * Math.floor((a + 11 * h + 22 * l) / 451) + 114; return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1); }
+  function holiday(ms = Date.now()) {
+    const d = new Date(ms), y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), key = `${m}-${day}`, p = place();
+    const fixed = { '1-1': [2, '新年', 'New Year'], '1-26': [2, '澳大利亚国庆日', 'Australia Day'], '5-1': [1, '劳动节', 'Labour Day (China)'], '10-1': [2, '中国国庆节', 'National Day of China'], '10-2': [1, '国庆假期', 'National Day holiday'], '10-3': [1, '国庆假期', 'National Day holiday'], '12-25': [2, '圣诞节', 'Christmas'], '12-26': [1, '节礼日', 'Boxing Day'], '12-31': [2, '跨年夜', "New Year's Eve"] }[key];
+    const l = lunar(d), next = lunar(new Date(y, m - 1, day + 1, 12));
+    if (next && next[0] === 1 && next[1] === 1) return [2, '除夕', "Chinese New Year's Eve"];
+    if (l && l[0] === 1 && l[1] <= 3) return [2, '春节', 'Chinese New Year'];
+    if (fixed) return fixed;
+    if (l && l[0] === 5 && l[1] === 5) return [1, '端午节', 'Dragon Boat Festival'];
+    if (l && l[0] === 8 && l[1] === 15) return [1, '中秋节', 'Mid-Autumn Festival'];
+    const e = Math.round((new Date(y, m - 1, day) - easter(y)) / DAY);
+    if (e === 0 || e === 1) return [1, '复活节', 'Easter'];
+    const nth = Math.ceil(day / 7), week = d.getDay(), victoria = p.lat < -34 && p.lat > -39.5 && p.lon > 141 && p.lon < 150;
+    if (victoria && m === 3 && week === 1 && nth === 2) return [1, '劳动节', 'Labour Day'];
+    if (victoria && m === 6 && week === 1 && nth === 2) return [1, '国王诞辰日', "King's Birthday"];
+    if (victoria && m === 11 && week === 2 && nth === 1) return [1, '墨尔本杯赛马日', 'Melbourne Cup Day'];
+    return null;
+  }
   /** What the scene needs to know right now. */
   function current(ms = Date.now()) {
     const p = place(), s = sunPosition(ms, p), w = data.weather && Math.abs(ms - data.weather.at) < STALE ? data.weather : null;
@@ -66,7 +89,7 @@
     const day = s.alt > -0.833, t = sunTimes(ms, p);
     let track = 0.5; // how far the sun or the moon is on its way across the sky
     if (t.rise && t.set) track = day ? (ms - t.rise) / (t.set - t.rise) : ((ms - t.set + DAY) % DAY) / (DAY - (t.set - t.rise));
-    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2 };
+    return { alt: s.alt, track: Math.max(0, Math.min(1, track)), south: p.lat < 0, moon: moonPhase(ms), cloud: w ? w.cloud / 100 : 0.2, rain: snow ? 0 : wet, snow: snow ? Math.max(0.4, wet) : 0, fog: inList(c, [45, 48]) ? 1 : 0, storm: c >= 95, wind: w ? Math.min(1, w.wind / 50) : 0.2, festive: (holiday(ms) || [0])[0] };
   }
 
   // ----- Sharing -----
@@ -143,12 +166,14 @@
   function card() {
     const t = sunTimes(Date.now()), w = data.weather, d = w && describe(w);
     let zone;
+    const party = holiday();
     if (!data.place) zone = 'Australia/Melbourne';
     const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString(L('zh-CN', 'en-AU'), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zone }) : '—');
     return `<div class="pop-card p-4 space-y-2" id="sky-card">
       <div class="flex items-center justify-between gap-2"><h3 class="text-sm sm:text-base font-semibold">${d ? d[0] : '🌤'} ${L('农场的天色和天气', 'Sky and weather on the farm')}</h3>
         <button type="button" data-sky-locate class="caasi-cap-btn">📍 ${data.place ? L('重新定位', 'Locate again') : L('定位', 'Locate')}</button></div>
       <p class="text-xs text-muted">${data.place ? L('已定位', 'Located') : L('默认墨尔本', 'Melbourne (default)')} · ${d ? `${L(d[1], d[2])} ${Math.round(w.temp)}°C · ` : ''}${L('日出', 'Sunrise')} ${clock(t.rise)} · ${L('日落', 'Sunset')} ${clock(t.set)}</p>
+      ${party ? `<p class="text-xs font-semibold">🎆 ${L(`今天是${party[1]}，天黑后不下雨就会放烟花`, `Today is ${party[2]}: fireworks after dark if it stays dry`)}</p>` : ''}
       <p class="text-xs text-muted">${L('任何一台家长设备打开时都会更新，孩子端自动跟着变。只保存约 10 公里范围的位置。天气来自 Open-Meteo.com。', 'Any open parent device keeps this up to date and kid devices follow. Only a rough position (about 10 km) is stored. Weather by Open-Meteo.com.')}</p>
     </div>`;
   }
@@ -162,7 +187,7 @@
     document.addEventListener('click', (e) => { if (e.target.closest('[data-sky-locate]')) { AudioEngine.tap(); locate(true); } });
   }
 
-  window.caasiSky = { current, sunTimes, moonPhase, refresh, locate, get data() { return data; } };
+  window.caasiSky = { current, sunTimes, moonPhase, holiday, refresh, locate, get data() { return data; } };
   const start = () => { if (!document.hidden) refresh(); };
   setInterval(start, CHECK);
   document.addEventListener('visibilitychange', start);

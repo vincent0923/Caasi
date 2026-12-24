@@ -653,6 +653,40 @@ const pushes = [];
     }
   }
 
+  // The visitor from space, sounds, holidays, the cover while starting, and praise that names the deed
+  async function visitTests() {
+    const p = await device('visit', '', 'VISIT');
+    await p.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 12000 });
+    const parent = await device('visit parent', 'parent.html', 'VISIT');
+    await parent.waitForFunction(() => !document.documentElement.classList.contains('booting'), null, { timeout: 12000 });
+    eq('the start cover goes away in both apps', await parent.evaluate(() => getComputedStyle(document.body).opacity), '1');
+    const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
+      const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
+      const s = await (await import(new URL(THEMES.chad_poly.scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(l), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
+      s.set({ form: 4, stage, caught, chase: 0.5, loot: false, still: false, sky: null }); s.start();
+      let came = false, tapped = false, held = false, away = false, back = 0;
+      for (let t = 0; t < 34 && !(came && !s.state.u && back++ > 5); t += 0.05) { s.advance(0.05); const { u, hens } = s.state; came = came || Boolean(u); held = held || hens.some((h) => h.held); away = away || hens.some((h) => h.away); if (tap && u && u.beam > 0.9 && !tapped) tapped = s.ufoTap(); }
+      const st = s.state, out = { came, left: !st.u, hits: heard.filter((n) => ['tink', 'clang'].includes(n)).length > 0, shot: heard.includes('shot'), fled: heard.includes('panic'), away, all: st.hens.every((h) => !h.held && Number.isFinite(h.pos.x)), spoke: heard.includes('fight') };
+      s.destroy(); host.remove(); return out;
+    }, [stage, caught, loot, tap]);
+    const alone = { came: true, left: true, hits: false, shot: false, fled: false, away: true, all: true, spoke: false }, fight = { ...alone, hits: true, fled: true, away: false, spoke: true };
+    eq('nobody helps: the saucer takes a hen', await play(1, false, 'hen', false), alone);
+    eq('nobody helps: the saucer takes an egg', await play(2, false, 'egg', false), { ...alone, away: false });
+    eq('the kind farmer fires and the saucer flees without the hen', await play(1, false, 'hen', true), { ...fight, shot: true });
+    eq('the hungry man throws stones', await play(2, false, 'hen', true), fight);
+    eq('the evil cook throws pan and knife', await play(3, false, 'hen', true), fight);
+    eq('also while Chad sits in the cage', await play(3, true, 'egg', true), fight);
+    eq('every sound can be made', await p.evaluate(() => { const bad = caasiSound.names.filter((n) => { const d = caasiSound.make(n, 2); return d.length < 2000 || d.some((v) => !(Math.abs(v) <= 1)) || !d.some((v) => Math.abs(v) > 0.1); }); Object.values(THEMES).forEach((t) => Object.entries(t.sounds || {}).forEach(([k, l]) => { if (caasiSound.notes(l).some((v) => !(Math.abs(v) <= 1))) bad.push(`${t.id} ${k}`); })); return bad; }), []);
+    const day = (list) => p.evaluate((l) => l.map(([y, m, d]) => (caasiSky.holiday(+new Date(y, m - 1, d, 21)) || [0])[0]), list);
+    eq('fireworks: big days, smaller holidays, none on Anzac Day or a plain day', await day([[2026, 12, 25], [2027, 1, 26], [2027, 2, 6], [2027, 2, 7], [2027, 10, 1], [2027, 3, 28], [2027, 9, 15], [2027, 11, 2], [2027, 4, 25], [2027, 7, 14]]), [2, 2, 2, 2, 2, 1, 1, 1, 0, 0]);
+    eq('praise names the deed, not the child', await p.evaluate(() => {
+      const said = ['en', 'zh'].flatMap((lang) => { state.lang = lang; return whatWentWell({ taskId: 'HLT-MILK', taskTitle: 'x' }); });
+      const all = [...said, ...I18N_TEXTS(), ...Object.values(THEMES).flatMap((t) => [t.phrasesEn, t.phrasesZh, ...(t.scene ? t.scene.keeper.stages.flatMap((k) => [k.linesEn, k.linesZh]) : [])]).flat().filter(Boolean)];
+      return [all.filter((x) => /good (boy|girl|kid)|clever|genius|乖|聪明|天才|小能手|好孩子/i.test(x)), said.every((x) => x.length > 20)];
+      function I18N_TEXTS() { return [populatePraiseChips, claimGift].map(String); }
+    }), [[], true]);
+  }
+
   // Place and weather: found by any parent device, only read by the kid
   async function weatherTests() {
     const family = { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }] };
@@ -727,7 +761,7 @@ const pushes = [];
   }
 
   // SUITES=chad,keeper runs only those, so several processes can share the work
-  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, repeat: repeatTests };
+  const suites = { sync: syncTests, week: weekTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();

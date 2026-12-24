@@ -145,3 +145,12 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 - Shared at `starquest_families/<code>_sky` as `{ place: { lat, lon, at }, weather: { at, code, cloud, rain, wind, temp } }`, apart from the config, so it can never overwrite a parent's edit. Only parent devices write it. The newest `at` wins.
 - A parent device asks for the location once by itself, later only when already allowed (at most daily) or by the button. Coordinates are rounded to 0.1° before they are stored or sent.
 - Weather older than 40 minutes is renewed by whichever parent device is open. A kid device renews it for itself after 80 minutes. After 3 hours without news the scene shows fair weather.
+- `caasiSky.holiday()` knows the public holidays with fireworks (2 = big, 1 = smaller), including the Chinese calendar through `Intl`. Anzac Day, Good Friday and Qingming are left out on purpose.
+
+## 10. Sound
+
+`AudioEngine` (`caasi-data.js`) plays, `caasi-sound.js` makes the samples with small physical models; there are no audio files. `play(name)` answers a tap. `ambient(name)` is for the farm itself: silent until the user has touched the app, and when muted. A theme's own `sounds` notes are played on the same instruments.
+
+## 11. Start and update
+
+Both pages start with `<html class="booting">`, a cover styled in the page head. `caasiBooted()` (`caasi-ui.js`) removes it when the theme list, styles and the live scene are ready; a timer in the head removes it after 9 seconds in any case. Only `caasiCheckVersion` reloads for an update, once. A new service worker alone does not.
