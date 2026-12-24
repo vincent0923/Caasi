@@ -552,7 +552,7 @@
                 <span style="color:${rMeta.color};">${'★'.repeat(stars)}</span>
                 <span>·</span>
                 <span>${dMeta.label}</span>
-                ${viewMode !== 'zone' ? `<span>·</span><span>${zMeta.label}</span>` : ''}
+                ${viewMode !== 'zone' && q.zone !== '' ? `<span>·</span><span>${zMeta.label}</span>` : ''}
                 <span>·</span>
                 <span class="font-semibold tabular-nums" style="color:var(--accent-gold);">${q.basePoints}</span>
               </div>
@@ -808,7 +808,7 @@
           const validIds = new Set(nextZones.map(z => z.id));
           const fallbackId = nextZones[0].id;
           (state.tasks || []).forEach(q => {
-            if (validIds.has(q.zone)) return;
+            if (q.zone === '' || validIds.has(q.zone)) return;
             if (String(q.id).startsWith('ZONE-')) q.enabled = false; // its room is gone
             q.zone = fallbackId;
           });
@@ -1129,7 +1129,7 @@
           groups.push({
             key: '_other',
             icon: ouraIcon('mapPin', 'w-4 h-4 text-muted'),
-            title: lang === 'en' ? 'Other' : '其他',
+            title: getZoneMeta('').label,
             addAttr: '',
             items: unmapped
           });

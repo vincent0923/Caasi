@@ -1396,6 +1396,7 @@ function renderMainView() {
 
 function taskMatchesZone(q, zFilter) {
   if (!zFilter || zFilter === 'all') return true;
+  if (q.zone === '') return false; // belongs to no zone
   if (Array.isArray(q.zones) && q.zones.includes(zFilter)) return true;
   return (q.zone || 'kid_room') === zFilter;
 }

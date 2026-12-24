@@ -32,7 +32,9 @@
     QUEST_ZONES.splice(0, QUEST_ZONES.length, ...zones);
   };
 
+  // zone '' = a task that belongs to no place (reading, piano ...)
   window.getZoneMeta = function (zId) {
+    if (zId === '') return { id: '', icon: '', label: activeLang() === 'en' ? 'No zone' : '不限区域' };
     const zones = window.getManagedZones();
     const z = zones.find(x => x.id === zId) || zones[0] || { id: zId || 'kid_room', icon: '📍', labelZh: zId || '区域', labelEn: zId || 'Zone' };
     const lang = typeof activeLang === 'function' ? activeLang() : 'zh';
@@ -50,7 +52,9 @@
       const zSel = document.getElementById('edit-task-zone');
       if (zSel) {
         const zones = window.getManagedZones();
-        zSel.innerHTML = zones.map(z => `<option value="${z.id}">${z.icon} ${z.labelZh} / ${z.labelEn}</option>`).join('');
+        const en = activeLang() === 'en';
+        zSel.innerHTML = `<option value="">${window.getZoneMeta('').label}</option>` + zones.map(z => `<option value="${z.id}">${z.icon} ${en ? z.labelEn : z.labelZh}</option>`).join('');
+        [...document.getElementById('edit-task-domain').options].forEach((o) => { const d = QUEST_DOMAINS.find((x) => x.id === o.value); if (d) o.textContent = `${d.icon} ${en ? d.labelEn : d.labelZh}`; });
       }
       const res = prevOpenTaskEditor.call(this, taskId);
       if (!taskId && window.__CAASI_TASK_PREFILL__) {

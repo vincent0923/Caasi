@@ -4,6 +4,8 @@ Entries for v35–v54 were reconstructed from the git history.
 
 ## v60 (2026-12-24)
 - Adaptive Engine: the review compares with the prices in force instead of the original ones, so an adjustment already applied is no longer offered again. When nothing needs changing it says so. Unticked tasks keep their current price, and full task names are shown.
+- A task can have no zone ("No zone" in the editor, the default for new tasks). It shows under "All" for the kid.
+- Smaller text in fields and drop-downs on phones, except iPhone, which would zoom into them.
 
 ## v59 (2026-12-24)
 - **The Chad scene is now real-time 3D**, like a game: a farm with a barn, windmill, moving grass and clouds, a small flock of hens and chicks, soft shadows and a moving camera. Figures are smaller, so the stage is no longer crowded.

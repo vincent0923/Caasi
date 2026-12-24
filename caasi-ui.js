@@ -364,7 +364,7 @@ function openSubmitModal(taskId, adhoc = false) {
     const q = state.tasks.find(x => x.id === taskId); if (!q) return;
     const zMeta = getZoneMeta(q.zone);
     const dlText = q.deadlineType !== 'none' ? ` · ⏰ ${getCountdownText(q.deadlineType)}` : '';
-    document.getElementById('submit-task-badge').textContent = `${getDomainMeta(q.domain).label} · ${zMeta.label}${dlText}`;
+    document.getElementById('submit-task-badge').textContent = `${getDomainMeta(q.domain).label}${q.zone === '' ? '' : ` · ${zMeta.label}`}${dlText}`;
     document.getElementById('submit-dialog-title').textContent = `${q.icon ? q.icon + ' ' : ''}${taskTitle(q)}`;
     const descEl = document.getElementById('submit-task-desc');
     const descText = (lang === 'en' ? (q.descEn || q.desc) : (q.desc || q.descEn)) || '';
@@ -687,7 +687,7 @@ function openTaskEditor(taskId = null) {
   document.getElementById('edit-task-desc-en').value = q ? (q.descEn || '') : '';
   document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';
   document.getElementById('edit-task-rarity').value = q ? (q.rarity || 'rare') : 'rare';
-  const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone || 'kid_room') : 'kid_room';
+  const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone ?? 'kid_room') : '';
   document.getElementById('edit-task-points').value = q ? q.basePoints : 200;
   document.getElementById('edit-task-dl').value = q ? q.deadlineType : 'none';
   document.getElementById('edit-task-photo').value = q ? q.photoPolicy : 'optional';
@@ -704,7 +704,7 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const domain = document.getElementById('edit-task-domain').value;
   const rarity = document.getElementById('edit-task-rarity').value;
   const stars = RARITY_TO_STARS[rarity] || 2;
-  const zone = document.getElementById('edit-task-zone')?.value || 'kid_room';
+  const zone = document.getElementById('edit-task-zone')?.value ?? '';
   const basePoints = Math.max(25, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 100) / 25) * 25);
   const deadlineType = document.getElementById('edit-task-dl').value;
   const photoPolicy = document.getElementById('edit-task-photo').value;

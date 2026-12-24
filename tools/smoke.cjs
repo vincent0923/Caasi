@@ -290,6 +290,27 @@ const pushes = [];
     eq('AI text has tasks and no secrets', [prompt.includes('"id":"HLT-MILK"'), prompt.includes('TOOL'), prompt.includes('918273'), prompt.includes('mock.test')], [true, false, false, false]);
     eq('exported tasks import back without changes', await preview(prompt.slice(prompt.indexOf('{"tasks":[\n'))), [0, 0, false]);
 
+    // A task without a zone: through the editor, over the cloud, on the kid's device and back through the AI text
+    await dad.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); openTaskEditor(); });
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { document.getElementById('edit-task-domain').value = 'study'; }); await shot(dad, 'editor'); }
+    eq('a new task starts without a zone', await dad.inputValue('#edit-task-zone'), '');
+    await dad.fill('#edit-task-title-en', 'Read a book');
+    await dad.locator('#task-editor-form').evaluate((f) => f.requestSubmit());
+    await dad.evaluate(() => openTaskEditor('UPK-01'));
+    await dad.selectOption('#edit-task-zone', '');
+    await dad.locator('#task-editor-form').evaluate((f) => f.requestSubmit());
+    await settle(dad);
+    await kid.evaluate(() => pullFromCloud(true, false));
+    eq('"no zone" reaches the kid and matches no zone filter', await kid.evaluate(() => { const s = loadState(); return ['Read a book', 'No Floor Snacks (Week)'].map((n) => { const t = s.tasks.find((x) => x.titleEn === n); return [t.zone, taskMatchesZone(t, 'all'), QUEST_ZONES.some((z) => taskMatchesZone(t, z.id))]; }); }), [['', true, false], ['', true, false]]);
+    await dad.evaluate(() => openTaskEditor(state.tasks.find((t) => t.titleEn === 'Read a book').id));
+    eq('the editor keeps "no zone"', await dad.inputValue('#edit-task-zone'), '');
+    await dad.evaluate(() => document.getElementById('task-editor-dialog').close());
+    await show('tasks');
+    await dad.locator('[data-tool-ai]').click();
+    await dad.locator('#ai-copy-btn').click();
+    const again = await dad.evaluate(() => window.copied);
+    eq('AI text keeps "no zone"', await preview(again.slice(again.indexOf('{"tasks":[\n'))), [0, 0, false]);
+
     const before = JSON.stringify(cloud().tasks);
     const bad = [
       ['not JSON', 'Sure! I changed it.'],

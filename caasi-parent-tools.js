@@ -46,7 +46,7 @@
 1. 只输出一个 JSON 代码块，格式是 {"tasks":[ ... ]}，不要加注释或多余栏位。
 2. 只写需要新增或修改的任务。没写到的任务会保持不变。
 3. 修改：写上原来的 id，再写有变化的栏位即可。
-4. 新增：不要写 id。title、titleEn、points、category、zone、limit 必填。
+4. 新增：不要写 id。title、titleEn、points、category、limit 必填。
 5. 不能删除任务。我说「删除」时，用 "enabled": false 停用。
 6. 任务要具体、孩子自己能判断有没有做到，例如「今天没有在电视厅留下我的杂物」，不要写「打扫一下」。
 7. 我说得不清楚时，先问我，不要猜。
@@ -58,7 +58,7 @@
 - points：分值，25 的倍数，25 到 5000（"auto" 表示由 App 自动计算，不能改）
 - stars：难度 1 到 4
 - category：study 学习（学校、悟空课、钢琴等）、housekeeping 家务收拾、health 吃饭喝奶、active 睡觉刷牙和运动（网球等）
-- zone：只能用这些 id：${getManagedZones().map((z) => `${z.id} ${z.labelZh}`).join('、')}
+- zone：在哪里做。跟地方无关的任务（例如看书）写空字串 ""；其他只能用这些 id：${getManagedZones().map((z) => `${z.id} ${z.labelZh}`).join('、')}
 - limit：次数上限，写法 "unlimited"、"1/day"、"2/week"、"1/3days"（每 3 天 1 次）
 - deadline：none、daily_2130 每天 21:30、weekly_thu 周四 21:00、weekly_sun 周日 21:00
 - photo：none 不用、optional 选填、required 必须
@@ -127,7 +127,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
           } else if (!Number.isInteger(value) || value < 25 || value > 5000 || value % 25) fail(`分值「${value}」要是 25 到 5000 之间、25 的倍数`, `points "${value}" must be a multiple of 25 from 25 to 5000`);
           else next.points = value;
         } else if (field === 'zone') {
-          const z = zones.find((x) => [x.id, x.labelZh, x.labelEn].some((n) => norm(n) === norm(value)));
+          const z = ['', 'none'].includes(norm(value)) ? { id: '' } : zones.find((x) => [x.id, x.labelZh, x.labelEn].some((n) => norm(n) === norm(value)));
           if (z) next.zone = z.id;
           else fail(`没有分区「${value}」，请先在「管理分区」新增`, `no zone "${value}"; add it in Zones first`);
         } else if (field === 'limit') {
@@ -149,9 +149,9 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
         Object.keys(next).forEach((f) => { if (next[f] !== cur[f]) { before[f] = cur[f]; after[f] = next[f]; } });
         items.push({ id: existing.id, isNew: false, name: taskTitle(existing), before, after });
       } else {
-        const missing = ['title', 'titleEn', 'points', 'category', 'zone', 'limit'].filter((f) => !(f in input));
+        const missing = ['title', 'titleEn', 'points', 'category', 'limit'].filter((f) => !(f in input));
         if (missing.length) fail(`新任务缺少：${missing.join('、')}`, `new task is missing: ${missing.join(', ')}`);
-        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ desc: '', descEn: '', icon: '⭐', stars: 1, deadline: 'none', photo: 'optional', critical: false, enabled: true }, next) });
+        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ zone: '', desc: '', descEn: '', icon: '⭐', stars: 1, deadline: 'none', photo: 'optional', critical: false, enabled: true }, next) });
       }
     });
     if (!list.length) errors.push(L('里面没有任务', 'It contains no tasks'));
