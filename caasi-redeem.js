@@ -267,37 +267,23 @@
 
     container.innerHTML = `
       <div class="space-y-3.5">
-        <div class="pop-card-gold p-4 sm:p-5 text-center">
-          <div class="text-xs font-bold uppercase tracking-wider opacity-80">${lang === 'en' ? 'My C Coin Balance' : '我的 C Coin 余额'}</div>
-          <div class="mt-1.5 text-3xl sm:text-4xl font-bold tabular-nums inline-flex items-center justify-center gap-2">
-            ${cCoinImg('w-8 h-8')} <span>${pts.toLocaleString()}</span>
-          </div>
-          <p class="text-xs font-bold text-muted mt-1.5">${lang === 'en' ? 'Here is what your C Coins are worth right now!' : '看看你现在的 C Coin 可以换多少奖励吧'}</p>
-        </div>
-
-        <div class="grid grid-cols-1 ${['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3'][Math.min(3, assets.length)]} gap-3">
+        <h2 class="text-xl font-bold px-1">🎁 ${lang === 'en' ? 'You can get' : '现在可以换'}</h2>
+        <div class="grid ${['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-2 sm:grid-cols-3'][Math.min(3, assets.length)]} gap-3">
           ${assets.map(a => {
             const equivUnits = pts / a.coinsPerUnit;
             const equivText = formatAssetValue(a, equivUnits, lang);
             return `
               <div class="pop-card p-4 flex flex-col items-center text-center gap-2">
-                <div class="w-14 h-14 rounded-2xl surface-alt border-2 flex items-center justify-center text-3xl">${a.icon}</div>
+                <div class="kid-pic-big">${a.icon}</div>
                 <div class="text-sm font-bold">${assetName(a, lang)}</div>
-                <div class="text-2xl font-bold tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
+                <div class="text-3xl font-bold tabular-nums" style="color:var(--accent-gold-dark);">${equivText}</div>
                 <span class="px-2.5 py-1 rounded-full surface-alt border text-xs font-bold text-muted">${formatRateBadge(a, lang)}</span>
               </div>
             `;
           }).join('')}
         </div>
 
-        <div class="pop-card p-3.5 flex items-center gap-3 surface-alt">
-          <span class="text-2xl shrink-0">💡</span>
-          <p class="text-xs font-bold text-muted leading-relaxed">
-            ${lang === 'en'
-              ? 'Want to redeem your C Coins? Just tell Mum or Dad — they can redeem it directly for you on the Parent app!'
-              : '想兑换奖励吗？告诉爸爸妈妈，他们直接在家长端帮你兑换就好啦，不用自己操作'}
-          </p>
-        </div>
+        <p class="text-center text-sm font-bold text-muted">🙋 ${lang === 'en' ? 'Ask Mum or Dad when you want it' : '想换就跟爸爸妈妈说'}</p>
       </div>
     `;
   };
@@ -308,24 +294,11 @@
     const pts = Number(state.profile.currentPoints) || 0;
     const assets = getEnabledAssets();
     const legacyPending = (state.redemptions || []).filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill');
-    const recentHistory = (state.redemptions || []).filter(r => r.status === 'fulfilled').slice(0, 10);
+    const recentHistory = (state.redemptions || []).filter(r => r.status === 'fulfilled').slice(0, 40);
 
-    container.innerHTML = `
-      <div class="space-y-4">
-        <div class="pop-card-gold p-4 sm:p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl font-bold">🎁 ${lang === 'en' ? 'Direct Redeem for Kid' : '直接帮小孩兑换'}</h2>
-              <p class="text-xs font-bold text-muted mt-0.5">${lang === 'en' ? 'Pick an asset below to redeem C Coins immediately — no child conversion needed.' : '家长直接选择下面任意奖励一键核销扣分，小孩无需自己折腾换算。'}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <div class="px-3.5 py-2 rounded-2xl surface-alt border-2 font-bold text-base tabular-nums inline-flex items-center gap-1.5">
-                ${cCoinImg('w-5 h-5')} <span>${pts.toLocaleString()}</span>
-              </div>
-              <button type="button" id="goto-advanced-rates-btn" class="btn-3d btn-white px-3 py-2 text-xs font-bold">${lang === 'en' ? 'Rates' : '汇率'}</button>
-            </div>
-          </div>
-        </div>
+    if (parentSub('redeem') === 'rates') { container.innerHTML = `<div class="space-y-3">${parentSubBar('redeem')}${ratesPanel()}</div>`; return; }
+    const now = `
+        <div class="flex items-center justify-center gap-2 py-1 text-3xl font-semibold tabular-nums">${cCoinImg('w-8 h-8')} <span>${pts.toLocaleString()}</span></div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           ${assets.map(a => {
@@ -393,10 +366,9 @@
               `).join('')}
             </div>
           </div>
-        ` : ''}
-
+        ` : ''}`;
+    const log = `
         <div class="pop-card p-4">
-          <h3 class="text-sm font-bold mb-2.5">${lang === 'en' ? 'Recent Redemptions' : '最近兑换记录'}</h3>
           ${recentHistory.length === 0
             ? `<p class="text-xs font-bold text-muted py-4 text-center">${lang === 'en' ? 'No redemptions yet.' : '还没有兑换记录。'}</p>`
             : `<div class="space-y-2">
@@ -413,42 +385,17 @@
                   `;
                 }).join('')}
               </div>`}
-        </div>
-      </div>
-    `;
+        </div>`;
+    container.innerHTML = `<div class="space-y-3">${parentSubBar('redeem')}${parentSub('redeem') === 'log' ? log : now}</div>`;
   };
 
-  /* ===== 3. Parent Settings: Collapsible Advanced Settings (Exchange Rates & 3 Assets) ===== */
-  function injectAdvancedSettingsPanel() {
-    if (state.mode !== 'parent' || state.parentTab !== 'settings') return;
-    const container = document.getElementById('view-container');
-    if (!container || document.getElementById('caasi-advanced-settings-panel')) return;
-    const rootList = container.querySelector('.space-y-4');
-    if (!rootList) return;
-
-    const lang = activeLang();
-    const isEn = lang === 'en';
+  /* ===== 3. Exchange rates and what coins can buy (Redeem > Rates) ===== */
+  function ratesPanel() {
+    const isEn = activeLang() === 'en';
     const slots = ensureRedeemAssets();
     const presetOptions = Object.values(ASSET_PRESETS);
-
-    const details = document.createElement('details');
-    details.id = 'caasi-advanced-settings-panel';
-    details.className = 'pop-card p-5';
-    if (window.__CAASI_OPEN_ADVANCED_ONCE__) {
-      details.open = true;
-      window.__CAASI_OPEN_ADVANCED_ONCE__ = false;
-    }
-
-    details.innerHTML = `
-      <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-        <div>
-          <h3 class="text-lg font-bold">${isEn ? 'Advanced Settings · Exchange Rates & Assets' : '高级进阶设置 · 汇率与可兑换资产'}</h3>
-          <p class="text-xs font-bold text-muted mt-0.5">${isEn ? 'Configure exchange rates and up to 3 redeemable assets (bilingual presets or custom).' : '设置 C Coin 汇率，以及最多 3 种可兑换资产（内置中英双语选项与图标，也支持自定义）。'}</p>
-        </div>
-        <span class="px-2.5 py-1 rounded-xl surface-alt border text-xs font-bold shrink-0">${isEn ? 'Expand ▾' : '展开 ▾'}</span>
-      </summary>
-
-      <div class="mt-4 pt-4 border-t border-[var(--border)] space-y-3.5">
+    return `
+      <div id="caasi-advanced-settings-panel" class="space-y-3">
         ${slots.map((slot, idx) => {
           const isCustom = slot.preset === 'custom';
           const resolved = resolveAsset(slot);
@@ -458,21 +405,21 @@
               <div class="flex items-center justify-between gap-2">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" data-slot-enabled="${idx}" ${slot.enabled ? 'checked' : ''} class="w-4 h-4 accent-blue-600">
-                  <span class="font-bold text-sm">${isEn ? `Asset ${idx + 1}` : `资产 ${idx + 1}`} ${resolved.icon}</span>
+                  <span class="font-bold text-sm">${resolved.icon} ${isEn ? resolved.nameEn : resolved.nameZh}</span>
                 </label>
                 <span class="text-xs font-bold text-muted">${slot.enabled ? (isEn ? 'Enabled' : '已启用') : (isEn ? 'Hidden' : '未启用')}</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-xs font-bold text-muted mb-1">${isEn ? 'Asset Type (Bilingual Preset)' : '资产类型（下拉选项 · 自动中英翻译）'}</label>
+                  <label class="block text-xs font-bold text-muted mb-1">${isEn ? 'Reward' : '换什么'}</label>
                   <select data-slot-preset="${idx}" class="theme-input w-full px-3 py-2 text-xs font-bold">
                     ${presetOptions.map(po => `<option value="${po.preset}" ${slot.preset === po.preset ? 'selected' : ''}>${po.icon} ${po.nameZh} / ${po.nameEn}</option>`).join('')}
                     <option value="custom" ${isCustom ? 'selected' : ''}>${isEn ? 'Custom Asset...' : '自定义资产…'}</option>
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-muted mb-1">${isEn ? `Exchange Rate (C Coins per 1 ${unitHint})` : `汇率（多少 C Coins = 1 ${unitHint}）`}</label>
+                  <label class="block text-xs font-bold text-muted mb-1">${isEn ? `Coins for 1 ${unitHint}` : `1 ${unitHint} 要多少金币`}</label>
                   <input type="number" min="1" max="100000" data-slot-rate="${idx}" value="${slot.coinsPerUnit}" class="theme-input w-full px-3 py-2 text-xs font-bold">
                 </div>
               </div>
@@ -512,13 +459,10 @@
         }).join('')}
 
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button type="button" id="save-advanced-assets-btn" class="btn-3d btn-blue px-4 py-2.5 text-xs font-bold">💾 ${isEn ? 'Save & Sync to Firebase' : '保存进阶设置并同步到 Firebase'}</button>
-          <button type="button" id="reset-advanced-assets-btn" class="btn-3d btn-white px-3.5 py-2.5 text-xs font-bold">${isEn ? '↺ Reset Defaults' : '↺ 恢复默认'}</button>
+          <button type="button" id="save-advanced-assets-btn" class="btn-3d btn-blue px-4 py-2.5 text-xs font-bold">${isEn ? 'Save' : '保存'}</button>
+          <button type="button" id="reset-advanced-assets-btn" class="btn-3d btn-white px-3.5 py-2.5 text-xs font-bold">${isEn ? 'Defaults' : '恢复默认'}</button>
         </div>
-      </div>
-    `;
-
-    rootList.insertBefore(details, rootList.firstChild);
+      </div>`;
   }
 
   /* ===== 4. Dynamic Kid HUD Equivalent Value + Bilingual Ledger Polish ===== */
@@ -551,7 +495,6 @@
       ensureRedeemAssets();
       const res = prevRenderShell.apply(this, args);
       try {
-        injectAdvancedSettingsPanel();
         localizeV40Ledger();
       } catch (e) {}
       return res;
@@ -629,16 +572,6 @@
       return;
     }
 
-    if (e.target.closest('#goto-advanced-rates-btn')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
-      state.parentTab = 'settings';
-      if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-      window.renderShell();
-      return;
-    }
-
     if (e.target.closest('#save-advanced-assets-btn')) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -659,8 +592,7 @@
       state.profile.redeemAssets = updated;
       saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
-      showToast(activeLang() === 'en' ? 'Exchange rates & assets saved to Firebase!' : '汇率与资产配置已保存并同步到 Firebase', 'gold');
-      window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
+      showToast(activeLang() === 'en' ? 'Saved' : '已保存', 'gold');
       window.renderShell();
       return;
     }
@@ -672,8 +604,7 @@
       state.profile.redeemAssets = state.redeemAssets;
       saveState(true, false, 'config');
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-      showToast(activeLang() === 'en' ? 'Reset to default assets & rates' : '已恢复默认汇率与资产设置', 'info');
-      window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
+      showToast(activeLang() === 'en' ? 'Back to the defaults' : '已恢复默认', 'info');
       window.renderShell();
       return;
     }

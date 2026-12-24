@@ -2,6 +2,14 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v62 (2026-12-24)
+- **Simpler parent app.** Every tab opens on what is used daily; the rest is one tap away on a sub page. Tasks: Tasks, Prices, Farm, Tools. Redeem: Redeem, History, Rates. Settings is a short list. Far less text.
+- Hold a task to delete it, or use Delete in the editor. Deleted built-in tasks stay gone. Coins and records already earned stay.
+- The task editor also sets how often a task can be claimed (once a day for new tasks) and whether it is important.
+- **Kid app in pictures.** Quests are picture tiles, Check-in is "What did you do today?", the log became a sticker album, and wording is for children.
+- Movement: pages slide in, tiles pop, finished tasks fly off in a letter, four different parties when a chest is opened, and the next chest opens by itself. All of it respects "reduce motion".
+- **Evening check-in.** From 20:30 the kid app asks whether something still needs claiming, up to three times an evening, until an adult has approved three or more of today's claims in one go.
+
 ## v61 (2026-12-24)
 - The task editor offers a list of icons to pick from, grouped by category, with a field for any other emoji.
 - New deadlines: Monday to Friday 21:30, and 21:00 on any day of the week.

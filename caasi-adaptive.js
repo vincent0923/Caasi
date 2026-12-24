@@ -755,15 +755,7 @@
       try {
         if (!container) return r;
         const lang = typeof activeLang === 'function' ? activeLang() : 'zh';
-        const wrapper = container.firstElementChild;
-        if (wrapper && !document.getElementById('caasi-adaptive-card')) {
-          const temp = document.createElement('div');
-          temp.innerHTML = renderAdaptiveEngineCard(lang).trim();
-          const cardEl = temp.firstElementChild;
-          if (cardEl && wrapper.children.length >= 1) {
-            wrapper.children[0].insertAdjacentElement('afterend', cardEl);
-          }
-        }
+        if (parentSub('tasks') === 'prices') container.firstElementChild.insertAdjacentHTML('beforeend', renderAdaptiveEngineCard(lang));
         {
           container.querySelectorAll('[data-edit-task]').forEach(editBtn => {
             const tid = editBtn.getAttribute('data-edit-task');
@@ -771,7 +763,7 @@
             if (!q) return;
             const ad = getAdaptiveTaskInfo(q);
             if (!ad.active || ad.delta === 0) return;
-            const row = editBtn.closest('.p-3, .rounded-2xl');
+            const row = editBtn.closest('div.p-3');
             const ptsEl = row && row.querySelector('.font-semibold.tabular-nums');
             if (ptsEl && !row.querySelector('.caasi-parent-ad-badge')) {
               const isUp = ad.delta > 0;

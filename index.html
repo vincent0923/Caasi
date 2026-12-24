@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=61">
-  <link rel="stylesheet" href="./vendor.css?v=61">
+  <link rel="stylesheet" href="./styles.css?v=62">
+  <link rel="stylesheet" href="./vendor.css?v=62">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-192.png">
 </head>
@@ -122,7 +122,7 @@
             <span id="hud-points" class="text-lg sm:text-xl font-bold tabular-nums">0</span>
           </button>
 
-          <div class="px-3.5 py-2.5" style="background:var(--surface);">
+          <div id="weekly-panel" class="px-3.5 py-2.5" style="background:var(--surface);">
             <div class="flex items-center justify-between gap-2 mb-1.5 text-xs font-bold whitespace-nowrap">
               <span id="weekly-chest-title" class="flex items-center gap-1">⚡ <span id="weekly-pts-label" class="tabular-nums">600 / 2,400</span></span>
               <span id="weekly-countdown" class="text-xs font-semibold text-muted"></span>
@@ -231,7 +231,9 @@
         <div id="submit-subitems-list" class="grid grid-cols-2 gap-2"></div>
       </div>
 
-      <div id="submit-photos-wrap" class="mb-4">
+      <details id="submit-more" class="mb-4">
+      <summary id="submit-more-label" class="cursor-pointer py-2 text-sm font-bold text-muted"></summary>
+      <div id="submit-photos-wrap" class="mb-4 mt-2">
         <div class="flex items-center justify-between mb-2">
           <p id="submit-photos-label" class="text-xs font-bold text-muted">Before / After Photos</p>
           <span id="submit-photo-policy-badge" class="text-xs font-bold px-2 py-0.5 rounded-full surface-alt border">Optional</span>
@@ -248,10 +250,11 @@
         </div>
       </div>
 
-      <div class="mb-4">
+      <div>
         <label id="submit-note-label" for="submit-child-note" class="block text-xs font-bold text-muted mb-1">Note for Mum & Dad (Optional)</label>
         <input id="submit-child-note" type="text" class="theme-input w-full px-3.5 py-2.5 text-sm font-bold">
       </div>
+      </details>
 
       <div class="flex items-center justify-between gap-3 pt-2">
         <div class="text-xs font-semibold text-muted">
@@ -259,7 +262,7 @@
           <span id="submit-parent-hint" class="text-xs">Needs Mum or Dad's stamp</span>
         </div>
         <button id="confirm-submit-btn" type="button" class="btn-3d btn-green px-5 py-3 font-bold text-sm flex items-center gap-1.5">
-          <i data-lucide="send" class="w-4 h-4"></i> <span id="confirm-submit-text">Send to Parents</span>
+          ✅ <span id="confirm-submit-text">I did it!</span>
         </button>
       </div>
     </div>
@@ -281,7 +284,7 @@
         <span id="loot-reward-label" class="text-xs font-bold text-muted">Reward Earned</span>
         <div class="flex items-baseline gap-1 mt-0.5">
           <span class="text-4xl font-bold" style="color:var(--accent-gold-dark);" id="loot-pts-value">+400</span>
-          <span class="text-sm font-bold text-muted">PTS & XP</span>
+          <span class="text-sm font-bold text-muted">🪙</span>
         </div>
         <span id="loot-adj-text" class="text-xs font-semibold mt-0.5" style="color:var(--accent-3);"></span>
       </div>
@@ -427,16 +430,22 @@
               <option value="required">Required</option>
             </select>
           </div>
-          <div class="col-span-2">
+          <div>
+            <label for="edit-task-cap" class="block text-xs font-bold text-muted mb-1">次数 / How often</label>
+            <select id="edit-task-cap" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold"></select>
+          </div>
+          <div>
             <label for="edit-task-dl" class="block text-xs font-bold text-muted mb-1">截止 / Deadline</label>
             <select id="edit-task-dl" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
             </select>
           </div>
         </div>
+        <label class="flex items-center gap-2.5 py-1 text-sm font-bold"><input id="edit-task-critical" type="checkbox" class="w-5 h-5 accent-blue-600"> ⚠️ 重点任务 / Important</label>
         <div class="pt-2 flex gap-2">
           <button type="button" data-close-dialog="task-editor-dialog" class="btn-3d btn-white flex-1 py-2.5 font-bold text-xs">Cancel / 取消</button>
           <button type="submit" class="btn-3d btn-blue flex-1 py-2.5 font-bold text-sm">Save Quest / 存储</button>
         </div>
+        <button type="button" id="edit-task-delete" class="hidden w-full pt-2 text-xs font-bold" style="color:#DC2626;">🗑️ 删除任务 / Delete</button>
       </form>
     </div>
   </dialog>
@@ -491,18 +500,19 @@
     </div>
   </dialog>
 
-  <script src="./caasi-vendor.js?v=61"></script>
-  <script src="./caasi-assets.js?v=61"></script>
-  <script src="./caasi-data.js?v=61"></script>
-  <script src="./caasi-sound.js?v=61"></script>
-  <script src="./caasi-themes.js?v=61"></script>
-  <script src="./caasi-core.js?v=61"></script>
-  <script src="./caasi-ui.js?v=61"></script>
-  <script src="./caasi-edition.js?v=61"></script>
-  <script src="./caasi-redeem.js?v=61"></script>
-  <script src="./caasi-adaptive.js?v=61"></script>
-  <script src="./caasi-keeper.js?v=61"></script>
-  <script src="./caasi-weather.js?v=61"></script>
+  <script src="./caasi-vendor.js?v=62"></script>
+  <script src="./caasi-assets.js?v=62"></script>
+  <script src="./caasi-data.js?v=62"></script>
+  <script src="./caasi-sound.js?v=62"></script>
+  <script src="./caasi-themes.js?v=62"></script>
+  <script src="./caasi-core.js?v=62"></script>
+  <script src="./caasi-ui.js?v=62"></script>
+  <script src="./caasi-edition.js?v=62"></script>
+  <script src="./caasi-redeem.js?v=62"></script>
+  <script src="./caasi-adaptive.js?v=62"></script>
+  <script src="./caasi-keeper.js?v=62"></script>
+  <script src="./caasi-weather.js?v=62"></script>
+  <script src="./caasi-kid.js?v=62"></script>
   <script>caasiBooted();</script>
 
 </body>

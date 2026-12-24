@@ -41,7 +41,8 @@ const pushes = [];
   async function open(page, url) {
     await page.goto('about:blank');
     await page.goto(base + url);
-    await page.waitForFunction(() => window.__caasiKeeperLoaded && THEMES.chad_poly);
+    await page.waitForFunction(() => window.__caasiKeeperLoaded && window.caasiEvening && THEMES.chad_poly);
+    await page.evaluate(() => { caasiEvening.paused = true; }); // the evening suite asks by hand
     await page.waitForTimeout(500);
   }
   const sky = { now: null, asked: [] }; // answer of the mock weather service
@@ -126,7 +127,7 @@ const pushes = [];
       const shown = document.getElementById('submit-base-pts').textContent;
       document.getElementById('confirm-submit-btn').click();
       return [shown, state.submissions[0].basePoints];
-    }), ['275 PTS', 275]);
+    }), ['275 coins', 275]);
     eq('check-in records the adaptive price', await kid.evaluate(() => {
       state.childTab = 'review'; renderShell();
       document.querySelector('[data-review-toggle="HLT-BRUSH-AM"]').click();
@@ -154,7 +155,7 @@ const pushes = [];
     await kid.evaluate(() => pullFromCloud(true, false));
     eq('approval from a slow clock reaches the kid', await kid.evaluate(() => state.submissions.find((x) => x.taskId === 'HLT-MILK').status), 'approved_unclaimed');
     eq('emoji notification is sent', pushes.some((p) => p.title === '🎁 Caasi Reward Ready' && p.topic === 'topic'), true);
-    eq('check-in sends a notification', pushes.some((p) => /Today's Review/.test(p.message)), true);
+    eq('check-in sends a notification', pushes.some((p) => /Check-in: 1 quest to look at/.test(p.message)), true);
 
     // Redeem and ledger
     await kid.evaluate(() => { state.profile.giftsClaimed = ['chad_poly']; openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click(); });
@@ -173,7 +174,7 @@ const pushes = [];
       return document.getElementById('view-container').innerText;
     });
     eq('kid balance after redeem', await kid.evaluate(() => state.profile.currentPoints), 175);
-    eq('ledger shows redeem amounts, old and new', [text.includes('-100 '), text.includes('-50 '), /undefined|NaN/.test(text)], [true, true, false]);
+    eq('ledger shows redeem amounts, old and new', [/-100\b/.test(text), /-50\b/.test(text), /undefined|NaN/.test(text)], [true, true, false]);
 
     // Polling: only version numbers travel while nothing changes, and a change is still picked up
     const asked = {};
@@ -204,7 +205,7 @@ const pushes = [];
     });
     await kid.evaluate(async () => {
       await pullFromCloud(true, true);
-      Object.assign(state, { childTab: 'quests', starFilter: 'all', domainFilter: 'all', zoneFilter: 'all' });
+      Object.assign(state, { childTab: 'quests', domainFilter: 'all', zoneFilter: 'all' });
       renderShell();
       openSubmitModal('WD'); document.getElementById('confirm-submit-btn').click();
       openSubmitModal('WD2'); // still filling it in when the time runs out
@@ -331,9 +332,9 @@ const pushes = [];
     const kid = await device('tools kid', '', 'TOOL');
     const cloud = () => dbGet(['starquest_families', 'TOOL']);
     const byId = (id) => cloud().tasks.find((t) => t.id === id);
-    const show = (tab) => dad.evaluate((t) => { state.parentTab = t; renderShell(); }, tab);
+    const show = (tab, page) => dad.evaluate(([t, p]) => openParentSub(t, p), [tab, page]);
     const preview = async (text) => {
-      if (!await dad.evaluate(() => document.getElementById('ai-task-dialog')?.open)) { await show('tasks'); await dad.locator('[data-tool-ai]').click(); }
+      if (!await dad.evaluate(() => document.getElementById('ai-task-dialog')?.open)) { await show('tasks', 'tools'); await dad.locator('[data-tool-ai]').click(); }
       await dad.fill('#ai-import-text', text);
       await dad.locator('#ai-preview-btn').click();
       return dad.evaluate(() => [document.querySelectorAll('#ai-import-errors li').length, document.querySelectorAll('[data-plan-item]').length, !document.getElementById('ai-apply-btn').classList.contains('hidden')]);
@@ -343,7 +344,7 @@ const pushes = [];
 
     // What the AI receives
     await dad.evaluate(() => { state.notifications.ntfyTopic = '918273'; navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
-    await show('tasks');
+    await show('tasks', 'tools');
     await dad.locator('[data-tool-ai]').click();
     await dad.locator('#ai-copy-btn').click();
     const prompt = await dad.evaluate(() => window.copied);
@@ -370,7 +371,7 @@ const pushes = [];
     await dad.evaluate(() => openTaskEditor(state.tasks.find((t) => t.titleEn === 'Read a book').id));
     eq('the editor keeps "no zone"', await dad.inputValue('#edit-task-zone'), '');
     await dad.evaluate(() => document.getElementById('task-editor-dialog').close());
-    await show('tasks');
+    await show('tasks', 'tools');
     await dad.locator('[data-tool-ai]').click();
     await dad.locator('#ai-copy-btn').click();
     const again = await dad.evaluate(() => window.copied);
@@ -406,9 +407,9 @@ const pushes = [];
     eq('import adds, edits and turns off tasks in Firebase', [fed.basePoints, fed.zone, fed.cap, fed.desc, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('DDL-HW').rarity], [50, 'garden', { period: 'day', max: 1 }, '早上 ＜8 点', 75, 2, false, 'epic']);
     eq("import keeps the other parent's newer price", byId('RAR-02').basePoints, 275);
     eq('imported tasks are shown on top and can be edited', await dad.evaluate((id) => {
-      const first = document.querySelector('#view-container details');
-      first.querySelector(`[data-edit-task="${id}"]`).click();
-      const got = [first.querySelectorAll('[data-edit-task]').length, document.getElementById('edit-task-title').value, document.getElementById('edit-task-zone').value];
+      const rows = [...document.querySelectorAll('#view-container [data-edit-task]')];
+      rows.find((r) => r.dataset.editTask === id).click();
+      const got = [rows.slice(0, 5).filter((r) => r.textContent.includes('🆕')).length,  document.getElementById('edit-task-title').value, document.getElementById('edit-task-zone').value];
       document.getElementById('edit-task-icon').value = '🐕';
       document.getElementById('edit-task-desc').value = '加水';
       document.getElementById('edit-task-points').value = 100;
@@ -421,25 +422,24 @@ const pushes = [];
     eq('kid sees the imported task', await kid.evaluate(() => { state.childTab = 'quests'; renderShell(); return document.getElementById('view-container').innerText.includes('Feed the dog'); }), true);
     eq('importing the same reply again changes only what differs', await preview(json(dog)), [0, 1, true]);
     await dad.evaluate(() => document.getElementById('ai-task-dialog').close());
-    await show('tasks');
+    await show('tasks', 'tools');
     if (process.env.SHOT_DIR) { await shot(dad, 'tasks'); }
     await dad.locator('[data-tool-undo]').click();
     await dad.waitForFunction(() => !document.querySelector('[data-tool-undo]'));
     await settle(dad);
     eq('undo removes new tasks and restores old values', [byId(fed.id) === undefined, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('RAR-02').basePoints], [true, 50, 1, true, 275]);
 
-    // Rates from the Tasks tab
-    await dad.locator('[data-tool-rates]').click();
+    await show('redeem', 'rates');
     await dad.fill('[data-slot-rate="1"]', '80');
     await dad.locator('#save-advanced-assets-btn').click();
     await settle(dad);
-    eq('exchange rate can be edited from the Tasks tab', cloud().redeemAssets[1].coinsPerUnit, 80);
+    eq('exchange rate can be edited', cloud().redeemAssets[1].coinsPerUnit, 80);
 
     // Backup and restore
     const earn = (id, points) => kid.evaluate(async ([i, p]) => { state.profile.currentPoints += p; state.ledger.unshift({ id: i, type: 'earn', title: 'x', points: p, time: new Date().toISOString() }); saveState(true); }, [id, points]);
     await earn('L-before', 400);
     await settle(kid);
-    await show('settings');
+    await show('settings', 'backup');
     const [download] = await Promise.all([dad.waitForEvent('download'), dad.locator('[data-tool-backup]').click()]);
     const text = fs.readFileSync(await download.path(), 'utf8');
     const saved = JSON.parse(text);
@@ -466,7 +466,7 @@ const pushes = [];
     const kidCloud = dbGet(['starquest_families', 'TOOL_kids', 'kid_1']);
     eq('restore wins on every device', [byId('HLT-MILK').basePoints, kidCloud.profile.currentPoints, await kid.evaluate(() => state.profile.currentPoints), await dad.evaluate(() => state.profile.currentPoints), kidCloud.ledger.some((l) => l.id === 'L-after')], [100, 400, 400, 400, false]);
     const empty = await device('new firebase', 'parent.html', 'TOOL2');
-    await empty.evaluate(() => { state.parentTab = 'settings'; renderShell(); });
+    await empty.evaluate(() => openParentSub('settings', 'backup'));
     const [chooser] = await Promise.all([empty.waitForEvent('filechooser'), empty.locator('[data-tool-restore]').click()]);
     await chooser.setFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) });
     await empty.locator('#restore-confirm').click();
@@ -492,9 +492,9 @@ const pushes = [];
     }));
     eq('adjustments go the right way, stay in limits and skip new tasks', res, Array(3).fill([true, true, 0, false]));
 
-    await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
-    const card = () => dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); return document.getElementById('adaptive-status').innerText; });
-    if (process.env.SHOT_DIR) { await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-manual'); }
+    await dad.evaluate(() => { openParentSub('tasks', 'prices'); });
+    const card = () => dad.evaluate(() => { openParentSub('tasks', 'prices'); return document.getElementById('adaptive-status').innerText; });
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { openParentSub('tasks', 'prices'); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-manual'); }
     eq('Manual is the default: suggestions are counted, nothing changes', [await dad.evaluate(() => [getAdaptiveEngineConfig().auto, adaptiveAutoReview(), getAppliedAdaptiveRecord()]), /[1-9]\d* (条建议|suggestions)/.test(await card())], [[false, false, null], true]);
     await dad.locator('[data-open-adaptive-review]').click();
     const picks = dad.locator('[data-adaptive-pick]');
@@ -512,7 +512,7 @@ const pushes = [];
     eq('no automatic change on the day of an approval', await dad.evaluate(() => adaptiveAutoReview()), false);
     // Reviewing again compares with the prices in force, not with the base prices
     const review = async (strength) => {
-      await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
+      await dad.evaluate(() => { openParentSub('tasks', 'prices'); });
       await dad.locator('[data-open-adaptive-review]').click();
       if (strength) await dad.locator(`[data-review-strength="${strength}"]`).evaluate((b) => b.click());
       return dad.evaluate(() => [...document.querySelectorAll('[data-adaptive-pick]')].map((c) => [c.dataset.adaptivePick, c.checked]));
@@ -559,7 +559,7 @@ const pushes = [];
     await settle(mum);
     eq('an unrelated save does not switch Auto off', engine().auto, true);
     // Manual: prices stay, nothing moves by itself, a review by hand still works
-    if (process.env.SHOT_DIR) { await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-auto'); }
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { openParentSub('tasks', 'prices'); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-auto'); }
     await card();
     await dad.locator('[data-adaptive-auto="false"]').evaluate((b) => b.click());
     await settle(dad);
@@ -675,7 +675,8 @@ const pushes = [];
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => navigator.serviceWorker.controller).catch(() => {});
     await page.reload();
-    await page.waitForFunction(() => window.__caasiKeeperLoaded && THEMES.chad_poly);
+    await page.waitForFunction(() => window.__caasiKeeperLoaded && window.caasiEvening && THEMES.chad_poly);
+    await page.evaluate(() => { caasiEvening.paused = true; }); // the evening suite asks by hand
     await page.evaluate(() => { claimGift(THEMES.chad_poly); });
     await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).filter((k) => k.url.includes('chad_poly/form-')).length === 9);
     await page.waitForFunction(async () => (await (await caches.open('caasi-themes-v1')).keys()).some((k) => k.url.includes('chad_poly/scene3d.js')));
@@ -742,8 +743,7 @@ const pushes = [];
     await dad.evaluate(() => pullFromCloud(true, true));
     await settle(dad);
     eq('the parent app never charges', dbGet(['starquest_families', 'PARK_kids', 'kid_1']).profile.currentPoints, 250);
-    await dad.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
-    const press = async (sel) => { await dad.evaluate((x) => document.querySelector(x).click(), sel); await settle(dad); };
+    const press = async (sel) => { await dad.evaluate((x) => openParentSub('tasks', x.includes('critical') ? 'tools' : 'farm'), sel); await dad.evaluate((x) => document.querySelector(x).click(), sel); await settle(dad); };
     await press('[data-toggle-critical="M1"]'); await press('[data-keeper-fine="0"]'); await press('[data-keeper-cat="study"]'); await press('[data-keeper-cat="housekeeping"]');
     const saved = dbGet(['starquest_families', 'PARK']);
     eq('parent choices reach the cloud and start fresh', [saved.tasks.find((t) => t.id === 'M1').critical, saved.keeper.fine, (saved.keeper.cats || []).length, Date.now() - saved.keeper.since < 60000], [true, 0, 0, true]);
@@ -842,7 +842,7 @@ const pushes = [];
     await until(mum, () => caasiSky.data.weather);
     await kid.evaluate(() => caasiSky.refresh());
     eq('the other parent and the kid just use it', [[...new Set(sky.asked.map((a) => a[0]).filter((n) => n.startsWith('sky')))], await mum.evaluate(() => caasiSky.data.place.lat), await kid.evaluate(() => { const c = caasiSky.current(); return [caasiSky.data.place.lat, c.rain > 0.4, c.cloud]; })], [['sky dad'], -33.9, [-33.9, true, 1]]);
-    await mum.evaluate(() => { state.parentTab = 'tasks'; renderShell(); });
+    await mum.evaluate(() => { openParentSub('tasks', 'farm'); });
     eq('the parent card shows it', await mum.evaluate(() => /18°C/.test(document.getElementById('sky-card').textContent)), true);
     sky.now = { temperature_2m: 20, precipitation: 0, weather_code: 0, cloud_cover: 5, wind_speed_10m: 5 };
     eq('parents away: the kid device looks it up for the shared place and changes nothing in the cloud', await kid.evaluate(async () => { const old = JSON.parse(localStorage.getItem('caasi_sky_v1')); return old.weather.at > 0; }) && await (async () => {
@@ -893,7 +893,99 @@ const pushes = [];
   }
 
   // SUITES=chad,keeper runs only those, so several processes can share the work
-  const suites = { sync: syncTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  async function eveningTests() {
+    const at = (t) => new Date(`2026-12-16T${t}+11:00`);
+    const task = (id, more = {}) => ({ id, icon: '🧹', title: id, titleEn: id, domain: 'housekeeping', rarity: 'common', stars: 1, zone: '', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 }, addedAt: 0, ...more });
+    dbSet(['starquest_families', 'NIGHT'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 1, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [...['E1', 'E2', 'E3', 'E4'].map((id) => task(id)), task('PHOTO', { photoPolicy: 'required' }), task('WEEK', { cap: { period: 'week', max: 1 } })] });
+    const kid = await device('evening kid', '', 'NIGHT', at('20:20:00'));
+    const dad = await device('evening dad', 'parent.html', 'NIGHT', at('20:20:00'));
+    await kid.evaluate(async () => { await pullFromCloud(true, true); state.tasks = state.tasks.filter((t) => /^(E\d|PHOTO|WEEK)$/.test(t.id)); state.profile.giftsClaimed = ['chad_poly', 'chad']; document.querySelectorAll('dialog[open]').forEach((d) => d.close()); await saveState(true); });
+    const check = (t) => kid.clock.setFixedTime(at(t)).then(() => kid.evaluate(() => { const r = caasiEvening.check(); return [r, Boolean(document.getElementById('evening-dialog')?.open)]; }));
+    const close = () => kid.evaluate(() => document.getElementById('evening-dialog').close());
+    eq('no reminder before 20:30', await check('20:29:00'), [false, false]);
+    await kid.evaluate(() => openSubmitModal('E1'));
+    eq('never over an open window', await check('20:31:00'), [false, false]);
+    await kid.evaluate(() => document.getElementById('submit-dialog').close());
+    eq('it asks from 20:30', await check('20:31:00'), [true, true]);
+    eq('it shows what can still be claimed today', await kid.evaluate(() => [...document.querySelectorAll('#evening-dialog .kid-pick .kid-name')].map((x) => x.textContent).filter((x) => /^(E|PHOTO|WEEK)/.test(x))), ['E1', 'E2', 'E3', 'E4', 'PHOTO']);
+    eq('a task that needs a photo is not ticked', await kid.locator('#evening-dialog [data-open-submit="PHOTO"]').count(), 1);
+    await close();
+    eq('not again within ten minutes', await check('20:36:00'), [false, false]);
+    eq('a second time later', await check('20:45:00'), [true, true]);
+    for (const id of ['E1', 'E2', 'E3']) await kid.locator(`#evening-dialog [data-review-toggle="${id}"]`).click();
+    await kid.locator('#evening-dialog [data-submit-today-review]').click();
+    await kid.waitForSelector('#evening-dialog .kid-handover');
+    eq('ticked tasks are sent and the kid is told to show a parent', await kid.evaluate(() => [state.submissions.map((s) => `${s.taskId}/${s.status}/${s.finalPoints}`).sort(), document.querySelectorAll('#evening-dialog .kid-sticker').length]), [['E1/pending/100', 'E2/pending/100', 'E3/pending/100'], 3]);
+    await kid.locator('[data-evening="close"]').click();
+    await settle(kid);
+
+    // Two approvals are not a check-in, three in one go are
+    await dad.clock.setFixedTime(at('20:47:00'));
+    await dad.evaluate(async () => { await pullFromCloud(true, true); openParentSub('approvals', 'todo'); });
+    for (let i = 0; i < 2; i++) { await dad.evaluate(() => document.querySelector('[data-quick-approve-sub]').click()); await settle(dad); }
+    await kid.evaluate(() => pullFromCloud(true, true));
+    eq('two approvals do not count', await kid.evaluate(() => [state.submissions.filter((s) => s.status === 'approved_unclaimed').length, caasiEvening.done()]), [2, false]);
+    await dad.evaluate(() => document.querySelector('[data-quick-approve-sub]').click());
+    await settle(dad);
+    await kid.evaluate(async () => { await pullFromCloud(true, true); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); });
+    eq('after three the reminder stays away', [await kid.evaluate(() => caasiEvening.done()), await check('21:10:00')], [true, [false, false]]);
+    // Next evening, nothing approved: three times and no more
+    const next = [];
+    for (const t of ['20:31', '20:45', '21:00', '21:15']) { await kid.clock.setFixedTime(new Date(at(`${t}:00`).getTime() + DAY)); next.push(await kid.evaluate(() => { const r = caasiEvening.check(); document.getElementById('evening-dialog').close(); return r; })); }
+    eq('three times in an evening at most', next, [true, true, true, false]);
+
+    // The other kid pages
+    eq('one chest after the other', await kid.evaluate(async () => {
+      openNextLootModal(); document.getElementById('claim-loot-confirm-btn').click();
+      await new Promise((r) => setTimeout(r, 2600));
+      const open = document.getElementById('loot-dialog').open;
+      document.getElementById('claim-loot-confirm-btn').click();
+      return [open, state.profile.currentPoints];
+    }), [true, 200]);
+    eq('every win is a sticker with its own card', await kid.evaluate(() => {
+      document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+      state.childTab = 'history'; window.__childHistoryTab = 'tasks'; renderShell();
+      const n = document.querySelectorAll('#view-container [data-sticker]').length;
+      document.querySelector('#view-container .kid-sticker:not(.gift)').click();
+      return [n, document.getElementById('sticker-dialog').open, /\+100/.test(document.getElementById('sticker-dialog').textContent)];
+    }), [3, true, true]);
+
+    // Parent pages: nothing got lost behind a sub page
+    const has = (tab, page, sel) => dad.evaluate(([t, p, s]) => { openParentSub(t, p); return s.filter((x) => !document.querySelector(`#view-container ${x}`)); }, [tab, page, sel]);
+    eq('every parent tool is on its page', [
+      await has('tasks', 'list', ['#add-new-task-btn', '[data-toggle-task]', '[data-task-zone]']), await has('tasks', 'prices', ['#caasi-adaptive-card']), await has('tasks', 'farm', ['#keeper-card', '#sky-card']),
+      await has('tasks', 'tools', ['[data-tool-ai]', '#open-zone-manager-btn', '#sync-tasks-firebase-btn', '[data-toggle-critical]', '[data-set-cap-task]']), await has('approvals', 'log', ['[data-parent-history-filter]']),
+      await has('adhoc', 'weekly', []), await has('redeem', 'rates', ['#save-advanced-assets-btn']), await has('settings', 'cloud', ['#cloud-family-code', '#cloud-db-url']), await has('settings', 'backup', ['[data-tool-backup]', '[data-tool-restore]'])
+    ].flat(), []);
+    eq('the editor sets how often and what is important', await dad.evaluate(() => {
+      openTaskEditor('E4');
+      const was = document.getElementById('edit-task-cap').value;
+      document.getElementById('edit-task-cap').value = 'days:1:3'; document.getElementById('edit-task-critical').checked = true;
+      document.getElementById('task-editor-form').requestSubmit();
+      const q = state.tasks.find((t) => t.id === 'E4');
+      return [was, q.cap, q.critical];
+    }), ['day:1', { period: 'days', intervalDays: 3, max: 1 }, true]);
+
+    // Hold a task to delete it; a built-in one must not come back
+    await dad.evaluate(() => { state.tasks.push({ ...state.tasks[0], id: 'HLT-MILK', title: 'milk', titleEn: 'milk' }); return saveState(true, false, 'config'); });
+    await dad.evaluate(() => openParentSub('tasks', 'list'));
+    const row = dad.locator('[data-task-row="HLT-MILK"] [data-edit-task]');
+    const asked = () => dad.evaluate(() => [Boolean(document.getElementById('delete-task-dialog')?.open), document.getElementById('task-editor-dialog').open]);
+    await row.hover(); await dad.mouse.down(); await dad.waitForTimeout(750); await dad.mouse.up(); await dad.waitForTimeout(100);
+    eq('holding a task asks first and does not open the editor', await asked(), [true, false]);
+    await dad.locator('#delete-task-confirm').click();
+    await settle(dad);
+    await open(dad, 'parent.html');
+    await kid.evaluate(() => pullFromCloud(true, true));
+    await open(kid, '');
+    const gone = (p) => p.evaluate(() => state.tasks.some((t) => t.id === 'HLT-MILK'));
+    eq('a deleted task stays gone everywhere, also after a restart', [await gone(dad), await gone(kid), dbGet(['starquest_families', 'NIGHT']).tasks.some((t) => t.id === 'HLT-MILK')], [false, false, false]);
+    await dad.evaluate(() => { openParentSub('tasks', 'list'); });
+    await dad.locator('[data-task-row="E3"] [data-edit-task]').click();
+    eq('a tap still opens the editor', await asked(), [false, true]);
+  }
+
+  const suites = { evening: eveningTests, sync: syncTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   await Promise.all((process.env.SUITES || Object.keys(suites).join()).split(',').map((n) => suites[n]()));
   await browser.close();
   server.close();

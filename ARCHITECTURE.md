@@ -22,25 +22,29 @@ Order matters: later files wrap or replace globals defined earlier.
 1. `caasi-assets.js`: loads 32 images (see section 6).
 2. `caasi-data.js`: `I18N`, an empty `THEMES`, `BASE_THEME` (offline fallback), `QUEST_ZONES`, `DEFAULT_TASKS`, `STORAGE_KEY`, `AudioEngine`, `Juice`.
    Then `caasi-themes.js`: fills `THEMES` from the last download, then from `themes/` on the site (section 7).
-3. `caasi-core.js`: `state`, persistence, cloud sync and merge, levels, `renderShell()`, kid views.
+3. `caasi-core.js`: `state`, persistence, cloud sync and merge, levels, `renderShell()`, the themes view.
 4. `caasi-ui.js`: original parent views, dialogs, global click handler, boot, pairing link.
 5. `caasi-edition.js`: edition rules, `APP_VER`, caps, extra preset tasks, auto-update, ledger translation.
 6. `caasi-redeem.js`: parent direct redeem, kid equivalent-value view, reward settings.
 7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
 8. `caasi-adaptive.js`: Adaptive Engine and its sync.
    Then `caasi-weather.js` (section 9, loaded after the keeper) and `caasi-keeper.js`: the keeper's mood, the moving stage scene, the daily coins and the parent card (section 8).
+   Then `caasi-kid.js`: quests, check-in and wins pages, celebrations and the evening reminder (section 13).
 9. `caasi-parent-tools.js` (parent only): AI task import/export and file backup/restore. Imported text is validated in `planImport()`; a new task field must be added there and in `toSimple()`/`applyFields()`. A new family-config field must be added to `BACKUP_FIELDS`.
 
 Where the live version of a function comes from:
 
 | Function | Defined in | Replaced or wrapped by |
 | --- | --- | --- |
-| `renderShell` | core | wrapped by edition, redeem, parent-oura |
+| `renderShell` | core | wrapped by edition, redeem, parent-oura, keeper, kid |
+| `renderChildQuests`, `renderChildTodayReview`, `renderChildHistory` | kid | – |
 | `renderChildShop` | redeem | – |
 | `renderParentApprovals`, `renderParentAdhocAndAward`, `renderParentSettings` | parent-oura | – |
-| `renderParentTasks` | parent-oura | wrapped by adaptive |
+| `renderParentTasks` | parent-oura | wrapped by adaptive, keeper, weather, parent-tools (each fills its own sub page) |
 | `renderParentRedemptions` | redeem | – |
 | `pushToCloud`, `pullFromCloud`, `getLiveTaskPoints` | core | wrapped by adaptive |
+
+Parent tabs have sub pages: `SUBS` in parent-oura, `parentSub(tab)` tells which one is open, `openParentSub(tab, page)` opens one. The daily page comes first; new settings belong on a later one. Settings is a list of pages (`SETTINGS`).
 
 `renderMainView()` finds the view of a tab in the `VIEWS` table (core) by name, so a later file only has to define the global.
 
@@ -50,7 +54,7 @@ Where the live version of a function comes from:
 
 One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
-- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`.
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
 - **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `bedtimeStreak` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. Manual resets set `weekResetAt` or `streakResetAt`.
@@ -162,3 +166,11 @@ Both pages start with `<html class="booting">`, a cover styled in the page head.
 ## 12. Notifications
 
 Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Settings are per device; the pairing link carries the shared ntfy topic.
+
+## 13. Kid pages and the evening reminder
+
+`caasi-kid.js` shows tasks as picture tiles. `questStatus(q)` answers `open`, `wait`, `done` or `late`. Tasks that need a photo or a choice (`needsForm`) open the form; all others can be ticked in Check-in and sent together by `sendPicked()`.
+
+`Juice.sendOff(icons)` and `Juice.celebrate(icon, title)` draw above everything without catching taps. All movement stops with `prefers-reduced-motion`.
+
+The reminder (`caasiEvening`) runs on kid devices from 20:30 local time: at most three times an evening, ten minutes apart, never over another dialog or while typing, and only if something can still be claimed or waits for approval. It stops for the day once an adult approved three or more of today's claims within ten minutes. The count is in `caasi_evening_v1` on the device and is not synced.

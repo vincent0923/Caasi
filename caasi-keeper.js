@@ -218,7 +218,7 @@
     AudioEngine.tap();
     dlg.close();
     if (!id) return;
-    Object.assign(state, { childTab: 'quests', starFilter: 'all', domainFilter: 'all', zoneFilter: 'all', openFilterMenu: null });
+    Object.assign(state, { childTab: 'quests', domainFilter: 'all', zoneFilter: 'all', openFilterMenu: null });
     renderShell();
     const card = document.querySelector(`#view-container [data-open-submit="${CSS.escape(id)}"]`);
     if (!card) return;
@@ -269,9 +269,9 @@
         <h3 class="text-sm sm:text-base font-semibold">🧑‍🌾 ${L('重点任务', 'Important tasks')}</h3>
         <span class="text-xs font-semibold px-2 py-1 rounded-full surface-alt border">${face}${c.paused ? '' : ` · ${Math.round(k.mood)}%`}</span>
       </div>
-      <p class="text-xs text-muted">${L(`重点任务做得少，农场主会慢慢变成厨师去追 Chad，约 ${DAYS_TO_CATCH} 天没跟上就会抓住它。`, `When these are neglected, the farmer slowly turns into a cook who chases Chad and catches him after about ${DAYS_TO_CATCH} days.`)}</p>
+      <p class="text-xs text-muted">${L(`少做重点任务，农场主会慢慢变成厨师，约 ${DAYS_TO_CATCH} 天后抓住 Chad。`, `Skip these and the farmer slowly turns into a cook who catches Chad after about ${DAYS_TO_CATCH} days.`)}</p>
       <div class="flex flex-wrap gap-1.5">${QUEST_DOMAINS.map((d) => seg('cat', d.id, `${d.icon} ${L(d.labelZh, d.labelEn)}`, c.cats.includes(d.id))).join('')}</div>
-      <p class="text-xs text-muted">${L(`另外，点任务旁的 ⚠️ 可以单独标成重点，分量加倍。已标 ${marked} 个。`, `Tap ⚠️ on a task to mark it on its own; it counts double. ${marked} marked.`)}</p>
+      <p class="text-xs text-muted">${L(`在「工具」里点任务旁的 ⚠️，可以单独标成重点。已标 ${marked} 个。`, `Tap ⚠️ next to a task under Tools to mark it on its own. ${marked} marked.`)}</p>
       <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-semibold">${L('要求', 'Pace')}</span>${[['easy', L('轻松', 'Easy')], ['normal', L('普通', 'Normal')], ['hard', L('严格', 'Hard')]].map(([v, l]) => seg('pace', v, l, c.pace === v)).join('')}
         <span class="text-muted">${c.paused ? '' : L(`每天约 ${k.target.toFixed(1)}★，今天 ${k.today}★`, `about ${k.target.toFixed(1)}★ a day, ${k.today}★ today`)}</span></div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-semibold">${L('抓住后每天扣', 'Daily cost once caught')}</span>${[0, 50, 100].map((v) => seg('fine', v, v ? `${v} C` : L('不扣', 'None'), Number(c.fine) === v)).join('')}
@@ -283,9 +283,8 @@
     window.renderParentTasks = function (container) {
       baseTasks.apply(this, arguments);
       if (window.CAASI_APP_EDITION !== 'parent') return;
-      const head = container.querySelector('.pop-card');
-      if (head) head.insertAdjacentHTML('afterend', parentCard());
-      container.querySelectorAll('[data-toggle-task]').forEach((b) => {
+      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard());
+      if (parentSub('tasks') === 'tools') container.querySelectorAll('[data-toggle-task]').forEach((b) => {
         const q = state.tasks.find((x) => x.id === b.dataset.toggleTask);
         const label = L('标成重点', 'Mark as important');
         if (q) b.insertAdjacentHTML('beforebegin', `<button type="button" data-toggle-critical="${b.dataset.toggleTask}" title="${label}" aria-label="${label}" aria-pressed="${q.critical === true}" class="btn-3d ${q.critical ? 'btn-gold' : 'btn-white'} w-8 h-8 text-xs flex items-center justify-center" ${q.critical ? '' : 'style="opacity:.55"'}>⚠️</button>`);

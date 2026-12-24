@@ -32,6 +32,7 @@ function getDefaultState() {
     kidData: {},
     zones: null,
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
+    deletedTaskIds: [], // built-in tasks a parent deleted; without this list they would be added again
     categoriesVersion: 0, // 1 once the tasks use the v58 categories
     keeper: null, // which tasks are important: { cats, pace, fine, paused, since }, see caasi-keeper.js
     redeemAssets: null,
@@ -62,7 +63,7 @@ function loadState() {
         : Object.assign({ stars: getTaskStars(t), zone: t.zone || 'kid_room' }, t));
       // Auto-add newly introduced preset tasks (e.g. Milk, WuKong HW, Garden) if not present
       const existingIds = new Set(merged.tasks.map(x => x.id));
-      DEFAULT_TASKS.forEach(d => { if (!existingIds.has(d.id)) merged.tasks.push(JSON.parse(JSON.stringify(d))); });
+      DEFAULT_TASKS.forEach(d => { if (!existingIds.has(d.id) && !(merged.deletedTaskIds || []).includes(d.id)) merged.tasks.push(JSON.parse(JSON.stringify(d))); });
     }
     return merged;
   } catch (e) { return getDefaultState(); }
@@ -495,6 +496,7 @@ async function pushToCloud(silent = true, pushAllKids = false, scope = 'auto') {
         tasks: state.tasks,
         zoneTasksVersion: state.zoneTasksVersion || 0,
         categoriesVersion: state.categoriesVersion || 0,
+        deletedTaskIds: state.deletedTaskIds || [],
         keeper: state.keeper || null,
         zones: state.zones || (state.profile && state.profile.zones) || null,
         redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
@@ -612,6 +614,7 @@ async function pullFromCloud(silent = true, force = false) {
         if (remote.tasks) state.tasks = remote.tasks;
         state.zoneTasksVersion = Number(remote.zoneTasksVersion) || 0;
         state.categoriesVersion = Number(remote.categoriesVersion) || 0;
+        state.deletedTaskIds = Object.values(remote.deletedTaskIds || []);
         if (!state.categoriesVersion) state.tasks.forEach(upgradeTaskDomain);
         state.keeper = remote.keeper || null;
         if (Array.isArray(remote.zones) && remote.zones.length) state.zones = remote.zones;
@@ -1110,7 +1113,7 @@ function renderShell() {
   const pendingCount = state.submissions.filter(s => s.status === 'pending').length + state.redemptions.filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill').length;
   const unclaimed = state.submissions.filter(s => s.status === 'approved_unclaimed');
   const isParent = state.mode === 'parent';
-  const curTabKey = `${state.mode}:${isParent ? state.parentTab : state.childTab}`;
+  const curTabKey = `${state.mode}:${isParent ? `${state.parentTab}/${window.parentSub ? parentSub(state.parentTab) : ''}` : state.childTab}`;
   const sameView = (window.__lastRenderTabKey === curTabKey);
   window.__lastRenderTabKey = curTabKey;
   const prevScrollY = sameView ? (window.scrollY || document.documentElement.scrollTop || 0) : 0;
@@ -1161,7 +1164,8 @@ function renderShell() {
       lastRenderedPoints = state.profile.currentPoints;
     } else ptsEl.textContent = state.profile.currentPoints.toLocaleString();
 
-    document.getElementById('weekly-countdown').textContent = `${lang === 'en' ? 'Resets Mon · ' : '周一 0 点重置 · '}${getCountdownText('weekly_reset')}`;
+    document.getElementById('weekly-panel').classList.toggle('hidden', state.childTab !== 'quests');
+    document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''} left` : `还有 ${d} 天`))(7 - (new Date().getDay() + 6) % 7)}`;
     document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
     document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
     document.getElementById('silver-chest-label').textContent = '🥈 1,500';
@@ -1195,10 +1199,10 @@ function renderShell() {
   }
   const childTabs = [
     { id: 'quests', label: lang === 'en' ? 'Quests' : '任务', emoji: '📋', icon: 'clipboard-list' },
-    { id: 'review', label: lang === 'en' ? 'Check-in' : '打卡', emoji: '✅', icon: 'check-circle-2' },
-    { id: 'themes', label: lang === 'en' ? 'Themes' : '皮肤', emoji: '🎨', icon: 'palette' },
-    { id: 'shop', label: lang === 'en' ? 'Shop' : '营地', emoji: '🛍️', icon: 'shopping-bag' },
-    { id: 'history', label: lang === 'en' ? 'Log' : '战绩', emoji: '🏆', icon: 'trophy' }
+    { id: 'review', label: lang === 'en' ? 'Today' : '今天', emoji: '🙋', icon: 'check-circle-2' },
+    { id: 'themes', label: lang === 'en' ? 'Looks' : '换装', emoji: '🎨', icon: 'palette' },
+    { id: 'shop', label: lang === 'en' ? 'Prizes' : '换奖', emoji: '🎁', icon: 'shopping-bag' },
+    { id: 'history', label: lang === 'en' ? 'My wins' : '成就', emoji: '🏆', icon: 'trophy' }
   ];
   const parentTabs = [
     { id: 'approvals', label: t.tabsParent.approvals, icon: 'check-square', badge: state.submissions.filter(s => s.status === 'pending').length },
@@ -1232,6 +1236,10 @@ function renderShell() {
   }).join('');
 
   renderMainView();
+  if (isParent && !sameView) {
+    const view = document.getElementById('view-container');
+    view.classList.remove('page-in', 'page-fade'); void view.offsetWidth; view.classList.add('page-fade');
+  }
   drawIcons();
   if (sameView && prevScrollY > 0) {
     window.scrollTo(0, prevScrollY);
@@ -1259,75 +1267,7 @@ function boostPill(q) {
   return `<span class="caasi-adaptive-boost-pill text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15" style="color:#059669;">🔥 +${info.delta}</span>`;
 }
 
-function renderChildTodayReview(container) {
-  const lang = activeLang();
-  const sel = window.__todayReviewSelected || (window.__todayReviewSelected = new Set());
-  const todayStr = new Date().toDateString();
-  const dailyTasks = (state.tasks || []).filter(q => {
-    if (!q || !q.enabled) return false;
-    const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
-    return cap.period === 'day' || cap.period === 'none';
-  });
-
-  const rowsHtml = dailyTasks.map(q => {
-    const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
-    const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { used: 0, reached: false };
-    const pendingToday = (state.submissions || []).filter(s => s.taskId === q.id && s.status === 'pending' && new Date(s.createdAt).toDateString() === todayStr).length;
-    const isLate = isPastDeadline(q);
-    const locked = isLate || (cap.period === 'day' && usage.reached);
-    if (locked && sel.has(q.id)) sel.delete(q.id);
-    const checked = !locked && sel.has(q.id);
-    return `
-      <button type="button" ${locked ? 'disabled' : `data-review-toggle="${q.id}"`} class="w-full text-left p-3 rounded-2xl border-2 flex items-center justify-between gap-3 transition-all ${locked ? 'opacity-55 cursor-not-allowed surface-alt' : (checked ? 'border-[#1CB0F6] bg-[#1CB0F6]/10' : 'surface-alt border-[var(--border)]')}">
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center text-xs font-bold shrink-0 ${locked ? 'border-[var(--border)] text-muted' : (checked ? 'bg-[#1CB0F6] border-[#1CB0F6] text-white' : 'border-[var(--border)] bg-[var(--surface)]')}">${locked ? (isLate && !usage.reached ? '' : '✓') : (checked ? '✓' : '')}</span>
-          <span class="text-xl shrink-0">${q.icon || '⭐'}</span>
-          <div class="min-w-0 flex-1">
-            <div class="text-sm font-bold truncate">${taskTitle(q)}</div>
-            <div class="text-xs font-bold text-muted flex items-center gap-2">
-              <span>${getLiveTaskPoints(q)} ${cCoinImg('w-3.5 h-3.5')}${getRepeatInfo(q).mult < 1 ? ` 🔁 ${Math.round(getRepeatInfo(q).mult * 100)}%` : ''}</span>
-              ${boostPill(q)}
-              ${pendingToday > 0 ? `<span class="text-[#FF9600]">⏳ ${lang === 'en' ? `${pendingToday} pending` : `待审批 ×${pendingToday}`}</span>` : ''}
-            </div>
-          </div>
-        </div>
-        ${locked ? `<span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[var(--surface)] border text-muted shrink-0">${pendingToday > 0 ? (lang === 'en' ? 'Pending' : '待审批') : isLate && !usage.reached ? (lang === 'en' ? 'Closed' : '已截止') : (lang === 'en' ? 'Done' : '今日已达上限')}</span>` : ''}
-      </button>
-    `;
-  }).join('');
-
-  const selectedTasks = dailyTasks.filter(q => sel.has(q.id));
-  const totalPts = selectedTasks.reduce((sum, q) => sum + (Number(getLiveTaskPoints(q)) || 0), 0);
-
-  container.innerHTML = `
-    ${renderChildUnboundNotice()}
-    <div class="pop-card p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-bold flex items-center gap-2">📝 ${lang === 'en' ? "Today's Review" : '今日回顾'}</h2>
-          <p class="text-xs font-bold text-muted mt-0.5">${lang === 'en' ? 'Pick all daily quests you finished today and send together.' : '勾选今天完成的日常任务，一起发给家长审批'}</p>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-review-select-all class="btn-3d btn-white px-2.5 py-1.5 text-xs font-bold">${lang === 'en' ? 'All' : '全选'}</button>
-          <button type="button" data-review-clear class="btn-3d btn-white px-2.5 py-1.5 text-xs font-bold">${lang === 'en' ? 'Clear' : '清空'}</button>
-        </div>
-      </div>
-      <div class="space-y-2">
-        ${dailyTasks.length ? rowsHtml : `<div class="text-center py-8 text-xs font-bold text-muted">${lang === 'en' ? 'No daily quests yet' : '暂无日常任务'}</div>`}
-      </div>
-      <div class="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-3">
-        <div class="text-xs font-bold text-muted">
-          ${lang === 'en' ? `${selectedTasks.length} selected · +${totalPts}` : `已选 ${selectedTasks.length} 项 · +${totalPts}`} ${cCoinImg('w-3.5 h-3.5')}
-        </div>
-        <button type="button" data-submit-today-review ${selectedTasks.length === 0 ? 'disabled' : ''} class="btn-3d btn-blue px-4 py-2.5 text-xs font-bold ${selectedTasks.length === 0 ? 'opacity-45 cursor-not-allowed' : ''}">
-          ${lang === 'en' ? `Send to Parent (${selectedTasks.length})` : `发送给家长 (${selectedTasks.length})`}
-        </button>
-      </div>
-    </div>
-  `;
-}
-
-// Views by tab. The shop comes from caasi-redeem.js and the parent views from caasi-parent-oura.js and caasi-redeem.js,
+// Views by tab. Quests, check-in and wins come from caasi-kid.js, the shop from caasi-redeem.js and the parent views from caasi-parent-oura.js and caasi-redeem.js,
 // so a view whose file is not loaded yet is skipped; that file renders again when it arrives.
 const VIEWS = {
   child: { quests: 'renderChildQuests', review: 'renderChildTodayReview', themes: 'renderChildThemes', shop: 'renderChildShop', other: 'renderChildHistory' },
@@ -1345,134 +1285,6 @@ function taskMatchesZone(q, zFilter) {
   if (q.zone === '') return false; // belongs to no zone
   if (Array.isArray(q.zones) && q.zones.includes(zFilter)) return true;
   return (q.zone || 'kid_room') === zFilter;
-}
-
-function renderChildQuests(container) {
-  const lang = activeLang();
-  const starF = state.starFilter || 'all';
-  const domF = state.domainFilter || 'all';
-  const zoneF = state.zoneFilter || 'all';
-  const openMenu = state.openFilterMenu || null;
-
-  const enabledTasks = state.tasks.filter(x => x.enabled);
-  const filtered = enabledTasks.filter(x => {
-    if (starF !== 'all' && String(getTaskStars(x)) !== String(starF)) return false;
-    if (domF !== 'all' && x.domain !== domF) return false;
-    if (!taskMatchesZone(x, zoneF)) return false;
-    return true;
-  });
-
-  const hasActiveFilter = (starF !== 'all' || domF !== 'all' || zoneF !== 'all');
-  const starLabel = starF === 'all' ? '⭐' : '★'.repeat(Number(starF));
-  const domObj = QUEST_DOMAINS.find(d => d.id === domF);
-  const domLabel = domF === 'all' ? '🏷️' : domObj.icon;
-  const zoneObj = QUEST_ZONES.find(z => z.id === zoneF);
-  const zoneLabel = zoneF === 'all' ? '📍' : zoneObj.icon;
-
-  // Compute live Excel-style dropdown counts for the currently open column
-  let dropdownHtml = '';
-  if (openMenu === 'stars') {
-    const opts = [
-      { val: 'all', text: lang === 'en' ? 'All Stars' : '全部星级', cnt: enabledTasks.filter(x => (domF === 'all' || x.domain === domF) && taskMatchesZone(x, zoneF)).length },
-      ...[1, 2, 3, 4].map(n => ({
-        val: String(n),
-        text: `${'★'.repeat(n)} ${n}${lang === 'en' ? '-Star' : '星'}`,
-        cnt: enabledTasks.filter(x => getTaskStars(x) === n && (domF === 'all' || x.domain === domF) && taskMatchesZone(x, zoneF)).length
-      }))
-    ];
-    dropdownHtml = `
-      <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-star-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-bold ${String(starF) === o.val ? 'btn-gold' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
-      </div>`;
-  } else if (openMenu === 'domain') {
-    const opts = [
-      { val: 'all', text: lang === 'en' ? 'All Types' : '全部类型', cnt: enabledTasks.filter(x => (starF === 'all' || String(getTaskStars(x)) === String(starF)) && taskMatchesZone(x, zoneF)).length },
-      ...QUEST_DOMAINS.map(d => ({
-        val: d.id,
-        text: lang === 'en' ? `${d.icon} ${d.labelEn}` : `${d.icon} ${d.labelZh}`,
-        cnt: enabledTasks.filter(x => x.domain === d.id && (starF === 'all' || String(getTaskStars(x)) === String(starF)) && taskMatchesZone(x, zoneF)).length
-      }))
-    ];
-    dropdownHtml = `
-      <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-domain-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-bold ${domF === o.val ? 'btn-blue' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
-      </div>`;
-  } else if (openMenu === 'zone') {
-    const opts = [
-      { val: 'all', text: lang === 'en' ? 'All Zones' : '全部区域', cnt: enabledTasks.filter(x => (starF === 'all' || String(getTaskStars(x)) === String(starF)) && (domF === 'all' || x.domain === domF)).length },
-      ...QUEST_ZONES.map(z => ({
-        val: z.id,
-        text: lang === 'en' ? `${z.icon} ${z.labelEn}` : `${z.icon} ${z.labelZh}`,
-        cnt: enabledTasks.filter(x => taskMatchesZone(x, z.id) && (starF === 'all' || String(getTaskStars(x)) === String(starF)) && (domF === 'all' || x.domain === domF)).length
-      }))
-    ];
-    dropdownHtml = `
-      <div class="pop-card p-2.5 mb-3 flex flex-wrap gap-1.5 items-center">
-        ${opts.map(o => `<button type="button" data-zone-filter="${o.val}" class="btn-3d px-2.5 py-1.5 text-xs font-bold ${zoneF === o.val ? 'btn-green' : 'btn-white'}">${o.text} <span class="opacity-70">(${o.cnt})</span></button>`).join('')}
-      </div>`;
-  }
-
-  const pendingMap = {}; state.submissions.filter(s => s.status === 'pending').forEach(s => { pendingMap[s.taskId] = true; });
-
-  container.innerHTML = `
-    <!-- Excel-Style 3-Attribute Filter Header Bar (Stars × Type × Zone) -->
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button type="button" data-toggle-filter-menu="stars" class="btn-3d px-2.5 h-9 text-xs font-bold flex items-center gap-1 whitespace-nowrap ${starF !== 'all' || openMenu === 'stars' ? 'btn-blue' : 'btn-white'}">${starLabel} <span class="text-xs">${openMenu === 'stars' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="domain" class="btn-3d px-2.5 h-9 text-xs font-bold flex items-center gap-1 whitespace-nowrap ${domF !== 'all' || openMenu === 'domain' ? 'btn-blue' : 'btn-white'}">${domLabel} <span class="text-xs">${openMenu === 'domain' ? '▴' : '▾'}</span></button>
-        <button type="button" data-toggle-filter-menu="zone" class="btn-3d px-2.5 h-9 text-xs font-bold flex items-center gap-1 whitespace-nowrap ${zoneF !== 'all' || openMenu === 'zone' ? 'btn-blue' : 'btn-white'}">${zoneLabel} <span class="text-xs">${openMenu === 'zone' ? '▴' : '▾'}</span></button>
-        ${hasActiveFilter ? `<button type="button" data-reset-all-filters="1" class="btn-3d btn-white px-2.5 h-9 text-xs font-bold text-[#FF4B4B]">✕ ${lang === 'en' ? 'Reset' : '重置'}</button>` : ''}
-      </div>
-      <button id="child-open-adhoc-btn" type="button" title="${lang === 'en' ? 'Extra Quest' : '临时加餐'}" aria-label="Extra Quest" class="btn-3d btn-purple px-3.5 h-9 text-sm font-bold flex items-center gap-1 whitespace-nowrap">⚡+</button>
-    </div>
-    ${dropdownHtml}
-
-    <!-- Quest Cards with 3-Attribute Badges (Stars · Type · Zone) -->
-    ${filtered.length === 0 ? `
-      <div class="pop-card p-6 text-center">
-        <div class="text-3xl mb-2">🔍</div>
-        <p class="font-bold text-sm mb-2">${lang === 'en' ? 'No quests match these filters' : '当前筛选条件下没有任务'}</p>
-        <button type="button" data-reset-all-filters="1" class="btn-3d btn-blue px-4 py-2 text-xs font-bold">${lang === 'en' ? 'Show All Quests' : '显示全部任务'}</button>
-      </div>
-    ` : `
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-        ${filtered.map(q => {
-          const rMeta = getRarityMeta(q.rarity);
-          const dMeta = getDomainMeta(q.domain);
-          const stars = getTaskStars(q);
-          const isPending = !!pendingMap[q.id];
-          const isDoneWk = (state.profile.weeklyClaimedIds || []).includes(q.id);
-          const canTap = !isDoneWk && !isPending;
-          const isLate = canTap && isPastDeadline(q); // a tap says when it opens again
-          return `
-            <div ${canTap ? `data-open-submit="${q.id}" role="button" tabindex="0"` : ''} class="finch-row px-3.5 py-3 flex items-center justify-between gap-3 relative overflow-hidden ${canTap ? 'cursor-pointer active:scale-[0.99] transition-transform' : 'opacity-75'}${isLate ? ' opacity-60' : ''}">
-              <span aria-hidden="true" class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${dMeta.color};"></span>
-              <div class="flex items-center gap-3 min-w-0 pl-1">
-                <div class="w-12 h-12 rounded-2xl surface-alt border flex items-center justify-center text-2xl shrink-0">${q.icon || '⭐'}</div>
-                <div class="min-w-0">
-                  <h3 class="text-sm sm:text-base font-bold leading-snug truncate">${taskTitle(q)}</h3>
-                  <div class="flex items-center gap-2 mt-1">
-                    <span class="text-xs font-bold tabular-nums inline-flex items-center gap-1" style="color:var(--accent-gold-dark);">${cCoinImg('w-4 h-4')} +${getLiveTaskPoints(q)}</span>
-                    ${boostPill(q)}
-                    ${getRepeatInfo(q).mult < 1 ? `<span class="caasi-repeat-pill whitespace-nowrap text-xs font-bold text-muted" title="${getRepeatNote(q)}">🔁 ${Math.round(getRepeatInfo(q).mult * 100)}%</span>` : ''}
-                    <span class="text-xs font-bold tracking-tight opacity-80">${'★'.repeat(stars)}</span>
-                    ${q.photoPolicy === 'required' ? `<span class="text-xs" title="Photo required">📸</span>` : ''}
-                    ${isLate ? `<span class="text-xs font-bold text-muted whitespace-nowrap">⏰ ${lang === 'en' ? 'Closed' : '已截止'}</span>` : getDeadlineWindow(q.deadlineType) ? `<span class="text-xs opacity-75" title="${getCountdownText(q.deadlineType)}">⏰</span>` : ''}
-                  </div>
-                </div>
-              </div>
-              ${isDoneWk
-                ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Done">✓</div>`
-                : (isPending
-                  ? `<div class="finch-check-btn surface-alt border shrink-0 text-muted" title="Pending">⏳</div>`
-                  : `<button type="button" data-open-submit="${q.id}" aria-label="Open Quest" class="btn-3d finch-check-btn shrink-0 ${isLate ? 'btn-white' : 'btn-green'}">${isLate ? '🔒' : '✓'}</button>`)
-              }
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `}
-  `;
 }
 
 function renderChildThemes(container) {
@@ -1499,165 +1311,6 @@ function renderChildThemes(container) {
           </div>
         `;
       }).join('')}
-    </div>
-  `;
-}
-
-function renderChildHistory(container) {
-  const t = T(), lang = activeLang();
-  const subTab = window.__childHistoryTab || 'tasks';
-  const filterMode = window.__childHistoryFilter || 'approved';
-  const limit = window.__childHistoryLimit || 30;
-
-  const allSubs = Array.isArray(state.submissions) ? state.submissions : [];
-  const summary = computeApprovedHistorySummary(allSubs);
-  const filteredSubs = allSubs
-    .filter(s => {
-      if (!s) return false;
-      if (filterMode === 'approved') return s.status === 'claimed' || s.status === 'approved_unclaimed';
-      return true;
-    })
-    .slice()
-    .sort((a, b) => new Date(getSubHistoryTs(b) || 0).getTime() - new Date(getSubHistoryTs(a) || 0).getTime());
-
-  const visibleSubs = filteredSubs.slice(0, limit);
-  const grouped = [];
-  const groupMap = new Map();
-  visibleSubs.forEach(s => {
-    const dk = getLocalDateKey(getSubHistoryTs(s));
-    let g = groupMap.get(dk);
-    if (!g) { g = { dateKey: dk, items: [], approvedPts: 0 }; groupMap.set(dk, g); grouped.push(g); }
-    g.items.push(s);
-    if (s.status === 'claimed' || s.status === 'approved_unclaimed') {
-      g.approvedPts += (Number(s.finalPoints ?? s.basePoints) || 0);
-    }
-  });
-
-  function renderSubStatusPill(s) {
-    if (s.status === 'claimed') {
-      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold surface-alt border" style="color:var(--accent-3);">${lang === 'en' ? 'Claimed' : '已入账'}</span>`;
-    }
-    if (s.status === 'approved_unclaimed') {
-      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FFC800] text-[#3B2000]">🎁 ${lang === 'en' ? 'Unclaimed' : '待领宝箱'}</span>`;
-    }
-    if (s.status === 'pending') {
-      return `<span class="px-2 py-0.5 rounded-full text-xs font-bold surface-alt border text-muted">⏳ ${lang === 'en' ? 'Pending' : '待审批'}</span>`;
-    }
-    return `<span class="px-2 py-0.5 rounded-full text-xs font-bold surface-alt border" style="color:var(--accent-1);">✕ ${lang === 'en' ? 'Returned' : '已退回'}</span>`;
-  }
-
-  container.innerHTML = `
-    <div class="space-y-4">
-      <div class="pop-card p-3 flex items-center justify-between gap-2">
-        <div class="grid grid-cols-2 gap-1.5 flex-1">
-          <button type="button" data-child-history-tab="tasks" class="btn-3d py-2 text-xs font-bold ${subTab === 'tasks' ? 'btn-blue' : 'btn-white'}">✅ ${lang === 'en' ? 'Approved Tasks' : '审批记录'} (${summary.totalCount})</button>
-          <button type="button" data-child-history-tab="ledger" class="btn-3d py-2 text-xs font-bold ${subTab === 'ledger' ? 'btn-blue' : 'btn-white'}">🪙 ${lang === 'en' ? 'Coin Ledger' : '积分账本'}</button>
-        </div>
-      </div>
-
-      ${subTab === 'tasks' ? `
-        <div class="pop-card p-4 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base font-bold">${lang === 'en' ? 'Approved Task Log' : '已通过任务记录'}</h3>
-              <p class="text-xs font-bold text-muted">${lang === 'en' ? 'Matches Mum & Dad\'s Approval History for easy checking' : '与爸妈端审批记录同步，方便随时核对'}</p>
-            </div>
-            <div class="flex items-center gap-1">
-              <button type="button" data-child-history-filter="approved" class="btn-3d px-2.5 py-1 text-xs font-bold ${filterMode === 'approved' ? 'btn-green' : 'btn-white'}">${lang === 'en' ? 'Approved' : '已通过'}</button>
-              <button type="button" data-child-history-filter="all" class="btn-3d px-2.5 py-1 text-xs font-bold ${filterMode === 'all' ? 'btn-blue' : 'btn-white'}">${lang === 'en' ? 'All' : '全部'}</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <div class="p-2.5 rounded-2xl surface-alt border">
-              <div class="text-xs font-bold text-muted">${lang === 'en' ? 'Today Approved' : '今日通过'}</div>
-              <div class="text-base font-bold tabular-nums mt-0.5" style="color:var(--accent-3);">+${summary.todayPts.toLocaleString()} <span class="text-xs text-muted font-bold">(${summary.todayCount})</span></div>
-            </div>
-            <div class="p-2.5 rounded-2xl surface-alt border">
-              <div class="text-xs font-bold text-muted">${lang === 'en' ? 'Last 7 Days' : '近 7 天通过'}</div>
-              <div class="text-base font-bold tabular-nums mt-0.5" style="color:var(--accent-gold-dark);">+${summary.weekPts.toLocaleString()} <span class="text-xs text-muted font-bold">(${summary.weekCount})</span></div>
-            </div>
-            ${summary.unclaimedCount > 0 ? `
-              <button type="button" data-child-open-unclaimed class="col-span-2 sm:col-span-1 p-2.5 rounded-2xl pop-card-gold border text-left">
-                <div class="text-xs font-bold" style="color:var(--accent-gold-dark);">🎁 ${lang === 'en' ? 'Ready to Claim' : '有待领宝箱'}</div>
-                <div class="text-sm font-bold mt-0.5">${summary.unclaimedCount} ${lang === 'en' ? 'Tap to open →' : '项 · 点此领取 →'}</div>
-              </button>
-            ` : `
-              <div class="col-span-2 sm:col-span-1 p-2.5 rounded-2xl surface-alt border">
-                <div class="text-xs font-bold text-muted">${lang === 'en' ? 'Total Approved' : '累计通过'}</div>
-                <div class="text-base font-bold tabular-nums mt-0.5">${summary.totalCount} ${lang === 'en' ? 'tasks' : '项'}</div>
-              </div>
-            `}
-          </div>
-
-          ${grouped.length === 0 ? `
-            <div class="text-center py-8 surface-alt rounded-2xl border-2 border-dashed">
-              <div class="text-2xl mb-1">📋</div>
-              <p class="text-xs font-bold text-muted">${lang === 'en' ? 'No approved tasks yet' : '暂无已通过的任务记录'}</p>
-            </div>
-          ` : `
-            <div class="space-y-3.5">
-              ${grouped.map(g => `
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between px-1">
-                    <span class="text-xs font-bold text-muted">${formatDateGroupLabel(g.dateKey, lang)}</span>
-                    ${g.approvedPts > 0 ? `<span class="text-xs font-bold tabular-nums" style="color:var(--accent-gold-dark);">+${g.approvedPts.toLocaleString()} ${t.ptsUnit}</span>` : ''}
-                  </div>
-                  <div class="space-y-2">
-                    ${g.items.map(s => {
-                      const pts = Number(s.finalPoints ?? s.basePoints) || 0;
-                      const adj = Number(s.parentAdjustment) || 0;
-                      const isRejected = s.status === 'rejected';
-                      const isPending = s.status === 'pending';
-                      return `
-                        <div class="p-3 rounded-2xl surface-alt border flex items-start justify-between gap-3 ${isRejected ? 'opacity-65' : ''}">
-                          <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-1.5">
-                              <p class="font-bold text-sm leading-snug">${s.taskTitle}</p>
-                              ${renderSubStatusPill(s)}
-                            </div>
-                            ${(s.checkedSubItems && s.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1">${s.checkedSubItems.map(z => `<span class="px-1.5 py-0.5 rounded-md surface-alt border text-xs font-bold text-muted">${z}</span>`).join('')}</div>` : ''}
-                            ${s.parentNote ? `<p class="text-xs font-bold text-muted mt-1">💬 ${s.parentNote}</p>` : ''}
-                            <p class="text-xs font-bold text-muted opacity-75 mt-1 tabular-nums">${formatTimeShort(getSubHistoryTs(s))}${adj !== 0 ? ` · ${adj > 0 ? '+' : ''}${adj} ${lang === 'en' ? 'bonus' : '调分'}` : ''}</p>
-                          </div>
-                          <span class="font-bold text-base shrink-0 tabular-nums" style="color:${isRejected ? 'var(--accent-1)' : (isPending ? 'var(--ink-muted)' : 'var(--accent-3)')};">${isRejected ? '0' : `+${pts}`}</span>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-            ${filteredSubs.length > limit ? `
-              <button type="button" data-child-history-more class="btn-3d btn-white w-full py-2 text-xs font-bold">${lang === 'en' ? `Show more (${filteredSubs.length - limit} left)` : `显示更多（还有 ${filteredSubs.length - limit} 条）`}</button>
-            ` : ''}
-          `}
-        </div>
-      ` : `
-        <div class="pop-card p-4">
-          <h3 class="text-base font-bold mb-3">${t.ledgerTitle}</h3>
-          <div class="space-y-2.5">
-            ${state.ledger.length === 0 ? `<div class="text-center py-8 surface-alt rounded-2xl border-2 border-dashed text-xs font-bold text-muted">${lang === 'en' ? 'No coin records yet' : '暂无积分记录'}</div>` : state.ledger.slice(0, 60).map(raw => {
-              // Redemptions saved before v55 used delta/subtitle
-              const item = { time: raw.time, points: Number(raw.points ?? raw.delta) || 0, note: raw.note || raw.subtitle, title: (lang === 'en' ? raw.titleEn : raw.titleZh) || raw.title };
-              return `
-              <div class="flex items-start justify-between gap-3 p-3 rounded-2xl surface-alt border">
-                <div>
-                  <p class="font-bold text-sm">${item.title}</p>
-                  ${item.note ? `<p class="text-xs font-bold text-muted mt-0.5">${item.note}</p>` : ''}
-                  <p class="text-xs font-bold text-muted opacity-75 mt-1">${formatTime(item.time)}</p>
-                </div>
-                <span class="font-bold text-base shrink-0 tabular-nums" style="color:${item.points >= 0 ? 'var(--accent-3)' : 'var(--accent-1)'};">${item.points >= 0 ? '+' : ''}${item.points} ${t.ptsUnit}</span>
-              </div>
-            `; }).join('')}
-          </div>
-        </div>
-      `}
-
-      <div class="pop-card p-4">
-        <h3 class="text-base font-bold mb-2.5">${t.badgesTitle} (${state.profile.unlockedThemes.filter(id => THEMES[id]).length}/${Object.keys(THEMES).length})</h3>
-        <div class="flex flex-wrap gap-2">${state.profile.badges.map(b => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${badgeText(b)}</span>`).join('')}</div>
-      </div>
     </div>
   `;
 }

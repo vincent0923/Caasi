@@ -332,14 +332,56 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
       dlg.close();
       AudioEngine.submit();
       showToast(res.synced ? L(`已导入 ${res.count} 项并同步`, `Imported and synced ${res.count}`) : unsyncedMsg(), res.synced ? 'success' : 'warn');
-      state.parentTab = 'tasks';
-      renderShell();
-      window.scrollTo({ top: 0 });
+      openParentSub('tasks', 'list'); // new tasks are on top
     };
   }
 
+  // --- Delete a task: hold its row, or the button in the editor ---
+  async function deleteTask(id) {
+    if (!await pullLatest()) { showToast(offlineMsg(), 'warn'); return false; }
+    state.tasks = state.tasks.filter((q) => q.id !== id);
+    state.deletedTaskIds = [...new Set([...(state.deletedTaskIds || []), id])];
+    const ok = await saveConfig();
+    showToast(ok ? L('已删除', 'Deleted') : unsyncedMsg(), ok ? 'success' : 'warn');
+    renderShell();
+    return true;
+  }
+  function askDelete(id) {
+    const q = state.tasks.find((x) => x.id === id);
+    if (!q) return;
+    const dlg = openDialog('delete-task-dialog', `
+      ${header(L('删除这个任务？', 'Delete this task?'))}
+      <p class="text-base font-semibold">${esc(q.icon || '⭐')} ${esc(taskTitle(q))}</p>
+      <p class="text-sm text-muted">${L('已经得到的金币和记录会保留。', 'Coins and records already earned stay.')}</p>
+      <div class="flex gap-2">
+        <button type="button" id="delete-task-cancel" class="btn-3d btn-white flex-1 py-3 text-sm">${L('取消', 'Cancel')}</button>
+        <button type="button" id="delete-task-confirm" class="btn-3d btn-red flex-1 py-3 text-sm">${L('删除', 'Delete')}</button>
+      </div>`);
+    dlg.querySelector('#delete-task-cancel').onclick = () => dlg.close();
+    dlg.querySelector('#delete-task-confirm').onclick = async (e) => {
+      e.currentTarget.disabled = true;
+      if (await deleteTask(id)) document.getElementById('task-editor-dialog').close();
+      dlg.close();
+    };
+  }
+  let hold = null, swallowClick = false;
+  const endHold = () => { if (!hold) return; clearTimeout(hold.timer); hold.row.classList.remove('is-held'); hold = null; };
+  document.addEventListener('pointerdown', (e) => {
+    swallowClick = false;
+    endHold();
+    const row = state.mode === 'parent' && e.target.closest('[data-task-row]');
+    if (!row) return;
+    row.classList.add('is-held');
+    hold = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => { endHold(); swallowClick = true; Juice.vibrate(30); askDelete(row.dataset.taskRow); }, 600) };
+  });
+  document.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); });
+  ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, endHold));
+  // Lifting the finger after a hold is not a tap on whatever is under it
+  window.addEventListener('click', (e) => { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.getElementById('edit-task-delete').addEventListener('click', () => { AudioEngine.tap(); askDelete(document.getElementById('edit-task-id').value); });
+
   // --- Backup & restore ---
-  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
 
   async function exportBackup() {
     commitActiveKidState(false);
@@ -448,22 +490,17 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   const prevTasks = window.renderParentTasks;
   window.renderParentTasks = function (container) {
     const r = prevTasks.apply(this, arguments);
-    const addBtn = container.querySelector('#add-new-task-btn');
-    if (addBtn) {
-      addBtn.insertAdjacentHTML('beforebegin', `
-        <button type="button" data-tool-rates title="${L('兑换汇率', 'Exchange rates')}" class="btn-3d btn-white px-3 h-9 text-xs">${L('汇率', 'Rates')}</button>
-        <button type="button" data-tool-ai class="btn-3d btn-white px-3 h-9 text-xs">${L('AI 改任务', 'AI edit')}</button>`);
-    }
-    if (getUndo() && container.firstElementChild) {
-      container.firstElementChild.firstElementChild.insertAdjacentHTML('beforeend', `
-        <button type="button" data-tool-undo class="btn-3d btn-white px-3 py-2 text-xs">↩ ${L('撤销上次导入', 'Undo last import')}</button>`);
-    }
+    const box = container.querySelector('#task-tools');
+    if (box) box.insertAdjacentHTML('afterbegin', `
+      <button type="button" data-tool-ai class="btn-3d btn-blue w-full py-3.5 text-base">✨ ${L('用 AI 改任务', 'Change tasks with AI')}</button>
+      ${getUndo() ? `<button type="button" data-tool-undo class="btn-3d btn-white w-full py-2.5 text-sm">↩ ${L('撤销上次导入', 'Undo last import')}</button>` : ''}`);
     return r;
   };
 
   const prevSettings = window.renderParentSettings;
   window.renderParentSettings = function (container) {
     const r = prevSettings.apply(this, arguments);
+    if (parentSub('settings') !== 'backup') return r;
     const last = Number(localStorage.getItem(BACKUP_KEY));
     const days = Math.floor((Date.now() - last) / 86400000);
     const when = !last ? L('这台设备还没备份过', 'Never backed up on this device') : days < 1 ? L('今天备份过', 'Backed up today') : L(`上次备份：${days} 天前`, `Last backup: ${days}d ago`);
@@ -473,7 +510,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
           <h3 class="text-base font-semibold">${L('备份与恢复', 'Backup & restore')}</h3>
           <span class="text-xs text-muted">${when}</span>
         </div>
-        <p class="text-xs text-muted">${L('包含任务、积分、记录、照片和 PIN，不含家庭代码。请自己收好文件。', 'Includes tasks, points, records, photos and the PIN, but not the family code. Keep the file private.')}</p>
+        <p class="text-xs text-muted">${L('任务、金币、记录和照片都在里面，不含家庭代码。请自己收好文件。', 'Holds tasks, coins, records and photos, but not the family code. Keep the file private.')}</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" data-tool-backup class="btn-3d btn-blue px-3.5 py-2 text-xs">${L('备份到本地', 'Back up to file')}</button>
           <button type="button" data-tool-restore class="btn-3d btn-white px-3.5 py-2 text-xs">${L('从文件恢复', 'Restore from file')}</button>
@@ -488,13 +525,6 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     else if (hit('undo')) { hit('undo').disabled = true; undoImport(); }
     else if (hit('backup')) { AudioEngine.tap(); exportBackup(); }
     else if (hit('restore')) { AudioEngine.tap(); pickBackupFile(); }
-    else if (hit('rates')) {
-      AudioEngine.tap();
-      window.__CAASI_OPEN_ADVANCED_ONCE__ = true;
-      state.parentTab = 'settings';
-      renderShell();
-      document.getElementById('caasi-advanced-settings-panel')?.scrollIntoView({ block: 'start' });
-    }
   });
 
   renderShell();

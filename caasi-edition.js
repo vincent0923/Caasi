@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v61';
+  const APP_VER = 'v62';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -241,7 +241,7 @@
     }
 
     EXTRA_PRESET_TASKS.forEach(pt => {
-      if (!state.tasks.some(x => x.id === pt.id)) {
+      if (!state.tasks.some(x => x.id === pt.id) && !(state.deletedTaskIds || []).includes(pt.id)) {
         state.tasks.push(JSON.parse(JSON.stringify(pt)));
         changed = true;
       }
@@ -347,7 +347,7 @@
       @media (min-width: 700px) and (max-width: 1023px) {
         main { max-width: 820px; margin-left: auto; margin-right: auto; padding-left: 20px !important; padding-right: 20px !important; }
         .finch-stage { min-height: 236px !important; }
-        #view-container .grid.grid-cols-1 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .caasi-parent-oura #view-container .grid.grid-cols-1 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
       }
       .caasi-icon-ver-wrap {
         position: relative; display: inline-flex; align-items: center; justify-content: center;
@@ -358,15 +358,6 @@
         background: #0F172A; color: #FFFFFF; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 9px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em;
         border: 1.5px solid #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,0.35); pointer-events: none;
-      }
-      .caasi-cap-pill {
-        display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
-        font-size: 10px; font-weight: 900; border: 1.5px solid var(--border);
-        background: var(--surface-alt, rgba(255,255,255,0.08));
-        white-space: nowrap; flex-shrink: 0; line-height: 1.2;
-      }
-      .caasi-cap-pill.cap-done {
-        background: rgba(100,116,139,0.22); color: #94A3B8; border-color: rgba(148,163,184,0.45);
       }
       .caasi-cap-btn {
         padding: 4px 8px; border-radius: 10px; font-size: 11px; font-weight: 900;
@@ -478,92 +469,6 @@
       const translated = translateMessageText(raw, lang);
       if (translated !== raw) el.textContent = translated;
     });
-  }
-
-  function enhanceKidQuestsWithCaps() {
-    if (state.mode !== 'child' || state.childTab !== 'quests') return;
-    const container = document.getElementById('view-container');
-    if (!container) return;
-    const lang = activeLang();
-    container.querySelectorAll('.finch-row[data-open-submit]').forEach((card) => {
-      const taskId = card.getAttribute('data-open-submit');
-      if (!taskId) return;
-      const usage = getTaskClaimUsage(taskId);
-      if (usage.cap.period === 'none' || usage.cap.max <= 0) return;
-      if (!usage.reached && isPastDeadline(state.tasks.find(q => q.id === taskId))) return; // the row already says closed
-
-      let periodTxt = '';
-      if (usage.cap.period === 'day') periodTxt = lang === 'en' ? 'today' : '今日';
-      else if (usage.cap.period === 'days') periodTxt = lang === 'en' ? `${usage.cap.intervalDays}d` : `${usage.cap.intervalDays}天`;
-      else periodTxt = lang === 'en' ? 'wk' : '本周';
-
-      let badgeText = '';
-      if (usage.reached) {
-        if (usage.cap.period === 'days' && usage.daysUntilReset > 0) {
-          badgeText = lang === 'en' ? `${usage.daysUntilReset}d left` : `${usage.daysUntilReset}天后可领`;
-        } else {
-          badgeText = lang === 'en' ? `${usage.used}/${usage.cap.max} ${periodTxt}` : `已满 ${usage.used}/${usage.cap.max}`;
-        }
-      } else {
-        badgeText = `⏱️ ${usage.used}/${usage.cap.max} ${periodTxt}`;
-      }
-
-      if (!card.querySelector('.caasi-cap-pill')) {
-        const metaRow = card.querySelector('.flex.items-center.gap-1\\.5, .flex.items-center.gap-2, .text-xs');
-        if (metaRow) {
-          const pill = document.createElement('span');
-          pill.className = `caasi-cap-pill ${usage.reached ? 'cap-done' : ''}`;
-          pill.textContent = badgeText;
-          metaRow.appendChild(pill);
-        }
-      }
-
-      if (usage.reached) {
-        card.style.opacity = '0.58';
-        card.setAttribute('data-cap-reached', '1');
-        const checkBtn = card.querySelector('.finch-check-btn');
-        if (checkBtn) {
-          checkBtn.classList.remove('btn-green');
-          checkBtn.classList.add('btn-white');
-          checkBtn.textContent = '🔒';
-        }
-      }
-    });
-  }
-
-  function addCapPanel() {
-    if (state.mode !== 'parent' || state.parentTab !== 'tasks') return;
-    const container = document.getElementById('view-container');
-    if (!container) return;
-    const lang = activeLang();
-
-    const cardRoot = container.querySelector('.pop-card');
-    if (cardRoot && !document.getElementById('parent-cap-panel-banner')) {
-      const cappedDay = state.tasks.filter(q => getTaskCap(q).period === 'day').length;
-      const cappedNDays = state.tasks.filter(q => getTaskCap(q).period === 'days').length;
-      const cappedWeek = state.tasks.filter(q => getTaskCap(q).period === 'week').length;
-      const unlimited = state.tasks.length - cappedDay - cappedNDays - cappedWeek;
-      const banner = document.createElement('div');
-      banner.id = 'parent-cap-panel-banner';
-      banner.className = 'mb-4 p-3.5 rounded-2xl border-2 surface-alt space-y-2';
-      banner.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-bold text-sm flex items-center gap-1.5">⏱️ ${lang === 'en' ? 'Task Claim Cap Manager' : '任务领取上限（Cap）与云端任务库'}</div>
-          <button id="sync-tasks-firebase-btn" type="button" class="btn-3d btn-green px-3 py-1.5 text-xs font-bold">${lang === 'en' ? 'Save All Tasks to Firebase' : '把全部任务存到 Firebase'}</button>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-          <span class="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${lang === 'en' ? `Daily: ${cappedDay}` : `每日 ${cappedDay}`}</span>
-          <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600">${lang === 'en' ? `N-Day: ${cappedNDays}` : `隔天 ${cappedNDays}`}</span>
-          <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600">${lang === 'en' ? `Weekly: ${cappedWeek}` : `每周 ${cappedWeek}`}</span>
-          <span class="px-2 py-0.5 rounded-full bg-slate-500/15 text-muted">${lang === 'en' ? `∞: ${unlimited}` : `不限 ${unlimited}`}</span>
-          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">${lang === 'en' ? `Total: ${state.tasks.length}` : `共 ${state.tasks.length} 项任务`}</span>
-        </div>
-        <p class="text-xs font-bold text-muted">${lang === 'en' ? 'All tasks & caps are saved to Firebase automatically on change.' : '每次修改任务或上限都会自动存入 Firebase 并同步到小孩 iPad；也可点右上角绿色按钮一键推送全量任务。'}</p>
-      `;
-      const headerRow = cardRoot.firstElementChild;
-      if (headerRow && headerRow.nextSibling) cardRoot.insertBefore(banner, headerRow.nextSibling);
-      else cardRoot.appendChild(banner);
-    }
   }
 
   function openCustomCapModal(taskId) {
@@ -792,8 +697,6 @@
       }
     }
 
-    enhanceKidQuestsWithCaps();
-    addCapPanel();
     localizeRenderedLedger();
   }
 

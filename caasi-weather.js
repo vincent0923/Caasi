@@ -174,15 +174,14 @@
         <button type="button" data-sky-locate class="caasi-cap-btn">📍 ${data.place ? L('重新定位', 'Locate again') : L('定位', 'Locate')}</button></div>
       <p class="text-xs text-muted">${data.place ? L('已定位', 'Located') : L('默认墨尔本', 'Melbourne (default)')} · ${d ? `${L(d[1], d[2])} ${Math.round(w.temp)}°C · ` : ''}${L('日出', 'Sunrise')} ${clock(t.rise)} · ${L('日落', 'Sunset')} ${clock(t.set)}</p>
       ${party ? `<p class="text-xs font-semibold">🎆 ${L(`今天是${party[1]}，天黑后不下雨就会放烟花`, `Today is ${party[2]}: fireworks after dark if it stays dry`)}</p>` : ''}
-      <p class="text-xs text-muted">${L('任何一台家长设备打开时都会更新，孩子端自动跟着变。只保存约 10 公里范围的位置。天气来自 Open-Meteo.com。', 'Any open parent device keeps this up to date and kid devices follow. Only a rough position (about 10 km) is stored. Weather by Open-Meteo.com.')}</p>
+      <p class="text-xs text-muted">${L('孩子的农场跟着这里的天气变。只存大概位置，天气来自 Open-Meteo.com。', 'The farm follows the weather here. Only a rough position is stored. Weather by Open-Meteo.com.')}</p>
     </div>`;
   }
   if (isParent) {
     const base = window.renderParentTasks;
     window.renderParentTasks = function (container) {
       base.apply(this, arguments);
-      const after = container.querySelector('#keeper-card') || container.querySelector('.pop-card');
-      if (after) after.insertAdjacentHTML('afterend', card());
+      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', card());
     };
     document.addEventListener('click', (e) => { if (e.target.closest('[data-sky-locate]')) { AudioEngine.tap(); locate(true); } });
   }

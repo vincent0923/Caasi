@@ -409,3 +409,91 @@ body {
 .keeper-meter > div { flex: 1; height: 0.75rem; border-radius: 1rem; overflow: hidden; background: var(--border); }
 .keeper-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F0493E, #FFC53A 50%, #58B84A); }
 .keeper-target { outline: 4px solid var(--accent-gold); outline-offset: 2px; }
+
+/* ===== Kid pages (caasi-kid.js): pictures first, few words ===== */
+.kid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.kid-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.kid-tile, .kid-pick { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; text-align: center; min-width: 0; color: var(--ink); }
+.kid-tile { padding: 14px 10px 12px; }
+.kid-tile::before { content: ''; position: absolute; left: 14px; right: 14px; top: 6px; height: 4px; border-radius: 4px; background: var(--tint); }
+.kid-tile .kid-pic { font-size: 46px; }
+.kid-pic { font-size: 38px; line-height: 1.2; transition: transform 0.18s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.kid-pic-big { font-size: 72px; line-height: 1.15; animation: kidPop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.kid-tile:active .kid-pic, .kid-pick:active .kid-pic { transform: scale(1.22) rotate(-6deg); }
+.kid-name { font-size: 14px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.kid-pick .kid-name { font-size: 12.5px; }
+.kid-coins { margin-top: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 700; color: var(--accent-gold-dark); font-variant-numeric: tabular-nums; }
+.kid-pick .kid-coins { font-size: 14px; }
+.kid-small { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); }
+.kid-tile-off .kid-pic, .kid-tile-off .kid-name, .kid-tile-off .kid-coins { opacity: 0.45; }
+.kid-mark { position: absolute; top: 8px; right: 8px; min-width: 28px; height: 28px; border-radius: 99px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.kid-mark.on { background: #16A34A; color: #fff; font-size: 17px; font-weight: 700; border: 2px solid #fff; }
+.kid-pick { padding: 12px 6px 9px; border-radius: 20px; border: 3px solid var(--border); background: var(--surface); transition: border-color 0.15s, background-color 0.15s, transform 0.15s; }
+.kid-pick.on { border-color: #16A34A; background: color-mix(in srgb, #16A34A 16%, var(--surface)); }
+.kid-pick.just-on { animation: kidPop 0.34s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.kid-pick.just-on .kid-mark { animation: kidStamp 0.34s ease-out; }
+.kid-picks-scroll { max-height: 48dvh; overflow-y: auto; padding: 2px; }
+.kid-sendbar { animation: kidDrop 0.2s ease-out; position: sticky; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 20; margin-top: 14px; }
+@media (min-width: 1024px) { .kid-sendbar { bottom: 16px; } }
+.kid-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 6px; border-radius: 18px; border: 3px solid var(--border); background: var(--surface); color: var(--ink); min-width: 0; transition: transform 0.15s; }
+.kid-chip span { font-size: 28px; line-height: 1.15; }
+.kid-chip small { font-size: 12px; font-weight: 700; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
+.kid-chip:active { transform: scale(0.93); }
+.kid-chip.on { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 20%, var(--surface)); }
+.kid-drop { animation: kidDrop 0.24s ease-out; }
+.kid-stickers { display: flex; flex-wrap: wrap; gap: 9px; }
+.kid-sticker { position: relative; width: 58px; height: 58px; border-radius: 50%; font-size: 30px; line-height: 1; background: #fff; border: 3px solid #fff; box-shadow: 0 2px 7px rgba(0, 0, 0, 0.32); transition: transform 0.15s; }
+.kid-sticker:nth-child(3n) { transform: rotate(-7deg); }
+.kid-sticker:nth-child(3n + 2) { transform: rotate(6deg); }
+.kid-sticker:active { transform: scale(1.18); }
+.kid-sticker i { position: absolute; right: -6px; bottom: -5px; font-style: normal; font-size: 19px; }
+.kid-sticker.gift { border-color: #FFC800; }
+.kid-sticker.wait { opacity: 0.8; }
+.kid-week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.kid-day { display: flex; flex-direction: column; align-items: center; padding: 5px 0; border-radius: 14px; }
+.kid-day small { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.kid-day span { font-size: 25px; height: 34px; line-height: 34px; color: var(--ink-muted); }
+.kid-day b { font-size: 13px; height: 18px; }
+.kid-day.today { background: var(--surface-alt); box-shadow: inset 0 0 0 2px var(--accent-2); }
+.kid-handover { font-size: 52px; line-height: 1.2; display: flex; justify-content: center; align-items: center; gap: 14px; }
+.kid-handover span { animation: kidHand 1.5s ease-in-out infinite; }
+
+/* Pages and tiles arrive, tabs hop */
+.page-in { animation: pageIn 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.page-in :is(.kid-tile, .kid-pick, .pop-card, .pop-card-gold, .kid-chip) { animation: tileIn 0.42s cubic-bezier(0.25, 1.4, 0.45, 1) backwards; animation-delay: calc(min(var(--i, 0), 12) * 30ms); }
+.page-in .kid-sticker { animation: kidStamp 0.36s ease-out backwards; animation-delay: calc(min(var(--i, 0), 12) * 45ms + 90ms); }
+.nav-pop { animation: navPop 0.5s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.page-fade { animation: tileIn 0.22s ease-out; }
+@keyframes pageIn { from { opacity: 0; transform: translateX(var(--from, 0)); } }
+@keyframes tileIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+@keyframes navPop { 0% { transform: scale(0.7); } 45% { transform: scale(1.4) translateY(-5px) rotate(-9deg); } 100% { transform: none; } }
+@keyframes kidPop { 0% { transform: scale(0.6); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes kidStamp { from { opacity: 0; transform: scale(2.1) rotate(-22deg); } }
+@keyframes kidDrop { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes kidHand { 0%, 100% { transform: translateX(-9px) rotate(-7deg); } 50% { transform: translateX(11px) rotate(5deg); } }
+
+/* Letter and party: over everything, never in the way of a tap */
+.kid-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.kid-layer p { font-size: 22px; font-weight: 700; color: #fff; text-align: center; padding: 8px 20px; margin: 0 20px; border-radius: 99px; background: rgba(15, 23, 42, 0.82); }
+.kid-letter span { position: absolute; font-size: 42px; animation: kidInto 0.62s cubic-bezier(0.6, -0.3, 0.7, 1) both; animation-delay: calc(var(--i) * 45ms + 60ms); }
+.kid-letter b { font-size: 92px; line-height: 1.2; animation: kidFly 1.85s ease-in-out both; }
+.kid-letter p { animation: kidText 1.85s ease both; }
+.kid-party b { font-size: 128px; line-height: 1.25; position: relative; animation: kidBig 2.05s cubic-bezier(0.25, 1.4, 0.45, 1) both; }
+.kid-party p { position: relative; animation: kidText 2.05s ease both; }
+.kid-rays { position: absolute; width: 170vmax; height: 170vmax; background: repeating-conic-gradient(rgba(255, 214, 64, 0.34) 0 12deg, transparent 12deg 24deg); -webkit-mask: radial-gradient(circle, #000 8%, transparent 46%); mask: radial-gradient(circle, #000 8%, transparent 46%); animation: kidRays 2.05s linear both; }
+@keyframes kidInto { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); } 35% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.1); } 100% { opacity: 0; transform: translate(0, -10px) scale(0.3); } }
+@keyframes kidFly { 0% { transform: scale(0); } 14%, 42% { transform: scale(1); } 52% { transform: scale(1.18) rotate(-6deg); } 62% { transform: scale(1); } 100% { transform: translate(46vw, -70vh) scale(0.35) rotate(28deg); } }
+@keyframes kidText { 0%, 12% { opacity: 0; transform: translateY(16px); } 25%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes kidBig { 0% { opacity: 0; transform: scale(0.2) rotate(-25deg); } 22% { opacity: 1; transform: scale(1.12) rotate(5deg); } 34%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes kidRays { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; transform: rotate(50deg); } }
+
+/* The chest drops in, then the coins count */
+#loot-dialog[open] img { animation: chestDrop 0.72s cubic-bezier(0.3, 1.3, 0.5, 1); }
+#loot-dialog[open] #loot-emoji { animation: kidStamp 0.4s ease-out 0.5s backwards; }
+#loot-dialog[open] #loot-pts-value { display: inline-block; animation: kidPop 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) 0.6s backwards; }
+#loot-dialog[open] .sunburst-bg { animation: spinSlow 14s linear infinite; }
+@keyframes chestDrop { 0% { transform: translateY(-190px) rotate(-14deg); } 55% { transform: translateY(0) scale(1.14, 0.82); } 75% { transform: translateY(-14px) scale(0.97, 1.06); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .page-in *, .page-fade, .nav-pop, .kid-drop, .kid-pic-big, .kid-pick, .kid-mark, .kid-handover span, #loot-dialog * { animation: none !important; }
+}

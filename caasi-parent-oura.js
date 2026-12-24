@@ -381,6 +381,16 @@
         display: inline-flex;
         gap: 3px;
       }
+      body.caasi-parent-oura .oura-seg-wide { display: flex; }
+      body.caasi-parent-oura .oura-seg-wide .oura-seg-btn { flex: 1; padding: 10px 4px; font-size: 13px; white-space: nowrap; border: 1px solid transparent; }
+      body.caasi-parent-oura .oura-seg-wide .oura-seg-btn.active { background: #2563EB; color: #fff; }
+      body.caasi-parent-oura [data-task-row] { transition: transform 0.5s ease; }
+      body.caasi-parent-oura [data-task-row].is-held { transform: scale(0.95); }
+      body.caasi-parent-oura .oura-switch { width: 46px; height: 28px; border-radius: 99px; background: var(--border); padding: 3px; flex-shrink: 0; transition: background-color 0.2s; }
+      body.caasi-parent-oura .oura-switch.on { background: #15803D; }
+      body.caasi-parent-oura .oura-switch span { display: block; width: 22px; height: 22px; border-radius: 99px; background: #fff; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+      body.caasi-parent-oura .oura-switch.on span { transform: translateX(18px); }
+      body.caasi-parent-oura #parent-theme-toggle-btn, body.caasi-parent-oura #mobile-lang-btn { display: none; }
       body.caasi-parent-oura .oura-seg-btn {
         border-radius: 9px;
         padding: 6px 12px;
@@ -521,6 +531,34 @@
     }
   }
 
+  /* ===== Pages inside a tab: what is used daily comes first, the rest is one tap away ===== */
+  const SUBS = {
+    approvals: [['todo', '✅', '待批准', 'To do'], ['log', '🕘', '记录', 'History']],
+    adhoc: [['quick', '⚡', '加分', 'Award'], ['weekly', '🗓️', '每周奖励', 'Weekly']],
+    tasks: [['list', '📋', '任务', 'Tasks'], ['prices', '⚖️', '调分', 'Prices'], ['farm', '🐔', '农场', 'Farm'], ['tools', '🛠️', '工具', 'Tools']],
+    redeem: [['now', '🎁', '兑换', 'Redeem'], ['log', '🕘', '记录', 'History'], ['rates', '💱', '汇率', 'Rates']]
+  };
+  const openSubs = {}; // tab -> page; a fresh start always shows the first page
+  window.parentSub = (tab) => openSubs[tab] || (SUBS[tab] ? SUBS[tab][0][0] : '');
+  window.openParentSub = (tab, page) => { state.parentTab = tab; openSubs[tab] = page; renderShell(); window.scrollTo(0, 0); };
+  window.parentSubBar = (tab) => `<div class="oura-seg oura-seg-wide" role="tablist">${SUBS[tab].map(([id, icon, zh, en]) => `<button type="button" role="tab" data-parent-sub="${tab}:${id}" aria-selected="${parentSub(tab) === id}" class="oura-seg-btn ${parentSub(tab) === id ? 'active' : ''}">${icon} ${activeLang() === 'en' ? en : zh}</button>`).join('')}</div>`;
+
+  /* ===== One task on the simple list: tap to edit, switch on or off ===== */
+  function renderSimpleTaskRow(q, lang) {
+    const cap = getTaskCap(q);
+    return `
+      <div data-task-row="${q.id}" class="p-3 rounded-xl border surface-alt flex items-center gap-2.5 ${q.enabled ? '' : 'opacity-50'}">
+        <button type="button" data-edit-task="${q.id}" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+          <span class="w-11 h-11 rounded-xl border flex items-center justify-center text-2xl shrink-0" style="background:var(--surface);border-color:var(--border);">${q.icon || '⭐'}</span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-semibold truncate">${(window.__caasiImportedIds || []).includes(q.id) ? '🆕 ' : ''}${q.critical ? '⚠️ ' : ''}${taskTitle(q)}</span>
+            <span class="block text-xs text-muted mt-0.5"><span class="font-semibold tabular-nums" style="color:var(--accent-gold);">${q.basePoints}</span>${cap.period === 'none' ? '' : ` · ${formatCapLabel(cap, lang)}`}</span>
+          </span>
+        </button>
+        <button type="button" data-toggle-task="${q.id}" role="switch" aria-checked="${q.enabled}" aria-label="${lang === 'en' ? 'On or off' : '开关'}" class="oura-switch ${q.enabled ? 'on' : ''}"><span></span></button>
+      </div>`;
+  }
+
   /* ===== Helper: Render One Flat Task Row ===== */
   function renderFlatTaskRow(q, viewMode, lang) {
     const rMeta = getRarityMeta(q.rarity);
@@ -542,7 +580,7 @@
     const isPreset = presets.some(pr => pr.key === curKey);
 
     return `
-      <div class="p-3 rounded-xl border surface-alt ${q.enabled ? '' : 'opacity-50'} space-y-2.5">
+      <div data-task-row="${q.id}" class="p-3 rounded-xl border surface-alt ${q.enabled ? '' : 'opacity-50'} space-y-2.5">
         <div class="flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0 flex-1">
             <span class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0" style="background:var(--surface);border-color:var(--border);">${q.icon || '⭐'}</span>
@@ -922,58 +960,48 @@
         }
       });
 
-      container.innerHTML = `
-        <div class="space-y-4">
-          <div class="pop-card p-4 sm:p-5">
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <div class="flex items-center gap-2">
-                <h2 class="text-lg font-semibold">${lang === 'en' ? 'Review' : '待审批'}</h2>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:${pendingItems.length ? 'var(--oura-btn-red-bg)' : 'var(--oura-badge-bg)'};color:${pendingItems.length ? 'var(--oura-btn-red-ink)' : 'var(--ink-muted)'};">${pendingItems.length}</span>
-              </div>
-              ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green px-3 py-1.5 text-xs">${ouraIcon('check', 'w-3.5 h-3.5')} ${lang === 'en' ? 'Approve All' : '全部通过'}</button>` : ''}
-            </div>
-            ${pendingItems.length === 0 ? `
-              <div class="text-center py-8 surface-alt rounded-2xl border">
-                <div class="mb-2 opacity-60 flex justify-center">${ouraIcon('check', 'w-6 h-6')}</div>
-                <p class="text-sm text-muted">${lang === 'en' ? 'No pending requests' : '暂无待审批'}</p>
-              </div>
-            ` : `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                ${pendingItems.map(({ sub, kid }) => `
-                  <div class="p-4 rounded-2xl border surface-alt flex flex-col justify-between gap-3">
-                    <div>
-                      <div class="flex items-center justify-between gap-2 mb-1">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                          ${multiKid ? `<span class="px-1.5 py-0.5 rounded-md border text-xs shrink-0">${kid.avatar || '🦁'} ${kid.name}</span>` : ''}
-                          <span class="text-sm font-semibold truncate">${sub.taskTitle}</span>
-                        </div>
-                        <span class="text-xs text-muted shrink-0 tabular-nums">${formatTime(sub.createdAt)}</span>
-                      </div>
-                      ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1 mt-1.5">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-xs text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
-                      ${sub.childNote ? `<p class="text-xs text-muted mt-1.5">“${sub.childNote}”</p>` : ''}
-                    </div>
-                    <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border)]">
-                      <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold tabular-nums" style="color:var(--accent-gold);">+${sub.basePoints}</span>
-                        ${(sub.beforePhoto || sub.afterPhoto) ? `<span class="text-muted inline-flex items-center" title="Photo">${ouraIcon('camera', 'w-3.5 h-3.5')}</span>` : ''}
-                      </div>
-                      <div class="flex items-center gap-1.5">
-                        <button type="button" data-quick-reject-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-red px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Knock back' : '退回'}">✕</button>
-                        <button type="button" data-quick-approve-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-green px-3 py-1.5 text-xs" title="${lang === 'en' ? 'Approve' : '通过'}">✓</button>
-                        <button type="button" data-open-approve="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-white px-2.5 py-1.5 text-xs" title="${lang === 'en' ? 'Details' : '调分'}">⋯</button>
-                      </div>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            `}
-          </div>
+      const todo = `
+        ${pendingItems.length > 1 ? `<button type="button" data-approve-all-subs class="btn-3d btn-green w-full py-3.5 text-base">✓ ${lang === 'en' ? `Approve all ${pendingItems.length}` : `全部通过（${pendingItems.length}）`}</button>` : ''}
+        ${pendingItems.length === 0 ? `
+          <div class="pop-card text-center py-12">
+            <div class="text-5xl mb-3">🌿</div>
+            <p class="text-base font-semibold">${lang === 'en' ? 'All done' : '都处理好了'}</p>
+            ${summary.todayCount ? `<p class="text-sm text-muted mt-1 tabular-nums">${lang === 'en' ? `${summary.todayCount} approved today` : `今天通过了 ${summary.todayCount} 个`}</p>` : ''}
+          </div>` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${pendingItems.map(({ sub, kid }) => {
+              const icon = (state.tasks.find((q) => q.id === sub.taskId) || {}).icon || '⚡';
+              const photos = [sub.beforePhoto, sub.afterPhoto].filter(Boolean);
+              return `
+              <div class="pop-card p-3.5 space-y-3">
+                <button type="button" data-open-approve="${sub.id}" data-sub-kid="${kid.id}" class="w-full text-left flex items-center gap-3">
+                  <span class="w-12 h-12 rounded-xl surface-alt border flex items-center justify-center text-2xl shrink-0">${icon}</span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold leading-snug">${multiKid ? `${kid.avatar || '🦁'} ` : ''}${sub.taskTitle}</span>
+                    <span class="block text-xs text-muted tabular-nums mt-0.5"><span class="font-semibold" style="color:var(--accent-gold);">+${sub.basePoints}</span> · ${formatTime(sub.createdAt)}</span>
+                  </span>
+                  <span class="text-muted text-lg shrink-0" aria-hidden="true">›</span>
+                </button>
+                ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-xs text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
+                ${sub.childNote && !/^(Today's Review|今日回顾)$/.test(sub.childNote) ? `<p class="text-sm">“${sub.childNote}”</p>` : ''}
+                ${photos.length ? `<div class="grid grid-cols-2 gap-2">${photos.map((p) => `<img src="${p}" alt="" class="w-full h-28 object-cover rounded-xl border">`).join('')}</div>` : ''}
+                <div class="flex gap-2">
+                  <button type="button" data-quick-reject-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-white px-4 py-2.5 text-sm" aria-label="${lang === 'en' ? 'Send back' : '退回'}">↩</button>
+                  <button type="button" data-quick-approve-sub="${sub.id}" data-sub-kid="${kid.id}" class="btn-3d btn-green flex-1 py-2.5 text-sm">✓ ${lang === 'en' ? 'Approve' : '通过'}</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>`}`;
+      if (parentSub('approvals') === 'todo') { container.innerHTML = `<div class="space-y-3">${parentSubBar('approvals')}${todo}</div>`; return; }
 
+      container.innerHTML = `
+        <div class="space-y-3">
+          ${parentSubBar('approvals')}
           <!-- Approval History Card -->
           <div class="pop-card p-4 sm:p-5 space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <h2 class="text-lg font-semibold">${lang === 'en' ? 'Approval History' : '审批记录'}</h2>
+                <h2 class="text-base font-semibold">${lang === 'en' ? 'Approved' : '已通过'}</h2>
                 <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums" style="background:var(--oura-badge-bg);color:var(--ink-muted);">${summary.totalCount}</span>
               </div>
               <div class="oura-seg" role="tablist" aria-label="Approval history filter">
@@ -1060,59 +1088,59 @@
       const lang = activeLang();
       const upkeepTasks = (state.tasks || []).filter(x => x.enabled && (x.rarity === 'legendary' || x.id.startsWith('UPK-')));
       const quickChips = lang === 'en'
-        ? ['Garden', 'Parcels', 'Dinner table', 'Garage']
-        : ['打扫花园', '收包裹', '擦餐桌', '整理车库'];
+        ? [['🌿', 'Garden'], ['📦', 'Parcels'], ['🍽️', 'Dinner table'], ['🚗', 'Garage']]
+        : [['🌿', '打扫花园'], ['📦', '收包裹'], ['🍽️', '擦餐桌'], ['🚗', '整理车库']];
 
+      const weekly = upkeepTasks.map(q => `
+        <button type="button" data-quick-award="${q.id}" class="pop-card p-3 text-left flex items-center gap-3">
+          <span class="text-2xl shrink-0">${q.icon || '⭐'}</span>
+          <span class="min-w-0 flex-1 text-sm font-medium leading-snug">${taskTitle(q)}</span>
+          <span class="text-sm font-semibold tabular-nums shrink-0" style="color:var(--accent-gold);">+${q.isHomeworkLadder ? q.basePoints : getLiveTaskPoints(q)}</span>
+        </button>`).join('');
       container.innerHTML = `
-        <div class="space-y-4">
-          <div class="pop-card p-4 sm:p-5">
-            <h2 class="text-lg font-semibold mb-3">${lang === 'en' ? 'Award Points' : '临时加分'}</h2>
-            <form id="parent-adhoc-form" class="space-y-3">
-              <div>
-                <input id="adhoc-title-input" type="text" required placeholder="${lang === 'en' ? 'Reason' : '事由'}" class="theme-input w-full px-3.5 py-2.5 text-sm">
-                <div class="flex flex-wrap gap-1.5 mt-2">
-                  ${quickChips.map(c => `<button type="button" data-padhoc-fill="${c}" class="text-xs px-2.5 py-1 rounded-lg surface-alt border text-muted">${c}</button>`).join('')}
-                </div>
-              </div>
-              <div class="p-3 rounded-xl surface-alt border flex items-center justify-between gap-3">
-                <span id="padhoc-equiv" class="text-xs text-muted tabular-nums">≈ $${(parentAdhocPoints / 100).toFixed(0)}</span>
-                <div class="flex items-center gap-2">
-                  <button id="padhoc-minus" type="button" class="btn-3d btn-white px-3 py-1.5 text-xs">-100</button>
-                  <span id="padhoc-pts-display" class="text-xl font-semibold min-w-[64px] text-center tabular-nums" style="color:var(--accent-gold);">${parentAdhocPoints}</span>
-                  <button id="padhoc-plus" type="button" class="btn-3d btn-white px-3 py-1.5 text-xs">+100</button>
-                </div>
-              </div>
-              <input id="adhoc-note-input" type="text" placeholder="${lang === 'en' ? 'Note (optional)' : '备注（选填）'}" class="theme-input w-full px-3.5 py-2 text-sm">
-              <button type="submit" class="btn-3d btn-blue w-full py-2.5 text-sm">${lang === 'en' ? 'Award' : '确认加分'}</button>
-            </form>
-          </div>
-
-          ${upkeepTasks.length ? `
-            <div class="pop-card p-4 sm:p-5">
-              <h3 class="text-base font-semibold mb-3">${lang === 'en' ? 'Weekly Bonus' : '周期奖励'}</h3>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                ${upkeepTasks.map(q => `
-                  <div class="p-3 rounded-xl surface-alt border flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="text-sm font-medium truncate">${taskTitle(q)}</div>
-                      <div class="text-xs tabular-nums" style="color:var(--accent-gold);">+${q.isHomeworkLadder ? q.basePoints : getLiveTaskPoints(q)}</div>
-                    </div>
-                    <button type="button" data-quick-award="${q.id}" class="btn-3d btn-gold shrink-0 px-3 py-1.5 text-xs">+</button>
-                  </div>
-                `).join('')}
-              </div>
+        <div class="space-y-3">
+          ${parentSubBar('adhoc')}
+          ${parentSub('adhoc') === 'weekly' ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">${weekly || `<div class="pop-card text-center py-10 text-sm text-muted">${lang === 'en' ? 'No weekly tasks' : '没有每周任务'}</div>`}</div>` : `
+          <form id="parent-adhoc-form" class="pop-card p-4 sm:p-5 space-y-4">
+            <div class="grid grid-cols-4 gap-2">
+              ${quickChips.map(([icon, c]) => `<button type="button" data-padhoc-fill="${c}" class="py-3 px-1 rounded-xl surface-alt border flex flex-col items-center gap-1"><span class="text-2xl leading-none">${icon}</span><span class="text-xs">${c}</span></button>`).join('')}
             </div>
-          ` : ''}
+            <input id="adhoc-title-input" type="text" required placeholder="${lang === 'en' ? 'What did they do?' : '做了什么？'}" class="theme-input w-full px-3.5 py-3 text-base">
+            <div class="flex items-center justify-between gap-3">
+              <button id="padhoc-minus" type="button" class="btn-3d btn-white w-14 h-12 text-xl" aria-label="-100">−</button>
+              <div class="text-center"><div id="padhoc-pts-display" class="text-3xl font-semibold tabular-nums" style="color:var(--accent-gold);">${parentAdhocPoints}</div><div id="padhoc-equiv" class="text-xs text-muted tabular-nums">≈ $${(parentAdhocPoints / 100).toFixed(0)}</div></div>
+              <button id="padhoc-plus" type="button" class="btn-3d btn-white w-14 h-12 text-xl" aria-label="+100">+</button>
+            </div>
+            <input id="adhoc-note-input" type="text" placeholder="${lang === 'en' ? 'A few words for them (optional)' : '想对孩子说的话（可不填）'}" class="theme-input w-full px-3.5 py-2.5 text-sm">
+            <button type="submit" class="btn-3d btn-blue w-full py-3.5 text-base">${lang === 'en' ? 'Give coins' : '送出'}</button>
+          </form>`}
         </div>
       `;
     };
 
     /* ===== 3. Tasks Tab: View & Configure by Zone / Difficulty / Category ===== */
+    let listZone = 'all';
     window.renderParentTasks = function (container) {
       const lang = activeLang();
       const viewMode = getTaskViewMode();
       const tasks = state.tasks || [];
       const zones = typeof window.getManagedZones === 'function' ? window.getManagedZones() : [];
+      const page = parentSub('tasks'), added = window.__caasiImportedIds || [];
+      if (page === 'prices' || page === 'farm') { container.innerHTML = `<div class="space-y-3">${parentSubBar('tasks')}</div>`; return; } // filled by caasi-adaptive.js, caasi-keeper.js and caasi-weather.js
+      if (page === 'list') {
+        if (listZone !== 'all' && !zones.some((z) => z.id === listZone)) listZone = 'all';
+        const shown = tasks.filter((q) => listZone === 'all' || q.zone === listZone).sort((a, b) => added.includes(b.id) - added.includes(a.id) || Number(b.enabled) - Number(a.enabled));
+        const chip = (id, label) => `<button type="button" data-task-zone="${id}" aria-pressed="${listZone === id}" class="caasi-cap-btn shrink-0 ${listZone === id ? 'active' : ''}" style="padding:8px 12px;font-size:13px;">${label}</button>`;
+        container.innerHTML = `
+          <div class="space-y-3">
+            ${parentSubBar('tasks')}
+            <button id="add-new-task-btn" type="button" class="btn-3d btn-blue w-full py-3 text-sm">＋ ${lang === 'en' ? 'New task' : '新任务'}</button>
+            <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3.5 px-3.5" id="task-zone-chips">${chip('all', lang === 'en' ? 'All' : '全部')}${zones.map((z) => chip(z.id, `${z.icon} ${lang === 'en' ? z.labelEn : z.labelZh}`)).join('')}</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${shown.map((q) => renderSimpleTaskRow(q, lang)).join('') || `<div class="pop-card text-center py-10 text-sm text-muted">${lang === 'en' ? 'No tasks here' : '这里还没有任务'}</div>`}</div>
+            <p class="text-center text-xs text-muted">${lang === 'en' ? 'Tap to edit, hold to delete' : '点一下修改，长按删除'}</p>
+          </div>`;
+        return;
+      }
 
       let groups = [];
       if (viewMode === 'zone') {
@@ -1164,29 +1192,20 @@
 
       container.innerHTML = `
         <div class="space-y-3">
-          <!-- Top Header + Mode Switcher -->
-          <div class="pop-card p-4 space-y-3">
+          ${parentSubBar('tasks')}
+          <div class="pop-card p-4 space-y-3" id="task-tools">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="open-zone-manager-btn" type="button" class="btn-3d btn-white py-3 text-sm">📍 ${lang === 'en' ? 'Zones' : '管理分区'}</button>
+              <button id="sync-tasks-firebase-btn" type="button" class="btn-3d btn-white py-3 text-sm">☁️ ${lang === 'en' ? 'Send to cloud' : '存到云端'}</button>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-muted">${lang === 'en' ? 'Group by' : '分组'}</span>
               <div class="oura-seg" role="tablist" aria-label="Task grouping">
                 <button type="button" data-task-view="zone" class="oura-seg-btn ${viewMode === 'zone' ? 'active' : ''}">📍 ${lang === 'en' ? 'Zone' : '分区'}</button>
                 <button type="button" data-task-view="difficulty" class="oura-seg-btn ${viewMode === 'difficulty' ? 'active' : ''}">⭐ ${lang === 'en' ? 'Level' : '难度'}</button>
                 <button type="button" data-task-view="category" class="oura-seg-btn ${viewMode === 'category' ? 'active' : ''}">🏷️ ${lang === 'en' ? 'Type' : '类别'}</button>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button id="sync-tasks-firebase-btn" type="button" title="${lang === 'en' ? 'Sync to Firebase' : '同步到云端'}" class="btn-3d btn-white w-9 h-9 text-sm flex items-center justify-center">${ouraIcon('cloud', 'w-4 h-4')}</button>
-                <button id="add-new-task-btn" type="button" title="${lang === 'en' ? 'Add Task' : '新增任务'}" class="btn-3d btn-blue px-3 h-9 text-xs flex items-center gap-1">＋</button>
-              </div>
             </div>
-
-            ${viewMode === 'zone' ? `
-              <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[var(--border)]">
-                ${zones.map(z => {
-                  const cnt = tasks.filter(q => q.zone === z.id).length;
-                  return `<span class="text-xs px-2.5 py-1 rounded-lg surface-alt border flex items-center gap-1">${z.icon} ${lang === 'en' ? z.labelEn : z.labelZh} <span class="text-xs text-muted tabular-nums">${cnt}</span></span>`;
-                }).join('')}
-                <button id="open-zone-manager-btn" type="button" class="btn-3d btn-white px-2.5 py-1 text-xs">⚙️ ${lang === 'en' ? 'Zones' : '管理分区'}</button>
-              </div>
-            ` : ''}
           </div>
 
           <!-- Grouped Task Cards -->
@@ -1215,16 +1234,32 @@
     };
 
     /* ===== 4. Minimalist Settings (Appearance + Flat Collapsible Accordion) ===== */
+    // The list of pages; caasi-parent-tools.js fills the backup page
+    const SETTINGS = [
+      ['kids', '🧒', '孩子和设备', 'Kids & devices'], ['cloud', '☁️', '连接孩子的 iPad', "Connect the kid's iPad"], ['look', '🌗', '外观和语言', 'Look & language'],
+      ['notif', '🔔', '提醒', 'Notifications'], ['backup', '💾', '备份', 'Backup'], ['fix', '🔧', '修正和重置', 'Corrections & reset']
+    ];
     window.renderParentSettings = function (container) {
       const isEn = activeLang() === 'en';
       const lv = getLevelInfo();
       const connected = Boolean(getCloudEndpoint());
       const appMode = getParentAppearance();
-
-      container.innerHTML = `
-        <div class="space-y-4">
-          <!-- Appearance (Dark / Light / Auto) -->
-          <div class="pop-card p-4 sm:p-5 flex items-center justify-between gap-3">
+      const page = SETTINGS.find(([id]) => id === parentSub('settings'));
+      if (!page) {
+        const hint = { cloud: connected ? '🟢' : '⚪', kids: (state.kids || []).map((k) => k.avatar || '🦁').join('') };
+        container.innerHTML = `
+          <div class="pop-card overflow-hidden">
+            ${SETTINGS.map(([id, icon, zh, en], i) => `
+              <button type="button" data-parent-sub="settings:${id}" class="w-full flex items-center gap-3 px-4 py-4 text-left ${i ? 'border-t border-[var(--border)]' : ''}">
+                <span class="text-2xl w-8 text-center">${icon}</span><span class="flex-1 text-base font-medium">${isEn ? en : zh}</span><span class="text-sm text-muted">${hint[id] || ''}</span><span class="text-muted text-lg" aria-hidden="true">›</span>
+              </button>`).join('')}
+          </div>`;
+        return;
+      }
+      const views = {
+        look: () => `
+          <div class="pop-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-base font-semibold">${isEn ? 'Appearance' : '界面显示'}</h3>
             <div class="oura-seg">
               <button type="button" data-set-appearance="dark" class="oura-seg-btn ${appMode === 'dark' ? 'active' : ''}">${ouraIcon('moon', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Dark' : '深色'}</button>
@@ -1232,8 +1267,15 @@
               <button type="button" data-set-appearance="auto" class="oura-seg-btn ${appMode === 'auto' ? 'active' : ''}">${ouraIcon('contrast', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Auto' : '自动'}</button>
             </div>
           </div>
-
-          <!-- Cloud Sync -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-base font-semibold">${isEn ? 'Language' : '语言'}</h3>
+              <div class="oura-seg">
+                <button type="button" ${isEn ? 'data-switch-lang' : ''} class="oura-seg-btn ${isEn ? '' : 'active'}">中文</button>
+                <button type="button" ${isEn ? '' : 'data-switch-lang'} class="oura-seg-btn ${isEn ? 'active' : ''}">English</button>
+              </div>
+            </div>
+          </div>`,
+        cloud: () => `
           <div class="pop-card p-4 sm:p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-base font-semibold">${isEn ? 'Cloud Sync' : '云端同步'}</h3>
@@ -1242,7 +1284,8 @@
               </span>
             </div>
             <div class="space-y-2.5 max-w-lg">
-              <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl || 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app'}" placeholder="Firebase URL" class="theme-input w-full px-3 py-2 text-xs">
+              <details class="text-xs text-muted" ${state.cloudSync.dbUrl ? '' : 'open'}><summary class="cursor-pointer py-1">${isEn ? 'Database address' : '数据库地址'}</summary>
+              <input id="cloud-db-url" type="url" value="${state.cloudSync.dbUrl || 'https://caasi-7fca7-default-rtdb.asia-southeast1.firebasedatabase.app'}" placeholder="Firebase URL" class="theme-input w-full px-3 py-2 text-xs mt-1"></details>
               <input id="cloud-family-code" type="text" value="${state.cloudSync.familyCode}" placeholder="${isEn ? 'Family Code' : '家庭代码'}" class="theme-input w-full px-3 py-2 text-sm">
               <div class="flex flex-wrap gap-2">
                 <button id="save-cloud-btn" type="button" class="btn-3d btn-blue px-3.5 py-2 text-xs">${isEn ? 'Save' : '保存'}</button>
@@ -1251,18 +1294,10 @@
               </div>
               <input id="pair-link-preview" type="text" readonly value="" class="hidden theme-input w-full px-3 py-1.5 text-xs font-mono select-all">
             </div>
-          </div>
-
-          <!-- Kids & Devices (Collapsible) -->
-          <details class="pop-card p-4 sm:p-5">
-            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-semibold">${isEn ? 'Kids & Devices' : '孩子与设备'}</h3>
-                <span class="text-xs px-2 py-0.5 rounded-full surface-alt border tabular-nums">${(state.kids || []).length}</span>
-              </div>
-              <span class="oura-chev text-xs text-muted">▾</span>
-            </summary>
-            <div class="mt-4 pt-3.5 border-t border-[var(--border)] space-y-4">
+          </div>`,
+        kids: () => `
+          <div class="pop-card p-4 sm:p-5">
+            <div class="space-y-4">
               <div class="space-y-2">
                 <div class="text-xs text-muted">${isEn ? 'Children Profiles' : '孩子名单'}</div>
                 <div id="kids-rows-list" class="space-y-2">
@@ -1315,18 +1350,10 @@
                 })()}
               </div>
             </div>
-          </details>
-
-          <!-- Calibration (Collapsible) -->
-          <details class="pop-card p-4 sm:p-5">
-            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-semibold">${isEn ? 'Profile Calibration' : '数据校准'}</h3>
-                <span class="text-xs px-2 py-0.5 rounded-full surface-alt border tabular-nums" style="color:var(--accent-gold);">LV.${lv.level}</span>
-              </div>
-              <span class="oura-chev text-xs text-muted">▾</span>
-            </summary>
-            <div class="mt-4 pt-3.5 border-t border-[var(--border)] space-y-3">
+          </div>`,
+        fix: () => `
+          <div class="pop-card p-4 sm:p-5">
+            <div class="space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div class="surface-alt rounded-xl p-3 border">
                   <label class="block text-xs text-muted mb-1.5">${isEn ? 'Level' : '等级'}</label>
@@ -1364,15 +1391,16 @@
                 <button id="reset-starter-village-btn" type="button" class="btn-3d btn-red px-3.5 py-2 text-xs">${isEn ? 'Reset LV.0' : '归零 (LV.0)'}</button>
               </div>
             </div>
-          </details>
-
-          <!-- Push Notifications (Collapsible) -->
-          <details class="pop-card p-4 sm:p-5">
-            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <h3 class="text-base font-semibold">${isEn ? 'Notifications' : '消息推送'}</h3>
-              <span class="oura-chev text-xs text-muted">▾</span>
-            </summary>
-            <div class="mt-4 pt-3.5 border-t border-[var(--border)] space-y-2.5 max-w-md">
+          </div>
+          <div class="pop-card p-4 sm:p-5">
+            <div class="flex flex-wrap gap-2">
+              <button id="reset-week-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">${ouraIcon('refresh', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Reset Week' : '重置本周'}</button>
+              <button id="factory-reset-btn" type="button" class="btn-3d btn-red px-3.5 py-2 text-xs">${isEn ? 'Reset All' : '恢复默认'}</button>
+            </div>
+          </div>`,
+        notif: () => `
+          <div class="pop-card p-4 sm:p-5">
+            <div class="space-y-2.5 max-w-md">
               <div class="flex items-center justify-between p-2.5 rounded-xl surface-alt border">
                 <span class="text-xs">${isEn ? 'Browser / PWA' : '系统通知'}</span>
                 <button id="enable-browser-notif-btn" type="button" class="btn-3d ${state.notifications.browserEnabled ? 'btn-green' : 'btn-white'} px-3 py-1 text-xs">${state.notifications.browserEnabled ? 'ON' : 'OFF'}</button>
@@ -1384,19 +1412,13 @@
                 <button id="test-notif-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">${isEn ? 'Test' : '测试'}</button>
               </div>
             </div>
-          </details>
-
-          <!-- Data Management (Collapsible, PIN removed) -->
-          <details class="pop-card p-4 sm:p-5">
-            <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-              <h3 class="text-base font-semibold">${isEn ? 'Data' : '数据管理'}</h3>
-              <span class="oura-chev text-xs text-muted">▾</span>
-            </summary>
-            <div class="mt-4 pt-3.5 border-t border-[var(--border)] flex flex-wrap gap-2">
-              <button id="reset-week-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">${ouraIcon('refresh', 'w-3.5 h-3.5 mr-1')} ${isEn ? 'Reset Week' : '重置本周'}</button>
-              <button id="factory-reset-btn" type="button" class="btn-3d btn-red px-3.5 py-2 text-xs">${isEn ? 'Reset All' : '恢复默认'}</button>
-            </div>
-          </details>
+          </div>`,
+        backup: () => ''
+      };
+      container.innerHTML = `
+        <div class="space-y-3">
+          <button type="button" data-parent-sub="settings:" class="flex items-center gap-2 py-1 text-base font-semibold"><span class="text-xl" aria-hidden="true">‹</span>${page[1]} ${isEn ? page[3] : page[2]}</button>
+          ${views[page[0]]()}
         </div>
       `;
     };
@@ -1404,6 +1426,18 @@
     /* ===== Delegated Clicks for Tasks Grouping, Quick Star/Pts, Zone Manager & Appearance ===== */
     document.addEventListener('click', (e) => {
       if (state.mode !== 'parent') return;
+      const sub = e.target.closest('[data-parent-sub]');
+      if (sub) { const [tab, page] = sub.dataset.parentSub.split(':'); AudioEngine.tap(); openParentSub(tab, page); return; }
+      const zoneChip = e.target.closest('[data-task-zone]');
+      if (zoneChip) {
+        listZone = zoneChip.dataset.taskZone;
+        const left = document.getElementById('task-zone-chips').scrollLeft;
+        AudioEngine.tap(); renderShell();
+        document.getElementById('task-zone-chips').scrollLeft = left;
+        return;
+      }
+      if (e.target.closest('[data-switch-lang]')) { document.getElementById('mobile-lang-btn').click(); return; }
+      if (e.target.closest('[data-nav-tab]')) Object.keys(openSubs).forEach((k) => delete openSubs[k]); // a tab opens on its first page
 
       const pHistFilter = e.target.closest('[data-parent-history-filter]')?.getAttribute('data-parent-history-filter');
       if (pHistFilter) {
@@ -1658,35 +1692,6 @@
     });
   }
 
-  /* ===== Strip verbose preachy subtitles on Parent Views (Redeem / Advanced Settings) ===== */
-  function trimParentVerboseCopy() {
-    if (!IS_PARENT_APP || state.mode !== 'parent') return;
-    const ratesBtn = document.getElementById('goto-advanced-rates-btn');
-    if (ratesBtn) {
-      ratesBtn.innerHTML = ouraIcon('settings', 'w-4 h-4');
-      const card = ratesBtn.closest('.pop-card-gold');
-      if (card) {
-        const sub = card.querySelector('p');
-        if (sub) sub.style.display = 'none';
-        const h2 = card.querySelector('h2');
-        if (h2) h2.textContent = activeLang() === 'en' ? 'Redeem' : '兑换';
-      }
-    }
-
-    const advPanel = document.getElementById('caasi-advanced-settings-panel');
-    if (advPanel) {
-      const sumP = advPanel.querySelector('summary p');
-      if (sumP) sumP.style.display = 'none';
-      const sumH3 = advPanel.querySelector('summary h3');
-      if (sumH3) sumH3.textContent = activeLang() === 'en' ? 'Rates & Assets' : '汇率与资产';
-      const sumBadge = advPanel.querySelector('summary span');
-      if (sumBadge) {
-        sumBadge.className = 'oura-chev text-xs text-muted';
-        sumBadge.textContent = '▾';
-      }
-    }
-  }
-
   if (window.matchMedia) {
     try {
       window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
@@ -1705,7 +1710,6 @@
       try {
         applyParentAppearance();
         ensureThemeToggleButtons();
-        trimParentVerboseCopy();
       } catch (e) {}
       return res;
     };
