@@ -7,6 +7,7 @@ Entries for v35–v54 were reconstructed from the git history.
 - New deadlines: Monday to Friday 21:30, and 21:00 on any day of the week.
 - A task can no longer be claimed after its deadline. Daily ones open again at midnight, all others on Monday 00:00. Claims sent in time stay and can be approved later.
 - Smart prices (Adaptive Engine): the analysis always runs, and the switch is now Manual or Auto. Manual (default) shows how many suggestions there are and the parent picks. Auto moves prices a small step every day; a review by hand applies everything at once. Families that had it on start in Manual and keep their current prices.
+- With several kids, the Tasks tab always shows the kid switcher, because each kid has their own prices.
 - Clean-up: about 1,100 lines of unused code removed (old parent views, mum/dad roles, the PIN dialog, old redeem requests).
 - Styles and icons ship with the app: no other site is needed, it looks right offline and opens faster.
 - Syncing downloads data only when something changed.
