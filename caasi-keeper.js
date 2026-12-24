@@ -113,8 +113,9 @@
     if (at.ufo) follow(ufoBtn, at.ufo, 2.2);
     if (keeperBubble.offsetWidth) {
       const half = keeperBubble.offsetWidth / 2 + 6;
-      const x = Math.max(half, Math.min(stageEl.clientWidth - half, at.man.x));
-      keeperBubble.style.transform = `translate(${Math.round(x - half + 6)}px, ${Math.round(Math.max(56, at.man.y - at.man.h - 32))}px)`;
+      const beside = at.guest == null ? 0 : (at.guest > at.man.x ? -1 : 1) * (half - 14); // do not cover the saucer
+      const x = Math.max(half, Math.min(stageEl.clientWidth - half, at.man.x + beside));
+      keeperBubble.style.transform = `translate(${Math.round(x - half + 6)}px, ${Math.round(Math.max(56, at.man.y - at.man.h - 26))}px)`;
     }
   }
   const mood = () => ({

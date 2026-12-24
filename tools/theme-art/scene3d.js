@@ -26,6 +26,7 @@ function toon(side) {
 const MAT = { front: toon(THREE.FrontSide), double: toon(THREE.DoubleSide) };
 // Transparent things must not change the alpha channel, because it carries that mark
 const soft = (m) => Object.assign(m, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+const FAR = 1.5; // how far the camera stands back: everything on the farm gets this much smaller
 const FIGURE = 0.5; // alpha that marks what gets an outline in the pixel picture
 function markFigure(root) {
   root.traverse((o) => {
@@ -589,7 +590,7 @@ function pixelPass(renderer) {
     fragmentShader: `uniform sampler2D map, depth; uniform vec2 res; uniform float near, far, cut; uniform vec3 pal[${PALETTE.length}];
 float dist(ivec2 p){ float z = texelFetch(depth, p, 0).r * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy), top = ivec2(res) - 1; vec4 c = texelFetch(map, p, 0); bool me = c.a < 0.75; float d = dist(p); bool line = false;
-  for (int i = 0; i < 4; i++) { ivec2 q = clamp(p + (i == 0 ? ivec2(1,0) : i == 1 ? ivec2(-1,0) : i == 2 ? ivec2(0,1) : ivec2(0,-1)), ivec2(0), top); if (texelFetch(map, q, 0).a < 0.75 && dist(q) < d - (me ? 0.3 : 0.0)) line = true; }
+  for (int i = 0; i < 4; i++) { ivec2 q = clamp(p + (i == 0 ? ivec2(1,0) : i == 1 ? ivec2(-1,0) : i == 2 ? ivec2(0,1) : ivec2(0,-1)), ivec2(0), top); float step1 = d - dist(q); if (texelFetch(map, q, 0).a < 0.75 && step1 > (me ? 0.3 : 0.0) && !(me && dist(clamp(2 * p - q, ivec2(0), top)) - d > step1 * 0.5)) line = true; } // an even slope (a roof seen from the side) is no edge
   if (line) { gl_FragColor = vec4(pal[0], 1.0); return; }
   if (cut > 0.5 && !me) { gl_FragColor = vec4(0.0); return; }
   vec3 s = clamp(c.rgb, 0.0, 1.0); s = mix(s * 12.92, 1.055 * pow(s, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, s));
@@ -794,7 +795,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const lights = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * PI * 2, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); return at(m, sin(a) * 0.68, -0.055, cos(a) * 0.68); });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.62, 1, 18, 1, true).translate(0, -0.5, 0), soft(new THREE.MeshBasicMaterial({ color: 0xa8ffcf, opacity: 0.4, side: THREE.DoubleSide, fog: false })));
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.64, 20).rotateX(-PI / 2), soft(new THREE.MeshBasicMaterial({ color: 0xd4ffe4, opacity: 0.5, fog: false })));
-  saucer.add(hull, pilot, dome, ...lights); [saucer, beam, pool].forEach((o) => { o.visible = false; scene.add(o); }); saucer.traverse((o) => { o.frustumCulled = false; });
+  saucer.add(hull, pilot, dome, ...lights); saucer.scale.setScalar(0.72); [saucer, beam, pool].forEach((o) => { o.visible = false; scene.add(o); }); saucer.traverse((o) => { o.frustumCulled = false; });
   const plainEgg = facet(new THREE.IcosahedronGeometry(0.13, 2).scale(0.82, 1.08, 0.82), 0xf6e3c8, { jitter: 0.004 }), layed = bake(group(plainEgg), { ink: 0.014 }); layed.visible = false; if (pixel) markFigure(layed); scene.add(layed);
   let u = null, eggVy = null; const guest = { s: null, w: 0 }, show = { s: null, w: 0 }, thrown = []; let nextVisit = api.debug?.visit ?? rnd(50, 150);
   function run(r, dt) { let guard = 0; if (typeof r.w === 'number') r.w -= dt; while (r.s && guard++ < 4 && (typeof r.w === 'function' ? r.w() : r.w <= 0)) { const n = r.s.next(); if (n.done) { r.s = null; break; } r.w = n.value ?? 0; if (r.w === 0) break; } }
@@ -945,7 +946,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     lamp.intensity = 11 * dim * flicker; near.intensity = 4.2 * night + cloud * 0.8; near.position.set(man.pos.x + 0.25, 1.55, man.pos.z + 1.5); bulb.material.color.setRGB(mix(0.45, 1, dim), mix(0.4, 0.8, dim), mix(0.35, 0.42, dim)); pane.material.opacity = dim * 0.95;
     now.evil = mix(now.evil, mood === 'evil' ? 1 : 0, k); glow.color.set(0xff6a4a); glow.intensity = now.evil * 4.5 * flicker; at(glow, -3.9, 1.6, -2.2);
     if (u && u.beam > 0.02) { glow.color.set(0x9dffc8); glow.intensity = u.beam * 9 * flicker; glow.position.set(u.pos.x, 1.2, u.pos.z); }
-    scene.fog.near = mix(13, 7, air.fog); scene.fog.far = mix(mix(46, 34, air.rain), 17, air.fog);
+    { const back = 11.4 * ((api.debug?.far ?? FAR) - 1); scene.fog.near = mix(13, 7, air.fog) + back; scene.fog.far = mix(mix(46, 34, air.rain), 17, air.fog) + back; }
     CLOUD.color.set(0xffffff).lerp(col.set(0x76809a), cloud * 0.8).multiplyScalar(mix(0.3, 1, day)); CLOUD.emissive.copy(skyU.mid.value).multiplyScalar(mix(0.5, 0.75, day));
     farm.clouds.forEach((c, n) => { const on = clamp((air.cloud * 11 + (air.cloud > 0.08 ? 1 : 0) - n) * 1.5); c.visible = on > 0.02; c.scale.setScalar(c.userData.s * max(0.01, on) * (1 + cloud * 0.35)); });
   }
@@ -984,11 +985,11 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     // Camera: calm, a little closer for tender moments
     zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp((man.pos.x + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
     const sx = shakeT ? sin(time * 70) * shakeT * 0.12 : 0, wide = clamp((cam.aspect - 1.5) / 1.6);
-    cam.fov = mix(26, 18.5, zoom); cam.position.set((pixel ? 0 : sin(time * 0.12) * 0.35) + lookX * mix(0.25, 0.7, zoom), mix(2.4, 2.1, zoom) + sx, mix(11.4, 10.6, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74, 1.25, zoom), 0); cam.updateProjectionMatrix();
+    const far = api.debug?.far ?? FAR; cam.fov = mix(26, 20.5, zoom); cam.position.set((pixel ? 0 : sin(time * 0.12) * 0.35) + lookX * mix(0.25, 0.7, zoom), mix(2.4 + (far - 1) * 1.6, 2.2, zoom) + sx, mix(11.4 * far, 11.4, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74 + (far - 1) * 1.9, 1.3, zoom), 0); cam.updateProjectionMatrix();
     sky.position.copy(cam.position);
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
-  function draw() { render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05), ufo: u && u.seen && !u.alert && !u.gone ? boxOf(u.pos.x, u.pos.y - 0.3, u.pos.z, u.pos.y + 0.6) : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }
+  function draw() { render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05), ufo: u && u.seen && !u.alert && !u.gone ? boxOf(u.pos.x, u.pos.y - 0.3, u.pos.z, u.pos.y + 0.6) : null, guest: u && u.seen ? boxOf(u.pos.x, u.pos.y, u.pos.z, u.pos.y + 0.3).x : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }
   function loop(ts) {
     if (dead) return; raf = requestAnimationFrame(loop);
     if (api.paused()) { last = 0; return; }
@@ -1020,7 +1021,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       if (man3) { man.pos.set(0, 0, 0); man.h = [0.35, 0.3, 0.45][what - 1]; if (what === 3) man.do('chase', 'rage'); lit = false; for (let k = 0; k < 60; k++) { man.look = null; man.pos.set(0, 0, 0); man.goal = null; time = 3; man.blink = 2; step = 0.03; man.update(0.03, time); } }
       lit = false; st.stage = 1; weather(1); light(1);
       scene.children.forEach((c) => { if (!c.isLight) c.visible = man3 ? c === man.root : c === sky || c === farm.root; });
-      if (man3) { c2.position.set(0, 1.35, 7); c2.lookAt(0, 1.14, 0); } else { c2.fov = 26; c2.position.set(0, 2.4, 11.4); c2.lookAt(0, 1.74, 0); }
+      if (man3) { c2.position.set(0, 1.35, 7); c2.lookAt(0, 1.14, 0); } else { c2.fov = 26; c2.position.set(0, 2.4 + (FAR - 1) * 1.6, 11.4 * FAR); c2.lookAt(0, 1.74 + (FAR - 1) * 1.9, 0); }
       c2.updateProjectionMatrix(); renderer.setPixelRatio(1); renderer.setSize(w, h, false); if (man3) { scene.fog.near = 80; scene.fog.far = 90; }
       if (pixel) { post.size(w, h); post.u.cut.value = man3 ? 1 : 0; post.render(scene, c2); } else { renderer.setClearColor(0, 0); renderer.render(scene, c2); }
       const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; if (pixel) post.u.cut.value = 0; return url;

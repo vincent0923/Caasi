@@ -63,6 +63,6 @@
  /* the sprites breathe on their own */
 [data-theme="chad"] :is(nav[aria-label], #mobile-bottom-nav) { background: #FFFDF4 !important; border-top: 3px solid #2B1E18 !important; }
 [data-theme="chad"] :is(.keeper-bubble, #hero-speech-bubble) { border-radius: 0; }
-[data-theme="chad"] .keeper-bubble { font-size: 1rem; box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18; }
+[data-theme="chad"] .keeper-bubble { font-size: 0.85rem; box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18; }
 [data-theme="chad"] #keeper-face { image-rendering: pixelated; }
 [data-theme="chad"] .keeper-meter > div { background: var(--surface-alt); outline: 2px solid var(--border); }
