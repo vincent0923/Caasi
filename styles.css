@@ -408,7 +408,6 @@ body {
 .finch-stage-bg.is-live :is(#stage-hero-btn, #stage-chest-btn) > :not(#stage-chest-dot) { visibility: hidden; }
 .stage-tapped { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); pointer-events: none; z-index: 2; animation: stageTap 0.4s ease-out forwards; }
 @keyframes stageTap { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
-.keeper-bubble { position: absolute; top: 0; left: 0; min-width: max-content; padding: 0.15rem 0.55rem; border-radius: 1rem; background: #fff; color: #2F2A44; font-size: 0.7rem; font-weight: 700; box-shadow: 0 3px 10px rgba(24, 66, 100, 0.25); z-index: 3; pointer-events: none; }
 .keeper-meter { display: flex; align-items: center; gap: 0.5rem; }
 .keeper-meter > div { flex: 1; height: 0.75rem; border-radius: 1rem; overflow: hidden; background: var(--border); }
 .keeper-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F0493E, #FFC53A 50%, #58B84A); }
@@ -481,6 +480,10 @@ body {
 .kid-letter p { animation: kidText 1.85s ease both; }
 .kid-party b { font-size: 128px; line-height: 1.25; position: relative; animation: kidBig 2.05s cubic-bezier(0.25, 1.4, 0.45, 1) both; }
 .kid-party p { position: relative; animation: kidText 2.05s ease both; }
+/* The cheer after the UFO: words that fade in and out over the farm, nobody says them */
+.kid-party.is-long::before { content: ''; position: absolute; inset: 0; background: rgba(24, 16, 44, 0.62); animation: kidVeil 4.1s ease both; }
+.kid-party.is-long p { background: none; font-size: 28px; line-height: 1.3; font-weight: 800; color: #FFE066; margin: 0 8px; word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55); }
+@keyframes kidVeil { 0%, 100% { opacity: 0; } 18%, 82% { opacity: 1; } }
 .kid-rays { position: absolute; width: 170vmax; height: 170vmax; background: repeating-conic-gradient(rgba(255, 214, 64, 0.34) 0 12deg, transparent 12deg 24deg); -webkit-mask: radial-gradient(circle, #000 8%, transparent 46%); mask: radial-gradient(circle, #000 8%, transparent 46%); animation: kidRays 2.05s linear both; }
 @keyframes kidInto { 0% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.4); } 35% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.1); } 100% { opacity: 0; transform: translate(0, -10px) scale(0.3); } }
 @keyframes kidFly { 0% { transform: scale(0); } 14%, 42% { transform: scale(1); } 52% { transform: scale(1.18) rotate(-6deg); } 62% { transform: scale(1); } 100% { transform: translate(46vw, -70vh) scale(0.35) rotate(28deg); } }

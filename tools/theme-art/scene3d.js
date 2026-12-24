@@ -794,8 +794,6 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const hearts = (p, y) => bits.add('heart', p.x + rnd(-0.3, 0.3), y, p.z + 0.25, rnd(-0.12, 0.12), rnd(0.45, 0.7), 0, 1.7, { g: 0, flat: true, size: rnd(0.7, 1.15), sway: 0.25 });
   const feathers = (b, n) => { for (let i = 0; i < n; i++) bits.add('feather', b.pos.x + rnd(-0.15, 0.15), rnd(0.3, 0.7), b.pos.z, rnd(-0.8, 0.8), rnd(0.8, 1.9), rnd(-0.5, 0.5), rnd(1.4, 2.4), { g: 2.2, drag: 2.2, sway: 0.6 }); };
   const sound = (name, volume) => { if (api.sound) api.sound(name, volume); };
-  // He never starts a talk: he speaks after a tap, and when the saucer is there
-  const say = (l) => { if (l && (asked || ['ufo', 'fight', 'won'].includes(l) || (l === 'morning' && awake.has('joe')))) { api.say(l); if (st.stage === 3 && l === 'line') sound('grumble', 0.7); man.talk = 1.3; } };
 
   // ----- Scripts: yield a number to wait seconds, or a function to wait until it is true -----
   const arrived = (...a) => { const end = time + 9; return () => time > end || a.every((x) => !x.busy); }; // nobody waits forever for somebody who is stuck
@@ -970,19 +968,19 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (!wishes && !st.caught && man.stage !== 3) { man.do('idle', man.stage === 1 ? 'smile' : 'bored'); man.go(-1.2, 0.35, 1); yield arrived(man); }
     let first = true;
     for (;;) {
-      if (wishes) { const w = wishes; wishes = null; asked = true; doing = w.name; yield* kind[w.name](w.b); asked = false; doing = ''; man.look = null; man.faceH = undefined; first = false; yield* idleBits(); continue; }
+      if (wishes) { const w = wishes; wishes = null; doing = w.name; yield* kind[w.name](w.b); doing = ''; man.look = null; man.faceH = undefined; first = false; yield* idleBits(); continue; }
       const [set, names] = SETS[st.caught ? 4 : st.stage]; let n = first && !st.caught ? names[0] : last !== 'nap' && set.nap && plays() && random() < 0.3 ? 'nap' : pick(names.filter((x) => x !== last)); if (campfire() && st.stage < 3 && !st.caught && random() < 0.6) n = last === 'roast' && set.guitar ? 'guitar' : last === 'guitar' || !set.guitar || random() < 0.5 ? 'roast' : 'guitar'; if (set[api.debug?.act]) n = api.debug.act;
       first = false; last = doing = n; yield* set[n](); man.look = null; man.faceH = undefined; yield* idleBits();
     }
   }
-  let pet = null, free = false, doing = '', wishes = null, asked = false; // free: Chad does what he likes. wishes: what the child asked for with a tap
+  let pet = null, free = false, doing = '', wishes = null; // free: Chad does what he likes. wishes: what the child asked for with a tap
   function letGo() { if (pet) { pet.held = pet.lower = false; pet.root.scale.setScalar(pet.scale); } pet = null; }
   /** The child wants something of him. He leaves what he is doing if it is nothing important, else it comes next. */
   function ask(name, b) {
     if (st.stage === 3 || st.caught || u || man.home || leaving || chad.asleep || st.still || doing === name) return false;
     wishes = { name, b }; if (['stand', 'amble', 'stroll', 'rumble', 'stare', 'drink', 'book'].includes(doing) || (name === 'cuddle' && ['feed', 'water'].includes(doing))) restart(); return true;
   }
-  function restart() { letGo(); free = asked = false; doing = ''; man.seat = false; panic = false; line = null; zoomTo = 0; if (chad) { chad.sail = 0; chad.held = chad.lower = chad.tub = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = leaving ? goHome() : man.home || chad.asleep ? alone() : direct(); waitFor = 0; }
+  function restart() { letGo(); free = doing = ''; man.seat = false; panic = false; line = null; zoomTo = 0; if (chad) { chad.sail = 0; chad.held = chad.lower = chad.tub = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = leaving ? goHome() : man.home || chad.asleep ? alone() : direct(); waitFor = 0; }
 
   // ----- A visitor from space: sneaks up and beams up a hen or an egg. A tap on it makes the keeper fight back -----
   const saucer = group(), hull = group(turned([[0, -0.16], [0.3, -0.15], [0.52, -0.07], [0.86, 0.0], [0.88, 0.035], [0.52, 0.11], [0.36, 0.17], [0, 0.17]], 0xb9c4d8, 18), at(facet(new THREE.TorusGeometry(0.87, 0.035, 6, 20), 0x7d6fd0, { jitter: 0 }), 0, 0.015, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.2, 0.26, 0.07, 12), 0x6a5fb8, { jitter: 0 }), 0, -0.18, 0));
@@ -1027,7 +1025,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   // Nobody asked him to do anything: everyone just stares
   function* watch(spot) {
     calm(); man.do('idle', 'wow'); man.look = u.pos; const away = spot.x > -0.9 ? -1 : 1; if (abs(man.pos.x - spot.x) < 1.4) { man.go(spot.x + away * 1.6, 0.35, 1.2); yield arrived(man); }
-    man.hold(); man.do('gaze', 'wow'); say('ufo'); while (u && !u.gone) { faceTo(man, u.pos.x, u.pos.z + 0.6); yield 0; } man.do('idle', 'wow'); man.look = null; yield 6;
+    man.hold(); man.do('gaze', 'wow'); while (u && !u.gone) { faceTo(man, u.pos.x, u.pos.z + 0.6); yield 0; } man.do('idle', 'wow'); man.look = null; yield 6;
   }
   function calm() { letGo(); panic = false; zoomTo = 0; chad.held = chad.lower = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.goal = null; man.down = 0; man.goal = null; man.shiver = 0; }
   const ITEM = { stone: () => bake(group(ball(0.085, 0.075, 0.08, 0x9a96a0, { detail: 1 })), { ink: 0.01 }), pan: () => man.items.pan.clone(), knife: () => man.items.knife.clone() };
@@ -1048,20 +1046,20 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     calm(); birds().forEach((b) => { b.goal = null; }); man.hold(); const gone = () => u.hit;
     if (abs(man.pos.x - u.pos.x) < 0.8 || man.pos.z > u.pos.z - 0.25) { man.do('idle', 'rage'); const d = man.pos.x < u.pos.x ? -1 : 1; man.go(clamp(abs(man.pos.x - u.pos.x) < 0.9 ? u.pos.x + d * 1.3 : man.pos.x, -2.8, 2.6), max(-0.9, u.pos.z - 0.5), 2.6); yield arrived(man); }
     if (man.stage === 1) {
-      man.hold('gun'); man.do('aim', 'rage'); sound('pump', 0.9); say('fight'); yield* aiming(0.95);
+      man.hold('gun'); man.do('aim', 'rage'); sound('pump', 0.9); yield* aiming(0.95);
       for (let i = 0; i < 2 && u; i++) {
         man.items.gun.updateWorldMatrix(true, false); const m = man.items.gun.localToWorld(V(0, 0, 0.7)); man.kick = 1; shakeT = 0.22; sound('shot'); puff(m, 9, 'dust', 0.9); bits.add('star', m.x, m.y, m.z, 0, 0, 0, 0.22, { g: 0, size: 3, flat: true });
         for (let k = 0; k < 9; k++) { const t = V(u.pos.x + rnd(-0.5, 0.5), u.pos.y + rnd(-0.3, 0.3), u.pos.z).sub(m).multiplyScalar(5.5); bits.add('grain', m.x, m.y, m.z, t.x, t.y, t.z, 0.2, { g: 0, size: 0.9 }); }
         yield 0.17; struck(i === 1, 'tink'); yield* aiming(i ? 0.3 : 0.75);
       }
     } else if (man.stage === 2) {
-      say('fight'); for (let i = 0; i < 5 && u && !gone(); i++) { man.hold(); man.left = false; man.do('stoop', 'rage'); yield 0.42; if (!u) break; man.do('throw', 'rage'); aimAt(); yield 0.24; launch('stone', man.world(0.25, 0.8, 0.35), i > 0, i > 1); yield* aiming(0.4); } yield 0.5;
+      for (let i = 0; i < 5 && u && !gone(); i++) { man.hold(); man.left = false; man.do('stoop', 'rage'); yield 0.42; if (!u) break; man.do('throw', 'rage'); aimAt(); yield 0.24; launch('stone', man.world(0.25, 0.8, 0.35), i > 0, i > 1); yield* aiming(0.4); } yield 0.5;
     } else {
-      const order = random() < 0.5 ? ['pan', 'knife'] : ['knife', 'pan']; man.hold('pan', 'knife'); man.do('shout', 'rage'); say('fight'); yield* aiming(0.7);
+      const order = random() < 0.5 ? ['pan', 'knife'] : ['knife', 'pan']; man.hold('pan', 'knife'); man.do('shout', 'rage'); yield* aiming(0.7);
       for (let i = 0; i < 2 && u; i++) { const n = order[i]; man.left = n === 'pan'; man.do('throw', 'rage'); yield* aiming(0.26); if (!u) break; man.items[n].visible = false; launch(n, man.world(man.left ? -0.25 : 0.25, 0.8, 0.35), true, i === 1); yield* aiming(0.65); }
     }
     man.do('gaze', 'rage'); while (u) { faceTo(man, u.pos.x, u.pos.z + 0.6); yield 0; } man.look = null; man.hold(); // it has fled: a short triumph, then back to his mood
-    man.faceH = 0.2; man.do('shout', man.stage === 3 ? 'evilgrin' : 'laugh'); say('won'); api.won?.(); if (!caged) chad.jump(2.4); hens.forEach((b) => { if (!b.away) { b.jump(rnd(1.6, 2.4)); b.joy = 1; } }); chad.joy = 1; sound('cluck'); yield 1.8;
+    man.faceH = 0.2; man.do(man.stage === 3 ? 'rub' : 'dance', man.stage === 3 ? 'evilgrin' : 'laugh'); api.won?.(); if (!caged) chad.jump(2.4); hens.forEach((b) => { if (!b.away) { b.jump(rnd(1.6, 2.4)); b.joy = 1; } }); chad.joy = 1; sound('cluck'); yield 1.8;
     birds().forEach((b) => { b.joy = 0; }); layed.visible = false; restart();
   }
   function ufoTap() { if (!u || !u.seen || u.alert || u.gone) return false; u.alert = true; script = fight(); waitFor = 0; return true; }
@@ -1400,7 +1398,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     sky.position.copy(cam.position);
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
-  function draw() { render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: man.home ? null : boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05 * man.root.scale.x), ufo: u && u.seen && !u.alert && !u.gone ? boxOf(u.pos.x, u.pos.y - 0.3, u.pos.z, u.pos.y + 0.6) : null, guest: u && u.seen ? boxOf(u.pos.x, u.pos.y, u.pos.z, u.pos.y + 0.3).x : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }
+  function draw() { render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: man.home ? null : boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05 * man.root.scale.x), ufo: u && u.seen && !u.alert && !u.gone ? boxOf(u.pos.x, u.pos.y - 0.3, u.pos.z, u.pos.y + 0.6) : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }
   function loop(ts) {
     if (dead) return; raf = requestAnimationFrame(loop);
     if (api.paused()) { last = 0; return; }
@@ -1442,7 +1440,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       renderer.setClearColor(0, 0); renderer.render(scene, c2);
       const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; return url;
     },
-    advance, draw, get state() { return { doing, pet, asked, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, thrown, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
+    advance, draw, get state() { return { doing, pet, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, thrown, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
   };
   return scenePlay;
 }

@@ -5,7 +5,7 @@ Entries for v35–v54 were reconstructed from the git history.
 ## v65 (2026-12-25)
 - **The pixel theme is a new drawing.** Real 2D sprites in the style of a handheld game instead of 3D made blocky: barn, trees, animals, Uncle Joe in all three moods, and light, shadows, sunset, snow and night to match. Chad's thirteen forms follow the kid's own drawings. The king's black feathers are his tail, not hair.
 - Chad no longer snaps back in one frame when a small move is interrupted (both themes).
-- No speech bubbles when the kid taps Chad, Joe or the chickens. Joe only calls out when the UFO comes.
+- Nobody on the farm talks any more, no speech bubbles: moves and faces tell it, also when the UFO comes and goes. The cheer for chasing it away fades in and out as big words over the screen.
 - It needs no 3D graphics any more and is a third smaller to download. The 3D theme looks as before.
 - **Fixed: a price changed by one parent could fall back.** One failed request on a bad network was taken for "this database has no protected saves", and the phone then wrote without checking until the app was opened again. Now it gives up only after three tries that point to it, and never once it has worked. Coins were not affected.
 

@@ -83,41 +83,21 @@
   keeperBtn.id = 'stage-keeper-btn'; keeperBtn.type = 'button';
   const ufoBtn = add('button', 'keeper-actor ufo-actor hidden', stageEl);
   ufoBtn.type = 'button';
-  const keeperBubble = add('span', 'keeper-bubble hidden', stageEl);
   let scene = null; // { th, stage, caught, chase }
   let live = null; // { src, play }: play is empty while loading and after a failure
   let losses = 0;
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
-  // Nobody on the farm talks, also not when tapped. Only the UFO makes him call out. By mood: [Chinese, English]
-  const SAYINGS = {
-    ufo: [['那是什么呀？', 'What is that?'], ['它在找吃的吗？', 'Is it hungry too?'], ['谁来抢我的鸡？', 'Who wants my chicken?']],
-    fight: [['离我的鸡远一点！', 'Hands off my hens!'], ['走开！吃我一石头！', 'Shoo! Have a rock!'], ['那是我的晚餐！', 'That is MY dinner!']],
-    won: [['大家都安全啦！', 'Everyone is safe!'], ['哼，别再来了！', 'And stay away!'], ['哈！跑得真快！', 'Ha! Look at it run!']]
-  };
-  function say(topic, ms = 2600) {
-    if (!scene || !SAYINGS[topic]) return;
-    keeperBubble.textContent = L(...SAYINGS[topic][scene.stage - 1]);
-    keeperBubble.classList.remove('hidden');
-    clearTimeout(say.timer);
-    say.timer = setTimeout(() => keeperBubble.classList.add('hidden'), ms);
-  }
   function follow(el, b, wide) {
     const h = Math.max(44, b.h), w = Math.max(44, b.h * wide);
     Object.assign(el.style, { width: `${Math.round(w)}px`, height: `${Math.round(h)}px`, transform: `translate(${Math.round(b.x - w / 2)}px, ${Math.round(b.y - h)}px)` });
   }
   function layout(at) {
     keeperBtn.style.visibility = at.man ? '' : 'hidden'; // asleep in the house
-    if (at.man) follow(keeperBtn, at.man, 0.6); else keeperBubble.classList.add('hidden'); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
+    if (at.man) follow(keeperBtn, at.man, 0.6); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
     ufoBtn.classList.toggle('hidden', !at.ufo);
     if (at.ufo) { const h = Math.max(72, at.ufo.h * 1.4); follow(ufoBtn, { x: at.ufo.x, y: at.ufo.y + (h - at.ufo.h) / 2, h }, 1.6); } // it moves and small fingers miss, so the target is bigger than the saucer
-    if (at.man && keeperBubble.offsetWidth) {
-      const half = keeperBubble.offsetWidth / 2 + 6;
-      const beside = at.guest == null ? 0 : (at.guest > at.man.x ? -1 : 1) * (half - 14); // do not cover the saucer
-      const x = Math.max(half, Math.min(stageEl.clientWidth - half, at.man.x + beside));
-      keeperBubble.style.transform = `translate(${Math.round(x - half + 6)}px, ${Math.round(Math.max(56, at.man.y - at.man.h - 26))}px)`;
-    }
   }
   // The saucer comes every 2 to 5 days. The days follow from the family and the kid, so all devices know the
   // same plan without saving it, and parents can look it up. It comes once on such a day (profile.ufoSeen).
@@ -179,7 +159,6 @@
     live = null;
     ufoBtn.classList.add('hidden');
     stageEl.classList.remove('is-live', 'is-flat', 'is-loading');
-    keeperBubble.classList.add('hidden');
     [heroBtn, chestBtn, keeperBtn].forEach((el) => el.removeAttribute('style'));
   }
   // old: the scene of the previous revision keeps playing until the new one is ready
@@ -191,7 +170,7 @@
       // The page comes first and its cover fades out: building the farm keeps a phone busy for a moment
       const html = document.documentElement.classList;
       if (html.contains('booting')) { while (html.contains('booting')) await new Promise((r) => setTimeout(r, 40)); await new Promise((r) => setTimeout(r, 260)); }
-      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, say, visit: ufoCame, won: ufoBeaten, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, visit: ufoCame, won: ufoBeaten, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
       mine.play = play;
       play.set(mood()); play.start();

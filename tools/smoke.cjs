@@ -1027,7 +1027,7 @@ const pushes = [];
       const layers = document.querySelectorAll('.chest-layer').length, over = layers && document.elementFromPoint(innerWidth / 2, innerHeight - 40).closest('.chest-layer') !== null;
       for (let i = 0; i < 80 && !document.getElementById('loot-dialog').open; i++) await new Promise((r) => setTimeout(r, 50));
       const open = document.querySelectorAll('dialog[open]').length; document.getElementById('loot-dialog').close(); state.submissions = saved;
-      return [jumps, clucks <= 1, layers, over, open, document.querySelectorAll('.keeper-bubble:not(.hidden), #hero-speech-bubble').length];
+      return [jumps, clucks <= 1, layers, over, open, document.querySelectorAll('.keeper-bubble, #hero-speech-bubble').length];
     }), [1, true, 1, true, 1, 0]);
     await p.locator('#mobile-app-icon-refresh-btn').click({ delay: 2600 });
     eq('a long press on the icon opens pairing and does not reload', await p.evaluate(() => { const d = document.getElementById('kid-sync-dialog'), open = Boolean(d && d.open); if (open) d.close(); return open; }), true);
@@ -1116,14 +1116,14 @@ const pushes = [];
     eq('snow lies in a cold winter, never on a December farm in Melbourne', await p.evaluate(() => { const dec = Date.UTC(2026, 11, 25), jul = Date.UTC(2026, 6, 10), c = (ms, lat, w, f) => caasiSky.snowCover(ms, { lat }, w, f) > 0; return [c(dec, -37.8, null), c(dec, 60, null), c(dec, 45, { snow: 0.2, temp: -1 }), c(dec, 45, { snow: 0, temp: 8 }), c(jul, 60, null), c(jul, -37.8, { snow: 0, temp: 9 }), c(jul, -36, null, true)]; }), [false, true, true, false, false, false, true]);
     const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(l), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: () => heard.push('said'), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
       s.set({ form: 4, stage, caught, chase: 0.5, loot: false, still: false, sky: null }); s.start();
       let came = false, tapped = false, held = false, away = false, back = 0;
       for (let t = 0; t < 34 && !(came && !s.state.u && back++ > 5); t += 0.05) { s.advance(0.05); const { u, hens } = s.state; came = came || Boolean(u); held = held || hens.some((h) => h.held); away = away || hens.some((h) => h.away); if (tap && u && u.beam > 0.9 && !tapped) tapped = s.ufoTap(); }
-      const st = s.state, out = { came, left: !st.u, hits: heard.filter((n) => ['tink', 'clang'].includes(n)).length > 0, shot: heard.includes('shot'), fled: heard.includes('panic'), away, all: st.hens.every((h) => !h.held && Number.isFinite(h.pos.x)), spoke: heard.includes('fight') };
+      const st = s.state, out = { came, left: !st.u, hits: heard.filter((n) => ['tink', 'clang'].includes(n)).length > 0, shot: heard.includes('shot'), fled: heard.includes('panic'), away, all: st.hens.every((h) => !h.held && Number.isFinite(h.pos.x)), spoke: heard.includes('said') };
       s.destroy(); host.remove(); return out;
     }, [stage, caught, loot, tap]);
-    const alone = { came: true, left: true, hits: false, shot: false, fled: false, away: true, all: true, spoke: false }, fight = { ...alone, hits: true, fled: true, away: false, spoke: true };
+    const alone = { came: true, left: true, hits: false, shot: false, fled: false, away: true, all: true, spoke: false }, fight = { ...alone, hits: true, fled: true, away: false };
     eq('nobody helps: the saucer takes a hen', await play(1, false, 'hen', false), alone);
     eq('nobody helps: the saucer takes an egg', await play(2, false, 'egg', false), { ...alone, away: false });
     eq('the kind farmer fires and the saucer flees without the hen', await play(1, false, 'hen', true), { ...fight, shot: true });
