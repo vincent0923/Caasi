@@ -107,7 +107,7 @@
   // A parent who switches today off and on again lets it come once more: state.ufoRuns counts that. ufoSeen is then
   // the day plus a hundredth for every extra run, so the highest number is always the latest visit.
   // Chasing it away is an Easter egg: it leaves a third of an energy gem, never coins. Three make an outfit for Chad. It falls into the chest, where the kid opens it without
-  // knowing what is inside (pendingPrizes() in caasi-core.js). Until then a parent can take it back.
+  // knowing what is inside (pendingPrizes() in caasi-core.js). A parent can take it back, before and after, and put one there.
   // It looks around for 45 seconds, pulls something up for 15 and needs 20 to get away. Three hits in these 80 seconds and Joe
   // shoots it down. What it gets away with is missing on the farm (missingThings() in caasi-core.js) and costs coins until it is
   // chased away on another evening: every time it returns one thing and the coins.
@@ -122,7 +122,7 @@
   /** Diamond armour waits until Chad has grown up */
   const isGrown = () => { const f = (THEMES.chad_poly || THEMES.chad)?.forms; return Boolean(f) && getDisplayTier() >= f.length - 1; };
   function prizesLeft() {
-    const p = state.profile, own = [...p.outfits, ...pendingPrizes().map((l) => l.box)], left = OUTFITS.filter((o) => !own.includes(o.id) && (!o.grown || isGrown())).map((o) => o.id);
+    const p = state.profile, own = [...ownedPrizes(), ...pendingPrizes().map((l) => l.box)], left = OUTFITS.filter((o) => !own.includes(o.id) && (!o.grown || isGrown())).map((o) => o.id);
     return pixelLocked(p) && !own.includes(`chad/${state.pixelLock}`) ? [...left, `chad/${state.pixelLock}`] : left;
   }
   const UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
@@ -244,11 +244,20 @@
     renderShell();
     openNextSoon(4400);
   };
-  /** A parent takes a prize back that is still in the chest. It is locked again and may drop another time. */
-  function takeBack(kidId, id) {
-    const b = kidId === state.activeKidId ? state : state.kidData[kidId];
-    if (!b || !pendingPrizes(b).some((l) => l.id === id)) return;
-    (b.ledger ||= []).unshift({ id: `${id}-BACK`, type: 'earn', title: '🔒 Surprise taken back', points: 0, note: '', time: stamp() });
+  // ----- Parents: put a prize into the chest, take it back from there or from the kid. Locked again, it may drop another time. -----
+  const bucketOf = (kidId) => (kidId === state.activeKidId ? state : (state.kidData[kidId] ||= { profile: getDefaultState().profile, ledger: [], redemptions: [], submissions: [] }));
+  /** got, chest or locked. The pixel theme is free until a parent locks it for the first time. */
+  const prizeState = (b, id) => (id === 'chad/null' || ownedPrizes(b).includes(id) ? 'got' : pendingPrizes(b).some((l) => l.box === id) ? 'chest' : 'locked');
+  function movePrize(kidId, id) {
+    if (id === 'chad/null') { state.pixelLock = familyNow(); saveState(true, false, 'config'); AudioEngine.tap(); renderShell(); return; }
+    const b = bucketOf(kidId), at = prizeState(b, id), list = (b.ledger ||= []), ids = new Set(list.filter(Boolean).map((l) => l.id)), put = (e) => list.unshift({ type: 'earn', points: 0, note: '', time: stamp(), ...e });
+    if (at === 'locked') put({ id: `L-BOX-${id}-${list.filter((l) => l && l.box === id && String(l.id).startsWith('L-BOX-')).length}`, title: '🎁 A surprise from a parent', box: id }); // two parents at once make the same entry
+    else { // everything about this prize ends, or a second box of it would turn up later
+      const title = '🔒 Surprise taken back';
+      list.filter((l) => l && l.box === id && !ids.has(`${l.id}-GOT`) && !ids.has(`${l.id}-BACK`)).forEach((l) => put({ id: `${l.id}-BACK`, title }));
+      const given = list.filter((l) => l && l.prize === id && !ids.has(`${l.id}-OFF`)); given.forEach((l) => put({ id: `${l.id}-OFF`, title, off: id }));
+      if (at === 'got' && !given.length) put({ id: `L-OFF-${id}`, title, off: id }); // only in the profile, without an entry
+    }
     if (b === state) saveState(true);
     else { b.updatedAt = nextVersion(b.updatedAt); b.dirty = true; saveState(false); pushKidBucketToCloud(kidId).catch(() => {}); }
     AudioEngine.tap(); renderShell();
@@ -519,30 +528,21 @@
       <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
       <p class="text-xs text-muted">${L('晚上 7–10 点，孩子打开农场时来一次。点日期加上或去掉（今天去掉再加，会再来一次）。80 秒内点中 3 次就打跑，不然少一样东西、扣 50 分；以后每打跑一次还一样。', 'Comes once between 7 and 10 pm when the farm is open. Tap a date to add or remove it (today off and on: it comes again). Three hits in 80 seconds chase it away, or one thing is gone and costs 50 coins. Every later win returns one.')}</p>
       ${state.kids.map(calendar).join('')}
+      ${state.kids.map((k) => { const n = shards(bucketOf(k.id)) % 3; return `<p class="flex items-center gap-2 text-sm font-semibold" data-gem="${n}">${gemPic(n)}<span>${state.kids.length > 1 ? `${safe(k.name)} ` : ''}${n}/3</span><span class="text-xs text-muted font-normal">${L('打跑一次一片，三片换一件惊喜', 'One piece per victory, three make a surprise')}</span></p>`; }).join('')}
+      <button type="button" data-parent-sub="settings:themes" class="btn-3d btn-white w-full py-3 text-sm">🎁 ${L('主题和道具', 'Themes and prizes')} ›</button>
     </div>`;
   }
   const safe = (t) => String(t || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  /** Only for parents: every prize, found or not */
-  function prizeCard() {
+  /** Only for parents: every outfit and theme, found or not, in one place */
+  window.looksCard = () => {
+    const cell = (k, at, name, src, id) => `<div class="prize ${at === 'got' ? '' : 'is-locked'}" data-prize="${at}"><img src="${src}" alt="" loading="lazy">${at === 'got' ? '' : `<i aria-hidden="true">${at === 'chest' ? '🎁' : '🔒'}</i>`}<small>${name}</small>${id ? `<button type="button" data-move-prize="${safe(id)}" data-kid="${safe(k.id)}" class="btn-3d ${at === 'locked' ? 'btn-blue' : 'btn-white'} w-full px-1 py-2 text-xs">${at === 'locked' ? L('放进宝箱', 'Into chest') : L('收回', 'Take back')}</button>` : `<p class="text-xs text-muted py-2">${L('一直保留', 'Always kept')}</p>`}</div>`;
     const kid = (k) => {
-      const b = k.id === state.activeKidId ? state : state.kidData[k.id] || {}, got = new Set([...(b.profile?.outfits || []), ...(b.ledger || []).map((l) => l && l.prize).filter(Boolean)]), boxes = new Map(pendingPrizes(b).map((l) => [l.box, l.id]));
-      const cell = (name, src, id) => { const at = got.has(id) ? 'got' : boxes.has(id) ? 'chest' : 'locked'; return `<div class="prize ${at === 'got' ? '' : 'is-locked'}" data-prize="${at}"><img src="${src}" alt="" loading="lazy">${at === 'got' ? '' : `<i aria-hidden="true">${at === 'chest' ? '🎁' : '🔒'}</i>`}<small>${name}</small>${at === 'chest' ? `<button type="button" data-take-back="${safe(boxes.get(id))}" data-kid="${safe(k.id)}" class="btn-3d btn-white w-full py-1.5 text-xs">${L('收回', 'Take back')}</button>` : ''}</div>`; };
-      return `<div>${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${safe(k.name)}</p>` : ''}<p class="flex items-center gap-2 mb-2 text-sm font-semibold" data-gem="${shards(b) % 3}">${gemPic(shards(b) % 3)}<span>${shards(b) % 3}/3</span></p><div class="prizes">${OUTFITS.map((o) => cell(L(o.zh, o.en), outfitPic(o.id), o.id)).join('')}${state.pixelLock && THEMES.chad ? cell(L('像素主题', 'Pixel theme'), THEMES.chad.heroImg, `chad/${state.pixelLock}`) : ''}</div></div>`;
+      const b = bucketOf(k.id), pixel = `chad/${state.pixelLock || null}`, poly = (b.profile?.giftsClaimed || []).includes('chad_poly') || pixel !== 'chad/null' && prizeState(b, pixel) !== 'got';
+      return `<div class="pop-card p-4 space-y-3" data-looks="${safe(k.id)}">${state.kids.length > 1 ? `<h3 class="text-base font-semibold">${safe(k.name)}</h3>` : ''}
+        <h4 class="text-sm font-semibold">🎨 ${L('主题', 'Themes')}</h4><div class="prizes">${THEMES.chad ? cell(k, prizeState(b, pixel), L('像素', 'Pixel'), THEMES.chad.heroImg, pixel) : ''}${THEMES.chad_poly ? cell(k, poly ? 'got' : 'chest', '3D', THEMES.chad_poly.heroImg) : ''}</div>
+        <h4 class="text-sm font-semibold">🎒 ${L('道具', 'Outfits')}</h4><div class="prizes">${OUTFITS.map((o) => cell(k, prizeState(b, o.id), L(o.zh, o.en), outfitPic(o.id), o.id)).join('')}</div></div>`;
     };
-    return `<div class="pop-card p-4 space-y-3" id="prize-card">
-      <h3 class="text-sm sm:text-base font-semibold">🎁 ${L('UFO 会掉什么', 'What the UFO drops')}</h3>
-      <p class="text-xs text-muted">${L('打跑一次 UFO 掉 1/3 颗宝石，集齐 3 片换一件。🔒 还没得到，孩子看不到。🎁 在宝箱里等孩子打开，这时还能收回。钻石甲要等 Chad 长大（30 级）。', 'Each victory brings a third of a gem, three make one prize. 🔒 not won yet, the kid cannot see it. 🎁 waits in the chest, you can still take it back. Diamond armour waits until Chad has grown up (level 30).')}</p>
-      ${state.kids.map(kid).join('')}</div>`;
-  }
-  window.pixelCard = () => {
-    const th = THEMES.chad; if (!th) return '';
-    const on = Boolean(state.pixelLock), back = on && state.kids.filter((k) => { const b = state.kidData[k.id] || {}; return [...(b.profile?.outfits || []), ...(b.ledger || []).map((l) => l && l.prize)].includes(`chad/${state.pixelLock}`); }).map((k) => k.name);
-    return `<div id="pixel-card" class="pop-card p-4 sm:p-5 space-y-3">
-      <h3 class="text-base font-semibold">${L('像素主题', 'Pixel theme')}</h3>
-      <div class="flex items-center gap-3"><div class="prize ${on && !back.length ? 'is-locked' : ''}" style="width:84px;flex:none"><img src="${th.heroImg}" alt="">${on && !back.length ? '<i aria-hidden="true">🔒</i>' : ''}</div>
-      <p class="text-xs text-muted">${!on ? L('现在孩子可以直接用。锁上后，它从孩子那边消失，孩子改用 3D 主题，要赶走 UFO 才有机会得到它。', 'The kid can use it now. Once locked it disappears, the kid gets the 3D theme, and the UFO may drop the pixel theme.')
-        : back.length ? L(`${safe(back.join('、'))} 已经从 UFO 那里赢回来了。`, `${safe(back.join(', '))} won it back from the UFO.`) : L('已锁上。孩子看不到它，赶走 UFO 时有机会得到。', 'Locked. The kid cannot see it; the UFO may drop it.')}</p></div>
-      <button type="button" data-pixel-lock class="btn-3d ${on ? 'btn-white' : 'btn-blue'} w-full py-3 text-sm">${on ? L('🔓 直接解锁', '🔓 Unlock it') : L('🔒 锁住，靠打 UFO 解锁', '🔒 Lock it, to be won from the UFO')}</button></div>`;
+    return `<div id="prize-card" class="space-y-3"><p class="text-xs text-muted px-1">${L('🔒 孩子看不到　🎁 在宝箱里，等孩子打开', '🔒 the kid cannot see it　🎁 waits in the chest')}${state.kids.length > 1 && !state.pixelLock ? L('。第一次收回像素主题，对所有孩子生效', '. Taking the pixel theme back for the first time counts for all kids') : ''}</p>${state.kids.map(kid).join('')}</div>`;
   };
   // The kid sees only what was found, and nothing at all before the first one
   const baseThemes = window.renderChildThemes;
@@ -558,7 +558,7 @@
     window.renderParentTasks = function (container) {
       baseTasks.apply(this, arguments);
       if (window.CAASI_APP_EDITION !== 'parent') return;
-      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard() + ufoCard() + prizeCard());
+      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard() + ufoCard());
     };
   }
   document.addEventListener('click', (e) => {
@@ -569,9 +569,14 @@
       if (OUTFITS.find((o) => o.id === id)?.grown && !isGrown()) showToast(L('Chad 长大了才穿得上钻石甲', 'Diamond armour fits only the grown-up Chad'), 'info');
       return;
     }
-    if (e.target.closest('[data-pixel-lock]')) { state.pixelLock = state.pixelLock ? null : familyNow(); AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
-    const back = e.target.closest('[data-take-back]');
-    if (back) { takeBack(back.dataset.kid, back.dataset.takeBack); return; }
+    const move = e.target.closest('[data-move-prize]');
+    if (move) { // what the kid already has goes only after a second tap
+      if (move.closest('[data-prize]').dataset.prize === 'got' && !move.dataset.sure) {
+        move.dataset.sure = '1'; move.textContent = L('确定收回？', 'Sure?'); move.classList.replace('btn-white', 'btn-red'); AudioEngine.tap();
+        setTimeout(() => { if (move.isConnected) { delete move.dataset.sure; move.textContent = L('收回', 'Take back'); move.classList.replace('btn-red', 'btn-white'); } }, 4000);
+      } else movePrize(move.dataset.kid, move.dataset.movePrize);
+      return;
+    }
     const day = e.target.closest('[data-ufo-day]');
     if (day) { switchUfoDay(day.closest('[data-ufo-days]').dataset.ufoDays, Number(day.dataset.ufoDay)); return; }
     const b = e.target.closest('[data-keeper-cat],[data-keeper-pace],[data-keeper-fine],[data-keeper-pause]');

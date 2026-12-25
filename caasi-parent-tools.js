@@ -611,16 +611,13 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   // Themes that were taken out of the app: parents can look at them and put them into the kid's shop
   function themeArchive() {
     const open = state.releasedThemes || [], list = archivedThemes();
-    return `<div id="theme-archive" class="pop-card p-4 sm:p-5 space-y-3">
-      <h3 class="text-base font-semibold">${L('收起来的主题', 'Archived themes')}</h3>
-      <p class="text-xs text-muted">${L('孩子看不到这些主题。点「放出来」，它就会出现在孩子的「装扮」页，用金币买。随时可以收回，买过的记录会保留。', 'The kid cannot see these. Release one and it appears under Looks, to be bought with coins. You can take it back any time; what was bought stays recorded.')}</p>
-      ${list.length ? `<div class="grid grid-cols-2 gap-3">${list.map((th) => {
+    return `<div id="theme-archive" class="pop-card p-4 space-y-3">
+      <h4 class="text-sm font-semibold">🛒 ${L('可以卖的主题', 'Themes to sell')}</h4>
+      <p class="text-xs text-muted">${L('上架后孩子用金币买。下架后买过的记录还在。', 'Once on sale the kid buys them with coins. Taken off, what was bought stays recorded.')}</p>
+      ${list.length ? `<div class="prizes">${list.map((th) => {
         const on = open.includes(th.id);
-        return `<div class="rounded-2xl surface-alt border overflow-hidden" data-archived="${esc(th.id)}">
-          <div class="theme-shelf" style="background-image:url('${th.stageImg}')"><img src="${th.heroImg}" alt="" class="${on ? '' : 'is-locked'}">${on ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}</div>
-          <div class="p-2.5 space-y-2"><p class="text-sm font-semibold truncate">${esc(L(th.shortZh, th.shortEn))}</p>
-            <button type="button" data-release-theme="${esc(th.id)}" class="btn-3d ${on ? 'btn-white' : 'btn-blue'} w-full py-2 text-xs">${on ? L('收回', 'Take back') : L(`放出来 · ${th.cost} C`, `Release · ${th.cost} C`)}</button></div>
-        </div>`;
+        return `<div class="prize ${on ? '' : 'is-locked'}" data-archived="${esc(th.id)}"><img src="${th.heroImg}" alt="" loading="lazy">${on ? '' : '<i aria-hidden="true">🔒</i>'}<small>${esc(L(th.shortZh, th.shortEn))}</small>
+          <button type="button" data-release-theme="${esc(th.id)}" class="btn-3d ${on ? 'btn-white' : 'btn-blue'} w-full px-1 py-2 text-xs">${on ? L('下架', 'Take off') : L(`上架 ${th.cost}C`, `Sell ${th.cost}C`)}</button></div>`;
       }).join('')}</div>` : `<p class="text-sm text-muted">${L('连上网后会显示', 'Shown once you are online')}</p>`}
     </div>`;
   }
@@ -638,7 +635,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   window.renderParentSettings = function (container) {
     const r = prevSettings.apply(this, arguments);
     if (parentSub('settings') === 'cloud' && getCloudEndpoint()) container.firstElementChild.insertAdjacentHTML('beforeend', `<p id="sync-mode" class="text-xs text-muted px-1">${tags.write ? L('🛡️ 防撞车保存：已启用', '🛡️ Protected saving: on') : tags.write === null && tags.read ? L('🛡️ 防撞车保存：下次保存任务或设置时检测', '🛡️ Protected saving: checked at the next save of tasks or settings') : L('⚠️ 防撞车保存：备用方式。请避免两位家长同时改任务', '⚠️ Protected saving: fallback. Two parents should not edit tasks at the same time')}</p>`);
-    if (parentSub('settings') === 'themes') container.firstElementChild.insertAdjacentHTML('beforeend', pixelCard() + themeArchive());
+    if (parentSub('settings') === 'themes') container.firstElementChild.insertAdjacentHTML('beforeend', looksCard() + themeArchive());
     if (parentSub('settings') !== 'backup') return r;
     const last = Number(localStorage.getItem(BACKUP_KEY));
     const days = Math.floor((Date.now() - last) / 86400000);

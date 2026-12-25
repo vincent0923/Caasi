@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v75';
+  const APP_VER = 'v76';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -440,6 +440,7 @@
         [/^💎 Energy gem complete$/, '💎 能量宝石拼好了'],
         [/^A piece of an energy gem$/, '1/3 块能量宝石'],
         [/^🎁 Surprise opened$/, '🎁 打开了惊喜宝箱'],
+        [/^🎁 A surprise from a parent$/, '🎁 家长放进宝箱的惊喜'],
         [/^🔒 Surprise taken back$/, '🔒 收回了一件惊喜'],
         [/^Chad was caught!$/, 'Chad 被抓住了！'],
         [/^Finish important quests to set him free$/, '完成重点任务就能救它出来'],

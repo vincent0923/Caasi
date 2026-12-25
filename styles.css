@@ -555,10 +555,10 @@ button.theme-pick { transition: transform .12s; }
 button.theme-pick:active { transform: scale(.95); }
 .kid-chip.only-icon span { font-size: 30px; }
 .on-tick { position: absolute; top: -6px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-3); color: #fff; font: 800 15px/26px sans-serif; text-align: center; }
-.prizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.prize { position: relative; text-align: center; padding: 6px 2px; border-radius: 14px; background: var(--surface-alt); }
+.prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.prize { position: relative; text-align: center; padding: 6px; border-radius: 14px; background: var(--surface-alt); }
 .prize img { height: 64px; width: 100%; object-fit: contain; }
-.prize small { display: block; font-size: 12px; line-height: 1.25; }
+.prize small { display: block; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.25; }
 .prize.is-locked img { filter: grayscale(1) opacity(.45); }
 .prize i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 15px; }
 .ufo-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }

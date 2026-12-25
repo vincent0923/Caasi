@@ -249,6 +249,14 @@ function getWeekStart(d = familyDate()) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
 }
 /** A parent locked the pixel theme and the kid has not won it back from the UFO since */
+/**
+ * The outfits a kid has (and `chad/<pixelLock>`), read from the ledger: every entry with `prize` counts until a parent takes it back,
+ * which adds `<its id>-OFF`. profile.outfits is only a copy of this; merging it could bring back what was taken away.
+ */
+function ownedPrizes(bucket = state) {
+  const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id)), known = new Set(list.map((l) => l.prize || l.off).filter(Boolean));
+  return Array.from(new Set([...(Array.isArray(bucket.profile?.outfits) ? bucket.profile.outfits : []).filter((x) => !known.has(x)), ...list.filter((l) => l.prize && !ids.has(`${l.id}-OFF`)).map((l) => l.prize)]));
+}
 function pixelLocked(p = state.profile) { return Boolean(state.pixelLock) && !(p.outfits || []).includes(`${DEFAULT_THEME}/${state.pixelLock}`); }
 function syncDerivedProgress() {
   const p = state.profile;
@@ -257,7 +265,7 @@ function syncDerivedProgress() {
   Object.values(THEMES).forEach(th => {
     if (th.gift && p.activeTheme === th.id && !p.giftsClaimed.includes(th.id)) p.giftsClaimed.push(th.id);
   });
-  p.outfits = Array.from(new Set([...(Array.isArray(p.outfits) ? p.outfits : []), ...state.ledger.filter(i => i && i.prize).map(i => i.prize)]));
+  p.outfits = ownedPrizes();
   // Free, claimed and bought themes are open, all others locked. Buying leaves a ledger entry and a badge.
   // While a parent has locked the pixel theme, the 3D theme takes its place.
   const locked = pixelLocked(p);
@@ -428,7 +436,7 @@ function mergeKidBuckets(localB, remoteB) {
     ufoSeen: Math.max(Number(lP.ufoSeen) || 0, Number(rP.ufoSeen) || 0),
     completedQuests: Math.max(0, (Number(baseP.completedQuests) || 0) + extraQuests),
     weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
-    outfits: Array.from(new Set([...(lP.outfits || []), ...(rP.outfits || [])])),
+    outfits: ownedPrizes({ profile: { outfits: [...(lP.outfits || []), ...(rP.outfits || [])] }, ledger: mergedLedger }),
     giftsClaimed: Array.from(new Set([...(lP.giftsClaimed || []), ...(rP.giftsClaimed || [])])),
     weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
     unlockedThemes: Array.from(new Set([...(lP.unlockedThemes || []), ...(rP.unlockedThemes || [])])),
@@ -1067,11 +1075,12 @@ function setChosenTier(tier, themeId = state.profile.activeTheme) {
   else state.profile.selectedFormTier = tier;
 }
 /**
- * What the UFO dropped into the chest and the kid has not opened yet. Three ledger entries that are only ever added, so
- * devices can never disagree: `L-UFO-<day>` with `box` (won), `…-GOT` with `prize` (opened), `…-BACK` (a parent took it back).
+ * What lies in the chest and the kid has not opened yet. Ledger entries that are only ever added, so devices can never disagree:
+ * `L-UFO-GEM<k>` (won) or `L-BOX-<prize>-<n>` (a parent put it there) with `box`, `…-GOT` with `prize` (opened), `…-BACK` (taken back
+ * from the chest), `…-GOT-OFF` with `off` (taken back from the kid, see ownedPrizes()).
  */
 function pendingPrizes(bucket = state) {
-  const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id)), own = bucket.profile?.outfits || [];
+  const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id)), own = ownedPrizes(bucket);
   return list.filter((l) => l.box && !ids.has(`${l.id}-GOT`) && !ids.has(`${l.id}-BACK`) && !own.includes(l.box) && (!l.box.includes('/') || l.box === `${DEFAULT_THEME}/${state.pixelLock}`));
 }
 /**

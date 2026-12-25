@@ -2,6 +2,11 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v76 (2026-12-25)
+- Themes and prizes are managed on one page: Settings > Themes and prizes. The UFO page keeps the calendar and the pieces of the gem, with a button to it.
+- A parent can take back what the kid has already opened (second tap to confirm) and put any locked prize or the pixel theme into the chest, as often as wanted. What is taken back disappears on all devices and may drop from the UFO again.
+- The separate button that unlocked the pixel theme is gone: put it into the chest instead. The 3D theme always stays, so the kid is never without one.
+
 ## v75 (2026-12-25)
 - The UFO takes things: a hen, a tree, a pumpkin, the milk can, the trough. It looks around for 45 seconds, pulls for 15 and flees for 20, and can be hit all the time.
 - It takes three hits. Each one makes it 30 % faster and puts an exclamation mark over Joe's head; with three he gets the rocket launcher. It stays until the rocket has hit, also when the third hit came in the last moment.

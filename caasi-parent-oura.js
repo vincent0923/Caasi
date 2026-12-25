@@ -874,7 +874,7 @@
     // The list of pages; caasi-parent-tools.js fills the backup page
     const SETTINGS = [
       ['kids', '🧒', '孩子和设备', 'Kids & devices'], ['cloud', '☁️', '连接孩子的 iPad', "Connect the kid's iPad"], ['look', '🌗', '外观和语言', 'Look & language'],
-      ['themes', '🎨', '主题', 'Themes'], ['notif', '🔔', '提醒', 'Notifications'], ['backup', '💾', '备份', 'Backup'], ['fix', '🔧', '修正和重置', 'Corrections & reset']
+      ['themes', '🎁', '主题和道具', 'Themes and prizes'], ['notif', '🔔', '提醒', 'Notifications'], ['backup', '💾', '备份', 'Backup'], ['fix', '🔧', '修正和重置', 'Corrections & reset']
     ];
     window.renderParentSettings = function (container) {
       const isEn = activeLang() === 'en';

@@ -851,7 +851,7 @@ const pushes = [];
     // Archived themes: only parents see them, until one is released
     const shelf = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [Object.keys(THEMES).join(), document.querySelectorAll('[data-buy-theme]').length]; });
     const press = async () => { await dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-release-theme="godzilla"]').click(); }); await settle(dad); await kid.evaluate(() => pullFromCloud(true, false)); await kid.evaluate(() => checkThemes()); await settle(kid); };
-    eq('parents see the archive', await dad.evaluate(async () => { await checkThemes(); openParentSub('settings', 'themes'); return [document.querySelectorAll('[data-archived]').length, document.querySelectorAll('#theme-archive .theme-lock').length]; }), [7, 7]);
+    eq('parents see the archive', await dad.evaluate(async () => { await checkThemes(); openParentSub('settings', 'themes'); return [document.querySelectorAll('[data-archived]').length, document.querySelectorAll('[data-archived].is-locked').length]; }), [7, 7]);
     const before = await shelf(); await press();
     const opened = await shelf();
     await kid.evaluate(() => { state.profile.currentPoints = 900; document.querySelector('[data-buy-theme="godzilla"]').click(); document.getElementById('buy-theme-confirm').click(); renderShell(); }); await settle(kid);
@@ -1281,8 +1281,9 @@ const pushes = [];
     eq('the UFO leaves one prize in the chest and no coins, also with two devices', [both, words.length > 5, cloud().profile.currentPoints, won().length, cloud().profile.outfits || [], prizes(), await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], true, 100, 1, [], [], [100, 0, 0]]);
     eq('the chest glows on both devices, nothing is worn yet', [await chest(kid), await chest(tablet)], [[true, true, ''], [true, true, '']]);
     // The parent sees it in the chest and takes it back
-    const card = () => dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return ['got', 'chest', 'locked'].map((x) => document.querySelectorAll(`#prize-card [data-prize="${x}"]`).length); });
-    await fetchAll(); const waiting = await card(); await dad.evaluate(() => document.querySelector('[data-take-back]').click()); await settle(dad); const back = await card(); await fetchAll();
+    const card = () => dad.evaluate(() => { openParentSub('settings', 'themes'); return ['got', 'chest', 'locked'].map((x) => [...document.querySelectorAll(`#prize-card [data-prize="${x}"] [data-move-prize]`)].filter((b) => !b.dataset.movePrize.includes('/')).length); });
+    const move = async (id, taps = 1) => { const r = await dad.evaluate(([x, n]) => { openParentSub('settings', 'themes'); const at = () => document.querySelector(x ? `[data-move-prize^="${x}"]` : '[data-prize="chest"] [data-move-prize]'); for (let i = 0; i < n; i++) at().click(); return at()?.closest('[data-prize]').dataset.prize; }, [id, taps]); await settle(dad); await fetchAll(); return r; };
+    await fetchAll(); const waiting = await card(); await move(''); const back = await card();
     eq('parents see every prize and can take one back while it is in the chest', [waiting, back, await chest(kid), await chest(tablet)], [[0, 1, 7], [0, 0, 8], [false, false, ''], [false, false, '']]);
     // Today switched off and on again: it comes once more
     const today = () => dad.evaluate((d) => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); document.querySelector(`[data-ufo-day="${d}"]`).click(); return Boolean(document.querySelector(`[data-ufo-day="${d}"][data-ufo]`)); }, plan[0]);
@@ -1294,7 +1295,7 @@ const pushes = [];
     eq('opened: Chad wears it on both devices, still no coins', [(await chest(kid))[2], (await chest(tablet))[2], prizes(), cloud().profile.currentPoints, await card()], [second, second, [second], 100, [1, 0, 7]]);
     { // Opened by the kid and taken back by a parent in the same moment: the kid keeps it, everybody agrees
       const kd = await kid.evaluate(() => { state.ledger.unshift({ id: 'L-UFO-test', type: 'earn', title: 'x', points: 0, box: 'kaiju', time: stamp() }); return saveState(true); }); await settle(kid); await fetchAll();
-      await Promise.all([kid.evaluate(() => claimPrize('L-UFO-test')), dad.evaluate(() => { renderShell(); document.querySelector('[data-take-back="L-UFO-test"]').click(); })]); await settle(kid); await settle(dad); await fetchAll(); await fetchAll();
+      await Promise.all([kid.evaluate(() => claimPrize('L-UFO-test')), dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-prize="chest"] [data-move-prize="kaiju"]').click(); })]); await settle(kid); await settle(dad); await fetchAll(); await fetchAll();
       eq('opened and taken back at the same time: the kid keeps it', [kd, cloud().profile.outfits.includes('kaiju'), await dad.evaluate(() => state.profile.outfits.includes('kaiju')), await tablet.evaluate(() => state.profile.outfits.includes('kaiju'))], [true, true, true, true]);
     }
     const wardrobe = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [...document.querySelectorAll('#view-container [data-wear]')].map((b) => b.dataset.wear); });
@@ -1302,21 +1303,32 @@ const pushes = [];
     eq('it can be taken off and on', await kid.evaluate((id) => ['', id].map((x) => { document.querySelector(`[data-wear="${x}"]`).click(); return window.testScene.mood.outfit; }), second), ['', second]);
     await settle(kid);
     // A parent locks the pixel theme: the kid gets 3D and has to win it back
-    const lock = () => dad.evaluate(() => { state.parentTab = 'settings'; openParentSub('settings', 'themes'); renderShell(); document.querySelector('[data-pixel-lock]').click(); });
+    const lock = () => move('chad/', 2);
     const theme = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [state.profile.activeTheme, state.profile.unlockedThemes.includes('chad'), document.querySelectorAll('#view-container [data-equip-theme]').length]; });
-    await lock(); await settle(dad); await fetchAll();
-    const locked = await theme();
-    await lock(); await settle(dad); await fetchAll(); const reopened = await theme(); await lock(); await settle(dad); await fetchAll();
-    eq('a parent can lock the pixel theme and open it again', [locked, reopened.slice(1)], [['chad_poly', false, 1], [true, 2]]);
+    await lock(); const locked = await theme(), put = await move('chad/'), hidden = (await theme())[1]; await openChest(kid); await fetchAll(); const reopened = await theme(); await lock();
+    eq('a parent can lock the pixel theme, put it into the chest and take it back once more', [locked, put, hidden, reopened.slice(1), (await theme()).slice(0, 2)], [['chad_poly', false, 1], 'chest', false, [true, 2], ['chad_poly', false]]);
+    { // What the kid already has: one tap is not enough. Taken back it is gone on every device, also when an old copy still lists it
+      const worn = await kid.evaluate((id) => { document.querySelector(`[data-wear="${id}"]`).click(); return window.testScene.mood.outfit; }, second); await settle(kid); await fetchAll();
+      const once = await move(second), asked = await move(second, 2);
+      await tablet.evaluate((id) => { state.profile.outfits.push(id); return saveState(true); }, second); await settle(tablet); await fetchAll(); await fetchAll();
+      const has = (p) => p.evaluate((id) => { renderShell(); return [ownedPrizes().includes(id), state.profile.outfits.includes(id), window.testScene?.mood.outfit === id, pendingPrizes().length]; }, second);
+      eq('a parent takes back what the kid has, after a second tap', [worn === second, once, asked, await has(kid), await has(tablet), (await wardrobe()).includes(second)], [true, 'got', 'locked', [false, false, false, 0], [false, false, false, 0], false]);
+      // Two parents put it into the chest at the same time: one box. The kid opens it, and it can be taken back again.
+      const mum = await device('egg mum 2', 'parent.html', 'EGG', evening), tap = (p) => p.evaluate((id) => { openParentSub('settings', 'themes'); document.querySelector(`[data-move-prize="${id}"]`).click(); }, second);
+      await mum.evaluate(() => pullFromCloud(true)); await settle(mum); await Promise.all([tap(dad), tap(mum)]); await settle(dad); await settle(mum); await fetchAll(); await fetchAll();
+      const boxes = cloud().ledger.filter((l) => l.id.startsWith('L-BOX-') && l.box === second).length, glow = await chest(kid); await openChest(kid); await fetchAll();
+      const got = [await has(kid), await has(tablet)], again = await move(second, 2), gone = [await has(kid), await has(tablet)]; await move(second); await openChest(kid); await fetchAll();
+      eq('a parent puts it into the chest, the kid opens it, as often as wanted', [boxes, glow[0], got.map((x) => x[0]), again, gone.map((x) => x[0]), (await has(kid))[0], cloud().profile.currentPoints], [1, true, [true, true], 'locked', [false, false], true, 100]);
+    }
     const came = [];
     for (let d = plan[0] + 1; d < one + 40; d++) { await kid.clock.setFixedTime(new Date(d * D + (9 * D) / 24)); if (await visit(kid, false)) came.push(d); if (await visit(kid, false)) came.push('twice'); }
     eq('it comes on the planned days, once', came, plan.slice(1));
     eq('nothing in the kid app gives the plan away', await kid.evaluate(() => document.querySelectorAll('#ufo-card, [data-ufo-days]').length), 0);
-    eq('who does nothing gets nothing', [cloud().profile.currentPoints, prizes().length], [100, 2]);
+    eq('who does nothing gets nothing', [cloud().profile.currentPoints, cloud().profile.outfits.length], [100, 2]);
     const found = [...cloud().profile.outfits];
     for (const d of (await kid.evaluate((x) => ufoDays('kid_1', x, 60), one + 40)).slice(0, 9)) {
       await kid.clock.setFixedTime(new Date(d * D + (9 * D) / 24));
-      if (await visit(kid, true)) { await openChest(kid); const p = prizes().find((x) => !found.includes(x)); if (p) found.push(p); }
+      if (await visit(kid, true)) { await openChest(kid); const p = cloud().profile.outfits.find((x) => !found.includes(x)); if (p) found.push(p); }
     }
     eq('never the same twice, the pixel theme is among them, diamond only for the grown-up', [found.length, new Set(found).size, found.some((x) => x.startsWith('chad/')), found.includes('diamond'), cloud().profile.currentPoints], [8, 8, true, false, 100]);
     eq('the pixel theme is back', (await theme())[1], true);

@@ -22,7 +22,7 @@ How the code is built is in `ARCHITECTURE.md` section 4. This file says **why**,
 | One failed request proves nothing | A dropped connection looks like a refused header; giving up tags after it let a phone write over the other parent (fixed in v65) | `readTagged()`, `sendTagged()`, `NO_TAGS` |
 | Merge, do not replace | Each side may hold something the other has not seen | `mergeKidBuckets()`, `merge3()` with `configBase` |
 | Statuses only move forward | An old copy must not reopen a claimed reward | `SUB_RANK`, `RED_RANK` |
-| Deleting needs a trace | Otherwise a device with an old copy brings it back | `deletedTaskIds`, `configBase`, `forceResetAt` |
+| Deleting needs a trace | Otherwise a device with an old copy brings it back | `deletedTaskIds`, `…-OFF` entries with `ownedPrizes()`, `configBase`, `forceResetAt` |
 | Keep a "still to send" mark | The network fails in the middle of things | `dirty`, `configDirty`, `online` listener, next poll |
 | Never write after a failed read | An unreadable copy is not an empty one | `writeKidBucket()`, `writeConfig()` |
 | Reads and writes of one path take turns on a device | A slow old answer arrives after a newer save | `inConfigQueue()`, `kidPushes` |
