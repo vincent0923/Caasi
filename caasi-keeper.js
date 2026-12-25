@@ -59,17 +59,7 @@
     out.chase = out.stage === 3 ? 1 - out.mood / 50 : 0;
     return out;
   }
-  // What to do next: marked tasks first, then the ones not done for the longest time
-  function getKeeperTasks() {
-    const c = conf();
-    if (!c || c.paused) return [];
-    const last = {};
-    state.submissions.forEach((s) => { if (s && DONE.includes(s.status)) last[s.taskId] = Math.max(last[s.taskId] || 0, new Date(s.createdAt).getTime()); });
-    const waiting = new Set(state.submissions.filter((s) => s && s.status === 'pending').map((s) => s.taskId));
-    return state.tasks.filter((q) => isImportant(q, c) && !waiting.has(q.id) && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q))
-      .sort((a, b) => Number(b.critical === true) - Number(a.critical === true) || (last[a.id] || 0) - (last[b.id] || 0));
-  }
-  Object.assign(window, { getKeeperState, getKeeperTasks, ufoDays: (...a) => ufoDays(...a) });
+  Object.assign(window, { getKeeperState, ufoDays: (...a) => ufoDays(...a) });
 
   // ===== 2. Stage scene =====
   const stageEl = document.querySelector('.finch-stage-bg');
@@ -87,7 +77,7 @@
   let scene = null; // { th, stage, caught, chase }
   let live = null; // { src, play }: play is empty while loading and after a failure
   let losses = 0, fails = 0;
-  const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
+  const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1], facePic = (s) => (state.farmer === 'aunt' && s.aunt) || s.portrait;
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
   function follow(el, b, wide) {
@@ -108,7 +98,7 @@
   // the day plus a hundredth for every extra run, so the highest number is always the latest visit.
   // Chasing it away is an Easter egg: it leaves a third of an energy gem, never coins. Three make an outfit for Chad. It falls into the chest, where the kid opens it without
   // knowing what is inside (pendingPrizes() in caasi-core.js). A parent can take it back, before and after, and put one there.
-  // It looks around for 45 seconds, pulls something up for 15 and needs 20 to get away. Three hits in these 80 seconds and Joe
+  // It looks around for 45 seconds, pulls something up for 15 and needs 20 to get away. Three hits in these 80 seconds and the farmer
   // shoots it down. What it gets away with is missing on the farm (missingThings() in caasi-core.js) and costs coins until it is
   // chased away on another evening: every time it returns one thing and the coins.
   // The prize follows from family, kid and number of the gem, so two devices find the same one. The ledger entry (no points) keeps it.
@@ -269,7 +259,7 @@
   function hourNow() { const d = familyDate(); return d.getHours() + d.getMinutes() / 60; }
   const mood = () => ({
     hour: hourNow(), awake: woken(),
-    form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
+    form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase, aunt: state.farmer === 'aunt',
     outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), gone: missingThings().map((l) => l.took), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: false
   });
@@ -343,7 +333,7 @@
     const s = keeperSheet();
     keeperBtn.classList.remove('hidden');
     keeperBtn.setAttribute('aria-label', en() ? s.nameEn : s.nameZh);
-    keeperBtn.style.backgroundImage = `url("${s.portrait}")`; // only visible without 3D
+    keeperBtn.style.backgroundImage = `url("${facePic(s)}")`; // only visible without 3D
     stageEl.dataset.keeper = k.caught ? 'caught' : k.stage;
     if (!gemSlot.classList.contains('is-whole')) showGem();
     ufoBtn.setAttribute('aria-label', L('飞碟', 'Flying saucer'));
@@ -353,94 +343,8 @@
     }
   }
 
-  // Tapping him starts a little talk. The child asks, he answers from what is really in the app.
-  const QUESTIONS = [['todo', '📋', '我现在该做什么？', 'What should I do now?'], ['well', '🌟', '我最近哪里做得好？', 'What did I do well?'], ['more', '🌱', '还有什么可以多做一点？', 'What can I do more of?'], ['day', '🐔', '你白天都在干嘛？', 'What do you do all day?']];
-  const DAY_TALK = [
-    ['早上我打开鸡舍的门，数一数小鸡，再给它们倒水。你点一下水壶，我就去加水！', 'In the morning I open the barn, count the chickens and give them water. Tap the milk can and I will fetch some!'],
-    ['我喂鸡，也抱抱它们。小鸡被轻轻摸一摸，就不害怕了。你多点几下一只鸡，我就把它抱起来。', 'I feed the chickens and I cuddle them. A chicken that is stroked gently feels safe. Tap one a few times and I will pick it up.'],
-    ['我修篱笆，摘苹果，还要盯着天上，防着飞碟来偷鸡！', 'I mend the fence, pick apples and watch the sky, in case a UFO comes for my hens!'],
-    ['天黑了我就点起篝火，弹弹吉他，烤棉花糖。Chad 总能分到一块。晚上十点我就睡觉。', 'When it gets dark I light the fire, play my guitar and toast marshmallows. Chad always gets a piece. At ten I go to bed.'],
-    ['说实话？大部分时间我就站在这里，看看云，听听小鸡叫。挺好的！', 'To be honest? Mostly I stand here, watch the clouds and listen to the chickens. I like it!']
-  ];
-  let told = Math.floor(Math.random() * DAY_TALK.length);
-  const daysAgo = (s) => dayNo(familyNow()) - dayNo(s.createdAt), quote = (q) => L(`「${taskTitle(q)}」`, `"${taskTitle(q)}"`);
-  /** What went well in the last seven days: what was done most often, and what an adult wrote about it */
-  function wentWell() {
-    const n = new Map(), note = state.submissions.find((s) => s && s.parentNote && ['approved_unclaimed', 'claimed'].includes(s.status) && daysAgo(s) < 7);
-    state.submissions.forEach((s) => { if (s && ['approved_unclaimed', 'claimed'].includes(s.status) && daysAgo(s) < 7) n.set(s.taskId, (n.get(s.taskId) || 0) + 1); });
-    const top = [...n].map(([id, times]) => ({ q: state.tasks.find((x) => x.id === id), times })).filter((x) => x.q).sort((a, b) => b.times - a.times).slice(0, 3);
-    return { top, note: note ? note.parentNote : '' };
-  }
-  /** Can be claimed now, but was not done for a week: important ones first, then the longest pause */
-  function couldDoMore() {
-    const last = {}; state.submissions.forEach((s) => { if (s && DONE.includes(s.status)) last[s.taskId] = Math.max(last[s.taskId] || 0, new Date(s.createdAt).getTime()); });
-    const c = conf() || DEFAULT_KEEPER, now = familyNow();
-    return state.tasks.filter((q) => q.enabled !== false && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q) && now - (last[q.id] || 0) > 7 * 86400000)
-      .sort((a, b) => Number(isImportant(b, c)) - Number(isImportant(a, c)) || (last[a.id] || 0) - (last[b.id] || 0));
-  }
-  function answer(topic) {
-    const k = getKeeperState(), man = scene.th.scene.keeper, s = keeperSheet(), c = conf() || DEFAULT_KEEPER;
-    let list = [], text;
-    if (topic === 'hello') text = L('嘿，小朋友！想聊点什么？', 'Hey there! What shall we talk about?');
-    else if (topic === 'todo') {
-      list = getKeeperTasks().slice(0, 3);
-      const coins = Math.max(0, Number(c.fine) || 0);
-      if (!list.length && k.stage === 1 && !k.caught) list = state.tasks.filter((q) => q.enabled !== false && !getTaskClaimUsage(q.id).reached && !isPastDeadline(q) && !state.submissions.some((x) => x && x.taskId === q.id && x.status === 'pending')).sort((a, b) => Number(Boolean(b.deadlineType && b.deadlineType !== 'none')) - Number(Boolean(a.deadlineType && a.deadlineType !== 'none'))).slice(0, 3);
-      text = !list.length ? L('今天能做的重点任务你都做完了，谢谢你！', 'You did every important quest you can do today. Thank you!') : k.caught ? L(man.caught.sayZh, man.caught.sayEn) : L(s.sayZh, s.sayEn);
-      text = text.replace('{tasks}', () => list.slice(0, 2).map(quote).join(L('和', ' or ')));
-      if (k.caught && coins) text += L(` 在那之前，每天要交 ${coins} C！`, ` Until then it costs ${coins} coins a day!`);
-    } else if (topic === 'well') {
-      const { top, note } = wentWell();
-      text = top.length ? L('我都看见啦！这七天你做了：', 'I saw it all! In the last seven days you did: ') + top.map(({ q, times }) => `${q.icon || '⭐'} ${quote(q)}${times > 1 ? L(` ${times} 次`, ` ${times} times`) : ''}`).join(L('，', ', ')) + L('。', '.') : L('这几天我还没看到新的。做完一件，爸妈点头以后再来问我！', 'Nothing new these days. Do one thing, and when Mum or Dad says yes, ask me again!');
-      if (note) text += L(` 爸妈还写了：“${note}”`, ` Mum or Dad wrote: "${note}"`);
-    } else if (topic === 'more') {
-      list = couldDoMore().slice(0, 3);
-      text = list.length ? L('这几件有一个星期没做了，挑一件试试？', 'These have been waiting for a week. Pick one and try?') : L('每件事你这个星期都做过了！', 'You did every one of them this week!');
-    } else { told = (told + 1) % DAY_TALK.length; text = L(...DAY_TALK[told]); }
-    document.getElementById('keeper-meter-bar').style.width = `${Math.round(k.mood)}%`;
-    dlg.querySelector('.keeper-meter').setAttribute('aria-label', L(`心情 ${Math.round(k.mood)}%`, `Mood ${Math.round(k.mood)}%`));
-    document.getElementById('keeper-say').textContent = text;
-    const button = (cls, key, value, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn-3d ${cls} w-full py-3 px-3 font-bold text-sm`; b.dataset[key] = value; b.textContent = label; return b; };
-    document.getElementById('keeper-tasks').replaceChildren(...list.map((q) => button('btn-green', 'keeperGoto', q.id, `${q.icon || '⭐'} ${taskTitle(q)} ➔`)));
-    document.getElementById('keeper-ask').replaceChildren(...QUESTIONS.filter(([id]) => id !== topic).map(([id, icon, zh, eng]) => button('btn-white', 'keeperAsk', id, `${icon} ${L(zh, eng)}`)));
-  }
-  const dlg = add('dialog', '', document.body);
-  dlg.id = 'keeper-dialog';
-  dlg.setAttribute('aria-labelledby', 'keeper-name');
-  dlg.innerHTML = `<div class="pop-card p-5 text-center">
-    <img id="keeper-face" alt="" class="h-36 mx-auto object-contain">
-    <h3 id="keeper-name" class="text-xl font-bold mt-1"></h3>
-    <div class="keeper-meter mt-2" role="img"><span>😈</span><div><i id="keeper-meter-bar"></i></div><span>😊</span></div>
-    <p id="keeper-say" class="text-sm font-bold mt-3 p-3 rounded-2xl surface-alt"></p>
-    <div id="keeper-tasks" class="space-y-2 mt-3"></div>
-    <div id="keeper-ask" class="space-y-2 mt-3"></div>
-    <button type="button" data-keeper-close class="btn-3d btn-white w-full py-3 mt-3 font-bold text-sm"></button></div>`;
-  keeperBtn.addEventListener('click', () => {
-    if (!scene) return;
-    const s = keeperSheet();
-    Juice.vibrate(20);
-    document.getElementById('keeper-face').src = s.portrait;
-    document.getElementById('keeper-name').textContent = en() ? s.nameEn : s.nameZh;
-    dlg.querySelector('[data-keeper-close]').textContent = L('拜拜！', 'Bye!');
-    if (scene.stage === 1 && !scene.caught) answer('hello'); else answer('todo'); // in trouble he comes to the point
-    dlg.showModal();
-  });
-  dlg.addEventListener('click', (e) => {
-    const topic = e.target.closest('[data-keeper-ask]')?.dataset.keeperAsk;
-    if (topic) { AudioEngine.tap(); answer(topic); return; }
-    const id = e.target.closest('[data-keeper-goto]')?.dataset.keeperGoto;
-    if (!id && !e.target.closest('[data-keeper-close]')) return;
-    AudioEngine.tap();
-    dlg.close();
-    if (!id) return;
-    Object.assign(state, { childTab: 'quests', domainFilter: 'all', zoneFilter: 'all', openFilterMenu: null });
-    renderShell();
-    const card = document.querySelector(`#view-container [data-open-submit="${CSS.escape(id)}"]`);
-    if (!card) return;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.classList.add('keeper-target');
-    setTimeout(() => card.classList.remove('keeper-target'), 3000);
-  });
+  // Nobody on the farm talks: a tap makes the farmer hum, with a face to it (manTap in the scene)
+  keeperBtn.addEventListener('click', () => { if (live && live.play && live.play.manTap && live.play.manTap()) Juice.vibrate(20); });
 
   // ===== 3. Daily coins while the hero is caught =====
   // Only the kid's own app charges, and only on fresh cloud data, so work done on another device counts first.
@@ -544,7 +448,10 @@
         <h4 class="text-sm font-semibold">🎨 ${L('主题', 'Themes')}</h4><div class="prizes">${THEMES.chad ? cell(k, prizeState(b, pixel), L('像素', 'Pixel'), THEMES.chad.heroImg, pixel) : ''}${THEMES.chad_poly ? cell(k, poly ? 'got' : 'chest', '3D', THEMES.chad_poly.heroImg) : ''}</div>
         <h4 class="text-sm font-semibold">🎒 ${L('道具', 'Outfits')}</h4><div class="prizes">${OUTFITS.map((o) => cell(k, prizeState(b, o.id), L(o.zh, o.en), outfitPic(o.id), o.id)).join('')}</div></div>`;
     };
-    return `<div id="prize-card" class="space-y-3"><p class="text-xs text-muted px-1">${L('🔒 孩子看不到　🎁 在宝箱里，等孩子打开', '🔒 the kid cannot see it　🎁 waits in the chest')}${state.kids.length > 1 && !state.pixelLock ? L('。第一次收回像素主题，对所有孩子生效', '. Taking the pixel theme back for the first time counts for all kids') : ''}</p>${state.kids.map(kid).join('')}</div>`;
+    const s1 = (THEMES.chad_poly || THEMES.chad)?.scene?.keeper.stages[0], who = state.farmer === 'aunt' ? 'aunt' : 'uncle';
+    const farmer = !s1 ? '' : `<div class="pop-card p-4 mb-3" id="farmer-card"><h4 class="text-sm font-semibold mb-2">${L('农场主', 'Farmer')}</h4><div class="prizes">${[['uncle', s1.portrait, L('叔叔', 'Uncle')], ['aunt', s1.aunt, L('阿姨', 'Aunt')]].map(([id, pic, name]) => `<button type="button" data-farmer="${id}" aria-pressed="${who === id}" class="wardrobe ${who === id ? 'is-on' : ''}"><img src="${pic}" alt=""><small>${name}</small>${who === id ? '<i class="on-tick" aria-hidden="true">✓</i>' : ''}</button>`).join('')}</div></div>`;
+    const music = `<div class="pop-card p-4 mb-3 flex items-center justify-between gap-2"><span class="text-sm font-semibold">🎵 ${L('背景音乐', 'Music')}</span><span class="flex gap-1.5">${[[1, L('开', 'On')], [0, L('关', 'Off')]].map(([v, l]) => `<button type="button" data-music="${v}" aria-pressed="${(state.music !== false) === Boolean(v)}" class="caasi-cap-btn ${(state.music !== false) === Boolean(v) ? 'active' : ''}">${l}</button>`).join('')}</span></div>`;
+    return `${farmer}${music}<div id="prize-card" class="space-y-3"><p class="text-xs text-muted px-1">${L('🔒 孩子看不到　🎁 在宝箱里，等孩子打开', '🔒 the kid cannot see it　🎁 waits in the chest')}${state.kids.length > 1 && !state.pixelLock ? L('。第一次收回像素主题，对所有孩子生效', '. Taking the pixel theme back for the first time counts for all kids') : ''}</p>${state.kids.map(kid).join('')}</div>`;
   };
   // The kid sees only what was found, and nothing at all before the first one
   const baseThemes = window.renderChildThemes;
@@ -571,6 +478,10 @@
       if (OUTFITS.find((o) => o.id === id)?.grown && !isGrown()) showToast(L('Chad 长大了才穿得上钻石甲', 'Diamond armour fits only the grown-up Chad'), 'info');
       return;
     }
+    const who = e.target.closest('[data-farmer]');
+    if (who) { state.farmer = who.dataset.farmer === 'aunt' ? 'aunt' : null; AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
+    const tune = e.target.closest('[data-music]');
+    if (tune) { state.music = tune.dataset.music === '1'; AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
     const move = e.target.closest('[data-move-prize]');
     if (move) { // what the kid already has goes only after a second tap
       if (move.closest('[data-prize]').dataset.prize === 'got' && !move.dataset.sure) {

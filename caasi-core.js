@@ -37,6 +37,8 @@ function getDefaultState() {
     releasedThemes: [], // archived themes a parent put into the kid's shop
     ufoChanges: [], // days a parent switched in the UFO calendar: "<kid id>/<day number>", see caasi-keeper.js
     ufoRuns: [], // today switched off and on again by a parent, so the UFO may come once more: "<kid id>/<day number>/<n>"
+    music: true, // background music in the Kid Edition
+    farmer: null, // 'aunt' when a parent chose her; else the uncle
     pixelLock: null, // set when a parent locked the pixel theme; the UFO then brings it back as the prize `chad/<pixelLock>`
     deletedTaskIds: [], // built-in tasks a parent deleted; without this list they would be added again
     categoriesVersion: 0, // 1: v58 categories, 2: no weekly tidy tasks (v63)
@@ -573,6 +575,8 @@ function configNow() {
     releasedThemes: state.releasedThemes || [],
     ufoChanges: state.ufoChanges || [],
     ufoRuns: state.ufoRuns || [],
+    farmer: state.farmer || null,
+    music: state.music !== false,
     pixelLock: state.pixelLock || null,
     keeper: state.keeper || null,
     zones: state.zones || (state.profile && state.profile.zones) || null,
@@ -617,6 +621,8 @@ function applyConfig(c) {
   if (canon(themes) !== before) refreshThemes();
   state.ufoChanges = Object.values(c.ufoChanges || []);
   state.ufoRuns = Object.values(c.ufoRuns || []);
+  state.music = c.music !== false;
+  state.farmer = c.farmer === 'aunt' ? 'aunt' : null;
   state.pixelLock = Number(c.pixelLock) || null;
   state.keeper = c.keeper || null;
 }

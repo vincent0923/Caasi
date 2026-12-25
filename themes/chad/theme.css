@@ -88,7 +88,6 @@
 [data-theme="chad"] #mobile-bottom-nav [data-nav-tab] > .h-1 { display: none; }
 [data-theme="chad"] #evo-armory-dialog { border: 3px solid transparent; border-image: var(--f-card) 12 fill / 12px stretch; background: none; }
 [data-theme="chad"] #keeper-face { image-rendering: pixelated; }
-[data-theme="chad"] .keeper-meter > div { background: var(--surface-alt); outline: 3px solid var(--border); border-radius: 0; }
 [data-theme="chad"] img[src*="c-coin.svg"] { content: var(--coin); }
 [data-theme="chad"] svg.lucide { stroke-width: 3.5; stroke-linecap: square; stroke-linejoin: miter; }
 [data-theme="chad"] .kid-layer p { border-radius: 0; }

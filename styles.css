@@ -428,10 +428,6 @@ body {
 @keyframes hit-ring { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; border-width: 0; } }
 .stage-tapped { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); pointer-events: none; z-index: 2; animation: stageTap 0.4s ease-out forwards; }
 @keyframes stageTap { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
-.keeper-meter { display: flex; align-items: center; gap: 0.5rem; }
-.keeper-meter > div { flex: 1; height: 0.75rem; border-radius: 1rem; overflow: hidden; background: var(--border); }
-.keeper-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #F0493E, #FFC53A 50%, #58B84A); }
-.keeper-target { outline: 4px solid var(--accent-gold); outline-offset: 2px; }
 
 /* ===== Kid pages (caasi-kid.js): pictures first, few words ===== */
 .kid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }

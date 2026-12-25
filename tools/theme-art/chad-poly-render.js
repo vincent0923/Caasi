@@ -35,7 +35,8 @@ window.renderLive = async (style) => {
   const host = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'width:300px;height:200px' }));
   const play = await (await import(style === 'pixel' ? '/scene2d.js' : '/scene3d.js')).mount(host, { style, debug: {}, say() {}, layout() {}, paused: () => true });
   play.set({ form: 4, stage: 1, caught: false, chase: 0, loot: false, still: true });
-  const px = style === 'pixel', out = [1, 2, 3].map((n) => (px ? play.picture(n, 104, 112, 'image/png') : play.picture(n, 720, 768, 'image/webp')));
+  const px = style === 'pixel', out = [1, 2, 3].map((n) => (px ? play.picture(n, 104, 112, 'image/png') : play.picture(n, 390, 416, 'image/webp')));
+  for (const n of [1, 2, 3]) out.push(px ? play.picture(n, 104, 112, 'image/png', true) : play.picture(n, 390, 416, 'image/webp', true));
   out.push(px ? play.picture('farm', 390, 232, 'image/png') : play.picture('farm', 1340, 800, 'image/webp'));
   return out;
 };

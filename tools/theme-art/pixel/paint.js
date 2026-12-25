@@ -117,18 +117,22 @@ export async function painter(src, map) {
   function pool(x, y, rx, ry, f) { for (let Y = max(0, floor(y - ry)); Y <= min(H - 1, y + ry); Y++) { const w = sqrt(max(0, 1 - ((Y - y) / ry) ** 2)) * rx; for (let X = max(0, round(x - w)); X <= min(W - 1, round(x + w)); X++) f(Y * W + X, X, Y); } }
   function light(x, y, r, k, flat = 1.35) { pool(x, y, r, r / flat, (i, X, Y) => { const q = 1 - hypot(X - x, (Y - y) * flat) / r; if (q > 0) warm[i] = min(255, warm[i] + round((floor(q * 9) / 9) ** 1.3 * k * 255)); }); }
 
-  // ----- Joe: put together from his parts for every pose, the skeleton of scene3d.js moves them -----
+  // ----- the farmer: put together from his parts for every pose, the skeleton of scene3d.js moves them -----
   const doll = new Pic(170, 150, 85, 130), bird = new Pic(150, 150, 75, 118), HIP = 24.5, UP = 14.5, HEAD = 30;
   const FACE = { white: hex('F8F8FF'), shade: hex('C8D0EC'), ring: hex('201420'), lid: hex('E8AC80'), nose: hex('B06848'), lip: hex('6C2820'), in: hex('701820'), tongue: hex('E8605C') }, BROW = hex('382018');
-  function drawJoe(man, pet, time) {
+  function drawFarmer(man, pet, time) {
     const D = doll, ox = D.ax, oy = D.ay, c = man.cur, s = sin(man.h), n = cos(man.h), st = man.stage; D.clear();
     const hip = HIP + (man.torso.position.y - 0.7) * 34, lean = c.lean, yawT = man.h + c.twist, sT = sin(yawT), nT = cos(yawT), topX = sin(lean) * UP * sT * 1.05 - sin(c.roll) * UP * nT, topY = sin(lean) * nT * 5 + abs(sin(lean)) * 2;
     const down = man.down > 0.5;
+    // Long hair hangs behind the body when she faces us, and on her back when she turns round
+    const yaw0 = man.h + c.twist + man.head.rotation.y, hairX = ox + topX * 1.25 + sin(lean) * sT * 3, hairY = oy - hip - HEAD + topY * 1.2, seen = abs(Math.atan2(sin(yaw0), cos(yaw0))), hairAt = seen < 0.95 ? 'f' : seen < 2.1 ? 's' : 'b';
+    const mane = (at) => { if (man.aunt && hairAt === at) D.stamp(P[`mane${st}${at}`], hairX - (at === 'f' ? sin(yaw0) * 4 : 0), hairY, { flip: sin(yaw0) < 0, shear: clamp(lean * sT * 0.4 + sin(time * 1.7) * 0.03, -0.35, 0.35) }); };
+    mane('f');
     // legs
     const legs = man.legs.map((l, i) => { const side = i ? 1 : -1, f = l.end.position, k = l.lo.position, map = (p, w = 38) => [ox + (p.x * nn(n) + p.z * s) * w, oy - 5 - (p.y - 0.12) * (HIP - 4) / 0.58 + (-p.x * s + p.z * n) * 7]; return { side, foot: map(f), knee: map(k), hip: [ox + side * 6 * n, oy - hip - 1], d: -side * s + f.z * n * 2 }; }).sort((a, b) => a.d - b.d), side2 = abs(s) > 0.5;
     for (const l of legs) { l.knee[1] = clamp(l.knee[1], l.hip[1] + 2, l.foot[1]); D.limb([l.hip, l.knee, [l.foot[0], l.foot[1] - 1]], 4.4, st === 1 ? RAMP.blue : RAMP.navy); D.stamp(side2 ? P.boots : P.bootf, l.foot[0], l.foot[1], { flip: side2 && s < 0 }); }
     // arms: shoulder, elbow and hand in the picture
-    const arms = man.arms.map((a, i) => { const side = i ? 1 : -1, sx = ox + topX + side * 11.5 * (0.35 + 0.65 * abs(nT)) * Math.sign(nT || 1), sy = oy - hip - UP + 1 + topY, m = (p) => { const x = p.x - side * 0.25, y = p.y - 0.5, dep = -x * sT + p.z * nT; return [sx + (x * nT + p.z * sT) * 36, sy - y * (y > 0 ? 32 : 37) + dep * 6]; }, e = a.lo.position, h = a.end.position; return { i, s: [sx, sy], e: m(e), h: m(h), d: -side * 0.5 * sT + h.z * nT, face: h.y > 0.55 && h.z > 0.2 }; });
+    const arms = man.arms.map((a, i) => { const side = i ? 1 : -1, sx = ox + topX + side * (man.aunt ? 10.2 : 11.5) * (0.35 + 0.65 * abs(nT)) * Math.sign(nT || 1), sy = oy - hip - UP + 1 + topY, m = (p) => { const x = p.x - side * man.shoulder.x, y = p.y - 0.5, dep = -x * sT + p.z * nT; return [sx + (x * nT + p.z * sT) * 36, sy - y * (y > 0 ? 32 : 37) + dep * 6]; }, e = a.lo.position, h = a.end.position; return { i, s: [sx, sy], e: m(e), h: m(h), d: -side * 0.5 * sT + h.z * nT, face: h.y > 0.55 && h.z > 0.2 }; });
     const arm = (a) => { const cloth = st === 1 ? RAMP.red : RAMP.shirt, mid = [mix(a.e[0], a.h[0], 0.72), mix(a.e[1], a.h[1], 0.72)]; if (st === 1) D.limb([a.s, a.e, mid], 3.7, cloth, { plaid: true }); else { D.limb([a.s, a.e, a.h], 2.6, RAMP.skin); D.limb([a.s, [mix(a.s[0], a.e[0], 0.75), mix(a.s[1], a.e[1], 0.75)]], 3.9, cloth); } D.limb([a.h, [a.h[0] + 0.1, a.h[1]]], 2.9, RAMP.skin); };
     const dir = s < -0.12 ? -1 : 1, it = man.items, things = (a, front) => {
       const on = (k) => it[k].visible, [x, y] = a.h; if (a.i === 0) { if (on('bowl')) D.stamp(P.bowl, x + 3 * dir, y - 1); if (on('book')) D.stamp(P.book, x + 6 * dir, y - 2, { ang: 0.06 * dir }); if (on('pan')) D.stamp(P.pan, x, y, { ang: x < ox + topX ? -0.95 : 0.95 }); }
@@ -136,13 +140,13 @@ export async function painter(src, map) {
     }, a2 = (a) => clamp((a.h[0] - a.s[0]) / 30, -1, 1);
     const back = nT < -0.3, bent = (t) => topX * clamp(t / UP), view = (() => { const q = abs(Math.atan2(sT, nT)); return q < 0.42 ? 'f' : q < 1.05 ? 'q' : q < 2.1 ? 's' : 'b'; })();
     const behind = arms.filter((a) => a.d < 0), before = arms.filter((a) => a.d >= 0); for (const a of behind) { if (!back) things(a); arm(a); if (back) things(a); }
-    const body = () => D.stamp(P[`t${st}${view}`], ox, oy - hip, { flip: sT < 0, bend: bent, shear: 0 }); body();
+    const body = () => D.stamp(P[`${man.aunt ? 'u' : 't'}${st}${view}`], ox, oy - hip, { flip: sT < 0, bend: bent, shear: 0 }); body(); mane('s');
     if (it.guitar.visible) D.stamp(P.guitar, ox + topX * 0.4 + 1, oy - hip - 6, { ang: -0.36, flip: false });
     if (it.stick.visible) { const h = arms[1].h, a = (0.12 + 0.05 * sin(time * 2)) * -dir; D.stamp(P.stick, h[0], h[1], { flip: dir < 0, ang: a }); if (man.marsh.visible) { const c2 = man.marsh.material.color, t = [c2.r, c2.g, c2.b].map((v) => v ** 0.45); D.stamp(P.marsh, h[0] + cos(a) * 38 * dir, h[1] + sin(a) * 38 * dir, { tone: t }); } }
     // head
     const yaw = man.h + c.twist + man.head.rotation.y, sH = sin(yaw), nH = cos(yaw), tilt = clamp(-man.head.rotation.z * nH * 0.55 + c.roll * 0.3, -0.3, 0.3), hx0 = ox + topX * 1.25 + sin(lean) * sT * 3, hy0 = oy - hip - HEAD + topY * 1.2, look2 = clamp(man.head.rotation.x + lean * 0.4, -0.5, 0.5), skin = st === 3 ? [1, 0.9, 0.86] : null, o = { shear: tilt, tone: skin };
     const ears = [-1, 1].map((e) => ({ x: hx0 + e * 13.4 * nH - (nH > -0.3 ? sH * 5.5 : 0), d: -e * sH, e })); const lob = (e) => D.stamp(P.ear, e.x, hy0, { ...o, flip: e.x < hx0 });
-    ears.filter((e) => e.d <= 0.45).forEach(lob); D.stamp(nH < -0.3 ? P.headb : P.head, hx0, hy0, o);
+    ears.filter((e) => e.d <= 0.45).forEach(lob); D.stamp(nH < -0.3 ? P.headb : P.head, hx0, hy0, o); mane('b');
     if (nH >= -0.3) {
       const fx = sH * 7.6, fy = clamp(look2 * 5, -2, 3), at2 = (x, y) => [hx0 + x - y * tilt, hy0 + y + fy], put = (x, y, q) => { const [X, Y] = at2(x, y); D.tint(X, Y, skin ? q.map((v, i) => v * skin[i]) : q); }, f = man.f, lid = man.lid ?? f[2], big = f[5] > 0.75;
       for (const e of [-1, 1]) {
@@ -159,7 +163,9 @@ export async function painter(src, map) {
       for (let a = -mw; a <= mw; a++) { const q = 1 - (a / mw) ** 2, bend = -f[3] * 1.9 * (1 - q) + f[3] * 0.7, top = round(9.5 + bend), deep = open > 0.14 ? round(open * 5.5 * sqrt(max(0, q))) : 0; put(cxm + a, top, FACE.lip); for (let b = 1; b <= deep; b++) put(cxm + a, top + b, b === 1 && open > 0.3 ? FACE.white : b > deep * 0.6 ? FACE.tongue : FACE.in); if (deep) put(cxm + a, top + deep + 1, FACE.lip); }
       if (f[3] > 0.6 || st === 3) for (const e of [-1, 1]) for (let a = 0; a < 3; a++) put(round(fx) + e * 9 + a - 1, 7, st === 3 ? [226, 92, 70] : [246, 160, 134]);
     }
-    ears.filter((e) => e.d > 0.45).forEach(lob); D.stamp(P[['hat', 'mess', 'spike'][st - 1]], hx0, hy0 + clamp(look2 * 2, -1, 1), { shear: tilt, flip: sH < 0 });
+    ears.filter((e) => e.d > 0.45).forEach(lob);
+    if (man.aunt && hairAt !== 'b') for (const e of [-1, 1]) { if (hairAt === 's' && e * sH < 0) continue; D.stamp(P.strand, hx0 + (hairAt === 's' ? -sH * 5 : e * 13 * nH - sH * 3), hy0, { flip: hairAt === 's' ? sH < 0 : e > 0, shear: tilt }); }
+    D.stamp(P[['hat', 'mess', 'spike'][st - 1]], hx0, hy0 + clamp(look2 * 2, -1, 1), { shear: tilt, flip: sH < 0 });
     before.sort((a, b) => a.d - b.d); for (const a of before) { const first = ['bowl', 'book', 'cup'].some((k) => it[k].visible && (k === 'cup') === (a.i === 1)); if (first && !back) { arm(a); things(a); } else { things(a); arm(a); } }
     if (pet) { const e = drawBird(pet, time, true); D.stamp(e, ox + topX + 4 * dir, oy - hip + 3, { ang: 0.05 * sin(time * 1.3) }); for (const a of arms) D.limb([[mix(a.e[0], a.h[0], 0.75), mix(a.e[1], a.h[1], 0.75)], a.h], 2.9, RAMP.skin); } // he lies in his arms, the hands are on top
     if (it.tube.visible) { const a = man.items.tube.rotation.x; D.stamp(P.tube, ox + topX + 5 * dir - man.kick * 3 * dir, oy - hip - UP - 3, { flip: dir < 0, ang: a * dir }); arm(arms[0]); }
@@ -287,7 +293,7 @@ export async function painter(src, map) {
       if (b.away || b === inArms || !b.root.visible) continue; const r = b.root, v = at(r.position), x = v.x, y = v.y + (b.tub === 'in' ? b.perch * K : 0), s = clamp(r.scale.x / b.scale, 0.3, 1), g = at({ x: r.position.x, y: 0, z: r.position.z }), gx = g.x, gy = g.y, spin = b.held && (b === u?.thing?.b || b !== w.pet);
       const pic = drawBird(b, time), own = b.pic ??= new Pic(bird.w, bird.h, bird.ax, bird.ay); own.a.set(pic.a); own.c.set(pic.c); own.rims = null; ground(gx, gy - 1, b.chad ? 13 : b.flat.name === 'chk' ? 5 : 12); shadow(own, gx, gy, sh); add(r.position.z + (b.tub === 'hop' ? 0.05 : 0), () => blit(own, x, y, { sx: s, sy: s, shear: spin ? sin(time * 5) * 0.25 : 0 }));
     }
-    if (!man.home) { const D = drawJoe(man, inArms, time), v = at(man.root.position), x = v.x, y = v.y, s = man.root.scale.x > 0.97 ? 1 : man.root.scale.x; ground(x, y - 1, 15 * s); shadow(D, x, y, sh, false, s); add(man.pos.z + (man.seat ? 0.05 : 0), () => blit(D, x, y, { sx: s, sy: s })); }
+    if (!man.home) { const D = drawFarmer(man, inArms, time), v = at(man.root.position), x = v.x, y = v.y, s = man.root.scale.x > 0.97 ? 1 : man.root.scale.x; ground(x, y - 1, 15 * s); shadow(D, x, y, sh, false, s); add(man.pos.z + (man.seat ? 0.05 : 0), () => blit(D, x, y, { sx: s, sy: s })); }
     }
     if (w.critter.on) { const g = w.animals[w.critter.on]; if (g && g.visible) { const v = at(g.position), x = v.x, y = v.y, s = clamp(g.scale.y, 0.05, 1.3); ground(x, at({ x: g.position.x, y: 0, z: g.position.z }).y, 9); add(g.position.z, () => blit(P[w.critter.on], x, y, { flip: sin(g.rotation.y) > 0, sx: clamp(g.scale.x, 0.05, 1.3), sy: s })); } }
     if (w.cage.visible) { const v = at(w.cage.position), x = v.x, y = v.y; ground(x, at({ x: 0.45, y: 0, z: 0.45 }).y, 28); add(1.02, () => blit(P.cage, x, y + 5)); }
@@ -351,8 +357,8 @@ export async function painter(src, map) {
   /** From the ship to the place on the ground, also across the picture */
   function beam(w, u, time) { if (!u.spot) return; const v = at(w.saucer.position), x0 = v.x, y0 = v.y + 8, g = at(u.spot), x1 = g.x, y1 = g.y, len = (y1 - y0) * u.beam; for (let Y = floor(y0); Y < y0 + len; Y++) { const k = (Y - y0) / (y1 - y0), x = mix(x0, x1, k), r = mix(10, 24, k) * mix(0.6, 1, u.beam); for (let X = floor(x - r); X <= x + r; X++) dot(X, Y, [168, 255, 207], -1, (0.26 + ((Y + floor(time * 30)) % 9 < 2 ? 0.14 : 0) + (abs(X - x) > r - 1.5 ? 0.2 : 0)) * u.beam); } if (u.beam > 0.9) pool(x1, y1, 26, 7, (i, X, Y) => dot(X, Y, [212, 255, 228], -1, 0.3)); }
   function flagPicture(which, make) { if (flagOf === which) return flagPic; flagOf = which; const big = make(which), h = 30, w = round((big.width / big.height) * h), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, w, h); return (flagPic = { w, h, d: x.getImageData(0, 0, w, h).data }); }
-  /** A still picture of Joe without the farm. */
-  function portrait(man, w, h, canvas) { const D = drawJoe(man, null, 0); canvas.width = w; canvas.height = h; const c = canvas.getContext('2d'), im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x - (w >> 1) + D.ax, v = y - h + 3 + D.ay; if (u < 0 || v < 0 || u >= D.w || v >= D.h || !D.a[v * D.w + u]) continue; const i = (v * D.w + u) * 3, o = (y * w + x) * 4; im.data[o] = D.c[i]; im.data[o + 1] = D.c[i + 1]; im.data[o + 2] = D.c[i + 2]; im.data[o + 3] = 255; } c.putImageData(im, 0, 0); }
+  /** A still picture of the farmer without the farm. */
+  function portrait(man, w, h, canvas) { const D = drawFarmer(man, null, 0); canvas.width = w; canvas.height = h; const c = canvas.getContext('2d'), im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x - (w >> 1) + D.ax, v = y - h + 3 + D.ay; if (u < 0 || v < 0 || u >= D.w || v >= D.h || !D.a[v * D.w + u]) continue; const i = (v * D.w + u) * 3, o = (y * w + x) * 4; im.data[o] = D.c[i]; im.data[o + 1] = D.c[i + 1]; im.data[o + 2] = D.c[i + 2]; im.data[o + 3] = 255; } c.putImageData(im, 0, 0); }
   /** Where a pixel of the picture lies on the ground. */
   const groundAt = (x, y) => (y > G - 46 ? [(x - CX) / K, (y - G) / KZ] : null), skyAt = (x, y, z, to) => { const s = (K * 17.1) / (17.1 - z); return to.set((x - CX) / s, 3.2 + (G - EYE - y) / s, z); };
   return { size, frame, at, scaleAt, groundAt, skyAt, portrait, disc: () => sunXY, heightOf: (n) => (P[`c_${n}`] ? (P[`c_${n}`].h + (P[`c_${n}`].leg || 0)) / K : 0), get w() { return W; }, get h() { return H; } };

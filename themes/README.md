@@ -31,6 +31,7 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 - `hour` is the family's time (22 to 6 asleep, 6 to 8 can be woken, 8 awake). `awake` lists who was woken this morning, `woke(id)` reports a new one.
 - `ufo: true` lets the saucer come once; the scene calls `visit()` when it is there and `won()` when its prize has landed in the chest, or `took(id)` when it got away with something. `gone` lists the ids that are missing; one that leaves the list sinks back to its place. `show: 1 | 2` asks for one fireworks show; `shown()` is called when it starts.
 - `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9): `alt` and `az` place the sun (the picture looks west), `cover` is lying snow, `flag` is `cn`, `au` or empty.
+- `aunt: true` in `set()` shows the woman farmer; `manTap()` makes the farmer hum and returns the mood. An optional `aunt` in a stage is her portrait.
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` (`{tasks}` is filled in) and `linesEn/Zh` (not shown since v65, but apps before v65 refuse a theme without them).
 - Without WebGL the theme shows its still pictures and the portrait.
 

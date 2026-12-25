@@ -89,7 +89,7 @@ def blob(pts, n=8):
     return r
 
 
-# ---------- Joe: parts, the app puts them together for every pose ----------
+# ---------- The farmer: parts, the app puts them together for every pose ----------
 Z = 124 / 82  # units of the drawing per pixel
 def plaid(r, y0=0):
     o, a = r; yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]; m = np.zeros(a.shape, bool)
@@ -97,12 +97,13 @@ def plaid(r, y0=0):
     o[m & ((xx % 5 == 1) | (yy % 5 == 1))] *= (.74, .62, .7); return o, a
 
 
-def joe():
+def farmer():
     # torso, 46 is the middle; row 84 are the hips. yaw: 0 front, 1 half, 2 side, 3 back
-    for stage in (1, 2, 3):
-        for yaw, name in enumerate('fqsb'):
-            v = Vec(92, 124); s = (0, 6, 11, 0)[yaw]; n = (1, .94, .74, 1)[yaw]; back = yaw == 3; X = lambda x: 46 + (x - 46) * n; P = lambda p: [(X(x), y) for x, y in p]; F = lambda p: [(X(x) + s * (1 - abs(x - 46) / 40), y) for x, y in p]
-            v.poly('red' if stage == 1 else 'shirt', P([(31, 56), (61, 56), (63, 84), (29, 84)]))
+    # t: the uncle, u: the aunt, in the same clothes with narrower shoulders, a waist and round hips
+    for stage, yaw, who in [(a, b, c) for a in (1, 2, 3) for b in range(4) for c in 'tu']:
+            name = 'fqsb'[yaw]; slim = (lambda x, y: x) if who == 't' else (lambda x, y: 46 + (x - 46) * float(np.interp(y, [56, 62, 71, 80, 86, 101], [.88, .84, .8, 1.02, 1.08, .98])))
+            v = Vec(92, 124); s = (0, 6, 11, 0)[yaw]; n = (1, .94, .74, 1)[yaw]; back = yaw == 3; X = lambda x: 46 + (x - 46) * n; P = lambda p: [(X(slim(x, y)), y) for x, y in p]; F = lambda p: [(X(slim(x, y)) + s * (1 - abs(x - 46) / 40), y) for x, y in p]
+            v.poly('red' if stage == 1 else 'shirt', P([(31, 56), (61, 56), (61, 64), (61.5, 72), (63, 84), (29, 84), (30.5, 72), (31, 64)]))
             if stage == 1:
                 v.poly('blue', P([(29.5, 74), (62.5, 74), (62, 88), (30, 88)]), 1.1)
                 if back: v.poly('blue', P([(38, 66), (54, 66), (58, 76), (34, 76)]), 0); v.poly('blue', P([(35, 56), (39.5, 56), (50, 68), (45, 68)]), 1); v.poly('blue', P([(57, 56), (52.5, 56), (42, 68), (47, 68)]), 1); v.line(P([(34, 81), (43, 81), (42, 87), (35, 87), (34, 81)]), 1); v.line(P([(49, 81), (58, 81), (57, 87), (50, 87), (49, 81)]), 1)
@@ -115,11 +116,19 @@ def joe():
                 else:
                     v.line(F([(37, 56), (38, 62)]), 1.4); v.line(F([(55, 56), (54, 62)]), 1.4); v.poly('apron', F([(36, 61), (56, 61), (59, 76), (62, 101), (30, 101), (33, 76)])); v.line(F([(33, 76), (59, 76)]), .9); v.line(F([(40, 82), (52, 82), (51, 90), (41, 90), (40, 82)]), 1)
                     if stage == 3: c = F([(46, 69)])[0]; v.poly('red', [(c[0] + math.sin(i * math.pi / 5) * (5 if i % 2 == 0 else 2.2), c[1] - math.cos(i * math.pi / 5) * (5 if i % 2 == 0 else 2.2)) for i in range(10)], .5)
-            put(f't{stage}{name}', plaid(v.done(Z)) if stage == 1 else v.done(Z), 46 / Z, 84 / Z)
+            put(f'{who}{stage}{name}', plaid(v.done(Z)) if stage == 1 else v.done(Z), 46 / Z, 84 / Z)
     # head: the middle of the glasses (46, 38.5) is the anchor
     v = Vec(92, 124); v.poly('skin', [(28, 24), (64, 24), (64.5, 42), (62, 50), (55, 57), (47, 59.5), (38, 57), (31, 50), (27.5, 42)]); v.poly('hair', [(27, 20), (65, 20), (65, 30), (61, 27), (58, 32), (54, 27.5), (50, 32), (46, 27.5), (42, 32), (38, 27.5), (34, 32), (31, 27), (27, 30)], 1); put('head', v.done(Z), 46 / Z, 38.5 / Z)
     v = Vec(92, 124); v.poly('skin', [(37, 48), (55, 48), (54, 59), (38, 59)]); v.poly('hair', blob([(27, 22), (27, 40), (30, 50), (35, 52), (38, 56), (42, 52), (46, 57), (50, 52), (54, 56), (57, 52), (62, 50), (65, 40), (65, 22), (46, 17)], 6), 1.1); put('headb', v.done(Z), 46 / Z, 38.5 / Z)
     v = Vec(92, 124); v.ell('skin', 46, 38, 5.4, 6.4); v.line([(44.6, 36), (47, 37.5), (45.4, 40.5)], .9); put('ear', v.done(Z), 46 / Z, 38.5 / Z)
+    # her hair: tidy, messy, wild. f: behind the body, s: seen from the side (she looks to the right), b: on her back
+    for stage, r in ((1, 0), (2, 3), (3, 6)):
+        e = lambda x, y, i: (x + (r if i % 2 else -r * .4) * (1 if x > 46 else -1), y + (i % 3 - 1) * r * .8)
+        tips = lambda x0, x1, y, n: [e(x0 + (x1 - x0) * i / (n - 1), y + (0 if i % 2 else 5 + r * .7), i) for i in range(n)]
+        v = Vec(92, 124); v.poly('hair', [(29, 22), (63, 22), (68, 40), (71 + r * .6, 56), (72 + r, 68)] + tips(71 + r, 21 - r, 76, 11) + [(20 - r, 68), (21 - r * .6, 56), (24, 40)], 1.2); put(f'mane{stage}f', v.done(Z), 46 / Z, 38.5 / Z)
+        v = Vec(92, 124); v.poly('hair', [(30, 20), (48, 20), (45, 44), (39, 54), (37, 68)] + tips(36, 18 - r, 80, 6) + [(18 - r, 62), (22, 42)], 1.2); [v.line([(x, 46), (x - 4, 74)], .8) for x in (29, 34)]; put(f'mane{stage}s', v.done(Z), 46 / Z, 38.5 / Z)
+        v = Vec(92, 124); v.poly('hair', [(28, 24), (64, 24), (66, 42), (65 + r * .5, 60)] + tips(64 + r, 28 - r, 82, 9) + [(27 - r * .5, 60), (26, 42)], 1.2); [v.line([(x, 40), (46 + (x - 46) * .85, 78)], .8) for x in (37, 46, 55)]; put(f'mane{stage}b', v.done(Z), 46 / Z, 38.5 / Z)
+    v = Vec(92, 124); v.poly('hair', blob([(43, 24), (49, 26), (50, 42), (48, 56), (45, 68), (42, 60), (42, 44)]), 1); put('strand', v.done(Z), 46 / Z, 38.5 / Z)
     v = Vec(92, 124); v.ell('gold', 46, 19.5, 30, 6.2); v.poly('gold', [(30, 18), (33, 6), (39, 2.5), (53, 2.5), (59, 6), (62, 18), (54, 20.5), (38, 20.5)]); v.poly('red', [(30.4, 14), (61.6, 14), (62.2, 18.6), (54, 21), (38, 21), (29.8, 18.6)], 1); put('hat', v.done(Z), 46 / Z, 38.5 / Z)
     v = Vec(92, 124); v.poly('hair', [(26, 31), (22, 25), (26, 24), (22, 16), (29, 16), (28, 9), (36, 12), (39, 5), (45, 10), (51, 4), (54, 10), (61, 7), (61, 14), (69, 13), (65, 20), (70, 25), (65, 26), (66, 32), (61, 28), (58, 33), (54, 28), (49, 33), (45, 28), (40, 33), (36, 28), (32, 33), (30, 28)], 1.2); put('mess', v.done(Z), 46 / Z, 38.5 / Z)
     v = Vec(92, 134); D = 10; v.poly('hair', [(x, y + D) for x, y in [(26, 31), (15, 26), (24, 22), (12, 13), (25, 14), (20, 1), (32, 9), (33, -7), (41, 5), (47, -9), (52, 5), (61, -6), (61, 9), (73, 2), (68, 14), (80, 14), (69, 22), (77, 27), (66, 31), (61, 27), (58, 32), (53, 27), (48, 31), (44, 27), (39, 32), (35, 27), (31, 31)]], 1.2); put('spike', v.done(Z), 46 / Z, (38.5 + D) / Z)
@@ -330,7 +339,7 @@ def land():
     out['land'] = (s.c, s.a, dict(ax=CX, ay=G))
 
 
-for f in (joe, items, barn, mill, trees, props, animals, saucer, small, land): f()
+for f in (farmer, items, barn, mill, trees, props, animals, saucer, small, land): f()
 B = Image.open(os.path.join(HERE, 'birds.png')); bj = json.load(open(os.path.join(HERE, 'birds.json')))
 for n, d in bj.items():
     p = np.array(B.crop((d['x'], d['y'], d['x'] + d['w'], d['y'] + d['h']))); h = d.get('hips'); mid = sum(h) / len(h) if h else d['w'] / 2

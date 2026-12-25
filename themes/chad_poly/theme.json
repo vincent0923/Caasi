@@ -154,8 +154,9 @@
       "stages": [
         {
           "portrait": "keeper-1.webp",
-          "nameEn": "Farmer Joe",
-          "nameZh": "农场主阿乔",
+          "aunt": "aunt-1.webp",
+          "nameEn": "Farmer",
+          "nameZh": "农场主",
           "sayEn": "Chad is happy and so am I! Next you could do {tasks}.",
           "sayZh": "Chad 很开心，我也很开心！接下来可以做{tasks}。",
           "linesEn": [
@@ -173,8 +174,9 @@
         },
         {
           "portrait": "keeper-2.webp",
-          "nameEn": "Hungry Joe",
-          "nameZh": "饿肚子的阿乔",
+          "aunt": "aunt-2.webp",
+          "nameEn": "Hungry farmer",
+          "nameZh": "饿肚子的农场主",
           "sayEn": "My tummy is rumbling... You haven't done {tasks} lately. Do it and I'll be nice again.",
           "sayZh": "我的肚子咕咕叫……你最近没做{tasks}。做了我就变回好人。",
           "linesEn": [
@@ -192,8 +194,9 @@
         },
         {
           "portrait": "keeper-3.webp",
-          "nameEn": "Chef Joe",
-          "nameZh": "邪恶大厨阿乔",
+          "aunt": "aunt-3.webp",
+          "nameEn": "Evil cook",
+          "nameZh": "邪恶大厨",
           "sayEn": "Fried chicken time! You haven't done {tasks}. Do it and I'll back off!",
           "sayZh": "炸鸡时间到！你一直没做{tasks}。做了我就退后！",
           "linesEn": [

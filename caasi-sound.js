@@ -36,11 +36,12 @@
     for (let i = 0; i < n; i++) { const t = i / SR, f = 2 * sin(PI * min(0.24, freq(t) / SR)); const hi = nz() - lo - ba / q; ba += f * hi; lo += f * ba; o[s + i] += ba * amp(t); }
   }
   /** A throat: buzzing cords with a gliding pitch, shaped by three moving resonances. */
-  function voice(o, at, sec, pitch, forms, amp, { rough = 0, breath = 0.05, open = 0.35 } = {}) {
+  function voice(o, at, sec, pitch, forms, amp, { rough = 0, breath = 0.05, open = 0.35, edge = 0 } = {}) {
     const s = floor(at * SR), n = min(o.length - s, floor(sec * SR)), st = forms.map(() => [0, 0]); let ph = 0, jit = 1, prev = 0;
     for (let i = 0; i < n; i++) {
       const t = i / SR; ph += (pitch(t) * jit) / SR; if (ph >= 1) { ph -= 1; jit = 1 + nz() * rough; }
-      const g = ph < open ? sin((PI * ph) / open) ** 2 : 0, src = (g - prev) * 3 + nz() * breath * (0.4 + g); prev = g; let y = 0;
+      const g = ph < open ? mix(sin((PI * ph) / open) ** 2, min(1, (ph / open) ** 1.5 * 1.1, (open - ph) * 45), edge) : 0, // edge: the cords snap shut, which buzzes
+        src = (g - prev) * 3 + nz() * breath * (0.4 + g); prev = g; let y = 0;
       forms.forEach(([f, bw, a], k) => { const r = exp((-PI * bw) / SR), c = 2 * r * Math.cos((TAU * min(SR * 0.45, f(t))) / SR), z = st[k], v = src * (1 - r) * 4 + c * z[0] - r * r * z[1]; z[1] = z[0]; z[0] = v; y += v * a; });
       o[s + i] += y * amp(t);
     }
@@ -173,12 +174,23 @@
     }
     return room(o, 0.18);
   }
+  // The farmers do not talk, they hum through the nose: two voices, four moods
+  for (const [who, base, k] of [['uncle', 112, 1], ['aunt', 205, 1.19]]) {
+    const nose = [flat(980 * k), 150, 1.7], high = [flat(2250 * k), 240, 2.4];
+    const hum = (o, at, sec, tune, mouth, opt = {}) => { const f = base * rnd(0.96, 1.04), p = line(...tune.map(([t, v]) => [t * sec, v * f])), wob = opt.wob || 0; voice(o, at, sec, (t) => p(t) * (1 + wob * sin(t * 34)), [[line(...mouth.map(([t, v]) => [t * sec, v * k])), 95, 1], nose, high], (t) => hump(sec, opt.a || 0.05, opt.r || 0.14)(t) * (opt.g || 1), { rough: opt.rough || 0.008, breath: opt.breath || 0.04, open: opt.open || 0.4, edge: 0.6 }); };
+    Object.assign(R, {
+      [`hum-${who}-calm`]() { const o = make(0.85); hum(o, 0, 0.58, [[0, 1.02], [0.3, 1.14], [1, 0.86]], [[0, 290], [0.35, 430], [0.8, 270], [1, 250]]); return room(o, 0.07); },
+      [`hum-${who}-fond`]() { const o = make(1.15); hum(o, 0, 0.3, [[0, 1.05], [1, 1.2]], [[0, 270], [0.5, 360], [1, 270]], { r: 0.08, breath: 0.07, g: 0.8 }); hum(o, 0.27, 0.62, [[0, 1.22], [0.4, 1.55], [1, 1.28]], [[0, 270], [0.4, 460], [1, 270]], { a: 0.07, r: 0.25, wob: 0.012, breath: 0.07 }); return room(o, 0.09); },
+      [`hum-${who}-angry`]() { const o = make(0.8); hum(o, 0, 0.15, [[0, 0.8], [1, 1.0]], [[0, 300], [1, 420]], { a: 0.015, r: 0.05, rough: 0.1, breath: 0.15, open: 0.22 }); hum(o, 0.13, 0.46, [[0, 1.12], [0.25, 1.24], [1, 0.7]], [[0, 520], [0.3, 640], [1, 330]], { a: 0.015, r: 0.12, rough: 0.09, breath: 0.12, open: 0.2, g: 1.2 }); return room(o, 0.06); },
+      [`hum-${who}-sad`]() { const o = make(1.45); hum(o, 0, 1.08, [[0, 1.2], [0.2, 1.34], [0.6, 0.98], [1, 0.76]], [[0, 280], [0.25, 420], [0.7, 290], [1, 240]], { a: 0.09, r: 0.4, wob: 0.022, breath: 0.09 }); return room(o, 0.1); }
+    });
+  }
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
   const LOUD = { hit: 0.85, blast: 0.9, tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
-    make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || 0.55); },
+    make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || (name.startsWith('hum-') ? 0.5 : 0.55)); },
     notes(list, n = 1) { seed = n * 7919; return finish(notes(list), min(0.55, max(...list.map((x) => x[4] || 0.15)) * 3.4)); }
   };
 })();

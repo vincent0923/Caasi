@@ -974,7 +974,7 @@ const pushes = [];
     eq('keeping up keeps him kind', mood.good, [1, false]);
     eq('only the chosen categories count', mood.meals, [3, true]);
     eq('one good day frees Chad, also before approval, but not if rejected', [mood.freed, mood.pending, mood.rejected].map((x) => x[1]), [false, false, true]);
-    eq('a marked task counts in any category', await kid.evaluate(() => { state.tasks = state.tasks.filter((t) => /^[TM]\d$/.test(t.id)); const q = state.tasks.find((t) => t.id === 'M1'); state.submissions = []; q.critical = true; const first = getKeeperTasks()[0].id; q.critical = false; return [first, getKeeperTasks().length]; }), ['M1', 3]);
+    eq('a marked task counts in any category, twice', await kid.evaluate(() => { state.tasks = state.tasks.filter((t) => /^[TM]\d$/.test(t.id)); const q = state.tasks.find((t) => t.id === 'M1'); q.critical = false; const plain = getKeeperState().target; q.critical = true; const marked = getKeeperState().target; q.critical = false; return marked > plain; }), true);
 
     // Caught: 100 a day, never below zero, never twice
     start('CATCH', 24);
@@ -989,8 +989,7 @@ const pushes = [];
     await b.evaluate(() => pullFromCloud(true, true)); await a.evaluate(() => pullFromCloud(true, true)); await settle(a);
     eq('another device does not charge again', cloudKid().ledger.length, 3);
     eq('Chad sits in the cage', await a.evaluate(() => [document.querySelector('.finch-stage-bg').dataset.keeper, document.getElementById('stage-keeper-btn').classList.contains('hidden')]), ['caught', false]);
-    await a.evaluate(() => document.getElementById('stage-keeper-btn').click());
-    eq('he says what to do and what it costs', await a.evaluate(() => { const t = document.getElementById('keeper-say').textContent; const n = document.querySelectorAll('[data-keeper-goto]').length; document.getElementById('keeper-dialog').close(); return [/cage/.test(t), /100 coins a day/.test(t), n]; }), [true, true, 3]);
+    eq('tapping the farmer opens no window', await a.evaluate(() => { document.getElementById('stage-keeper-btn').click(); return document.querySelectorAll('dialog[open]').length; }), 0);
     await only(a);
     eq('doing the tasks opens the cage', await a.evaluate(() => { ['T1', 'T2'].forEach((id) => state.submissions.unshift({ id: `S-${id}`, taskId: id, status: 'pending', createdAt: new Date().toISOString() })); renderShell(); return document.querySelector('.finch-stage-bg').dataset.keeper !== 'caught'; }), true);
 
@@ -1070,7 +1069,7 @@ const pushes = [];
         document.querySelector('.finch-stage-bg').style.cssText = 'height: 224px; width: 340px'; // the utility classes come from a CDN, which the tests block
         await pullFromCloud(true, true);
         const man = document.getElementById('stage-keeper-btn'), seen = new Set(), stage = document.querySelector('.finch-stage-bg');
-        for (let i = 0; i < 450 && seen.size < 8; i++) { if (stage.classList.contains('is-live')) seen.add(man.style.transform + document.getElementById('stage-hero-btn').style.transform); // Joe mostly stands, Chad walks
+        for (let i = 0; i < 450 && seen.size < 8; i++) { if (stage.classList.contains('is-live')) seen.add(man.style.transform + document.getElementById('stage-hero-btn').style.transform); // the farmer mostly stands, Chad walks
           await new Promise((r) => setTimeout(r, 100)); }
         const inside = [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn')].every((b) => { const r = b.getBoundingClientRect(), s = stage.getBoundingClientRect(); return r.left > s.left - 60 && r.right < s.right + 60 && r.bottom < s.bottom + 5; }) || [man, document.getElementById('stage-hero-btn'), document.getElementById('stage-chest-btn'), stage].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); });
         state.profile.activeTheme = 'space'; saveState(false); renderShell();
@@ -1164,7 +1163,7 @@ const pushes = [];
       return [...res, fell, grass, beast, !st().critter.on, ['rustle', 'thock', 'knock', 'tink'].every((n) => heard.includes(n))];
     }), ['tree', true, 'pumpkin', true, 'barn', true, 'can', true, true, 'grass', true, true, true]);
     const abed = (x) => [x.hens.every((h) => h.asleep), x.chad.asleep, x.man.home];
-    eq('Joe leaves the kid alone; a tap makes him feed, three taps pick the same bird up, the can brings water, and nobody talks', await stage3d({}, ({ s, st, heard, go, tap }) => {
+    eq('the farmer leaves the kid alone; a tap makes him feed, three taps pick the same bird up, the can brings water, and nobody talks', await stage3d({}, ({ s, st, heard, go, tap }) => {
       const did = (name) => { for (let t = 0; t < 20; t += 0.5) { let yes = false; go(0.5, (x) => { yes ||= x.doing === name; }); if (yes) { go(4); return true; } } return false; } /* he first ends what he is doing */, res = [];
       go(60); res.push(heard.some((h) => h.startsWith('say'))); go(4);
       s.poke(); s.heroTap(); res.push(did('feed')); go(12);
@@ -1184,11 +1183,20 @@ const pushes = [];
       return [changed('titan', 8) > 250, changed('robot', 2) > 60, changed('diamond', 8) > 250, changed('diamond', 2) > 20];
     }), [true, true, true, false]);
     eq('flags on the two national days only', await p.evaluate(() => [[9, 1], [0, 26], [9, 2], [11, 25]].map(([m, d]) => caasiSky.flagDay(new Date(2027, m, d, 12).getTime()))), ['cn', 'au', '', '']);
-    eq('tapping Joe opens a talk: what to do, what went well, what more, what he does', await p.evaluate(() => {
-      document.getElementById('stage-keeper-btn').click(); const d = document.getElementById('keeper-dialog'), say = () => document.getElementById('keeper-say').textContent, open = d.open, said = new Set([say()]);
-      const ids = [...d.querySelectorAll('[data-keeper-ask]')].map((b) => b.dataset.keeperAsk); ids.forEach((id) => { d.querySelector(`[data-keeper-ask="${id}"]`)?.click(); said.add(say()); }); d.close();
-      return [open, ids.length, said.size, [...said].every(Boolean)];
-    }), [true, 4, 5, true]);
+    eq('tapping the farmer opens no window, he hums: calm, fond, angry with the UFO or as the cook, sad when a hen is gone', [await p.evaluate(() => { document.getElementById('stage-keeper-btn').click(); return document.querySelectorAll('dialog[open]').length; }),
+      ...await stage3d({}, ({ s, set, go, heard }) => {
+        const res = [], tap = () => { heard.length = 0; const m = s.manTap(); res.push(`${m} ${heard.find((h) => h.startsWith('hum')) || ''}`.trim()); };
+        go(6); tap(); go(0.3); tap(); go(2); tap(); go(8); set({ gone: ['hen0'] }); tap(); go(8); set({ aunt: true, stage: 3 }); go(1); tap(); go(8); set({ aunt: true, hour: 23 }); go(40); tap(); return res;
+      })], [0, 'calm hum-uncle-calm', '', 'fond hum-uncle-fond', 'sad hum-uncle-sad', 'angry hum-aunt-angry', '']);
+    eq('the aunt wears the same clothes, with long hair and another build', await stage3d({}, ({ s, set, st }) => { const him = st().man; set({ aunt: true }); const her = st().man; return [him.aunt, her.aunt, him.stage === her.stage, her.shoulder.x < him.shoulder.x, him !== her]; }), [false, true, true, true, true]);
+    eq('left alone the animals are quiet, a tap is answered at once', await stage3d({}, ({ s, go, heard }) => {
+      const calls = () => heard.filter((h) => /^(cluck|squawk|coo|peep|moo)$/.test(h)).length; go(300); const alone = calls(); s.heroTap(); return [alone <= 5, calls() > alone || heard.at(-1) === 'crow'];
+    }), [true, true]);
+    eq('the music is in tune and stops when a parent switches it off', await p.evaluate(async () => {
+      const keys = [[0, 2, 4, 6, 7, 9, 11], [1, 2, 4, 6, 7, 9, 11]], wrong = keys.map((key, n) => caasiMusic.compose(n).notes.filter((x) => !['shaker', 'kick', 'block'].includes(x[1]) && !key.includes(((x[2] % 12) + 12) % 12)).length);
+      AudioEngine.ensure(); const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); }, mode = state.mode; state.mode = 'child'; state.music = true;
+      const on = await until(() => caasiMusic.playing !== ''); state.music = false; const off = await until(() => caasiMusic.playing === ''); state.music = true; state.mode = mode; return [wrong, on, off];
+    }), [[0, 0], true, true]);
     eq('parent pages change at once: no fading and no red status bar', await parent.evaluate(async () => {
       const before = state.mode, tab = state.parentTab; state.mode = 'parent'; const colours = new Set(), meta = document.querySelector('meta[name="theme-color"]'), seen = new MutationObserver(() => colours.add(meta.content)); seen.observe(meta, { attributes: true });
       let moving = 0; for (const t of ['tasks', 'redeem', 'approvals']) { state.parentTab = t; renderShell(); moving += document.getElementById('view-container').getAnimations().length; await new Promise((r) => setTimeout(r, 0)); }
@@ -1199,9 +1207,9 @@ const pushes = [];
       set({ hour: 5.9 }); go(5); return [before, night, f(st()), heard.some((h) => h.startsWith('woke'))];
     }, String(abed)), [[false, false, false], [true, true, true], [true, true, true], false]);
     eq('from 6:00 a tap wakes them, at 8:00 they wake up alone', await stage3d({ hour: 6.1 }, ({ s, st, set, go, heard, tap }, abed) => {
-      const f = new Function('x', `return (${abed})(x)`), before = f(st()); s.heroTap(); go(1); const chad = f(st()); tap(st().farm.house.g, 1.6); go(12); const joe = f(st());
-      set({ hour: 8 }); go(12); return [before, chad, joe, st().hens.some((h) => h.asleep), heard.filter((h) => h.startsWith('woke')).join()];
-    }, String(abed)), [[true, true, true], [true, false, true], [true, false, false], false, 'woke chad,woke joe']);
+      const f = new Function('x', `return (${abed})(x)`), before = f(st()); s.heroTap(); go(1); const chad = f(st()); tap(st().farm.house.g, 1.6); go(12); const man = f(st());
+      set({ hour: 8 }); go(12); return [before, chad, man, st().hens.some((h) => h.asleep), heard.filter((h) => h.startsWith('woke')).join()];
+    }, String(abed)), [[true, true, true], [true, false, true], [true, false, false], false, 'woke chad,woke keeper']);
     eq('who was woken stays awake when the app opens again', await stage3d({ hour: 7, awake: ['chad'] }, ({ st }, abed) => new Function('x', `return (${abed})(x)`)(st()), String(abed)), [true, false, true]);
     eq('snow lies in a cold winter, never on a December farm in Melbourne', await p.evaluate(() => { const dec = Date.UTC(2026, 11, 25), jul = Date.UTC(2026, 6, 10), c = (ms, lat, w, f) => caasiSky.snowCover(ms, { lat }, w, f) > 0; return [c(dec, -37.8, null), c(dec, 60, null), c(dec, 45, { snow: 0.2, temp: -1 }), c(dec, 45, { snow: 0, temp: 8 }), c(jul, 60, null), c(jul, -37.8, { snow: 0, temp: 9 }), c(jul, -36, null, true)]; }), [false, true, true, false, false, false, true]);
     // when: the moment from which it is tapped (a condition on u), or '' for never
@@ -1233,12 +1241,12 @@ const pushes = [];
       const [x, y] = st().where(st().u.pos), miss = s.ufoTap(x + (x > 195 ? -190 : 190), y), hits = st().u.hits, at = () => st().u.pos.x; const hit = s.ufoTap(x, y), a = at(); step(); step(); const b = at(); go(0.5);
       return [n > 500, ok / n > 0.97, miss, hits, hit, a === b, at() !== b];
     }), [true, true, 0, 2, 3, true, true]);
-    eq('what is gone cannot be tapped or taken again, Joe does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'tree0', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
+    eq('what is gone cannot be tapped or taken again, the farmer does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'tree0', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
       const f = st().farm, can = f.pieces.find((o) => o.id === 'can0'), tree = f.pieces.find((o) => o.id === 'tree0'), before = [can.gone, tree.gone, st().hens.every((h) => h.stolen && !h.root.visible), tap(can.g, 0.3) === 'can']; go(60);
       set({ gone: ['hen0', 'hen1', 'hen2', 'hen3'] }); go(1); const air = [can.held && can.g.position.y > 1, st().hens[4].held]; go(8);
       return [...before, ...air, !can.gone && !can.held && can.g.position.distanceTo(can.home) < 0.01, !tree.gone, st().hens.map((h) => h.root.visible)];
     }), [true, true, true, false, true, true, true, true, [false, false, false, false, true]]);
-    eq('ten o\'clock strikes in the middle of a fight: Joe goes to bed after it', await stage3d({ hour: 21.95, ufo: true, visit: 4 }, ({ s, st, go, set, heard }) => {
+    eq('ten o\'clock strikes in the middle of a fight: the farmer goes to bed after it', await stage3d({ hour: 21.95, ufo: true, visit: 4 }, ({ s, st, go, set, heard }) => {
       let t = 0; while (!st().u?.seen && t++ < 60) go(1); for (let i = 0; i < 3; i++) { s.ufoTap(); if (i < 2) go(0.6); } set({ hour: 22, ufo: false }); let shot = false; for (let i = 0; i < 20; i++) go(1, (x) => { shot ||= Boolean(x.rocket); }); go(30); return [shot, heard.includes('panic'), st().man.home];
     }), [true, true, true]);
     const quiet = await p.evaluate(async () => {
@@ -1304,6 +1312,8 @@ const pushes = [];
     eq('the chest glows on both devices, nothing is worn yet', [await chest(kid), await chest(tablet)], [[true, true, ''], [true, true, '']]);
     // The parent sees it in the chest and takes it back
     const card = () => dad.evaluate(() => { openParentSub('settings', 'themes'); return ['got', 'chest', 'locked'].map((x) => [...document.querySelectorAll(`#prize-card [data-prize="${x}"] [data-move-prize]`)].filter((b) => !b.dataset.movePrize.includes('/')).length); });
+    await dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-farmer="aunt"]').click(); document.querySelector('[data-music="0"]').click(); }); await settle(dad); await fetchAll();
+    eq('a parent chooses the aunt and switches the music off, and the kid gets both', await kid.evaluate(() => { renderShell(); return [state.farmer, window.testScene ? testScene.mood.aunt : true, state.music]; }), ['aunt', true, false]);
     const move = async (id, taps = 1) => { const r = await dad.evaluate(([x, n]) => { openParentSub('settings', 'themes'); const at = () => document.querySelector(x ? `[data-move-prize^="${x}"]` : '[data-prize="chest"] [data-move-prize]'); for (let i = 0; i < n; i++) at().click(); return at()?.closest('[data-prize]').dataset.prize; }, [id, taps]); await settle(dad); await fetchAll(); return r; };
     await fetchAll(); const waiting = await card(); await move(''); const back = await card();
     eq('parents see every prize and can take one back while it is in the chest', [waiting, back, await chest(kid), await chest(tablet)], [[0, 1, 7], [0, 0, 8], [false, false, ''], [false, false, '']]);

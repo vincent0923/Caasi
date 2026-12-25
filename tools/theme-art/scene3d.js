@@ -344,7 +344,7 @@ const SKIN = [0xf7c39d, 0xf3bd97, 0xf2a789], HAIR = 0x4a3126;
 const FACES = { // brow height, brow slant, eyelid (0 open, 1 shut), smile, mouth open, pupil size
   smile: [0.02, -0.12, 0.05, 0.9, 0, 1], laugh: [0.04, -0.15, 0.2, 1, 0.75, 1], love: [0.045, -0.3, 0.82, 1, 0, 1], care: [0.03, -0.3, 0.3, 0.7, 0.1, 1.05], wow: [0.07, -0.1, -0.1, 0.4, 0.6, 1.1],
   bored: [-0.015, 0.12, 0.42, -0.55, 0, 0.95], sly: [-0.01, 0.42, 0.45, 0.55, 0, 0.95], hungry: [0.03, -0.4, 0.3, -0.7, 0.15, 1], drool: [0.05, -0.05, 0, 0.25, 0.45, 1.25], sip: [0.03, 0, 0.75, 0, 0.12, 1],
-  yawn: [0.05, -0.25, 0.97, 0, 0.95, 1], sleepy: [0.01, -0.1, 0.62, 0.2, 0, 0.95],
+  sad: [0.05, -0.5, 0.3, -0.85, 0, 1.1], yawn: [0.05, -0.25, 0.97, 0, 0.95, 1], sleepy: [0.01, -0.1, 0.62, 0.2, 0, 0.95],
   rage: [-0.035, 0.8, -0.1, -0.35, 1, 0.55], sneak: [-0.03, 0.75, 0.25, 0.85, 0.12, 0.6], evilgrin: [-0.03, 0.75, 0.05, 1, 0.8, 0.6], dizzy: [0.05, -0.4, 0.55, -0.3, 0.35, 0.5]
 };
 function plaid() {
@@ -355,7 +355,7 @@ function plaid() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return (u, v) => { const k = t.clone(); k.repeat.set(u, v); return new THREE.MeshStandardMaterial({ map: k, roughness: 0.9 }); };
 }
-const A1 = 0.27, A2 = 0.26, L1 = 0.33, L2 = 0.33, HIPS = 0.72, SHOULDER = V(0.25, 0.5, 0);
+const A1 = 0.27, A2 = 0.26, L1 = 0.33, L2 = 0.33, HIPS = 0.72, CHILD = V(0, 1.7, 9); // CHILD: where the child looks in from
 const DOWN = V(0, -1, 0), tA = V(), tB = V(), tC = V(), tE = V();
 /** Bends a two-piece limb so its end reaches the target. */
 function reach(limb, from, to, pole) {
@@ -370,8 +370,9 @@ function reach(limb, from, to, pole) {
   end.position.copy(tC);
 }
 class Man {
-  constructor(stage) {
-    this.stage = stage;
+  /** aunt: the same clothes, but long hair, narrower shoulders, a waist and slimmer arms */
+  constructor(stage, aunt = false) {
+    this.stage = stage; this.aunt = aunt; this.hi = 0; this.shoulder = V(aunt ? 0.222 : 0.25, 0.5, 0);
     const kind = stage === 1, evil = stage === 3, ink = 0.011, skin = SKIN[stage - 1];
     this.root = group(); this.fall = group(); this.root.add(this.fall);
     this.torso = group(); this.head = group(); this.fall.add(this.torso);
@@ -400,6 +401,11 @@ class Man {
       this.skirt.add(at(box(0.2, 0.11, 0.02, shade), 0, -0.13, 0.275, -0.12)); chest.add(this.skirt);
     }
     this.chest = bake(chest, { ink }); this.torso.add(chest);
+    if (aunt) {
+      const wide = (y) => 1 + 0.1 * Math.exp(-(((y - 0.02) / 0.1) ** 2)) - 0.17 * Math.exp(-(((y - 0.27) / 0.12) ** 2)) - 0.12 * Math.exp(-(((y - 0.52) / 0.12) ** 2));
+      chest.children.forEach((m) => { if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = wide(p.getY(i)); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); } p.needsUpdate = true; });
+      if (this.skirt) this.skirt.scale.set(0.96, 1, 0.96);
+    }
 
     // Limbs
     const limb = (parent, a, b, up, lo, end) => { [up, lo, end].forEach((g) => { bake(g, { ink }); parent.add(g); }); return { a, b, up, lo, end }; };
@@ -419,6 +425,7 @@ class Man {
       return limb(this.fall, L1, L2, up, lo, foot);
     };
     this.arms = [arm(-1), arm(1)]; this.legs = [legOf(), legOf()];
+    if (aunt) { this.arms.forEach(({ up, lo, end }) => { for (const g of [up, lo]) g.scale.set(0.84, 1, 0.84); end.scale.setScalar(0.9); }); this.legs.forEach(({ up, lo }) => { up.scale.set(0.95, 1, 0.95); lo.scale.set(0.9, 1, 0.9); }); }
 
     this.eyes = []; this.brows = []; if (!FLAT) this.makeHead(kind, evil, skin, ink);
     this.head.traverse((o) => { o.receiveShadow = false; }); // the hat must not darken his face
@@ -488,6 +495,7 @@ class Man {
       still.add(at(hat, 0, 0.475, -0.03, -0.13, 0, 0.05));
       for (let i = 0; i < 9; i++) { const a = PI * 0.62 + (i / 8) * PI * 0.76; lock(V(sin(a) * 0.5, -0.8, cos(a) * 0.4).normalize(), V(sin(a) * 0.25, 0.32, cos(a) * 0.24 - 0.03), 0.13, 0.05); }
     }
+    if (this.aunt) this.longHair(kind, evil, still);
     bake(still, { ink: ink * 0.7 }); bake(fine); H.add(still, fine);
     // Moving face
     this.eyes = [-1, 1].map((s) => {
@@ -506,6 +514,19 @@ class Man {
     const N = 14, mk = (color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 2 * 3), 3)); const idx = []; for (let i = 0; i < N; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })); H.add(m); return m; };
     this.mouth = { N, inside: mk(0x5a1616), tongue: mk(0xe0605a), teeth: mk(0xffffff), lipT: mk(0x7c3028), lipB: mk(0x7c3028) };
   }
+  /** Long hair: tidy, messy or wild. It hangs from the head and follows its own weight (see update). */
+  longHair(kind, evil, still) {
+    const tone = (i) => new THREE.Color(HAIR).offsetHSL(0, 0, (hash(i, 9, 2) - 0.4) * 0.05).getHex(), rough = kind ? 0 : evil ? 1 : 0.55;
+    const lock = (to, x, z, len, r, i, out = 0) => { // a soft strand with a pointed end
+      const a = out + (hash(i, 7, 1) - 0.5) * 0.5 * rough, l = len * (1 + (hash(i, 7, 2) - 0.5) * 0.35 * rough), g = group(at(ball(r, l * 0.5, r * 0.8, tone(i), { detail: 2, jitter: 0.006 }), 0, -l * 0.45, 0), at(cone(r * 0.72, l * 0.36, 5, tone(i), { jitter: 0.004 }), 0, -l * 0.95, 0, PI));
+      to.add(at(g, x, 0, z, 0, 0, a));
+    };
+    this.mane = part('mane', 0, 0.36, -0.13); this.strands = part('strands', 0, 0.36, 0.02);
+    for (let i = 0; i < 7; i++) { const x = (i - 3) / 3; lock(this.mane, x * 0.225, -0.1 + x * x * 0.1, 0.74 - abs(x) * 0.06, 0.088, i, x * (0.08 + rough * 0.22)); }
+    for (let i = 0; i < 4; i++) { const x = (i - 1.5) / 1.5; lock(this.mane, x * 0.14, -0.15, 0.6, 0.075, i + 10, x * 0.1 * (1 + rough * 2)); }
+    for (const s of [-1, 1]) { lock(this.strands, s * 0.262, 0.07, 0.6, 0.05, s + 20, s * (0.03 + rough * 0.12)); lock(this.strands, s * 0.278, -0.02, 0.64, 0.06, s + 30, s * (0.06 + rough * 0.2)); }
+    still.add(this.mane, this.strands);
+  }
   setMouth(smile, open, wide = 1) {
     const { N, inside, tongue, teeth, lipT, lipB } = this.mouth, cy = 0.118, W = (0.108 + max(0, smile) * 0.02 - open * 0.012) * wide;
     const put = (m, i, x, y1, y2, d) => { const a = m.geometry.attributes.position; a.setXYZ(i * 2, x, y1, this.surface(x, y1) + d); a.setXYZ(i * 2 + 1, x, y2, this.surface(x, y2) + d); a.needsUpdate = true; };
@@ -521,6 +542,8 @@ class Man {
   get busy() { return Boolean(this.goal); }
   do(act, face) { this.act = act; this.at = 0; if (face) this.face = face; }
   hold(...names) { Object.entries(this.items).forEach(([k, g]) => { g.visible = names.includes(k); }); }
+  /** A child tapped: a hum, a face and a small move, no words. mood: calm, fond, angry or sad */
+  greet(mood) { if (this.hi > 0) return false; this.hi = 1.5; this.feel = mood; return true; }
   /** World position of a point given in body space. */
   world(x, y, z) { return this.torso.localToWorld(V(x, y, z)); }
   update(dt, time) {
@@ -576,20 +599,25 @@ class Man {
       case 'key': q.R.set(0.32 + sin(t * 6) * 0.03, 0.62, 0.32); q.L.set(-0.3, 0.12, 0.14); q.hz = 0.12; q.roll = wob * 0.03; break;
       default: q.hz = sin(time * 0.7) * 0.03; if (this.items.spoon.visible) { q.R.set(0.35, 0.06, 0.15); q.L.set(-0.05, 0.13, 0.29); } if (this.items.pan.visible) { q.L.set(-0.36, 0.3, 0.26); q.R.set(0.36, 0.24, 0.3); }
     }
+    if (this.hi > 0) {
+      this.hi -= dt; const k = 1.5 - this.hi; if (this.feel === 'sad') { q.hx += 0.32; q.hz += 0.1; q.lean += 0.06; } else if (this.feel === 'angry') { q.twist += sin(k * 26) * 0.09 * max(0, 1 - k); q.lean += 0.1; } else { q.hip -= 0.07 * max(0, sin(k * 11)) * (k < 0.6 ? 1 : 0); q.hz += sin(k * 6) * 0.1; }
+      if (['calm', 'fond'].includes(this.feel) && ['idle', 'bowl', 'gaze', 'rub'].includes(this.act) && !this.items.knife.visible && !this.items.tube.visible) { q.R.set(0.44 + sin(k * 11) * 0.08, 0.92, 0.12); q.rate = 14; }
+    }
     const c = this.cur, r = q.rate; if (q.sit) q.hip = 0.37 + breath;
     for (const k of ['sit', 'hip', 'lean', 'twist', 'roll', 'hx', 'hy', 'hz', 'kneel']) c[k] = damp(c[k], q[k], r, dt);
     c.L.lerp(q.L, 1 - Math.exp(-r * dt)); c.R.lerp(q.R, 1 - Math.exp(-r * dt));
 
     // Look at something with head and eyes
-    if (this.look) {
-      tA.copy(this.look); const dx = tA.x - this.pos.x, dz = tA.z - this.pos.z, yaw = atan2(sin(atan2(dx, dz) - this.h), cos(atan2(dx, dz) - this.h)), pitch = atan2(1.4 - tA.y, max(0.35, hypot(dx, dz)));
+    const look = this.hi > 0 ? CHILD : this.look;
+    if (look) {
+      tA.copy(look); const dx = tA.x - this.pos.x, dz = tA.z - this.pos.z, yaw = atan2(sin(atan2(dx, dz) - this.h), cos(atan2(dx, dz) - this.h)), pitch = atan2(1.4 - tA.y, max(0.35, hypot(dx, dz)));
       c.gx = damp(c.gx, clamp(yaw, -1.2, 1.2), 6, dt); c.gz = damp(c.gz, clamp(pitch, this.act === 'gaze' || this.act === 'aim' ? -0.95 : -0.4, 0.45), 6, dt);
     } else { c.gx = damp(c.gx, sin(time * 0.43) * 0.35, 2, dt); c.gz = damp(c.gz, 0.05, 2, dt); }
 
     const bob = abs(cos(ph)) * (0.02 + fast * 0.05) * w;
     this.torso.position.set(0, c.hip - 0.02 + bob - w * 0.015, 0); this.torso.rotation.set(c.lean, c.twist, c.roll);
     this.head.rotation.set(c.hx - c.lean * 0.7 + c.gz * 0.4, c.hy + c.gx * 0.5 - c.twist - clamp(atan2(sin(this.h), cos(this.h)), -1, 1) * 0.32, c.hz - c.roll * 0.5);
-    reach(this.arms[0], tA.clone().copy(SHOULDER).setX(-SHOULDER.x), c.L, V(-0.75, -0.6, -0.5)); reach(this.arms[1], SHOULDER, c.R, V(0.75, -0.6, -0.5));
+    reach(this.arms[0], tA.clone().copy(this.shoulder).setX(-this.shoulder.x), c.L, V(-0.75, -0.6, -0.5)); reach(this.arms[1], this.shoulder, c.R, V(0.75, -0.6, -0.5));
     // Hands: held things stay upright
     this.arms.forEach((a, i) => { const itemsUp = this.act === 'pour' ? 0.75 : 0; a.end.rotation.set(-c.lean + (i ? itemsUp : 0) + (this.act === 'drink' && i ? -c.hx * -3.2 : 0), i ? -0.1 : 0.1, (this.act === 'chase' || this.act === 'shout' || this.act === 'sneak') ? (i ? -0.25 : 0.35) : 0); });
     this.kick = damp(this.kick, 0, 7, dt); this.items.tube.rotation.x = this.act === 'cheer' ? -1.15 + sin(this.at * 9) * 0.12 : -this.aimUp - this.kick * 0.2; this.items.tube.position.z = 0.12 - this.kick * 0.1;
@@ -605,12 +633,15 @@ class Man {
       const from = V(side * 0.115, c.hip - 0.02 + bob, 0);
       reach(l, from, V(side * (0.13 + (this.act === 'dance' ? 0.05 : 0)), 0.12 + y, z), V(side * (0.12 + c.sit * 0.2), c.sit * 1.2, 1)); l.end.rotation.x = tip;
     });
-    this.torso.position.y += 0;
+    if (this.mane) { // hangs straight down, but rests on the back
+      const up = this.head.rotation, back = max(0, -c.lean) + this.v * 0.12, sway = sin(time * 1.7) * 0.025 + sin(ph * 2) * 0.05 * w;
+      this.mane.rotation.x = damp(this.mane.rotation.x, clamp(-up.x + back, -0.5, 0.7), 7, dt); this.mane.rotation.z = damp(this.mane.rotation.z, -up.z * 0.8 + sway, 7, dt); this.strands.rotation.x = -up.x * 0.8; this.strands.rotation.z = -up.z * 0.6;
+    }
     if (this.skirt) { this.skirt.rotation.x = damp(this.skirt.rotation.x, -c.lean * 0.7 - w * 0.12 - fast * 0.2 + sin(ph * 2) * 0.06 * w, 9, dt); }
     this.fall.rotation.x = this.down * 1.42; this.fall.position.set(0, this.down * 0.12, this.down * -0.55);
 
     // Face
-    const f = FACES[this.face] || FACES.smile; this.talk = max(0, this.talk - dt);
+    const f = this.hi > 0 ? FACES[{ fond: 'love', angry: 'rage', sad: 'sad' }[this.feel] || (this.stage === 1 ? 'smile' : 'bored')] : FACES[this.face] || FACES.smile; this.talk = max(0, this.talk - dt);
     this.f = this.f.map((v, i) => damp(v, f[i], 9, dt));
     this.blink -= dt; if (this.blink < 0) this.blink = rnd(2, 5);
     const lid = this.blink < 0.14 && this.face !== 'rage' ? 1 : clamp(this.f[2] + sin(time * 0.9) * 0.02, -0.15, 1);
@@ -788,14 +819,19 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     scene.add(chad.root);
   }
   function setMan(stage) {
-    const old = man; man = new Man(stage); man.home = Boolean(old && old.home); if (u && old) { u.hit = u.alert; }
+    const old = man; man = new Man(stage, st.aunt); man.home = Boolean(old && old.home); if (u && old) { u.hit = u.alert; }
     if (old) { man.pos.copy(old.pos); man.h = old.h; old.root.removeFromParent(); if (!man.home) puff(V(old.pos.x, 0.8, old.pos.z), 22, 'dust', 1.8); } else man.pos.set(-4.4, 0, 0.1);
     scene.add(man.root);
   }
   const puff = (p, n, kind = 'dust', size = 1) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.3), s = rnd(0.4, 1.3); bits.add(kind, p.x + sin(a) * 0.15, (p.y || 0) + rnd(0.1, 0.4), p.z + cos(a) * 0.15, sin(a) * s, rnd(0.4, 1.5), cos(a) * s, rnd(0.5, 0.9), { g: kind === 'dust' ? -0.2 : 4, drag: 2.5, size, grow: kind === 'dust' ? 1.6 : 0 }); } };
   const hearts = (p, y) => bits.add('heart', p.x + rnd(-0.3, 0.3), y, p.z + 0.25, rnd(-0.12, 0.12), rnd(0.45, 0.7), 0, 1.7, { g: 0, flat: true, size: rnd(0.7, 1.15), sway: 0.25 });
   const feathers = (b, n) => { for (let i = 0; i < n; i++) bits.add('feather', b.pos.x + rnd(-0.15, 0.15), rnd(0.3, 0.7), b.pos.z, rnd(-0.8, 0.8), rnd(0.8, 1.9), rnd(-0.5, 0.5), rnd(1.4, 2.4), { g: 2.2, drag: 2.2, sway: 0.6 }); };
-  const sound = (name, volume) => { if (api.sound) api.sound(name, volume); };
+  // Left alone, the animals are quiet: one short call every one and a half to three minutes. A tap is answered at once, and a UFO alarms them
+  const CALLS = ['cluck', 'squawk', 'coo', 'peep', 'moo']; let quietTill = rnd(20, 60), touched = -99;
+  const sound = (name, volume) => {
+    if (CALLS.includes(name) && !u && time - touched > 12) { if (time < quietTill) return; quietTill = time + rnd(90, 180); }
+    if (api.sound) api.sound(name, volume);
+  };
 
   // ----- Scripts: yield a number to wait seconds, or a function to wait until it is true -----
   const arrived = (...a) => { const end = time + 9; return () => time > end || a.every((x) => !x.busy); }; // nobody waits forever for somebody who is stuck
@@ -1003,7 +1039,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   function* fly(x, y, z, secs, free, pull = 1.5) { u.to.set(x, y, z); u.pull = pull; for (let k = 0; k < secs; k += step * (free ? 1 : u.fast)) { if (!free && (u.alert || u.age > u.until)) return; yield 0; } }
   /** Long curves over the hills, from one side to the other, with all lights on */
   function* cruise(turns, pull) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3.4, 5.2), rnd(5.6, 7.4), rnd(-25, -17), rnd(2.6, 3.6), false, pull); } }
-  // What it can take: hens and everything loose on the farm. Not Joe, not Chad, and not what Joe lives in or sits at.
+  // What it can take: hens and everything loose on the farm. Not the farmer, not Chad, and not what the farmer lives in or sits at.
   const LOOSE = ['tree', 'pine', 'pumpkin', 'can', 'trough'], falling = []; let gone = null;
   const things = [...hens.map((b, i) => ({ id: `hen${i}`, b })), ...farm.pieces.filter((o) => LOOSE.includes(o.kind)).map((o) => ({ id: o.id, o }))];
   const isGone = (t) => (t.b ? t.b.stolen : t.o.gone);
@@ -1138,7 +1174,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     for (let i = 0; i < 6 + n * 4; i++) bits.add('chip', at1.x, at1.y, at1.z, away * rnd(-3, 1) + rnd(-1.5, 1.5), rnd(1, 5), rnd(0, 1.5), rnd(0.8, 1.4), { g: 8, size: rnd(1.2, 2.8) });
     alarm.n = n; alarm.pop.kick(9); if (n >= HITS) { u.alert = true; script = fight(); waitFor = 0; } return n;
   }
-  // One exclamation mark over Joe's head for every hit
+  // One exclamation mark over the farmer's head for every hit
   const alarm = { n: 0, pop: new Spring(170, 9), at: V() }, marks = [0, 1, 2].map(() => { const m = group(rodTaper([0, 0.1, 0], [0, 0.34, 0], 0.03, 0.062, 0xff4a3a), at(ball(0.042, 0.042, 0.042, 0xff4a3a, { detail: 1 }), 0, 0, 0)); bake(m, { ink: 0.02 }); m.traverse((o) => { if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.set(0xff3020); o.material.emissiveIntensity = 0.7; } }); m.visible = false; scene.add(m); return m; });
   function alarms(dt) {
     if (!u || u.gone) alarm.n = 0; const y = alarm.pop.step(dt); alarm.at.set(man.root.position.x, man.root.position.y + 2.4 + max(0, y) * 0.5, man.root.position.z + 0.1);
@@ -1238,7 +1274,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   /** The first picture after opening: nobody has to walk to bed. */
   function settle() {
     if (!late()) return;
-    if (sleeps('joe') && !st.still) { man.home = true; man.pos.copy(DOOR); }
+    if (sleeps('keeper') && !st.still) { man.home = true; man.pos.copy(DOOR); }
     birds().forEach((b, i) => { if (!sleeps(idOf(b))) return; if (i) { b.pos.set(BEDS[i - 1][0], 0, BEDS[i - 1][1]); b.h = rnd(-0.7, 0.7); } else if (!b.seated) { b.pos.set(0.45, 0, 0.45); b.h = 0.2; } lieDown(b); b.sl = 1; });
   }
   function* goHome() {
@@ -1268,8 +1304,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
         if (want && !b.asleep) { if (b.chad ? !man.home || b.held || b.tub : b.away || b.held) return; b.bedAt ||= time + (b.chad ? 1.5 : rnd(1, 9)); if (time > b.bedAt) { if (i && !b.bedGo) { b.bedGo = time + 6; b.eat = null; b.go(...BEDS[i - 1], 0.5); } if (!i || !b.busy || time > b.bedGo) { b.bedGo = 0; lieDown(b); if (b.chad) restart(); } } }
         if (!want && b.asleep) { b.upAt ||= time + (b === hens[1] ? 0.6 : rnd(1.5, 7)); if (time > b.upAt) { wake(b); if (b === hens[1]) sound('crow', 0.45); } }
       });
-      if (sleeps('joe') && !man.home && !leaving && !chad.held && !u) { leaving = true; restart(); }
-      if (!sleeps('joe') && man.home && !man.up) { man.up = true; script = comeOut(); waitFor = chad.asleep ? 0.2 : rnd(1, 3); } if (!man.home) man.up = false;
+      if (sleeps('keeper') && !man.home && !leaving && !chad.held && !u) { leaving = true; restart(); }
+      if (!sleeps('keeper') && man.home && !man.up) { man.up = true; script = comeOut(); waitFor = chad.asleep ? 0.2 : rnd(1, 3); } if (!man.home) man.up = false;
     }
     farm.door.rotation.y = damp(farm.door.rotation.y, -1.9 * doorTo, 6, dt);
     const abed = birds().filter((b) => b.asleep); if ((nextZed -= dt) < 0) { nextZed = rnd(1, 2.2); if (abed.length) { const b = pick(abed); if (b !== dream.who) zeds(b.pos, b.height + 0.05); } if (man.home && random() < 0.6) zeds(V(-3.6, 0, -2.6), 2.6, 2); }
@@ -1313,13 +1349,13 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     trough(o, c) { o.busy = 0.8; ask('water'); o.puff.kick(-1.2); sound('plop', 0.45); for (let i = 0; i < 14; i++) bits.add('drop', c.x + rnd(-0.4, 0.4), 0.35, c.z, rnd(-0.7, 0.7), rnd(1.2, 2.4), rnd(0, 0.7), 1, { splash: true, size: 1.1 }); },
     barn(o) {
       o.busy = 1.6; const slide = snowOn * o.snow > 0.3; if (slide) { o.snow = 0; const f = V(-3.7, 2.7, -2.6); for (let i = 0; i < 34; i++) bits.add('snow', f.x + rnd(-1.6, 1.4), f.y + rnd(-0.5, 0.5), f.z + rnd(-0.6, 0.4), rnd(-0.3, 0.5), rnd(-0.4, 0.3), rnd(0.2, 1), rnd(1, 1.8), { size: rnd(0.8, 2.2), g: 6 }); sound('whoosh', 0.4); }
-      if (man.home && !man.up) { if (mayWake()) { awake.add('joe'); api.woke?.('joe'); sound('knock', 0.5); o.puff.kick(1); } else { o.puff.kick(-0.5); o.swing.kick(0.12); zeds(V(-3.6, 0, -2.6), 2.6, 3); sound('snore', 0.6); } return; }
+      if (man.home && !man.up) { if (mayWake()) { awake.add('keeper'); api.woke?.('keeper'); sound('knock', 0.5); o.puff.kick(1); } else { o.puff.kick(-0.5); o.swing.kick(0.12); zeds(V(-3.6, 0, -2.6), 2.6, 3); sound('snore', 0.6); } return; }
       o.puff.kick(0.9); sound('knock', 0.5); if (!slide && random() < 0.6) sound('moo', 0.45);
     }
   };
   function shed(o, c, k) { o.snow = 0; crumbs('snow', c, 16, 0.8 * k, { size: 1.3, g: 5, sway: 0 }); }
   /** Every tap on a bird counts: one makes him feed them, three in a row make him pick that one up */
-  function poke(b) { if (b.asleep || b.held) return; b.pokes = (b.pokes || []).filter((t) => time - t < 2.6); b.pokes.push(time); if (b.pokes.length >= 3) { b.pokes = []; ask('cuddle', b); } else if (b.pokes.length === 1 && doing !== 'cuddle' && !(wishes && wishes.name === 'cuddle')) ask('feed'); }
+  function poke(b) { touched = time; if (b.asleep || b.held) return; b.pokes = (b.pokes || []).filter((t) => time - t < 2.6); b.pokes.push(time); if (b.pokes.length >= 3) { b.pokes = []; ask('cuddle', b); } else if (b.pokes.length === 1 && doing !== 'cuddle' && !(wishes && wishes.name === 'cuddle')) ask('feed'); }
   function henTap(b) {
     if (b !== u?.thing?.b) poke(b); if (b.lock > time || b.held) return; b.lock = time + 1.1;
     if (b.asleep) { if (mayWake()) { wake(b); voiceOf(b); if (b === hens[1]) hens.forEach((h) => { if (h.asleep) h.upAt = time + rnd(0.8, 2.5), awake.add(idOf(h)), api.woke?.(idOf(h)); }); } else { b.nudge(); zeds(b.pos, b.height + 0.05); sound('snore', 0.3); } return; } // the rooster wakes the others
@@ -1327,7 +1363,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
   /** x, y in css pixels of the picture. Tells what was hit. */
   function tap(x, y) {
-    if (!W || !man) return ''; cam.updateMatrixWorld();
+    if (!W || !man) return ''; touched = time; cam.updateMatrixWorld();
     const near2 = (p, r0, least = 20) => { const [a, b] = where(p); return hypot(a - x, b - y) / max(least, r0 * scaleOf(p)); };
     let best = null, score = 1; for (const b of hens) { if (b.away || b.held) continue; const d = near2(V(b.root.position.x, b.root.position.y + b.height * 0.5, b.root.position.z), b.height * 0.7, 22); if (d < score) { score = d; best = b; } }
     let got = null; for (const o of farm.pieces) { if (o.gone || o.held) continue; const c = V(o.g.position.x, o.g.position.y + o.h, o.g.position.z), d = near2(c, o.r, 14); const small = o.r < 0.6; if (d < 1 && (!got || (small && got.o.r >= 0.6) || (small === (got.o.r < 0.6) && d < got.d))) got = { o, c, d }; }
@@ -1388,7 +1424,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     const a = cloth.geometry.attributes.position, L = cloth.userData.len; for (let i = 0; i < a.count; i++) { const f = a.getX(i) / L, g = min(1, f * 1.6); a.setZ(i, sin(f * 7 - time * (3.2)) * 0.13 * g); } a.needsUpdate = true; cloth.rotation.z = -0.1 + sin(time * 0.9) * 0.03;
   }
 
-  // ----- Campfire: burns from sunset until Joe goes to bed, then it glows -----
+  // ----- Campfire: burns from sunset until the farmer goes to bed, then it glows -----
   const flameMat = [0xff7a22, 0xffb52e, 0xfff0a0].map((c) => new THREE.MeshBasicMaterial({ color: c, fog: false, toneMapped: false })), flame = group(...[[0, 0, 0.17, 0.52, 0], [0.09, 0.03, 0.1, 0.32, 0], [-0.09, 0.02, 0.1, 0.36, 0], [0.01, 0.07, 0.11, 0.36, 1], [0, 0.11, 0.06, 0.2, 2]].map(([x, z, r, h, m]) => { const f = at(new THREE.Mesh(new THREE.ConeGeometry(r, h, 6).translate(0, h / 2, 0), flameMat[m]), x, 0.08, z); f.userData.r = rnd(0, 6); return f; }));
   at(flame, CAMP.x, 0, CAMP.z); const ember = at(new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1).scale(1.2, 0.4, 1.2), new THREE.MeshBasicMaterial({ color: 0xff5a1e, fog: false })), CAMP.x, 0.05, CAMP.z), fireLight = at(new THREE.PointLight(0xff8a3c, 0, 6.5, 1.35), CAMP.x + 0.05, 0.75, CAMP.z + 0.15); scene.add(flame, ember, fireLight);
   let fireOn = 0, blaze = 0; const wantFire = () => (now.alt < 0.5 && air.rain < 0.15 && air.snow < 0.5 && !st.still ? (man.home || chad.asleep && late() ? 0.3 : 1) : 0), campfire = () => wantFire() === 1;
@@ -1506,27 +1542,34 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const scenePlay = {
     canvas, lost,
     set(n) {
-      const wasStage = st.stage, wasCaught = st.caught; const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
+      const wasStage = st.stage, wasCaught = st.caught, swap = Boolean(n.aunt) !== Boolean(st.aunt); const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; Object.assign(st, { aunt: Boolean(n.aunt), chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
       if (form !== st.form || hat !== st.hat || outfit !== st.outfit) { st.form = form; st.hat = hat; st.outfit = outfit; setChad(form); if (caged) toCamera(chad, 0.2); }
       if (typeof n.hour === 'number') st.hour = n.hour; if (n.awake) n.awake.forEach((x) => awake.add(x));
       const stage = n.caught ? 3 : n.stage; st.caught = n.caught;
-      if (stage !== wasStage || n.caught !== wasCaught) { st.stage = stage; const fresh = !man; if (!man || man.stage !== stage) setMan(stage); if (fresh) man.pos.set(-1.6, 0, 0.4);
+      if (stage !== wasStage || n.caught !== wasCaught || swap) { st.stage = stage; const fresh = !man; if (!man || swap || man.stage !== stage) setMan(stage); if (fresh) man.pos.set(-1.6, 0, 0.4);
         if (n.caught && (fresh || n.still)) { caged = true; cage.visible = true; cage.position.set(0.45, 0, 0.45); cageY = 0; chad.h = 0.2; } else if (n.still) { caged = false; cage.visible = false; }
         if (fresh) settle(); restart(); }
       setGone(n.gone, n.still);
       if (st.still) { man.h = 0.45; man.hold(...(st.caught ? ['key'] : [['bowl'], ['spoon'], ['pan', 'knife']][stage - 1])); man.do(['bowl', 'rub', 'idle'][stage - 1], ['laugh', 'hungry', 'evilgrin'][stage - 1]); if (raf) { for (let k = 0; k < 30; k++) advance(0.05); draw(); } }
     },
     ufoTap, tap, poke: () => poke(chad), asleep: () => Boolean(chad && chad.asleep),
+    /** He or she hums. Tells the mood, or '' while the last hum is still going on. */
+    manTap() {
+      if (!man || man.home || st.still) return '';
+      const mood = man.stage === 3 || (u && u.seen && !u.gone) ? 'angry' : pet ? 'fond' : hens.some((b) => b.stolen) ? 'sad' : man.stage === 1 && time - (man.hummed ?? -9) < 5 ? 'fond' : 'calm';
+      if (!man.greet(mood)) return ''; man.hummed = time; sound(`hum-${man.aunt ? 'aunt' : 'uncle'}-${mood}`); if (mood === 'fond') hearts(man.pos, 2); return mood;
+    },
     heroTap() {
+      touched = time;
       if (chad.asleep) { if (mayWake()) { wake(chad); voiceOf(chad); } else { chad.nudge(); zeds(chad.pos, chad.height + 0.1, 2); sound('snore', 0.5); } return; }
       voiceOf(chad); if (chad.seated) chad.sq.kick(1.2);
       if (!chad.held) { chad.jump(2.5); puff(chad.pos, 5, 'star'); } chad.joy = 1; hearts(chad.pos, chad.height + 0.15); setTimeout(() => { if (!chad.held) chad.joy = 0; }, 900); },
     start() { size(); for (let k = 0; k < (st.still ? 30 : 1); k++) advance(0.03); draw(); raf = requestAnimationFrame(loop); host.appendChild(canvas); },
     destroy() { dead = true; cancelAnimationFrame(raf); canvas.remove(); rim?.dispose(); scene.traverse((o) => { o.geometry?.dispose(); }); renderer?.dispose(); renderer?.forceContextLoss(); },
     /** Still pictures for the theme folder: what = 1..3 (his portrait) or 'farm'. */
-    picture(what, w, h, type) {
+    picture(what, w, h, type, aunt = false) {
       const seen = scene.children.map((c) => [c, c.visible]), c2 = new THREE.PerspectiveCamera(21.5, w / h, 0.5, 90), man3 = what !== 'farm';
-      this.set({ form: 4, stage: man3 ? what : 1, caught: false, chase: 0, loot: false, still: true });
+      this.set({ form: 4, stage: man3 ? what : 1, aunt, caught: false, chase: 0, loot: false, still: true });
       if (man3) { man.pos.set(0, 0, 0); man.h = [0.35, 0.3, 0.45][what - 1]; if (what === 3) man.do('chase', 'rage'); lit = false; for (let k = 0; k < 60; k++) { man.look = null; man.pos.set(0, 0, 0); man.goal = null; time = 3; man.blink = 2; step = 0.03; man.update(0.03, time); } }
       lit = false; st.stage = 1; weather(1); light(1);
       if (FLAT) { if (man3) art.portrait(man, w, h, canvas); else { art.size(canvas, w, h); empty = true; fireOn = 0; render(); empty = false; } W = 0; return canvas.toDataURL(type, 0.9); }
