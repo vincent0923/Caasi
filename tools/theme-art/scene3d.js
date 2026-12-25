@@ -1038,7 +1038,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   /** Steers to a place: it has weight, so it leans into every turn. Stops early when the kid taps it (unless free). */
   function* fly(x, y, z, secs, free, pull = 1.5) { u.to.set(x, y, z); u.pull = pull; for (let k = 0; k < secs; k += step * (free ? 1 : u.fast)) { if (!free && (u.alert || u.age > u.until)) return; yield 0; } }
   /** Long curves over the hills, from one side to the other, with all lights on */
-  function* cruise(turns, pull) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3.4, 5.2), rnd(5.6, 7.4), rnd(-25, -17), rnd(2.6, 3.6), false, pull); } }
+  function* cruise(turns, pull) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3, 11), rnd(4.6, 11), rnd(-46, -26), rnd(2.2, 3.6), false, pull); } }
   // What it can take: hens and everything loose on the farm. Not the farmer, not Chad, and not what the farmer lives in or sits at.
   const LOOSE = ['tree', 'pine', 'pumpkin', 'can', 'trough'], falling = []; let gone = null, nextBack = 2.5;
   const things = [...hens.map((b, i) => ({ id: `hen${i}`, b })), ...farm.pieces.filter((o) => LOOSE.includes(o.kind)).map((o) => ({ id: o.id, o }))];
@@ -1077,10 +1077,11 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const kindOf = (id) => ({ hen1: 'roo', hen3: 'chick', hen4: 'chick' })[id] || id.replace(/\d+$/, '');
   /** The saucer appears behind the hills */
   function ship(side, more) {
-    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, hits: 0, safe: 0, won: false, wob: 0, beam: 0, lift: 0, thing: null, aboard: null, fast: 1.15, shield: false, zig: V(), turn: 0, trail: [], until: 1e9, spot: null, gone: false, age: 0, ...more };
+    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, hits: 0, safe: 0, won: false, wob: 0, beam: 0, lift: 0, thing: null, aboard: null, fast: 2.3, shield: false, zig: V(), turn: 0, jink: 0, next: 1, trail: [], until: 1e9, spot: null, gone: false, age: 0, ...more };
     saucer.visible = aura.visible = under.visible = true; sound('ufo', 0.8); return u;
   }
-  const ROAM = api.debug?.roam ?? 45, TAKE = 15, FLEE = 20, HITS = 3, SHIELD = 3; // looking for something, pulling it up, getting away; how many taps drive it off, and how long nothing can hurt it after a hit
+  // OMEN: so many seconds before it comes the music changes
+  const ROAM = api.debug?.roam ?? 45, TAKE = 15, FLEE = 20, OMEN = 15, HITS = 3, SHIELD = 3; // looking for something, pulling it up, getting away; how many taps drive it off, and how long nothing can hurt it after a hit
   const seenOn = (t) => { cam.updateMatrixWorld(); const p = (t.b ? t.b.root.position : t.o.home), [x] = where(p); return x > W * 0.06 && x < W * 0.94 && p.z > -6; };
   function* visit() {
     const side = random() < 0.65 ? 1 : -1;
@@ -1184,11 +1185,17 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     const d = clamp(dent.step(dt), -0.3, 0.3); saucer.scale.set(SHIP * (1 + d), SHIP * (1 - d), SHIP * (1 + d));
   }
   /** Where a finger may touch: the ship and a good ring around it, and where it was a moment ago, because fingers are slower than eyes */
-  function reach(p) { const [x, y] = where(p), k = scaleOf(p) * SHIP; return [x, y - k * 0.12, max(44, k * (FLAT ? 1.1 : 0.92) + 16), max(40, k * (FLAT ? 0.75 : 0.5) + 16)]; }
+  function reach(p) { const [x, y] = where(p), k = scaleOf(p) * SHIP; return [x, y - k * 0.12, max(28, k * (FLAT ? 1.02 : 0.88) + 5), max(22, k * (FLAT ? 0.6 : 0.45) + 5)]; }
   const touches = (x, y) => [u.pos, ...u.trail.map((q) => q.p)].some((p) => { const [a, b, w, h] = reach(p); return hypot((x - a) / w, (y - b) / h) < 1; });
+  /** A finger beside it: away from there, before the next one comes */
+  function dodge(x, y) {
+    const [a, b] = where(u.pos), k = scaleOf(u.pos), dx = a - x, dy = b - y; if (hypot(dx, dy) > max(150, W * 0.3)) return;
+    const right = a < W * 0.25 ? 1 : a > W * 0.75 ? -1 : random() < 0.7 ? Math.sign(dx) || 1 : -Math.sign(dx) || 1; jink(right * rnd(0.35, 0.8) * W / k, (dy > 0 ? -1 : 1) * rnd(1.2, 4));
+  }
+  function jink(dx, dy, secs = rnd(0.28, 0.5)) { u.zig.set(u.pos.x + dx, clamp(u.pos.y + dy, 3.8, 12), u.spot ? u.to.z : clamp(u.pos.z + rnd(-8, 8), -46, -25)); u.turn = secs; u.jink = secs; }
   /** x, y in css pixels, or nothing for a sure hit. Every one costs it a third of its lights and makes it 30 % faster. The third is too much for it. */
   function ufoTap(x, y) {
-    if (!u || u.friend || !u.seen || u.alert || u.gone) return 0; if (x !== undefined) cam.updateMatrixWorld(); if (x !== undefined && !touches(x, y)) return 0; if (u.age < u.safe) { if (clock - (u.ping ?? -9) > 0.15) { u.ping = clock; sound('tink', 0.3); } return -1; }
+    if (!u || u.friend || !u.seen || u.alert || u.gone) return 0; if (x !== undefined) cam.updateMatrixWorld(); if (x !== undefined && !touches(x, y)) { dodge(x, y); return 0; } if (u.age < u.safe) { if (clock - (u.ping ?? -9) > 0.15) { u.ping = clock; sound('tink', 0.3); } return -1; }
     u.hits++; u.fast *= 1.3; u.safe = u.age + SHIELD; u.turn = 0.35; u.wob = 1.5; const n = u.hits, [cx] = where(u.pos), away = x === undefined || abs(x - cx) < 4 ? (random() < 0.5 ? -1 : 1) : Math.sign(cx - x); impact(n); sound(`hit/${n}`, 1);
     u.vel.x += away * rnd(4, 5.5); u.vel.y += rnd(1.5, 3); if (!u.thing) u.to.x = (u.pos.x > 0 ? -1 : 1) * rnd(2.5, 5); const at1 = V(u.pos.x - away * 0.5, u.pos.y, u.pos.z + 1.5);
     for (let i = 0; i < 26 + n * 10; i++) { const a = rnd(0, PI * 2), v = rnd(2, 6 + n); lit1({ x: at1.x, y: at1.y, z: at1.z, vx: cos(a) * v, vy: sin(a) * v, vz: 0, life: rnd(0.3, 0.8), size: rnd(0.8, 1.7), c: pick([0xffe066, 0xff9a3c, 0xfff6d0]), g: 1.6, near: true }); }
@@ -1204,14 +1211,17 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   function visitor(dt) {
     if (u) {
       u.age += dt; const t = u.age, w = u.wob, v = u.vel, h = min(dt, 0.05); let k = u.pull * (u.alert || u.gone ? 1 : u.fast); u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt);
-      u.shield = t < u.safe && !u.alert && !u.gone; if (u.shield) { // hit, and now it darts about; with something on the beam it stays near it
-        if ((u.turn -= dt) < 0) { u.turn = rnd(0.32, 0.6); if (u.spot) u.zig.set(u.to.x + (u.pos.x > u.to.x ? -1 : 1) * rnd(1.4, 2.6), u.to.y + rnd(-0.4, 1.4), u.to.z); else u.zig.set((u.pos.x > 0 ? -1 : 1) * rnd(1.5, 5.5), rnd(4.8, 7.8), rnd(-24, -16)); }
+      u.shield = t < u.safe && !u.alert && !u.gone; if (u.shield) { // hit, and now it darts about; all over the sky
+        if ((u.turn -= dt) < 0) { u.turn = rnd(0.25, 0.5); const near3 = u.spot ? 0.5 : 1; u.zig.set((random() < 0.8 ? (u.pos.x > 0 ? -1 : 1) : Math.sign(u.pos.x)) * rnd(5, 14) * near3, u.spot ? rnd(3.6, 6.4) : rnd(3.8, 12), u.spot ? u.to.z : rnd(-46, -25)); }
       }
-      const to = u.shield && u.turn < 0.6 && u.zig.lengthSq() ? u.zig : u.to; if (u.shield) k = 4;
-      v.x += ((to.x - u.pos.x) * k * k - 2 * k * v.x) * h; v.y += ((to.y - u.pos.y) * k * k - 2 * k * v.y) * h; v.z += ((to.z - u.pos.z) * k * k - 2 * k * v.z) * h; u.pos.addScaledVector(v, h);
-      u.trail = [{ p: u.pos.clone(), t: clock }, ...u.trail.filter((q) => clock - q.t < 0.2)];
+      else if (u.seen && !u.alert && !u.gone && !u.friend) { // never in a straight line for long: feints, sudden stops, other heights
+        u.jink -= dt; if ((u.next -= dt) < 0) { u.next = rnd(0.18, 0.42); if (random() < 0.12) { v.multiplyScalar(0.15); jink(0, 0, 0.18); } else jink((random() < 0.6 ? -Math.sign(v.x) || 1 : Math.sign(v.x) || 1) * rnd(0.3, 0.75) * W / scaleOf(u.pos), rnd(-4, 4)); }
+      }
+      const to = u.shield || u.jink > 0 ? u.zig : u.to; if (u.shield || u.jink > 0) k = 18; if (u.seen && !u.alert && !u.gone) { const q = scaleOf(u.pos), mid = u.pos.x + (W / 2 - where(u.pos)[0]) / q, wide = max(1, W / 2 / q - SHIP * 1.1); to.x = clamp(to.x, mid - wide, mid + wide); }
+      for (let i = 0; i < 4; i++) { const q = h / 4; v.x += ((to.x - u.pos.x) * k * k - 2 * k * v.x) * q; v.y += ((to.y - u.pos.y) * k * k - 2 * k * v.y) * q; v.z += ((to.z - u.pos.z) * k * k - 2 * k * v.z) * q; u.pos.addScaledVector(v, q); } // small steps, or a slow phone throws it out of the sky
+      u.trail = [{ p: u.pos.clone(), t: clock }, ...u.trail.filter((q) => clock - q.t < 0.1)];
       if (u.seen && !u.gone) { // the whole ship stays in the picture, however flat the screen is
-        const [x, y] = where(u.pos), k = scaleOf(u.pos), high = SHIP * (FLAT ? 1.05 : 0.7) * k + 5 - y, wide = SHIP * (FLAT ? 0.9 : 0.8) * k, soft2 = min(1, dt * 9);
+        const [x, y] = where(u.pos), k = scaleOf(u.pos), high = SHIP * (FLAT ? 1.05 : 0.7) * k + 5 - y, wide = max(24, SHIP * (FLAT ? 0.9 : 0.8) * k), soft2 = min(1, dt * 18);
         if (high > 0) { u.pos.y -= (high / k) * soft2; v.y = min(v.y, 0); } const side = max(0, wide - x) - max(0, x + wide - W); if (side) { u.pos.x += (side / k) * soft2; if (v.x * side < 0) v.x = 0; }
       }
       const S = SHIP; bubble.visible = u.shield && !FLAT; saucer.position.set(u.pos.x + sin(t * 27) * 0.14 * w, u.pos.y + sin(t * 1.3) * 0.16 + (u.happy ? abs(sin(t * 11)) * 0.4 : 0), u.pos.z);
@@ -1569,7 +1579,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const scenePlay = {
     canvas, lost,
     set(n) {
-      const wasStage = st.stage, wasCaught = st.caught, swap = Boolean(n.aunt) !== Boolean(st.aunt); const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; Object.assign(st, { aunt: Boolean(n.aunt), chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
+      const wasStage = st.stage, wasCaught = st.caught, swap = Boolean(n.aunt) !== Boolean(st.aunt); const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; if (n.ufo && !st.ufo && api.debug?.visit == null) nextVisit = OMEN + rnd(4, 12); Object.assign(st, { aunt: Boolean(n.aunt), chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
       if (form !== st.form || hat !== st.hat || outfit !== st.outfit) { st.form = form; st.hat = hat; st.outfit = outfit; setChad(form); if (caged) toCamera(chad, 0.2); }
       if (typeof n.hour === 'number') st.hour = n.hour; if (n.awake) n.awake.forEach((x) => awake.add(x));
       const stage = n.caught ? 3 : n.stage; st.caught = n.caught;
@@ -1579,7 +1589,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       setGone(n.gone, n.still); st.back = n.back || []; st.back.filter((id) => !things.some((t) => t.id === id)).forEach((id) => setTimeout(() => api.returned?.(id))); // a thing that this picture does not have
       if (st.still) { man.h = 0.45; man.hold(...(st.caught ? ['key'] : [['bowl'], ['spoon'], ['pan', 'knife']][stage - 1])); man.do(['bowl', 'rub', 'idle'][stage - 1], ['laugh', 'hungry', 'evilgrin'][stage - 1]); if (raf) { for (let k = 0; k < 30; k++) advance(0.05); draw(); } }
     },
-    get visitor() { return u && !(u.gone && u.age > (u.left ??= u.age) + 1.2) ? (u.friend ? 'friend' : 'here') : ''; },
+    get visitor() { if (!u && st.ufo && nextVisit <= OMEN && !st.still && !man?.home && !chad?.asleep && !leaving) return 'soon'; return u && !(u.gone && u.age > (u.left ??= u.age) + 1.2) ? (u.friend ? 'friend' : 'here') : ''; },
     ufoTap, tap, poke: () => poke(chad), asleep: () => Boolean(chad && chad.asleep),
     /** He or she hums. Tells the mood, or '' while the last hum is still going on. */
     manTap() {

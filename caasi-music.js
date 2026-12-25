@@ -77,21 +77,23 @@
     return { notes: out.sort((x, y) => x[0] - y[0]), length: bar0 * eighth };
   }
 
-  /** The UFO: two heartbeats, a low drone that slips into chords from far away, glass drops off the beat, and a lonely whistle. */
+  /** The UFO: a running bass and heartbeats, a low drone that slips into chords from far away, glass drops, and a lonely whistle. */
   const WEIRD = {
-    beat: 60 / 84, chords: ['Em', 'Cm', 'Em', 'A#m', 'Am', 'B'], // two bars each
+    beat: 60 / 138, chords: ['Em', 'Cm', 'Em', 'A#m', 'Am', 'B'], // two bars each
     tune: 'B5.6 -.2 | C6.3 B5.5 | G5.6 -.2 | G#5.3 G5.2 D#5.3 | E5.3 F#5.1 G5.4 | B5.7 -.1 | A#5.5 C#6.3 | F5.7 -.1 | E5.3 A5.5 | G#5.6 -.2 | F#5.3 D#5.5 | B4.7 -.1'
   };
   function eerie(turn = 0) {
     const out = [], e8 = WEIRD.beat / 2, note = (e, name, p, len, vol) => out.push([e * e8, name, p, len * e8, vol]), from = turn ? 0 : 16; // the first time two bars without the whistle
     const bars = (at, ch) => {
       const minor = ch.endsWith('m'), root = pitch(ch.replace('m', '')), low = root > 5 ? root - 12 : root, third = root + (minor ? 3 : 4), hand = [root, third, root + 7].map((p) => (p > 0 ? p - 12 : p));
-      hand.forEach((p) => note(at, 'strings', p, 15.6, 0.09)); note(at, 'bass', low - 24 < -29 ? low - 12 : low - 24, 6, 0.4); note(at + 8, 'bass', low - 24 < -29 ? low - 12 : low - 24, 6, 0.34);
-      for (const b of [0, 8]) { note(at + b, 'kick', 0, 1, 0.42); note(at + b + 1, 'kick', 0, 1, 0.26); }
-      [[1.5, 2], [3, 1], [4.5, 0], [7, 1], [9.5, 2], [12.5, 0], [14, 1]].forEach(([b, k]) => note(at + b, 'glass', hand[k] + (hand[k] < -5 ? 24 : 12), 3, 0.15));
+      const deep = low - 24 < -29 ? low - 12 : low - 24; hand.forEach((p) => note(at, 'strings', p, 15.6, 0.09));
+      for (let e = 0; e < 16; e++) { note(at + e, 'bass', deep + (e % 8 === 6 ? 12 : 0), 0.9, e % 4 ? 0.2 : 0.38); note(at + e, 'shaker', 0, 1, e % 2 ? 0.12 : 0.05); } // it runs
+      for (const e of [0, 1, 6, 8, 9, 14]) note(at + e, 'kick', 0, 1, e % 8 ? 0.26 : 0.42);
+      for (let e = 0; e < 16; e++) if (e % 8 !== 3) { const p = hand[[0, 2, 1, 2, 0, 1, 2, 1][e % 8]]; note(at + e, 'glass', p + (p < -5 ? 24 : 12), 1.6, e % 8 === 5 ? 0.15 : 0.08); }
     };
     if (!turn) bars(0, WEIRD.chords[0]); WEIRD.chords.forEach((ch, i) => bars(from + i * 16, ch));
     let at = from; WEIRD.tune.split(/[\s|]+/).forEach((x) => { const [n, l] = x.split('.'), len = Number(l); if (n !== '-') note(at, 'ghost', pitch(n), len * 0.95, 0.3); at += len; });
+    const up = [0, 3, 0, 5][turn % 4]; out.forEach((x) => { if (!['kick', 'shaker'].includes(x[1])) x[2] += up; }); // higher every other time
     return { notes: out.sort((x, y) => x[0] - y[0]), length: at * e8 };
   }
   const NAMES = ['day', 'night', 'ufo'], tuneOf = (kind, n) => (Number(kind) === 2 ? eerie(n) : compose(Number(kind) ? NIGHT : DAY, n));

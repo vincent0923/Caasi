@@ -77,7 +77,7 @@
   let scene = null; // { th, stage, caught, chase }
   let live = null; // { src, play }: play is empty while loading and after a failure
   let losses = 0, fails = 0;
-  window.ufoHere = () => (live && live.play && live.play.visitor) || ''; // for the music
+  window.ufoHere = () => (stageEl.offsetParent && live && live.play && live.play.visitor) || ''; // for the music: 'soon' for the 15 seconds before
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1], facePic = (s) => (state.farmer === 'aunt' && s.aunt) || s.portrait;
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;

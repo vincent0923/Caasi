@@ -12,12 +12,12 @@
   <meta name="apple-mobile-web-app-title" content="Caasi 家长">
   <link rel="icon" type="image/png" href="./chad/icon-parent-192.png">
   <script>window.CAASI_APP_EDITION = 'parent';</script>
-  <script src="./caasi-boot.js?v=83"></script>
+  <script src="./caasi-boot.js?v=84"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./styles.css?v=83">
-  <link rel="stylesheet" href="./vendor.css?v=83">
+  <link rel="stylesheet" href="./styles.css?v=84">
+  <link rel="stylesheet" href="./vendor.css?v=84">
   <link rel="manifest" href="./manifest-parent.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-parent-192.png">
 </head>
@@ -32,22 +32,22 @@
       doc.body.querySelectorAll('script').forEach(s => s.remove());
       document.body.innerHTML = doc.body.innerHTML;
       const scripts = [
-        './caasi-vendor.js?v=83',
-        './caasi-assets.js?v=83',
-        './caasi-data.js?v=83',
-        './caasi-sound.js?v=83',
-        './caasi-music.js?v=83',
-        './caasi-themes.js?v=83',
-        './caasi-core.js?v=83',
-        './caasi-ui.js?v=83',
-        './caasi-edition.js?v=83',
-        './caasi-redeem.js?v=83',
-        './caasi-parent-oura.js?v=83',
-        './caasi-adaptive.js?v=83',
-        './caasi-keeper.js?v=83',
-        './caasi-weather.js?v=83',
-        './caasi-kid.js?v=83',
-        './caasi-parent-tools.js?v=83'
+        './caasi-vendor.js?v=84',
+        './caasi-assets.js?v=84',
+        './caasi-data.js?v=84',
+        './caasi-sound.js?v=84',
+        './caasi-music.js?v=84',
+        './caasi-themes.js?v=84',
+        './caasi-core.js?v=84',
+        './caasi-ui.js?v=84',
+        './caasi-edition.js?v=84',
+        './caasi-redeem.js?v=84',
+        './caasi-parent-oura.js?v=84',
+        './caasi-adaptive.js?v=84',
+        './caasi-keeper.js?v=84',
+        './caasi-weather.js?v=84',
+        './caasi-kid.js?v=84',
+        './caasi-parent-tools.js?v=84'
       ];
       await Promise.all(scripts.map((src) => new Promise((resolve, reject) => { // fetched together, run in this order
           const s = document.createElement('script');
