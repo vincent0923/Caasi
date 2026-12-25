@@ -181,7 +181,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 
 Nobody talks. `manTap()` in the scene makes the farmer hum: `hum-<uncle|aunt>-<calm|fond|angry|sad>`. Animals left alone call at most once in 90 seconds (`CALLS` in `scene3d.js`).
 
-`caasi-music.js` plays the background music live from six small samples through `AudioEngine.bus`, only in the Kid Edition. Tunes are text (`B4.2` = note and eighths). By day `DAY`, after dark `NIGHT`; twice, then 25 to 50 seconds of quiet. `caasiMusic.render(offlineContext, night)` makes a file to listen to. All tunes must be our own.
+`caasi-music.js` plays the background music live from six small samples through `AudioEngine.bus`, only in the Kid Edition. Tunes are text (`B4.2` = note and eighths). By day `DAY`, after dark `NIGHT`, and `eerie()` as long as `ufoHere()` (the scene's `visitor`) says a UFO is about. The farm tunes play twice, then 25 to 50 seconds of quiet. `caasiMusic.render(offlineContext, night)` makes a file to listen to. All tunes must be our own.
 
 ## 11. Start and update
 

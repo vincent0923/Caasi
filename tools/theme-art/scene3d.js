@@ -1579,6 +1579,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       setGone(n.gone, n.still); st.back = n.back || []; st.back.filter((id) => !things.some((t) => t.id === id)).forEach((id) => setTimeout(() => api.returned?.(id))); // a thing that this picture does not have
       if (st.still) { man.h = 0.45; man.hold(...(st.caught ? ['key'] : [['bowl'], ['spoon'], ['pan', 'knife']][stage - 1])); man.do(['bowl', 'rub', 'idle'][stage - 1], ['laugh', 'hungry', 'evilgrin'][stage - 1]); if (raf) { for (let k = 0; k < 30; k++) advance(0.05); draw(); } }
     },
+    get visitor() { return u && !(u.gone && u.age > (u.left ??= u.age) + 1.2) ? (u.friend ? 'friend' : 'here') : ''; },
     ufoTap, tap, poke: () => poke(chad), asleep: () => Boolean(chad && chad.asleep),
     /** He or she hums. Tells the mood, or '' while the last hum is still going on. */
     manTap() {

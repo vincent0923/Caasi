@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v83 (2026-12-25)
+- An eerie tune of our own plays as long as the UFO is there.
+
 ## v82 (2026-12-25)
 - The UFO is harder to hit: it flies faster, and after a hit it has a shield for three seconds and darts about.
 

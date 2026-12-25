@@ -1193,11 +1193,12 @@ const pushes = [];
     eq('left alone the animals are quiet, a tap is answered at once', await stage3d({}, ({ s, go, heard }) => {
       const calls = () => heard.filter((h) => /^(cluck|squawk|coo|peep|moo)$/.test(h)).length; go(300); const alone = calls(); s.heroTap(); return [alone <= 5, calls() > alone || heard.at(-1) === 'crow'];
     }), [true, true]);
-    eq('the music is in tune and stops when a parent switches it off', await p.evaluate(async () => {
+    eq('the music is in tune, stops when a parent switches it off, and turns eerie while the UFO is there', await p.evaluate(async () => {
       const keys = [[0, 2, 4, 6, 7, 9, 11], [1, 2, 4, 6, 7, 9, 11]], wrong = keys.map((key, n) => caasiMusic.compose(n).notes.filter((x) => !['shaker', 'kick', 'block'].includes(x[1]) && !key.includes(((x[2] % 12) + 12) % 12)).length);
       AudioEngine.ensure(); const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); }, mode = state.mode; state.mode = 'child'; state.music = true;
-      const on = await until(() => caasiMusic.playing !== ''); state.music = false; const off = await until(() => caasiMusic.playing === ''); state.music = true; state.mode = mode; return [wrong, on, off];
-    }), [[0, 0], true, true]);
+      const on = await until(() => caasiMusic.playing !== ''); state.music = false; const off = await until(() => caasiMusic.playing === ''); state.music = true;
+      const here = window.ufoHere; window.ufoHere = () => 'here'; const eerie = await until(() => caasiMusic.playing === 'ufo'); window.ufoHere = () => ''; const over = await until(() => caasiMusic.playing === ''); window.ufoHere = here; state.mode = mode; return [wrong, on, off, eerie, over];
+    }), [[0, 0], true, true, true, true]);
     eq('parent pages change at once: no fading and no red status bar', await parent.evaluate(async () => {
       const before = state.mode, tab = state.parentTab; state.mode = 'parent'; const colours = new Set(), meta = document.querySelector('meta[name="theme-color"]'), seen = new MutationObserver(() => colours.add(meta.content)); seen.observe(meta, { attributes: true });
       let moving = 0; for (const t of ['tasks', 'redeem', 'approvals']) { state.parentTab = t; renderShell(); moving += document.getElementById('view-container').getAnimations().length; await new Promise((r) => setTimeout(r, 0)); }
@@ -1244,7 +1245,7 @@ const pushes = [];
     }), [true, true, 0, 2, 3, true, true]);
     eq('after a hit nothing hurts it for three seconds, and it darts about', await stage3d({ hour: 20, ufo: true, visit: 1 }, ({ s, st, heard }) => {
       const step = () => s.advance(1 / 40); while (!st().u?.seen) step(); const path = (secs) => { let sum = 0, turns = 0, dir = 0; for (let i = 0; i < secs * 40; i++) { const [x, y] = st().where(st().u.pos); step(); const [a, b] = st().where(st().u.pos), d = Math.sign(a - x); sum += Math.hypot(a - x, b - y); if (d && dir && d !== dir) turns++; if (d) dir = d; } return [sum, turns]; };
-      const calm = path(14); const first = s.ufoTap(); const wild = [0, 0], again = []; for (let i = 0; i < 4; i++) { const w = path(0.7); wild[0] += w[0]; wild[1] += w[1]; again.push(s.ufoTap()); } path(0.7); return [first, again, wild[0] / 2.8 > (calm[0] / 14) * 1.3, wild[1] >= 2, heard.includes('tink'), s.ufoTap(), st().u.hits];
+      const calm = path(14); const first = s.ufoTap(); const wild = [0, 0], again = []; for (let i = 0; i < 4; i++) { const w = path(0.7); wild[0] += w[0]; wild[1] += w[1]; again.push(s.ufoTap()); } path(0.7); return [s.visitor === 'here' && first, again, wild[0] / 2.8 > (calm[0] / 14) * 1.3, wild[1] >= 2, heard.includes('tink'), s.ufoTap(), st().u.hits];
     }), [1, [-1, -1, -1, -1], true, true, true, 2, 2]);
     eq('what is gone cannot be tapped or taken again, the farmer does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'tree0', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
       const f = st().farm, can = f.pieces.find((o) => o.id === 'can0'), tree = f.pieces.find((o) => o.id === 'tree0'), before = [can.gone, tree.gone, st().hens.every((h) => h.stolen && !h.root.visible), tap(can.g, 0.3) === 'can']; go(60);
