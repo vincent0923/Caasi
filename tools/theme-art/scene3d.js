@@ -1463,7 +1463,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   };
   const boxOf = (x, y0, z, y1) => { const [bx, by] = where(V(x, y0, z)); return { x: bx, y: by, h: by - where(V(x, y1, z))[1] }; };
   function advance(dt) {
-    size(); clock += dt; jolt = max(0, jolt - dt * 2.4); hurting(dt);
+    size(); clock += dt; jolt = st.calm ? 0 : max(0, jolt - dt * 2.4); if (st.calm) { shakeT = 0; flash = min(flash, 0.2); } hurting(dt); // calm: no shaking camera and no bright lightning
     if (stop > 0) { stop -= dt; return; } if (slow2 > 0) { slow2 -= dt; dt *= 0.35; }
     step = dt; time += dt;
     if (script && !st.still) {
@@ -1489,7 +1489,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     // Camera: calm, a little closer for tender moments
     zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp(((man.home ? 0 : man.pos.x) + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
     const sx = shakeT ? sin(time * 70) * shakeT * 0.12 : 0, wide = clamp((cam.aspect - 1.5) / 1.6);
-    const far = api.debug?.far ?? FAR; cam.fov = mix(26, 20.5, zoom); cam.position.set(sin(time * 0.12) * 0.35 + lookX * mix(0.25, 0.7, zoom), mix(2.4 + (far - 1) * 1.6, 2.2, zoom) + sx, mix(11.4 * far, 11.4, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74 + (far - 1) * 1.9, 1.3, zoom), 0); cam.updateProjectionMatrix();
+    const far = api.debug?.far ?? FAR; cam.fov = mix(26, 20.5, zoom); cam.position.set((st.calm ? 0 : sin(time * 0.12) * 0.35) + lookX * mix(0.25, 0.7, zoom), mix(2.4 + (far - 1) * 1.6, 2.2, zoom) + sx, mix(11.4 * far, 11.4, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74 + (far - 1) * 1.9, 1.3, zoom), 0); cam.updateProjectionMatrix();
     sky.position.copy(cam.position);
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
@@ -1506,7 +1506,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const scenePlay = {
     canvas, lost,
     set(n) {
-      const wasStage = st.stage, wasCaught = st.caught; const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
+      const wasStage = st.stage, wasCaught = st.caught; const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, calm: Boolean(n.calm), ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
       if (form !== st.form || hat !== st.hat || outfit !== st.outfit) { st.form = form; st.hat = hat; st.outfit = outfit; setChad(form); if (caged) toCamera(chad, 0.2); }
       if (typeof n.hour === 'number') st.hour = n.hour; if (n.awake) n.awake.forEach((x) => awake.add(x));
       const stage = n.caught ? 3 : n.stage; st.caught = n.caught;

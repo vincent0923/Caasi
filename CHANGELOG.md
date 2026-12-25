@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v77 (2026-12-25)
+- The farm stood completely still on devices with Reduce Motion switched on (iPad: Settings > Accessibility > Motion). Now everybody moves there too and the UFO comes; only the camera does not shake and lightning is dim.
+
 ## v76 (2026-12-25)
 - Themes and prizes are managed on one page: Settings > Themes and prizes. The UFO page keeps the calendar and the pieces of the gem, with a button to it.
 - A parent can take back what the kid has already opened (second tap to confirm) and put any locked prize or the pixel theme into the chest, as often as wanted. What is taken back disappears on all devices and may drop from the UFO again.

@@ -271,7 +271,8 @@
     hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
     outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), gone: missingThings().map((l) => l.took), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
-    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
+    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: false,
+    calm: matchMedia('(prefers-reduced-motion: reduce)').matches // an iPad with Reduce Motion: everybody still moves, only the camera stays quiet
   });
   function stopLive() {
     if (live) [live, live.old].forEach((l) => { if (l && l.play) l.play.destroy(); });

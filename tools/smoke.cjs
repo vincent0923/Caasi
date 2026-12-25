@@ -932,6 +932,14 @@ const pushes = [];
       for (let i = 0; i < 200 && !(img().naturalWidth && live()); i++) await new Promise((r) => setTimeout(r, 200));
       return [document.documentElement.dataset.theme, img().naturalWidth, live()];
     }), ['chad_poly', 480, true]);
+    // An iPad with Reduce Motion showed a frozen farm before v77
+    const moves = () => page.evaluate(async () => {
+      const seen = new Set(), o = Object.assign(document.createElement('canvas'), { width: 160, height: 90 }).getContext('2d', { willReadFrequently: true }); renderShell();
+      for (let i = 0; i < 60 && seen.size < 6; i++) { await new Promise((r) => setTimeout(r, 200)); await new Promise((r) => requestAnimationFrame(() => { o.drawImage(document.querySelector('.scene-live canvas'), 0, 0, 160, 90); seen.add(o.getImageData(0, 0, 160, 90).data.join()); r(); })); }
+      return [matchMedia('(prefers-reduced-motion: reduce)').matches, seen.size];
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    eq('with Reduce Motion the farm still moves', await moves(), [true, 6]);
   }
 
   // The keeper's mood, the four categories and the daily coins
