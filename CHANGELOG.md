@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v69 (2026-12-25)
+- The reward screen after the UFO shows the picture and "You got something new!", without the name of the outfit.
+
 ## v68 (2026-12-25)
 - Chasing the UFO away now leaves an outfit for Chad instead of 150 coins. There are eight: Gundam with a light saber, giant mech with a chainsword, diamond armour with a diamond sword, space hunter with an arm cannon, little monster, disco singer and rock star with microphones, star hero. Each comes in both Chad themes, fits every form and is worn while he walks, sleeps and is carried.
 - Outfits cannot be bought. The kid sees only what was found (Looks → Chad's outfits); parents see all prizes below the UFO calendar. Diamond armour waits until Chad has grown up.

@@ -164,8 +164,8 @@
     }
     AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]);
     if (!prize) Juice.celebrate(icon, L(zh, eng), ' '); // everything found: just the cheer
-    else if (o) Juice.celebrate(o.icon, L(zh, eng), `🎁 ${L('新装扮', 'New outfit')}: ${L(o.zh, o.en)}!`, outfitPic(prize));
-    else Juice.celebrate(THEMES.chad?.emoji || '🐣', L(zh, eng), `🎁 ${L('新主题：像素 Chad！在「换装」里', 'New look: pixel Chad! Find it in Looks')}`, THEMES.chad ? getActiveHeroForm('chad').img : '');
+    else if (o) Juice.celebrate(o.icon, L(zh, eng), `🎁 ${L('获得了新道具！', 'You got something new!')}`, outfitPic(prize));
+    else Juice.celebrate(THEMES.chad?.emoji || '🐣', L(zh, eng), `🎁 ${L('获得了新主题！', 'You got a new look!')}`, THEMES.chad ? getActiveHeroForm('chad').img : '');
     renderShell();
   }
   // Who was woken by a tap this morning, so nobody is back in bed when the app is opened again

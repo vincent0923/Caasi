@@ -1190,7 +1190,7 @@ const pushes = [];
     for (const p of [kid, tablet, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); }
     const cloud = () => dbGet(['starquest_families', 'EGG_kids', 'kid_1']);
     const prizes = () => cloud().ledger.filter((l) => l.id.startsWith('L-UFO-')).map((l) => l.prize), first = prizes()[0];
-    eq('the UFO leaves one outfit and no coins, also with two devices', [both, /^🎁 New outfit: .+!$/.test(words), cloud().profile.currentPoints, prizes().length, cloud().profile.outfits, cloud().profile.outfit, await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], true, 100, 1, [first], first, [100, 0, 0]]);
+    eq('the UFO leaves one outfit and no coins, also with two devices', [both, words === '🎁 You got something new!', cloud().profile.currentPoints, prizes().length, cloud().profile.outfits, cloud().profile.outfit, await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], true, 100, 1, [first], first, [100, 0, 0]]);
     eq('Chad wears it on both devices', [await kid.evaluate(() => { renderShell(); return window.testScene.mood.outfit; }), await tablet.evaluate(() => { renderShell(); return window.testScene.mood.outfit; })], [first, first]);
     const wardrobe = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [...document.querySelectorAll('#view-container [data-wear]')].map((b) => b.dataset.wear); });
     eq('the kid sees only what was found, and no locked theme', [await wardrobe(), await kid.evaluate(() => document.querySelectorAll('#view-container .theme-lock, #prize-card, #pixel-card').length)], [['', first], 0]);
