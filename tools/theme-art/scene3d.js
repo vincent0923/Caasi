@@ -814,7 +814,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     const old = chad, fit = OUTFITS.includes(st.outfit) && (st.outfit !== 'diamond' || i >= FORMS.indexOf('big')) ? st.outfit : ''; // the diamond armour fits the grown-up only
     const look = FORMS[i] === 'big' && st.hat && !fit ? st.hat : FORMS[i] || FORMS[0]; chad = new Bird(chadModel(i, st.hat, fit), { hop: false, ...sprite(look, FLAT ? art.heightOf(look) : 0) }); if (FLAT) chad.flat.fit = fit; chad.chad = true; tub.visible = FORMS[i] === 'puff'; chad.flies = i >= FORMS.indexOf('flyer');
     if (old) { chad.pos.copy(old.pos); chad.h = old.h; old.root.removeFromParent(); puff(old.pos, 12, 'star'); } else { chad.pos.set(0.75, 0, 0.55); chad.h = -0.1; }
-    if (old && old.asleep) { chad.asleep = true; chad.sl = 1; }
+    if (old && old.asleep) { chad.asleep = true; chad.sl = 1; chad.bedH = old.bedH ?? old.h; }
     if (chad.seated) { chad.pos.copy(EGG); chad.h = 0.25; }
     scene.add(chad.root);
   }
@@ -1560,10 +1560,15 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     flags(dt); visitor(dt); weather(dt); fireworks(dt); light(dt); if (random() < dt * 0.07 && !panic && !sleeps('hen0')) sound('cluck', 0.22);
     if (now.alt < -7 && air.rain < 0.05 && air.snow < 0.05 && random() < dt * 3) bits.add('fly', rnd(-5, 5), rnd(0.15, 0.9), rnd(-2.5, 2.4), rnd(-0.15, 0.15), rnd(-0.03, 0.12), rnd(-0.1, 0.1), rnd(2.5, 5), { g: 0, sway: 0.35, flat: true, spin: 1 });
     // Camera: calm, a little closer for tender moments
-    zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp(((man.home ? 0 : man.pos.x) + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
+    unbreak(); zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp(((man.home ? 0 : man.pos.x) + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
     const sx = shakeT ? sin(time * 70) * shakeT * 0.12 : 0, wide = clamp((cam.aspect - 1.5) / 1.6);
     const far = api.debug?.far ?? FAR; cam.fov = mix(26, 20.5, zoom); cam.position.set(sin(time * 0.12) * 0.35 + lookX * mix(0.25, 0.7, zoom), mix(2.4 + (far - 1) * 1.6, 2.2, zoom) + sx, mix(11.4 * far, 11.4, zoom) - wide * 0.6); cam.lookAt(lookX * mix(0.35, 0.95, zoom) + sx, mix(1.74 + (far - 1) * 1.9, 1.3, zoom), 0); cam.updateProjectionMatrix();
     sky.position.copy(cam.position);
+  }
+  // One broken number would spread to the camera and leave the picture black until the app is opened again
+  function unbreak() {
+    [man, ...birds()].forEach((b) => { if (!Number.isFinite(b.h)) b.h = 0; if (!Number.isFinite(b.pos.x + b.pos.y + b.pos.z)) { b.goal = null; b.pos.set(b === man ? -1.6 : 0.6, 0, 0.5); } });
+    if (!Number.isFinite(lookX)) lookX = 0; if (!Number.isFinite(zoom)) zoom = zoomTo = 0;
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
   function draw() { if (jolt && !FLAT) { const k = jolt * jolt; cam.rotateZ(sin(clock * 47) * k * 0.02); cam.translateX(sin(clock * 61) * k * 0.16); cam.translateY(cos(clock * 53) * k * 0.13); } render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: man.home ? null : boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05 * man.root.scale.x), ufo: u && u.seen && !u.friend && !u.alert && !u.gone ? ((r) => ({ x: r[0], y: r[1] + r[3], w: r[2] * 2, h: r[3] * 2 }))(reach(u.pos)) : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }

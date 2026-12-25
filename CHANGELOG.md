@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v85 (2026-12-25)
+- Fixed: the farm went black and stayed black when Chad got a hat, an outfit or a new form while he slept.
+
 ## v84 (2026-12-25)
 - The UFO really dodges now: faster, all over the sky, with feints and sudden turns, and it darts away from a finger that lands beside it. The ring around it that counts as a hit is smaller.
 - Its tune is faster and starts 15 seconds before it comes.
