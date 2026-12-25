@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v72';
+  const APP_VER = 'v73';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -445,6 +445,8 @@
         [/^🎨\s*Unlocked Theme[：:]\s*(.+)$/i, '解锁主题：$1'],
         [/^🛸 Easter egg: aliens sent home!$/, '🛸 彩蛋：赶走外星人！'],
         [/^A surprise for chasing the UFO away$/, '及时赶走飞碟的惊喜奖励'],
+        [/^🎁 Surprise opened$/, '🎁 打开了惊喜宝箱'],
+        [/^🔒 Surprise taken back$/, '🔒 收回了一件惊喜'],
         [/^Chad was caught!$/, 'Chad 被抓住了！'],
         [/^Finish important quests to set him free$/, '完成重点任务就能救它出来'],
         [/^🔥\s*5-Night Bedtime Streak Bonus!$/i, '🔥 连续 5 晚按时睡觉奖励'],

@@ -36,6 +36,7 @@ function getDefaultState() {
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
     releasedThemes: [], // archived themes a parent put into the kid's shop
     ufoChanges: [], // days a parent switched in the UFO calendar: "<kid id>/<day number>", see caasi-keeper.js
+    ufoRuns: [], // today switched off and on again by a parent, so the UFO may come once more: "<kid id>/<day number>/<n>"
     pixelLock: null, // set when a parent locked the pixel theme; the UFO then brings it back as the prize `chad/<pixelLock>`
     deletedTaskIds: [], // built-in tasks a parent deleted; without this list they would be added again
     categoriesVersion: 0, // 1: v58 categories, 2: no weekly tidy tasks (v63)
@@ -563,6 +564,7 @@ function configNow() {
     deletedTaskIds: state.deletedTaskIds || [],
     releasedThemes: state.releasedThemes || [],
     ufoChanges: state.ufoChanges || [],
+    ufoRuns: state.ufoRuns || [],
     pixelLock: state.pixelLock || null,
     keeper: state.keeper || null,
     zones: state.zones || (state.profile && state.profile.zones) || null,
@@ -606,6 +608,7 @@ function applyConfig(c) {
   state.releasedThemes = themes;
   if (canon(themes) !== before) refreshThemes();
   state.ufoChanges = Object.values(c.ufoChanges || []);
+  state.ufoRuns = Object.values(c.ufoRuns || []);
   state.pixelLock = Number(c.pixelLock) || null;
   state.keeper = c.keeper || null;
 }
@@ -1066,6 +1069,14 @@ function setChosenTier(tier, themeId = state.profile.activeTheme) {
   if (THEMES[themeId]?.ownLevels) state.profile.formTiers[themeId] = tier;
   else state.profile.selectedFormTier = tier;
 }
+/**
+ * What the UFO dropped into the chest and the kid has not opened yet. Three ledger entries that are only ever added, so
+ * devices can never disagree: `L-UFO-<day>` with `box` (won), `…-GOT` with `prize` (opened), `…-BACK` (a parent took it back).
+ */
+function pendingPrizes(bucket = state) {
+  const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id)), own = bucket.profile?.outfits || [];
+  return list.filter((l) => l.box && !ids.has(`${l.id}-GOT`) && !ids.has(`${l.id}-BACK`) && !own.includes(l.box) && (!l.box.includes('/') || l.box === `${DEFAULT_THEME}/${state.pixelLock}`));
+}
 function getPendingGift() { return Object.values(THEMES).find(th => th.gift && !state.profile.giftsClaimed.includes(th.id)) || null; }
 
 function getEvolutionInfo(levelOverride, themeId) {
@@ -1347,9 +1358,9 @@ function renderShell() {
     if (window.coinWorth) document.getElementById('hud-worth').innerHTML = coinWorth();
 
     const gift = getPendingGift()?.gift;
-    const hasGift = Boolean(gift);
-    document.getElementById('stage-chest-btn').setAttribute('aria-label', hasGift ? (lang === 'en' ? gift.bannerEn : gift.bannerZh) : unclaimed.length ? t.chestsReady(unclaimed.length) : lang === 'en' ? 'Chest' : '宝箱');
-    const chestReady = hasGift || unclaimed.length > 0;
+    const hasGift = Boolean(gift), boxes = pendingPrizes().length;
+    document.getElementById('stage-chest-btn').setAttribute('aria-label', hasGift ? (lang === 'en' ? gift.bannerEn : gift.bannerZh) : unclaimed.length + boxes ? t.chestsReady(unclaimed.length + boxes) : lang === 'en' ? 'Chest' : '宝箱');
+    const chestReady = hasGift || boxes > 0 || unclaimed.length > 0;
     document.getElementById('stage-chest-dot').classList.toggle('hidden', !chestReady);
   }
 

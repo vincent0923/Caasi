@@ -101,8 +101,11 @@
   }
   // The saucer comes every 2 to 5 days. The days follow from the family and the kid, so all devices know the
   // same plan without saving it. Parents see it in a calendar and can switch single days: only those are saved
-  // (state.ufoChanges). It comes once on such a day (profile.ufoSeen).
-  // Chasing it away is an Easter egg: it leaves an outfit for Chad, never coins. The kid does not know what there is to win.
+  // (state.ufoChanges). It comes once on such a day (profile.ufoSeen), from 7 pm on, to make the evening worth a look.
+  // A parent who switches today off and on again lets it come once more: state.ufoRuns counts that. ufoSeen is then
+  // the day plus a hundredth for every extra run, so the highest number is always the latest visit.
+  // Chasing it away is an Easter egg: it leaves an outfit for Chad, never coins. It falls into the chest, where the kid opens it without
+  // knowing what is inside (pendingPrizes() in caasi-core.js). Until then a parent can take it back.
   // The prize follows from family, kid and day, so two devices find the same one. The ledger entry (no points) keeps it.
   const OUTFITS = [
     { id: 'robot', icon: '🤖', zh: '高达', en: 'Gundam' }, { id: 'titan', icon: '🦾', zh: '巨型机甲', en: 'Giant mech' },
@@ -114,8 +117,8 @@
   /** Diamond armour waits until Chad has grown up */
   const isGrown = () => { const f = (THEMES.chad_poly || THEMES.chad)?.forms; return Boolean(f) && getDisplayTier() >= f.length - 1; };
   function prizesLeft() {
-    const p = state.profile, left = OUTFITS.filter((o) => !p.outfits.includes(o.id) && (!o.grown || isGrown())).map((o) => o.id);
-    return pixelLocked(p) ? [...left, `chad/${state.pixelLock}`] : left;
+    const p = state.profile, own = [...p.outfits, ...pendingPrizes().map((l) => l.box)], left = OUTFITS.filter((o) => !own.includes(o.id) && (!o.grown || isGrown())).map((o) => o.id);
+    return pixelLocked(p) && !own.includes(`chad/${state.pixelLock}`) ? [...left, `chad/${state.pixelLock}`] : left;
   }
   const UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
   /** A number that looks random and is the same on every device */
@@ -135,14 +138,15 @@
     for (let d = from; d < from + count; d++) if (days.includes(d) !== other.has(`${kidId}/${d}`)) res.push(d);
     return res;
   }
-  let visitDay = null;
-  const ufoDue = () => {
-    const today = dayNo(familyNow());
-    return window.CAASI_APP_EDITION === 'kid' && state.mode === 'child' && state.profile.ufoSeen !== today && ufoDays(state.activeKidId, today, 1).length > 0;
-  };
+  const UFO_FROM = 19; // o'clock
+  const extraRuns = (kidId, day) => (state.ufoRuns || []).reduce((n, x) => (x.startsWith(`${kidId}/${day}/`) ? Math.max(n, Number(x.split('/').pop()) || 0) : n), 0);
+  const visitNo = () => { const today = dayNo(familyNow()); return today + extraRuns(state.activeKidId, today) / 100; };
+  let visitId = null;
+  const ufoDue = () => window.CAASI_APP_EDITION === 'kid' && state.mode === 'child' && hourNow() >= UFO_FROM && !(state.profile.ufoSeen >= visitNo()) && ufoDays(state.activeKidId, dayNo(familyNow()), 1).length > 0;
   function ufoCame() {
     if (!ufoDue()) return;
-    visitDay = state.profile.ufoSeen = dayNo(familyNow());
+    const today = dayNo(familyNow()), again = extraRuns(state.activeKidId, today);
+    visitId = again ? `${today}-${again}` : `${today}`; state.profile.ufoSeen = visitNo();
     saveState(true);
   }
   const EGG_LINES = [
@@ -153,26 +157,44 @@
     ['👾', '外星人给你打了一星差评：太凶啦！', 'Alien review of your farm: 1 star, too scary!']
   ];
   function ufoBeaten() {
-    const id = `L-UFO-${visitDay}`;
-    if (visitDay === null || state.ledger.some((l) => l && l.id === id)) return;
-    const [icon, zh, eng] = pick(EGG_LINES), left = prizesLeft(), prize = left[dice(`${getCloudBaseParts()?.code || ''}/${state.activeKidId}/prize/${visitDay}`) % left.length], o = OUTFITS.find((x) => x.id === prize);
-    visitDay = null;
-    if (prize) {
-      state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: 0, prize, note: 'A surprise for chasing the UFO away', time: stamp() });
-      state.profile.outfits.push(prize); if (o) state.profile.outfit = prize; // he puts it on at once
-      saveState(true);
-    }
+    const id = `L-UFO-${visitId}`;
+    if (visitId === null || state.ledger.some((l) => l && l.id === id)) return;
+    const [icon, zh, eng] = pick(EGG_LINES), left = prizesLeft(), box = left[dice(`${getCloudBaseParts()?.code || ''}/${state.activeKidId}/prize/${visitId}`) % left.length];
+    visitId = null;
+    if (box) { state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: 0, box, note: 'A surprise for chasing the UFO away', time: stamp() }); saveState(true); }
     AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]);
-    if (!prize) Juice.celebrate(icon, L(zh, eng), ' '); // everything found: just the cheer
-    else if (o) Juice.celebrate(o.icon, L(zh, eng), `🎁 ${L('获得了新道具！', 'You got something new!')}`, outfitPic(prize));
-    else Juice.celebrate(THEMES.chad?.emoji || '🐣', L(zh, eng), `🎁 ${L('获得了新主题！', 'You got a new look!')}`, THEMES.chad ? getActiveHeroForm('chad').img : '');
+    Juice.celebrate(icon, L(zh, eng), ' ');
+    renderShell(); // the chest begins to glow
+  }
+  /** The kid opens the chest: now Chad puts it on. No name, just the picture. */
+  window.claimPrize = function (id) {
+    const won = pendingPrizes().find((l) => l.id === id);
+    document.getElementById('loot-dialog').close();
+    if (!won) { renderShell(); return; } // a parent was faster
+    const o = OUTFITS.find((x) => x.id === won.box);
+    state.ledger.unshift({ id: `${id}-GOT`, type: 'earn', title: '🎁 Surprise opened', points: 0, prize: won.box, note: '', time: stamp() });
+    state.profile.outfits.push(won.box); if (o) state.profile.outfit = o.id;
+    saveState(true);
+    AudioEngine.coin(); setTimeout(() => AudioEngine.fanfare(), 210); Juice.vibrate([30, 40, 30, 40, 90]);
+    if (o) Juice.celebrate(o.icon, L('获得了新道具！', 'You got something new!'), ' ', outfitPic(o.id));
+    else Juice.celebrate(THEMES.chad?.emoji || '🐣', L('获得了新主题！', 'You got a new look!'), ' ', THEMES.chad ? getActiveHeroForm('chad').img : '');
     renderShell();
+    openNextSoon(4400);
+  };
+  /** A parent takes a prize back that is still in the chest. It is locked again and may drop another time. */
+  function takeBack(kidId, id) {
+    const b = kidId === state.activeKidId ? state : state.kidData[kidId];
+    if (!b || !pendingPrizes(b).some((l) => l.id === id)) return;
+    (b.ledger ||= []).unshift({ id: `${id}-BACK`, type: 'earn', title: '🔒 Surprise taken back', points: 0, note: '', time: stamp() });
+    if (b === state) saveState(true);
+    else { b.updatedAt = nextVersion(b.updatedAt); b.dirty = true; saveState(false); pushKidBucketToCloud(kidId).catch(() => {}); }
+    AudioEngine.tap(); renderShell();
   }
   // Who was woken by a tap this morning, so nobody is back in bed when the app is opened again
   const AWAKE = 'caasi_awake', morning = () => familyDate().toDateString();
   const woken = () => { try { const w = JSON.parse(localStorage.getItem(AWAKE)); return w && w.day === morning() ? w.who : []; } catch (e) { return []; } };
   const woke = (id) => { try { localStorage.setItem(AWAKE, JSON.stringify({ day: morning(), who: [...new Set([...woken(), id])] })); } catch (e) {} };
-  const hourNow = () => { const d = familyDate(); return d.getHours() + d.getMinutes() / 60; };
+  function hourNow() { const d = familyDate(); return d.getHours() + d.getMinutes() / 60; }
   const mood = () => ({
     hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
@@ -384,9 +406,10 @@
   function switchUfoDay(kidId, day) {
     const today = dayNo(familyNow()), key = `${kidId}/${day}`, list = state.ufoChanges || [];
     if (day < today) return;
-    if (day === today && state.kidData?.[kidId]?.profile?.ufoSeen === today) { showToast(L('今天的 UFO 已经来过了', 'The UFO has already been here today'), 'info'); return; }
     // Days that are over are not needed any more
     state.ufoChanges = (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]).filter((x) => Number(x.split('/').pop()) >= today - 1);
+    // Switched on for today: it may come once more, also when it has been here already
+    if (day === today && ufoDays(kidId, today, 1).length) state.ufoRuns = [...(state.ufoRuns || []).filter((x) => Number(x.split('/')[1]) >= today - 1), `${kidId}/${today}/${extraRuns(kidId, today) + 1}`];
     AudioEngine.tap();
     saveState(true, false, 'config');
     renderShell();
@@ -403,27 +426,27 @@
         const n = new Date(d * 86400000).getUTCDate(), on = days.includes(d);
         cells.push(`<button type="button" ${d < today || d >= today + 30 ? 'disabled' : `data-ufo-day="${d}" aria-pressed="${on}"`} class="ufo-day ${d === today ? 'today' : ''} ${d < today || d >= today + 30 ? 'off' : ''}" ${on ? 'data-ufo' : ''} ${d === today ? 'aria-current="date"' : ''} aria-label="${long(d)}${on ? ' UFO' : ''}"><small>${d === monday || n === 1 ? fmt(d, { month: 'short' }) : ''}</small><b>${n}</b>${on ? '<i>🛸</i>' : ''}</button>`);
       }
-      const joke = days[0] === today ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mt-2">🤫 ${L('UFO 今天会来！可以逗逗孩子："今天小心 UFO！要赶走它，不然它会抓走你的鸡！"', 'The UFO comes today! You could say: "Watch out for the UFO today. Chase it away, or it will take your chicken!"')}</p>` : '';
+      const joke = days[0] === today ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mt-2">🤫 ${L('UFO 今晚 7 点后会来！可以逗逗孩子："今晚小心 UFO！要赶走它，不然它会抓走你的鸡！"', 'The UFO comes tonight after 7! You could say: "Watch out for the UFO tonight. Chase it away, or it will take your chicken!"')}</p>` : '';
       return `<div data-ufo-days="${clean(kid.id)}">${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${clean(kid.name)}</p>` : ''}
         <div class="ufo-month">${[...L('一二三四五六日', 'MTWTFSS')].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div>${joke}</div>`;
     };
     return `<div class="pop-card p-4 space-y-3" id="ufo-card">
       <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
-      <p class="text-xs text-muted">${L(`有 🛸 的那天，孩子打开 Chad 农场就会遇到一次。点它就能赶走，并掉下一套惊喜装扮（不给金币）。点日期可以加上或去掉 🛸，孩子看不到这个日历。`, `On a 🛸 day it comes once while the kid has the Chad farm open. A tap chases it away and it drops a surprise outfit (no coins). Tap a date to add or remove the 🛸. The kid cannot see this calendar.`)}</p>
+      <p class="text-xs text-muted">${L('有 🛸 的日子，晚上 7 点到 10 点，孩子打开农场就会遇到一次。点日期加上或去掉。今天来过了还想再来：去掉再加回去。', 'On a 🛸 day it comes once between 7 and 10 pm, when the kid has the farm open. Tap a date to add or remove it. To see it again today, remove it and add it back.')}</p>
       ${state.kids.map(calendar).join('')}
     </div>`;
   }
   const safe = (t) => String(t || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   /** Only for parents: every prize, found or not */
   function prizeCard() {
-    const cell = (name, src, got) => `<div class="prize ${got ? '' : 'is-locked'}" data-prize="${got ? 'got' : 'locked'}"><img src="${src}" alt="" loading="lazy">${got ? '' : '<i aria-hidden="true">🔒</i>'}<small>${name}</small></div>`;
     const kid = (k) => {
-      const b = state.kidData[k.id] || {}, p = b.profile || {}, got = new Set([...(p.outfits || []), ...(b.ledger || []).map((l) => l && l.prize).filter(Boolean)]);
-      return `<div>${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${safe(k.name)}</p>` : ''}<div class="prizes">${OUTFITS.map((o) => cell(L(o.zh, o.en), outfitPic(o.id), got.has(o.id))).join('')}${state.pixelLock && THEMES.chad ? cell(L('像素主题', 'Pixel theme'), THEMES.chad.heroImg, got.has(`chad/${state.pixelLock}`)) : ''}</div></div>`;
+      const b = k.id === state.activeKidId ? state : state.kidData[k.id] || {}, got = new Set([...(b.profile?.outfits || []), ...(b.ledger || []).map((l) => l && l.prize).filter(Boolean)]), boxes = new Map(pendingPrizes(b).map((l) => [l.box, l.id]));
+      const cell = (name, src, id) => { const at = got.has(id) ? 'got' : boxes.has(id) ? 'chest' : 'locked'; return `<div class="prize ${at === 'got' ? '' : 'is-locked'}" data-prize="${at}"><img src="${src}" alt="" loading="lazy">${at === 'got' ? '' : `<i aria-hidden="true">${at === 'chest' ? '🎁' : '🔒'}</i>`}<small>${name}</small>${at === 'chest' ? `<button type="button" data-take-back="${safe(boxes.get(id))}" data-kid="${safe(k.id)}" class="btn-3d btn-white w-full py-1.5 text-xs">${L('收回', 'Take back')}</button>` : ''}</div>`; };
+      return `<div>${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${safe(k.name)}</p>` : ''}<div class="prizes">${OUTFITS.map((o) => cell(L(o.zh, o.en), outfitPic(o.id), o.id)).join('')}${state.pixelLock && THEMES.chad ? cell(L('像素主题', 'Pixel theme'), THEMES.chad.heroImg, `chad/${state.pixelLock}`) : ''}</div></div>`;
     };
     return `<div class="pop-card p-4 space-y-3" id="prize-card">
       <h3 class="text-sm sm:text-base font-semibold">🎁 ${L('UFO 会掉什么', 'What the UFO drops')}</h3>
-      <p class="text-xs text-muted">${L('每次随机一件，不重复。带 🔒 的孩子还没得到，孩子那边完全看不到。钻石甲要等 Chad 长大（30 级）才会掉。', 'One at random each time, never the same twice. 🔒 is not found yet and the kid cannot see it. Diamond armour waits until Chad has grown up (level 30).')}</p>
+      <p class="text-xs text-muted">${L('🔒 还没掉过，孩子看不到。🎁 在宝箱里等孩子打开，这时还能收回。钻石甲要等 Chad 长大（30 级）。', '🔒 not dropped yet, the kid cannot see it. 🎁 waits in the chest, you can still take it back. Diamond armour waits until Chad has grown up (level 30).')}</p>
       ${state.kids.map(kid).join('')}</div>`;
   }
   window.pixelCard = () => {
@@ -467,6 +490,8 @@
       return;
     }
     if (e.target.closest('[data-pixel-lock]')) { state.pixelLock = state.pixelLock ? null : familyNow(); AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
+    const back = e.target.closest('[data-take-back]');
+    if (back) { takeBack(back.dataset.kid, back.dataset.takeBack); return; }
     const day = e.target.closest('[data-ufo-day]');
     if (day) { switchUfoDay(day.closest('[data-ufo-days]').dataset.ufoDays, Number(day.dataset.ufoDay)); return; }
     const b = e.target.closest('[data-toggle-critical],[data-keeper-cat],[data-keeper-pace],[data-keeper-fine],[data-keeper-pause]');

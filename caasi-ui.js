@@ -138,10 +138,10 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
 // Loot Claim
 let activeLootId = null;
 // The same dialog shows approved rewards and free gift themes
-let activeGiftId = null;
-function setLootDialogMode(giftId) {
-  activeGiftId = giftId;
-  document.getElementById('loot-pts-value').parentElement.parentElement.classList.toggle('hidden', Boolean(giftId));
+let activeGiftId = null, activePrizeId = null;
+function setLootDialogMode(giftId, prizeId = null) {
+  activeGiftId = giftId; activePrizeId = prizeId;
+  document.getElementById('loot-pts-value').parentElement.parentElement.classList.toggle('hidden', Boolean(giftId || prizeId));
   const img = document.querySelector('#loot-dialog img');
   if (giftId) img.removeAttribute('data-asset'); else img.setAttribute('data-asset', 'prop_chest');
   img.src = giftId ? getActiveHeroForm(giftId).img : ((THEMES[state.profile.activeTheme] || {}).chestImg || ASSET_URI('prop_chest'));
@@ -168,6 +168,16 @@ function claimGift(th) {
   AudioEngine.coin(); setTimeout(() => AudioEngine.fanfare(), 600);
   Juice.vibrate([30, 40, 30, 40, 90]); Juice.confettiBurst(); Juice.floatingScore(th.gift.cheer || `${th.emoji} NEW!`);
 }
+/** From the UFO: the chest does not tell what is inside */
+function openPrize(box) {
+  setLootDialogMode(null, box.id);
+  document.getElementById('loot-emoji').textContent = '❓';
+  document.getElementById('loot-source-tag').textContent = '🛸';
+  document.getElementById('loot-dialog-title').textContent = '';
+  document.getElementById('loot-parent-note').classList.add('hidden');
+  document.getElementById('claim-loot-confirm-btn').textContent = activeLang() === 'en' ? '🎁 OPEN!' : '🎁 打开！';
+  document.getElementById('loot-dialog').showModal();
+}
 // Praise names what was done, never what the child is ("you put everything back", not "good boy")
 function whatWentWell(sub) {
   const en = activeLang() === 'en', q = state.tasks.find((x) => x.id === sub.taskId), title = q ? taskTitle(q) : sub.taskTitle;
@@ -180,6 +190,8 @@ function whatWentWell(sub) {
 function openNextLootModal() {
   const gift = getPendingGift();
   if (gift) { openGift(gift); return; }
+  const box = pendingPrizes()[0];
+  if (box) { openPrize(box); return; }
   const loot = state.submissions.find(s => s.status === 'approved_unclaimed'); if (!loot) return;
   const lang = activeLang(), th = THEMES[state.profile.activeTheme] || THEMES.nintendo;
   activeLootId = loot.id;
@@ -198,6 +210,7 @@ function openNextLootModal() {
 }
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
   if (activeGiftId) { claimGift(THEMES[activeGiftId]); return; }
+  if (activePrizeId) { claimPrize(activePrizeId); return; }
   const loot = state.submissions.find(s => s.id === activeLootId); if (!loot) return;
   loot.status = 'claimed';
   loot.claimedAt = stamp();
@@ -214,9 +227,12 @@ document.getElementById('claim-loot-confirm-btn').addEventListener('click', () =
   Juice.vibrate([30, 40, 30, 40, 90]); Juice.celebrate((state.tasks.find((q) => q.id === loot.taskId) || {}).icon || '🎁', `${loot.taskTitle} · +${loot.finalPoints}`); Juice.coinFountain(16);
   renderShell();
   checkEvolutionUnlock(prevLevel);
-  // The next chest opens by itself
-  if (state.submissions.some((s) => s.status === 'approved_unclaimed')) setTimeout(() => { if (state.mode === 'child' && !document.querySelector('dialog[open]')) openNextLootModal(); }, 2300);
+  openNextSoon();
 });
+/** The next chest opens by itself */
+function openNextSoon(wait = 2300) {
+  if (pendingPrizes().length || state.submissions.some((s) => s.status === 'approved_unclaimed')) setTimeout(() => { if (state.mode === 'child' && !document.querySelector('dialog[open]')) openNextLootModal(); }, wait);
+}
 
 /** Buys a theme. Reached only through the question in askBuyTheme() (caasi-kid.js). */
 function buyThemeNow(buyTheme) {
@@ -634,7 +650,7 @@ document.getElementById('stage-hero-btn').addEventListener('click', (e) => {
 });
 
 document.getElementById('stage-chest-btn').addEventListener('click', (e) => {
-  const hasLoot = Boolean(getPendingGift()) || state.submissions.some(s => s.status === 'approved_unclaimed');
+  const hasLoot = Boolean(getPendingGift()) || pendingPrizes().length > 0 || state.submissions.some(s => s.status === 'approved_unclaimed');
   if (hasLoot) { openChestSlowly(e.currentTarget); return; }
   if (stageOnce('chest', 700)) AudioEngine.tap(); // nothing inside
 });

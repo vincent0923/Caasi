@@ -2,6 +2,12 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v73 (2026-12-25)
+- The UFO is a big ship with lights that cruises far out in the sky, from 7 pm on. A tap sends it running; Joe takes the rocket launcher and a homing rocket does the rest. It can be tapped all the time, also with the hen on board.
+- What it leaves falls into the chest. The kid opens it with a long press and does not see before what it is.
+- Parents see for every prize whether it is locked, in the chest or found, and can take it back while it is in the chest.
+- Switching today off and on again in the UFO calendar lets it come once more today.
+
 ## v72 (2026-12-25)
 - Icons for tasks: 361 standard ones in eight groups (sport, learning, music and craft, chores, garden and pets, eating, sleep and care, more), so parents need no emoji keyboard. The list has its own window and opens on the group that fits.
 - Each of them is drawn in the style of both Chad themes.

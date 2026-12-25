@@ -126,6 +126,8 @@
       voice(o, 0, 3.6, (t) => 58 + 6 * sin(t * 5.2), [[(t) => 330 + 200 * sin(t * 5.2), 90, 1], [(t) => 900 + 300 * sin(t * 7), 160, 0.5]], (t) => a(t) * 0.5, { rough: 0.02 }); return room(o, 0.3, 1.5);
     },
     beam() { const o = make(2.8), a = hump(2.8, 0.25, 0.6); for (let i = 0; i < 3; i++) whistle(o, 0, 2.8, (t) => (620 + i * 311) * (1 + 0.1 * (t / 2.8)) * (1 + 0.03 * sin(t * (21 + i * 6))), (t) => a(t) * 0.13 * (0.6 + 0.4 * sin(t * (17 + i * 5))), 0.02); for (let t = 0.1; t < 2.4; t += rnd(0.06, 0.13)) pop(o, t, mix(300, 900, t / 2.4) * rnd(0.9, 1.1), 0.16); return room(o, 0.3, 1.4); },
+    lock() { const o = make(0.3); for (const t of [0, 0.09]) whistle(o, t, 0.07, () => 1480, (x) => hump(0.07, 0.01, 0.02)(x) * 0.3, 0); return room(o, 0.1); }, // the aim has found something
+    missile() { const o = make(2.6); thump(o, 0, 70, 0.3, 1); air(o, 0, 2.4, line([0, 700], [0.15, 2400], [2.4, 420]), 0.8, (t) => (exp(-t * 5) + 0.45 * hump(2.4, 0.1, 1.6)(t)) * 0.9); whistle(o, 0.1, 2.2, (t) => 1900 - 520 * t, (t) => hump(2.2, 0.2, 1.4)(t) * 0.1, 0.4); return room(o, 0.35, 1.8); },
     zip() { const o = make(1); whistle(o, 0, 0.75, (t) => 420 + 2600 * (t / 0.75) ** 2.4, (t) => hump(0.75, 0.04, 0.45)(t) * 0.35, 0.1); air(o, 0, 0.8, line([0, 400], [0.8, 3600]), 1.3, (t) => hump(0.8, 0.1, 0.5)(t) * 0.4); return room(o, 0.3, 1.5); },
     panic() { // the pilot loses his nerve
       const o = make(2.2); let t = 0; for (let i = 0; i < 11; i++) { const l = rnd(0.07, 0.12), f = rnd(520, 900); voice(o, t, l, line([0, f], [l, f * rnd(0.7, 1.5)]), [[line([0, rnd(500, 900)], [l, rnd(900, 1500)]), 120, 1], [flat(rnd(1800, 2700)), 180, 0.8], [flat(3700), 300, 0.4]], (x) => hump(l, 0.01, 0.03)(x) * 0.6, { rough: 0.03 }); t += l + rnd(0.01, 0.04); }
@@ -150,7 +152,7 @@
   }
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
-  const LOUD = { tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  const LOUD = { tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
     make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || 0.55); },

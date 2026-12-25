@@ -442,9 +442,9 @@ class Man {
     item('knife', 1, at(group(rod([0, -0.07, 0], [0, 0.09, 0], 0.022, 0x3b2a3a), at(facet(new THREE.ExtrudeGeometry(edge, { depth: 0.016, bevelEnabled: false }), 0xe6eef4, { jitter: 0 }), 0, 0.09, -0.008)), 0, 0, 0.02));
     item('key', 1, at(group(at(facet(new THREE.TorusGeometry(0.05, 0.015, 5, 12), C.gold, { jitter: 0 }), 0, -0.13, 0), rod([0, -0.18, 0], [0, -0.32, 0], 0.014, C.gold), at(box(0.05, 0.03, 0.014, C.gold), 0.025, -0.3, 0)), 0, 0, 0.03));
 
-    // The old farm shotgun rests on his shoulder, so it belongs to the body and not to a hand
-    const gun = group(rod([-0.022, 0, 0.02], [-0.022, 0, 0.66], 0.021, 0x565b6b), rod([0.022, 0, 0.02], [0.022, 0, 0.66], 0.021, 0x565b6b), at(box(0.075, 0.075, 0.2, 0x8a5a34), 0, -0.012, 0.02), at(box(0.065, 0.045, 0.2, 0xa8713f), 0, -0.035, 0.3), rodTaper([0, -0.01, -0.06], [0, -0.075, -0.28], 0.034, 0.052, 0x8a5a34), at(box(0.09, 0.02, 0.03, 0xf3cf86), 0, 0, 0.5));
-    bake(gun, { ink: 0.008 }); gun.visible = false; gun.scale.setScalar(1.2); at(gun, 0.13, 0.5, 0.2); this.torso.add(gun); this.items.gun = gun; this.aimUp = 0.6; this.kick = 0; this.left = false;
+    // The rocket launcher rests on his shoulder, so it belongs to the body and not to a hand
+    const launcher = group(rod([0, 0, -0.62], [0, 0, 0.66], 0.078, 0x6f8a4a), rod([0, 0, 0.6], [0, 0, 0.72], 0.098, 0x4e6236), rodTaper([0, 0, -0.58], [0, 0, -0.74], 0.08, 0.12, 0x4e6236), rod([0, 0, 0.12], [0, 0, 0.18], 0.084, 0xf3cf86), at(box(0.05, 0.17, 0.07, 0x3a4152), 0, -0.13, 0.1), at(box(0.07, 0.11, 0.15, 0x3a4152), -0.1, 0.08, 0.2), at(box(0.075, 0.07, 0.02, 0x66f0ff), -0.1, 0.09, 0.29));
+    bake(launcher, { ink: 0.008 }); launcher.visible = false; launcher.scale.setScalar(1.1); at(launcher, 0.16, 0.58, 0.12); this.torso.add(launcher); this.items.tube = launcher; this.aimUp = 0.6; this.kick = 0;
     // Campfire things: both lie in his arms, so they belong to the body as well
     const wood = 0xb8733a, guitar = group(at(facet(new THREE.CylinderGeometry(0.175, 0.175, 0.085, 14), wood, { jitter: 0 }), -0.12, 0, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.13, 0.13, 0.085, 12), wood, { jitter: 0 }), 0.09, 0, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.16, 0.16, 0.01, 14), 0xe6ab62, { jitter: 0 }), -0.12, 0, 0.042, PI / 2), at(facet(new THREE.CylinderGeometry(0.115, 0.115, 0.01, 12), 0xe6ab62, { jitter: 0 }), 0.09, 0, 0.042, PI / 2), at(facet(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 10), 0x4a2c1e, { jitter: 0 }), 0.0, 0, 0.044, PI / 2), at(box(0.42, 0.042, 0.03, 0x5c3826), 0.38, 0, 0.04), at(box(0.12, 0.07, 0.03, wood), 0.63, 0, 0.03), at(box(0.03, 0.09, 0.02, 0x4a2c1e), -0.18, 0, 0.05));
     bake(guitar, { ink: 0.008 }); at(guitar, 0.0, 0.24, 0.32, 0, -0.12, 0.33); guitar.visible = false; this.torso.add(guitar); this.items.guitar = guitar;
@@ -569,7 +569,7 @@ class Man {
       case 'shout': q.L.set(-0.44, 0.88 + sin(t * 16) * 0.05, 0.1); q.R.set(0.46, 0.66 + sin(t * 16 + 1) * 0.05, 0.24); q.lean = 0.12; q.hx = -0.1 + sin(t * 20) * 0.02; break;
       case 'aim': { const u = this.aimUp, k = this.kick * 0.09; q.lean = -0.04 - this.kick * 0.12; q.twist = 0; q.R.set(0.14, 0.42, 0.24 - k); q.L.set(0.08, 0.47 + sin(u) * 0.27, 0.22 + cos(u) * 0.27 - k); q.hz = 0.16; q.rate = 16; break; }
       case 'stoop': q.hip = 0.46; q.kneel = 0.8; q.lean = 0.55; q.R.set(0.24, -0.12, 0.36); q.L.set(-0.24, 0.05, 0.28); q.rate = 14; break;
-      case 'throw': { const k = ease((t - 0.16) / 0.16), a = this.left ? q.L : q.R, b = this.left ? q.R : q.L, m = this.left ? -1 : 1; a.set(m * mix(0.42, 0.2, k), mix(0.86, 0.72, k), mix(-0.24, 0.42, k)); b.set(m * -0.34, mix(0.6, 0.2, k), mix(0.34, 0.05, k)); q.twist = m * mix(-0.45, 0.4, k); q.lean = mix(-0.16, 0.24, k); q.rate = 20; break; }
+      case 'cheer': { const b = t * 9; q.hip = HIPS - 0.04 - abs(sin(b)) * 0.05; q.lean = -0.08; q.R.set(0.16, 0.66 + sin(b) * 0.04, 0.24); q.L.set(-0.42, 0.95 + sin(b) * 0.07, 0.06); q.hx = -0.12; q.roll = sin(b / 2) * 0.05; q.rate = 13; break; }
       case 'gaze': q.L.set(-0.3, 0.02, 0.08); q.R.set(0.13, 0.86, 0.3); q.lean = -0.1; q.hx = -0.12; break; // hand above the eyes
       case 'down': q.L.set(-0.46, 0.7, 0.16); q.R.set(0.46, 0.66, 0.18); q.hx = -0.5 + sin(t * 3) * 0.06; break;
       case 'dance': { const b = t * 5.2; q.hip = HIPS - 0.05 - abs(sin(b)) * 0.05; q.roll = sin(b) * 0.14; q.twist = sin(b / 2) * 0.35; q.L.set(-0.4, 0.62 + sin(b) * 0.25, 0.16); q.R.set(0.4, 0.62 - sin(b) * 0.25, 0.16); q.hz = -sin(b) * 0.16; break; }
@@ -592,7 +592,7 @@ class Man {
     reach(this.arms[0], tA.clone().copy(SHOULDER).setX(-SHOULDER.x), c.L, V(-0.75, -0.6, -0.5)); reach(this.arms[1], SHOULDER, c.R, V(0.75, -0.6, -0.5));
     // Hands: held things stay upright
     this.arms.forEach((a, i) => { const itemsUp = this.act === 'pour' ? 0.75 : 0; a.end.rotation.set(-c.lean + (i ? itemsUp : 0) + (this.act === 'drink' && i ? -c.hx * -3.2 : 0), i ? -0.1 : 0.1, (this.act === 'chase' || this.act === 'shout' || this.act === 'sneak') ? (i ? -0.25 : 0.35) : 0); });
-    this.kick = damp(this.kick, 0, 7, dt); this.items.gun.rotation.x = -this.aimUp - this.kick * 0.25; this.items.gun.position.z = 0.2 - this.kick * 0.1;
+    this.kick = damp(this.kick, 0, 7, dt); this.items.tube.rotation.x = this.act === 'cheer' ? -1.15 + sin(this.at * 9) * 0.12 : -this.aimUp - this.kick * 0.2; this.items.tube.position.z = 0.12 - this.kick * 0.1;
     // Legs
     this.legs.forEach((l, i) => {
       const side = i ? 1 : -1, p = (((this.phase + (i ? 0.5 : 0)) % 1) + 1) % 1, duty = mix(0.6, 0.38, fast);
@@ -984,94 +984,118 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
   function restart() { letGo(); free = doing = ''; man.seat = false; panic = false; line = null; zoomTo = 0; if (chad) { chad.sail = 0; chad.held = chad.lower = chad.tub = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.startled = 0; chad.goal = null; chad.faceH = undefined; } man.down = 0; man.goal = null; man.look = null; script = leaving ? goHome() : man.home || chad.asleep ? alone() : direct(); waitFor = 0; }
 
-  // ----- A visitor from space: sneaks up and beams up a hen or an egg. A tap on it makes the keeper fight back -----
+  // ----- A visitor from space: a big ship with lights, far out in the sky. It cruises, swoops down and beams up a hen or an egg,
+  // then cruises on for a while. A tap on it sends it running, and the keeper fires a homing rocket when it is far away -----
   const saucer = group(), hull = group(turned([[0, -0.16], [0.3, -0.15], [0.52, -0.07], [0.86, 0.0], [0.88, 0.035], [0.52, 0.11], [0.36, 0.17], [0, 0.17]], 0xb9c4d8, 18), at(facet(new THREE.TorusGeometry(0.87, 0.035, 6, 20), 0x7d6fd0, { jitter: 0 }), 0, 0.015, 0, PI / 2), at(facet(new THREE.CylinderGeometry(0.2, 0.26, 0.07, 12), 0x6a5fb8, { jitter: 0 }), 0, -0.18, 0));
   const pilot = group(at(ball(0.13, 0.15, 0.12, 0x7fdc62, { detail: 2, jitter: 0.003 }), 0, 0.36, 0), at(ball(0.08, 0.1, 0.07, 0x7fdc62, { detail: 1 }), 0, 0.2, 0)); for (const x of [-1, 1]) pilot.add(at(ball(0.042, 0.06, 0.03, 0x17121e, { detail: 1, jitter: 0 }), x * 0.055, 0.37, 0.1, 0, 0, x * -0.35), rod([x * 0.05, 0.47, 0], [x * 0.09, 0.57, 0], 0.01, 0x7fdc62), at(smooth(0.022, 0xffd84d), x * 0.09, 0.585, 0));
-  bake(hull, { ink: 0.018 }); bake(pilot, { ink: 0.01 }); const alive = toon(THREE.FrontSide); alive.emissive.set(0x3f7a30); pilot.traverse((o) => { if (o.isMesh && o.material === MAT.front) o.material = alive; }); 
+  bake(hull, { ink: 0.018 }); bake(pilot, { ink: 0.01 }); const alive = toon(THREE.FrontSide); alive.emissive.set(0x3f7a30); const metal = toon(THREE.FrontSide); metal.emissive.set(0x1c2038); alive.fog = metal.fog = false; hull.traverse((o) => { if (o.isMesh && o.material === MAT.front) o.material = metal; }); pilot.traverse((o) => { if (o.isMesh && o.material === MAT.front) o.material = alive; }); 
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 10, 0, PI * 2, 0, PI / 2), soft(new THREE.MeshStandardMaterial({ color: 0xa5ecff, opacity: 0.34, roughness: 0.1 }))); at(dome, 0, 0.14, 0); dome.scale.y = 1.25;
-  const lights = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * PI * 2, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); return at(m, sin(a) * 0.68, -0.055, cos(a) * 0.68); });
+  const lights = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * PI * 2, m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshBasicMaterial({ color: 0xffffff })); return at(m, sin(a) * 0.68, -0.055, cos(a) * 0.68); }), SHIP = 2.7; // how big it is; everything about it is measured for a size of 0.72
+  const aura = halo(0, 0, 0, 1, 1, 0x9fe8ff), under = halo(0, 0, 0, 1, 1, 0xfff0a0); [aura, under].forEach((o) => { o.visible = false; }); lights.forEach((m) => { m.scale.setScalar(1.5); m.material.fog = false; m.material.toneMapped = false; });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.62, 1, 18, 1, true).translate(0, -0.5, 0), soft(new THREE.MeshBasicMaterial({ color: 0xa8ffcf, opacity: 0.4, side: THREE.DoubleSide, fog: false })));
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.64, 20).rotateX(-PI / 2), soft(new THREE.MeshBasicMaterial({ color: 0xd4ffe4, opacity: 0.5, fog: false })));
-  saucer.add(hull, pilot, dome, ...lights); saucer.scale.setScalar(0.72); [saucer, beam, pool].forEach((o) => { o.visible = false; scene.add(o); }); saucer.traverse((o) => { o.frustumCulled = false; });
+  saucer.add(hull, pilot, dome, ...lights); saucer.scale.setScalar(SHIP); [saucer, beam, pool].forEach((o) => { o.visible = false; scene.add(o); }); saucer.traverse((o) => { o.frustumCulled = false; });
   const plainEgg = facet(new THREE.IcosahedronGeometry(0.13, 2).scale(0.82, 1.08, 0.82), 0xf6e3c8, { jitter: 0.004 }), layed = bake(group(plainEgg), { ink: 0.014 }); layed.visible = false; scene.add(layed);
-  let u = null, eggVy = null; const guest = { s: null, w: 0 }, show = { s: null, w: 0 }, thrown = []; let nextVisit = api.debug?.visit ?? rnd(12, 30); // counts only while the app says a visit is due
+  let u = null, eggVy = null; const guest = { s: null, w: 0 }, show = { s: null, w: 0 }; let nextVisit = api.debug?.visit ?? rnd(12, 30); // counts only while the app says a visit is due
   function run(r, dt) { let guard = 0; if (typeof r.w === 'number') r.w -= dt; while (r.s && guard++ < 4 && (typeof r.w === 'function' ? r.w() : r.w <= 0)) { const n = r.s.next(); if (n.done) { r.s = null; break; } r.w = n.value ?? 0; if (r.w === 0) break; } }
-  function* fly(to, secs, free) { const from = u.pos.clone(); for (let k = 0; k < 1; k += step / secs) { if (u.alert && !free) return; u.pos.lerpVectors(from, to, ease(k)); yield 0; } }
-  function* hang(secs) { for (let k = 0; k < secs && !u.alert; k += step) yield 0; }
+  const shipOut = () => { [saucer, beam, pool, aura, under].forEach((o) => { o.visible = false; }); };
+  /** Steers to a place: it has weight, so it leans into every turn. Stops early when the kid taps it (unless free). */
+  function* fly(x, y, z, secs, free, pull = 1.5) { u.to.set(x, y, z); u.pull = pull; for (let k = 0; k < secs; k += step) { if (u.alert && !free) return; yield 0; } }
+  /** Long curves over the hills, from one side to the other, with all lights on */
+  function* cruise(turns) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3.4, 5.2), rnd(5.6, 7.4), rnd(-25, -17), rnd(2.6, 3.6)); } }
   function* visit() {
     const side = random() < 0.65 ? 1 : -1, here = hens.filter((b) => !b.away), what = api.debug?.loot || (random() < 0.6 ? 'hen' : 'egg');
-    u = { pos: V(side * 9, 4.4, -14), alert: false, seen: false, hit: false, hits: 0, wob: 0, beam: 0, cargo: null, egg: false, gone: false, age: 0 }; saucer.visible = true; sound('ufo', 0.8);
-    yield* fly(V(side * 4.2, 2.6, -6.5), 3.4); if (!u.alert) yield* hang(0.5);
-    u.seen = true; st.ufo = false; api.visit?.(); const mine = u, b = what === 'hen' ? pick(here) : null;
-    if (b) { u.cargo = b; b.goal = null; b.eat = null; b.want = 0; b.pos.x = clamp(b.pos.x, -2.6, 2); } else { layed.position.set(rnd(-0.3, 1.5), 0.13, rnd(1, 1.35)); layed.visible = true; u.egg = true; puff(layed.position, 5, 'star'); sound('cluck', 0.5); }
-    const spot = b ? b.pos : layed.position; script = watch(spot); waitFor = 0;
-    yield* fly(V(spot.x, 2.32, spot.z), 3); yield* hang(0.6);
-    if (!u.alert) {
-      sound('beam', 0.8); for (let k = 0; k < 1 && !u.alert; k += step / 0.5) { u.beam = k; yield 0; }
-      if (b) { b.held = true; b.startled = 1; b.flap = 1; feathers(b, 4); sound('squawk', 0.5); }
-      for (let k = 0; k < 1 && !u.alert; k += step / 3.4) { u.lift = ease(k) * 2.3; if (b && random() < step * 3) feathers(b, 1); yield 0; }
+    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, won: false, wob: 0, beam: 0, lift: 0, cargo: null, egg: false, aboard: null, gone: false, age: 0 }; saucer.visible = aura.visible = under.visible = true; sound('ufo', 0.8);
+    const mine = u; yield* fly(side * 5, 7, -24, 3.2, false, 0.9); u.seen = true; st.ufo = false; api.visit?.(); script = watch(); waitFor = 0; yield* cruise(3);
+    if (!u.alert) { // down to the farm, and up with somebody
+      const b = what === 'hen' ? pick(here) : null; if (b) { u.cargo = b; b.goal = null; b.eat = null; b.want = 0; b.pos.x = clamp(b.pos.x, -2.6, 2); } else { layed.position.set(rnd(-0.3, 1.5), 0.13, rnd(1, 1.35)); layed.visible = true; u.egg = true; puff(layed.position, 5, 'star'); sound('cluck', 0.5); }
+      const spot = u.spot = (b ? b.pos : layed.position).clone(); spot.y = b ? 0 : 0.13; sound('ufo', 0.9); yield* fly(spot.x * 0.5 + side * 0.4, 4.7, -7.5, 3.4, false, 1.7); gust = max(gust, 4);
+      if (!u.alert) {
+        sound('beam', 0.8); for (let k = 0; k < 1 && !u.alert; k += step / 0.5) { u.beam = k; yield 0; }
+        if (b && !u.alert) { b.held = true; b.startled = 1; b.flap = 1; feathers(b, 4); sound('squawk', 0.5); }
+        for (let k = 0; k < 1 && !u.alert; k += step / 3.4) { u.lift = ease(k); if (b && random() < step * 3) feathers(b, 1); yield 0; }
+      }
+      if (!u.alert) { // on board. It shows off for a while, still to be caught
+        if (b) { b.held = false; b.away = time + 999; b.root.visible = false; b.root.scale.setScalar(b.scale); b.pos.set(-6, 0, 0.4); b.y = 0; b.flap = 0; b.h = 1.5; } else layed.visible = false;
+        u.aboard = b || layed; u.cargo = null; u.egg = false; u.lift = 0; puff(V(u.pos.x, u.pos.y - 1, u.pos.z), 8, 'star'); while (u.beam > 0) { u.beam = max(0, u.beam - step * 3); yield 0; }
+        u.happy = 1; yield 0.6; u.happy = 0; yield* cruise(9);
+      }
     }
     if (!u.alert) { // got away with it
-      if (b) { b.held = false; b.away = time + rnd(18, 32); b.root.visible = false; b.root.scale.setScalar(b.scale); b.pos.set(-6, 0, 0.4); b.y = 0; b.flap = 0; b.h = 1.5; u.cargo = null; } else { layed.visible = false; u.egg = false; }
-      u.lift = 0; puff(V(u.pos.x, u.pos.y - 0.3, u.pos.z), 8, 'star'); while (u.beam > 0) { u.beam = max(0, u.beam - step * 3); yield 0; }
-      u.gone = true; u.happy = 1; yield 0.7; sound('zip', 0.8); yield* fly(V(side * -8, 6.5, -12), 1.3, true);
+      u.gone = true; u.happy = 1; yield 0.7; sound('zip', 0.8); yield* fly(side * -26, 13, -34, 2.2, true, 1.8); if (u.aboard && u.aboard !== layed) u.aboard.away = time + rnd(18, 32);
     } else {
-      const drop = u.lift || 0; u.beam = 0; u.wob = 1; if (b) { b.held = false; b.flap = 0; b.root.scale.setScalar(b.scale); b.root.rotation.set(0, b.h, 0); if (drop > 0.05) { b.y = drop; b.vy = 0.01; feathers(b, 6); } u.cargo = null; } else eggVy = 0;
-      let wait = 0; while (!u.hit && wait < 9) { wait += step; yield 0; }
-      sound('panic', 0.9); u.gone = true; u.smoke = 1; const x = u.pos.x;
-      yield* fly(V(x + 0.9, 3.1, u.pos.z - 0.6), 0.45, true); yield* fly(V(x - 1, 2.7, u.pos.z - 0.8), 0.45, true); yield* fly(V(x + 0.7, 3.3, u.pos.z - 1.2), 0.45, true); yield* fly(V(x > 0 ? 9 : -9, 6.2, -13), 1.5, true);
+      const drop = u.lift, b = u.cargo; u.beam = 0; u.wob = 0.6; if (b) { b.held = false; b.flap = 0; b.root.scale.setScalar(b.scale); b.root.rotation.set(0, b.h, 0); if (drop > 0.02) { b.y = b.root.position.y; b.vy = 0.01; feathers(b, 6); } u.cargo = null; } else if (u.egg && drop > 0) eggVy = 0;
+      if (u.egg && u.spot) layed.position.set(u.spot.x, layed.position.y, u.spot.z); layed.scale.setScalar(1);
+      sound('zip', 0.6); u.side = u.pos.x > man.pos.x ? 1 : -1; yield* fly(u.side * 4.6, 7.2, -25, 1.6, true, 2.4); // far away, where it feels safe
+      for (let w = 0; !u.hit && w < 16; w += step) { const t = u.age; u.to.set(u.side * (stinger ? 3 + sin(t * 3.4) * 2.6 : 3.6 + sin(t * 0.9) * 1.2), stinger ? 6 + sin(t * 5) * 1.7 : 6.8, -24); u.pull = stinger ? 3 : 1.7; yield 0; }
+      if (!u.hit) struck(); u.gone = true; u.smoke = 1; sound('panic', 0.8); const x = u.pos.x, d = x > 0 ? 1 : -1;
+      yield* fly(x - d * 1.6, u.pos.y - 1.2, -25, 0.6, true, 3.4); yield* fly(x + d * 1.2, u.pos.y + 0.5, -27, 0.7, true, 3.4); yield* fly(d * 26, 7.5, -38, 2.6, true, 1.3);
     }
     if (u === mine) endVisit();
   }
-  function endVisit() { const fought = u && u.alert; [saucer, beam, pool].forEach((o) => { o.visible = false; }); if (u && u.cargo) { u.cargo.held = false; u.cargo.flap = 0; } if (!u || !u.egg || !fought) layed.visible = false; u = null; nextVisit = api.debug?.visit ?? rnd(12, 30); birds().forEach((b) => { b.gaze = 0; b.startled = 0; }); if (!fought) restart(); }
+  function endVisit() { const fought = u && u.alert; shipOut(); if (u && u.cargo) { u.cargo.held = false; u.cargo.flap = 0; } if (u && u.aboard && u.aboard !== layed) u.aboard.away = min(u.aboard.away, time + 30); if (!u || !fought) layed.visible = false; u = null; nextVisit = api.debug?.visit ?? rnd(12, 30); birds().forEach((b) => { b.gaze = 0; b.startled = 0; }); if (!fought) restart(); }
   // Nobody asked him to do anything: everyone just stares
-  function* watch(spot) {
-    calm(); man.do('idle', 'wow'); man.look = u.pos; const away = spot.x > -0.9 ? -1 : 1; if (abs(man.pos.x - spot.x) < 1.4) { man.go(spot.x + away * 1.6, 0.35, 1.2); yield arrived(man); }
-    man.hold(); man.do('gaze', 'wow'); while (u && !u.gone) { faceTo(man, u.pos.x, u.pos.z + 0.6); yield 0; } man.do('idle', 'wow'); man.look = null; yield 6;
+  function* watch() {
+    calm(); man.hold(); man.do('gaze', 'wow'); man.look = u.pos; let moved = false;
+    while (u && !u.gone) { if (u.spot && !moved && abs(man.pos.x - u.spot.x) < 1.2) { moved = true; man.do('idle', 'wow'); man.go(u.spot.x + (u.spot.x > -0.9 ? -1.6 : 1.6), 0.35, 1.2); yield arrived(man); man.do('gaze', 'wow'); } if (u) faceTo(man, u.pos.x, u.pos.z); yield 0; } man.do('idle', 'wow'); man.look = null; yield 6;
   }
   function calm() { letGo(); panic = false; zoomTo = 0; chad.held = chad.lower = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.goal = null; man.down = 0; man.goal = null; man.shiver = 0; }
-  const ITEM = { stone: () => bake(group(ball(0.085, 0.075, 0.08, 0x9a96a0, { detail: 1 })), { ink: 0.01 }), pan: () => man.items.pan.clone(), knife: () => man.items.knife.clone() };
-  function launch(kind, from, end, last) { const mesh = ITEM[kind](); mesh.visible = true; scene.add(mesh); thrown.push({ kind, mesh, from, k: 0, end, last, off: end ? V(rnd(-0.2, 0.2), -0.05, 0.3) : V(1.1, 0.75, -0.5), vy: 0, spin: rnd(9, 14) }); sound('whoosh', 0.8); }
-  function struck(last, name) { if (!u) return; u.hits++; u.wob = 1.6; bits.add('star', u.pos.x, u.pos.y, u.pos.z + 0.7, 0, 1, 0.5, 0.7, { g: 0, size: 2.2, flat: true }); puff(V(u.pos.x, u.pos.y - 0.2, u.pos.z + 0.5), 8, 'star'); sound(name, 0.9); if (last) u.hit = true; }
+  // The rocket climbs out of the tube, turns after the ship and does not let go. What it brings home falls into the chest.
+  let stinger = null, gift = null; const rocket = bake(group(rod([0, 0, -0.3], [0, 0, 0.26], 0.075, 0xf2f2f6), rodTaper([0, 0, 0.26], [0, 0, 0.5], 0.075, 0.005, 0xf0483c), at(box(0.34, 0.02, 0.14, 0xf0483c), 0, 0, -0.26), at(box(0.02, 0.34, 0.14, 0xf0483c), 0, 0, -0.26)), { ink: 0.014 }), burn = halo(0, 0, 0, 1, 1, 0xffa040); rocket.visible = burn.visible = false; scene.add(rocket);
+  function fire(from) { stinger = { pos: from.clone(), vel: V(u.side * 4, 4.4, -1.5), t: 0 }; }
+  function struck() {
+    if (!u || u.hit) return; u.hit = true; u.wob = 1.6; stinger = null; rocket.visible = burn.visible = false; shakeT = 0.3; spark = 1; sound('boom', 0.8); const { x, y, z } = u.pos;
+    for (let i = 0; i < 150; i++) { const w = 1 - (2 * (i + 0.5)) / 150, q = sqrt(1 - w * w), f = i * 2.39996, v = rnd(3, 11); lit1({ x, y, z: z + 1.5, vx: q * cos(f) * v, vy: w * v, vz: q * sin(f) * v * 0.4, life: rnd(0.8, 1.8), size: rnd(1.3, 2.8), c: pick([0xffe066, 0xff9a3c, 0xfff6d0, 0xff6a4a]), g: 0.8, twinkle: i % 3 === 0, near: true }); }
+    for (let i = 0; i < 12; i++) bits.add('dust', x + rnd(-1.4, 1.4), y + rnd(-0.7, 0.7), z + 1.6, rnd(-1.4, 1.4), rnd(-0.5, 1), 0, rnd(1, 1.8), { g: -0.2, size: 3.4, grow: 1.4 });
+    const b = u.aboard; if (b === layed) { layed.visible = true; layed.scale.setScalar(1); layed.position.set(u.spot.x, 5.4, u.spot.z); eggVy = 0; u.egg = true; } else if (b) { b.away = 0; b.root.visible = true; b.pos.copy(u.spot).setY(0); b.y = 5.4; b.vy = 0; b.startled = 1; b.think = time + 4; } u.aboard = null;
+    gift = { from: V(x, y - 0.6, z + 1), k: 0 };
+  }
+  function won() { if (!u || !u.won) { if (u) u.won = true; api.won?.(); } }
   function flyThings(dt) {
-    for (let i = thrown.length - 1; i >= 0; i--) {
-      const p = thrown[i], m = p.mesh; m.rotation.x -= p.spin * dt; m.rotation.z += p.spin * 0.4 * dt;
-      if (p.k < 1 && u) { p.k = min(1, p.k + dt / 0.5); tA.copy(u.pos).add(p.off); m.position.lerpVectors(p.from, tA, p.k); m.position.y += sin(p.k * PI) * 0.35; if (p.k === 1) { p.vx = p.end ? rnd(-0.8, 0.8) : 2; if (p.end) struck(p.last, p.kind === 'pan' ? 'clang' : 'tink'); p.vy = p.end ? 1.6 : 1; } continue; }
-      p.k = 1; p.vy -= 9 * dt; m.position.x += (p.vx || 0) * dt; m.position.y += p.vy * dt; m.position.z += (p.end ? 0.25 : -1) * dt;
-      if (m.position.y < 0.08) { puff(V(m.position.x, 0, m.position.z), 5); m.removeFromParent(); thrown.splice(i, 1); if (p.end) sound(p.kind === 'pan' ? 'clang' : 'tink', 0.3); }
+    if (stinger && u && !u.hit) {
+      const r = stinger; r.t += dt; tA.copy(u.pos).sub(r.pos); const far = tA.length(), speed = mix(6, 17, min(1, r.t / 0.9)); tA.multiplyScalar(speed / max(far, 0.01)); tA.x += sin(r.t * 5) * 3.4 * clamp((far - 5) / 10); tA.y += cos(r.t * 4) * 2.4 * clamp((far - 5) / 10); r.vel.lerp(tA, 1 - Math.exp(-dt * mix(0.8, 7, clamp((r.t - 0.35) / 1.3)))); r.pos.addScaledVector(r.vel, dt);
+      rocket.visible = burn.visible = true; const size = 1 + clamp(-r.pos.z / 16) * 1.6; rocket.position.copy(r.pos); rocket.scale.setScalar(size); rocket.lookAt(tB.copy(r.pos).add(r.vel)); tB.copy(r.vel).normalize().multiplyScalar(-0.45 * size).add(r.pos); burn.position.copy(tB); burn.quaternion.copy(cam.quaternion); burn.scale.setScalar(size * rnd(1.3, 1.8)); burn.material.opacity = 0.95;
+      bits.add('dust', tB.x, tB.y, tB.z, rnd(-0.2, 0.2), rnd(-0.1, 0.2), 0, rnd(1.2, 2), { g: -0.05, size: 0.8 * size, grow: 1 }); for (let i = 0; i < 2; i++) lit1({ x: tB.x, y: tB.y, z: tB.z, vx: rnd(-0.5, 0.5), vy: rnd(-0.5, 0.5), vz: rnd(0, 1), life: 0.3, size: 0.7, c: 0xffc060, near: true });
+      if (far < speed * dt + 1.4 || r.t > 4.5) struck();
+    } else if (stinger) { stinger = null; rocket.visible = burn.visible = false; }
+    if (gift) { // a falling star, straight into the chest
+      const g = gift; g.k = min(1, g.k + dt / 1.9); const e = g.k * g.k * (1.6 - 0.6 * g.k), x = mix(g.from.x, 2.75, e), y = mix(g.from.y, 0.5, e) + sin(g.k * PI) * 1.3, z = mix(g.from.z, 1.3, e);
+      for (let i = 0; i < 3; i++) lit1({ x: x + rnd(-0.06, 0.06), y: y + rnd(-0.06, 0.06), z, vx: rnd(-0.4, 0.4), vy: rnd(-0.1, 0.6), vz: 0, life: rnd(0.4, 0.8), size: mix(1.7, 0.8, e), c: pick([0xffe066, 0xfff6d0, 0x9fe8ff]), g: 0.4, near: true });
+      if (g.k === 1) { gift = null; puff(V(2.75, 0.5, 1.4), 14, 'star'); sound('sparkle', 0.8); won(); }
     }
     if (eggVy !== null) { eggVy -= 9 * dt; layed.position.y += eggVy * dt; layed.rotation.z += dt * 2; if (layed.position.y < 0.13) { layed.position.y = 0.13; if (eggVy < -1.2) { eggVy *= -0.35; } else { eggVy = null; layed.rotation.z = 0; } } }
   }
-  const aimAt = () => { faceTo(man, u.pos.x, u.pos.z); man.look = u.pos; man.aimUp = damp(man.aimUp, atan2(u.pos.y - 1.25, hypot(u.pos.x - man.pos.x, u.pos.z - man.pos.z)), 9, step); };
+  const aimAt = () => { man.faceH = u.side * 1.85; man.look = u.pos; man.aimUp = damp(man.aimUp, 0.72 + sin(time * 2.3) * 0.05, 9, step); }; // from the side, so everybody sees what is on his shoulder. The rocket finds its way anyway
+  const DOWN = V(0, -1, 0);
   function* aiming(secs, until) { for (let k = 0; k < secs && u && !(until && until()); k += step) { aimAt(); yield 0; } }
   function* fight() {
-    calm(); birds().forEach((b) => { b.goal = null; }); man.hold(); const gone = () => u.hit;
-    if (abs(man.pos.x - u.pos.x) < 0.8 || man.pos.z > u.pos.z - 0.25) { man.do('idle', 'rage'); const d = man.pos.x < u.pos.x ? -1 : 1; man.go(clamp(abs(man.pos.x - u.pos.x) < 0.9 ? u.pos.x + d * 1.3 : man.pos.x, -2.8, 2.6), max(-0.9, u.pos.z - 0.5), 2.6); yield arrived(man); }
-    if (man.stage === 1) {
-      man.hold('gun'); man.do('aim', 'rage'); sound('pump', 0.9); yield* aiming(0.95);
-      for (let i = 0; i < 2 && u; i++) {
-        man.items.gun.updateWorldMatrix(true, false); const m = man.items.gun.localToWorld(V(0, 0, 0.7)); man.kick = 1; shakeT = 0.22; sound('shot'); puff(m, 9, 'dust', 0.9); bits.add('star', m.x, m.y, m.z, 0, 0, 0, 0.22, { g: 0, size: 3, flat: true });
-        for (let k = 0; k < 9; k++) { const t = V(u.pos.x + rnd(-0.5, 0.5), u.pos.y + rnd(-0.3, 0.3), u.pos.z).sub(m).multiplyScalar(5.5); bits.add('grain', m.x, m.y, m.z, t.x, t.y, t.z, 0.2, { g: 0, size: 0.9 }); }
-        yield 0.17; struck(i === 1, 'tink'); yield* aiming(i ? 0.3 : 0.75);
-      }
-    } else if (man.stage === 2) {
-      for (let i = 0; i < 5 && u && !gone(); i++) { man.hold(); man.left = false; man.do('stoop', 'rage'); yield 0.42; if (!u) break; man.do('throw', 'rage'); aimAt(); yield 0.24; launch('stone', man.world(0.25, 0.8, 0.35), i > 0, i > 1); yield* aiming(0.4); } yield 0.5;
-    } else {
-      const order = random() < 0.5 ? ['pan', 'knife'] : ['knife', 'pan']; man.hold('pan', 'knife'); man.do('shout', 'rage'); yield* aiming(0.7);
-      for (let i = 0; i < 2 && u; i++) { const n = order[i]; man.left = n === 'pan'; man.do('throw', 'rage'); yield* aiming(0.26); if (!u) break; man.items[n].visible = false; launch(n, man.world(man.left ? -0.25 : 0.25, 0.8, 0.35), true, i === 1); yield* aiming(0.65); }
+    calm(); birds().forEach((b) => { b.goal = null; }); man.hold(); man.do('idle', 'rage'); man.look = u.pos; sound('pump', 0.7);
+    man.go(clamp(man.pos.x, -1.5, 0.7), 0.2, 2.8); yield arrived(man); man.hold('tube'); man.do('aim', 'rage'); sound('thock', 0.5);
+    yield* aiming(6, () => u.hit || u.pos.z < -19); for (let i = 0; i < 4 && u && !u.hit; i++) { sound('lock', i === 3 ? 0.9 : 0.6); u.lock = i + 1; yield* aiming(i === 3 ? 0.55 : 0.32); }
+    if (u && !u.hit) {
+      man.items.tube.updateWorldMatrix(true, false); const m = man.items.tube.localToWorld(V(0, 0, 0.72)), back = man.items.tube.localToWorld(V(0, 0, -0.7)); man.kick = 1; shakeT = 0.25; sound('missile'); fire(m); bits.add('star', m.x, m.y, m.z, 0, 0, 0, 0.22, { g: 0, size: 3, flat: true });
+      for (let k = 0; k < 14; k++) bits.add('dust', back.x, back.y, back.z, rnd(-0.7, 0.7) + (back.x - m.x) * 1.5, rnd(-0.6, 0.5), rnd(0.2, 1.4), rnd(0.8, 1.5), { g: -0.2, size: 1.3, grow: 1.6 });
+      yield* aiming(6, () => u.hit);
     }
-    man.do('gaze', 'rage'); while (u) { faceTo(man, u.pos.x, u.pos.z + 0.6); yield 0; } man.look = null; man.hold(); // it has fled: a short triumph, then back to his mood
-    man.faceH = 0.2; man.do(man.stage === 3 ? 'rub' : 'dance', man.stage === 3 ? 'evilgrin' : 'laugh'); api.won?.(); if (!caged) chad.jump(2.4); hens.forEach((b) => { if (!b.away) { b.jump(rnd(1.6, 2.4)); b.joy = 1; } }); chad.joy = 1; sound('cluck'); yield 1.8;
+    man.hold('tube'); man.faceH = 0.2; man.look = null; man.do('cheer', man.stage === 3 ? 'evilgrin' : 'laugh'); if (!caged) chad.jump(2.4); hens.forEach((b) => { if (!b.away && !b.y) { b.jump(rnd(1.6, 2.4)); b.joy = 1; } }); chad.joy = 1; sound('cluck'); yield 2.1;
+    man.hold(); man.do(man.stage === 3 ? 'rub' : 'dance', man.stage === 3 ? 'evilgrin' : 'laugh'); yield 2.2; while (u) yield 0;
     birds().forEach((b) => { b.joy = 0; }); layed.visible = false; restart();
   }
   function ufoTap() { if (!u || !u.seen || u.alert || u.gone) return false; u.alert = true; script = fight(); waitFor = 0; return true; }
   function visitor(dt) {
     if (u) {
-      u.age += dt; const t = u.age, w = u.wob; u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt); saucer.position.set(u.pos.x + sin(t * 27) * 0.05 * w, u.pos.y + sin(t * 2.4) * 0.05 + (u.happy ? abs(sin(t * 11)) * 0.12 : 0), u.pos.z);
-      saucer.rotation.set(0.16 + sin(t * 1.9) * 0.05 + sin(t * 21) * 0.2 * w, sin(t * 1.1) * 0.3, sin(t * 1.6) * 0.07 + sin(t * 17) * 0.28 * w); pilot.rotation.y = sin(t * 1.7) * 0.7; pilot.position.y = u.alert ? abs(sin(t * 14)) * 0.05 : 0;
-      lights.forEach((m, i) => m.material.color.set(u.alert ? (floor(t * 7 + i) % 2 ? 0xff4a4a : 0x5a1a22) : [0xffe066, 0x66f0ff, 0xff7ad0][(i + floor(t * 5)) % 3])); if (u.smoke && random() < dt * 26) bits.add('dust', saucer.position.x, saucer.position.y, saucer.position.z, rnd(-0.3, 0.3), rnd(0, 0.5), 0, 0.9, { g: -0.3, size: 1.1, grow: 1.4 });
-      beam.visible = pool.visible = u.beam > 0.02; if (beam.visible) { const y = saucer.position.y - 0.16; beam.position.set(u.pos.x, y, u.pos.z); beam.scale.set(u.beam, y * u.beam, u.beam); beam.material.opacity = (0.36 + sin(t * 19) * 0.06) * u.beam; pool.position.set(u.pos.x, 0.03, u.pos.z); pool.scale.setScalar(u.beam * (1 + sin(t * 9) * 0.05)); pool.material.opacity = 0.5 * u.beam; }
-      if (u.cargo && u.cargo.held) { const b = u.cargo, l = u.lift || 0; b.root.position.set(u.pos.x + sin(t * 3) * 0.05, l, u.pos.z); b.root.rotation.set(sin(t * 5) * 0.2, b.h + l * 2.6, sin(t * 6) * 0.2); b.root.scale.setScalar(b.scale * mix(1, 0.4, clamp((l - 1.5) / 0.8))); } else if (u.egg && u.beam) { layed.position.y = 0.13 + (u.lift || 0); layed.rotation.set(t * 2, 0, t * 1.4); layed.scale.setScalar(mix(1, 0.4, clamp(((u.lift || 0) - 1.5) / 0.8))); }
+      u.age += dt; const t = u.age, w = u.wob, v = u.vel, h = min(dt, 0.05), k = u.pull; u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt);
+      v.x += ((u.to.x - u.pos.x) * k * k - 2 * k * v.x) * h; v.y += ((u.to.y - u.pos.y) * k * k - 2 * k * v.y) * h; v.z += ((u.to.z - u.pos.z) * k * k - 2 * k * v.z) * h; u.pos.addScaledVector(v, h);
+      const S = saucer.scale.x; saucer.position.set(u.pos.x + sin(t * 27) * 0.14 * w, u.pos.y + sin(t * 1.3) * 0.16 + (u.happy ? abs(sin(t * 11)) * 0.4 : 0), u.pos.z);
+      saucer.rotation.set(0.2 + sin(t * 0.9) * 0.05 + clamp(v.z * 0.03, -0.25, 0.25) + sin(t * 17) * 0.16 * w, sin(t * 0.5) * 0.3, clamp(-v.x * 0.075, -0.6, 0.6) + sin(t * 1.1) * 0.04 + sin(t * 13) * 0.24 * w); pilot.rotation.y = sin(t * 1.7) * 0.7; pilot.position.y = u.alert ? abs(sin(t * 14)) * 0.05 : 0;
+      const on = u.alert ? [0xff4a4a, 0xff8a5a] : [0xffe066, 0x66f0ff, 0xff7ad0]; lights.forEach((m, i) => m.material.color.set(u.alert ? (floor(t * 7 + i) % 2 ? on[0] : 0x5a1a22) : on[(i + floor(t * 5)) % 3])); // seen from far away: a soft glow around it and a beating light below
+      const beat = 0.55 + 0.45 * sin(t * (u.alert ? 15 : 5)); aura.material.color.set(u.alert ? 0xff7a66 : 0x9fe8ff); under.material.color.set(on[u.alert ? 0 : floor(t * 1.6) % 3]); for (const [o, size, a, y] of [[aura, 3.5, 0.34, 0.05], [under, 1.7, 0.5 + 0.45 * beat, -0.2]]) { o.position.set(saucer.position.x, saucer.position.y + y * S, saucer.position.z + (y < 0 ? S * 0.5 : -S)); o.quaternion.copy(cam.quaternion); o.scale.setScalar(size * S); o.material.opacity = a; }
+      if (u.smoke && random() < dt * 40) bits.add('dust', saucer.position.x + rnd(-0.6, 0.6), saucer.position.y, saucer.position.z + 1, rnd(-0.3, 0.3), rnd(0, 0.7), 0, 1.7, { g: -0.3, size: 2.6, grow: 1.4 });
+      beam.visible = pool.visible = u.beam > 0.02 && Boolean(u.spot); if (beam.visible) { tA.copy(saucer.position); tA.y -= 0.16 * S; tB.copy(u.spot).sub(tA); const len = tB.length(); beam.position.copy(tA); beam.quaternion.setFromUnitVectors(DOWN, tB.multiplyScalar(1 / len)); beam.scale.set(u.beam * 1.5, len * u.beam, u.beam * 1.5); beam.material.opacity = (0.36 + sin(t * 19) * 0.06) * u.beam; pool.position.set(u.spot.x, 0.03, u.spot.z); pool.scale.setScalar(u.beam * 1.5 * (1 + sin(t * 9) * 0.05)); pool.material.opacity = 0.5 * u.beam; }
+      if (u.spot && (u.cargo?.held || (u.egg && u.beam))) { // up the beam, smaller and smaller
+        const l = u.lift, e = l * l, small = mix(1, 0.45, l), x = mix(u.spot.x, u.pos.x, e) + sin(t * 3) * 0.05, y = l * (u.pos.y - 0.4), z = mix(u.spot.z, u.pos.z, e);
+        if (u.cargo) { const b = u.cargo; b.root.position.set(x, y, z); b.root.rotation.set(sin(t * 5) * 0.2, b.h + l * 6, sin(t * 6) * 0.2); b.root.scale.setScalar(b.scale * small); } else { layed.position.set(x, 0.13 + y, z); layed.rotation.set(t * 2, 0, t * 1.4); layed.scale.setScalar(small); }
+      }
     } else if ((st.ufo || api.debug?.visit != null) && !st.still && !man.home && !chad.asleep && !leaving && !guest.s && !(st.stage === 3 && panic && random() < 0.98) && (nextVisit -= dt) < 0) { layed.scale.setScalar(1); layed.rotation.set(0, 0, 0); eggVy = null; guest.s = visit(); guest.w = 0; }
     if (guest.s) run(guest, dt); flyThings(dt);
   }
@@ -1359,7 +1383,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     tB.copy(skyU.sunAt.value).normalize().multiplyScalar(40).add(cam.position).project(cam); rim.u.sunP.value.set((tB.x + 1) / 2, (tB.y + 1) / 2); rim.u.k.value = 0.75 * lowSun; rim.u.haze.value = 0.16 * lowSun; rim.render(scene, cam);
   };
   // Everything pixel/paint.js needs to know
-  const all = () => ({ man, chad, hens, farm, now, air, sky: skyU, time, st, u, bits, snowOn, flash, wet, puddles, glowing, thrown, flag, flagPicture, POLE, CAMP, SEAT, tub, cage, critter, animals: zoo, sparrow, saucer, pilot, rain, snow, dream, blaze, rising: now.rising, fire: fireOn, hungry: st.stage === 2, nest: nestG, egg, egg0: layed, pet, lamp: min(1, bulb.material.color.r - 0.45 + lampOn), pane: pane.material.opacity, shake: shakeT ? sin(time * 70) * shakeT * 8 : 0, empty });
+  const all = () => ({ man, chad, hens, farm, now, air, sky: skyU, time, st, u, bits, snowOn, flash, wet, puddles, glowing, rocket: stinger, flag, flagPicture, POLE, CAMP, SEAT, tub, cage, critter, animals: zoo, sparrow, saucer, pilot, rain, snow, dream, blaze, rising: now.rising, fire: fireOn, hungry: st.stage === 2, nest: nestG, egg, egg0: layed, pet, lamp: min(1, bulb.material.color.r - 0.45 + lampOn), pane: pane.material.opacity, shake: shakeT ? sin(time * 70) * shakeT * 8 : 0, empty });
   // Between the farm and the picture: where = [x, y] in css pixels, scaleOf = css pixels of one unit there
   const scr = V(), ray = new THREE.Raycaster(), cast = (x, y) => ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); let empty = false;
   const where = (p) => { if (FLAT) { const v = art.at(p); return [v.x * dot, v.y * dot]; } scr.copy(p).project(cam); return [(scr.x + 1) * 0.5 * W, (1 - scr.y) * 0.5 * H]; };
@@ -1442,7 +1466,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       renderer.setClearColor(0, 0); renderer.render(scene, c2);
       const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; return url;
     },
-    advance, draw, get state() { return { doing, pet, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, thrown, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
+    advance, draw, get state() { return { doing, pet, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, get rocket() { return stinger; }, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
   };
   return scenePlay;
 }

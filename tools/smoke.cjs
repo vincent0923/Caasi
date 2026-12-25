@@ -1122,23 +1122,24 @@ const pushes = [];
     eq('snow lies in a cold winter, never on a December farm in Melbourne', await p.evaluate(() => { const dec = Date.UTC(2026, 11, 25), jul = Date.UTC(2026, 6, 10), c = (ms, lat, w, f) => caasiSky.snowCover(ms, { lat }, w, f) > 0; return [c(dec, -37.8, null), c(dec, 60, null), c(dec, 45, { snow: 0.2, temp: -1 }), c(dec, 45, { snow: 0, temp: 8 }), c(jul, 60, null), c(jul, -37.8, { snow: 0, temp: 9 }), c(jul, -36, null, true)]; }), [false, true, true, false, false, false, true]);
     const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: () => heard.push('said'), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: () => heard.push('said'), won: () => heard.push('won'), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
       s.set({ form: 4, stage, caught, chase: 0.5, loot: false, still: false, sky: null }); s.start();
-      let came = false, tapped = false, held = false, away = false, back = 0;
-      for (let t = 0; t < 34 && !(came && !s.state.u && back++ > 5); t += 0.05) { s.advance(0.05); const { u, hens } = s.state; came = came || Boolean(u); held = held || hens.some((h) => h.held); away = away || hens.some((h) => h.away); if (tap && u && u.beam > 0.9 && !tapped) tapped = s.ufoTap(); }
-      const st = s.state, out = { came, left: !st.u, hits: heard.filter((n) => ['tink', 'clang'].includes(n)).length > 0, shot: heard.includes('shot'), fled: heard.includes('panic'), away, all: st.hens.every((h) => !h.held && Number.isFinite(h.pos.x)), spoke: heard.includes('said') };
+      let came = false, tapped = false, held = false, away = false, back = 0, high = true;
+      for (let t = 0; t < 80 && !(came && !s.state.u && back++ > 5); t += 0.05) { s.advance(0.05); const { u, hens } = s.state; came = came || Boolean(u); if (u && (u.pos.y < 3.8 || u.pos.z > -7)) high = false; held = held || hens.some((h) => h.held); away = away || hens.some((h) => h.away); if (tap && !tapped && u && (tap === 'far' ? u.aboard && u.age > 28 : u.beam > 0.9)) tapped = s.ufoTap(); }
+      const st = s.state, out = { came, left: !st.u, hits: heard.includes('boom'), shot: heard.includes('missile'), high, won: heard.includes('won'), fled: heard.includes('panic'), away, all: st.hens.every((h) => !h.held && Number.isFinite(h.pos.x)), spoke: heard.includes('said') };
       s.destroy(); host.remove(); return out;
     }, [stage, caught, loot, tap]);
-    const alone = { came: true, left: true, hits: false, shot: false, fled: false, away: true, all: true, spoke: false }, fight = { ...alone, hits: true, fled: true, away: false };
+    const alone = { came: true, left: true, hits: false, shot: false, high: true, won: false, fled: false, away: true, all: true, spoke: false }, fight = { ...alone, hits: true, shot: true, won: true, fled: true, away: false };
     eq('nobody helps: the saucer takes a hen', await play(1, false, 'hen', false), alone);
     eq('nobody helps: the saucer takes an egg', await play(2, false, 'egg', false), { ...alone, away: false });
-    eq('the kind farmer fires and the saucer flees without the hen', await play(1, false, 'hen', true), { ...fight, shot: true });
-    eq('the hungry man throws stones', await play(2, false, 'hen', true), fight);
-    eq('the evil cook throws pan and knife', await play(3, false, 'hen', true), fight);
+    eq('the kind farmer fires a homing rocket and the saucer flees without the hen', await play(1, false, 'hen', true), fight);
+    eq('far away with the hen on board it can still be hit', await play(1, false, 'hen', 'far'), { ...fight, away: true });
+    eq('the hungry man hits it too', await play(2, false, 'hen', true), fight);
+    eq('the evil cook hits it too', await play(3, false, 'hen', true), fight);
     eq('also while Chad sits in the cage', await play(3, true, 'egg', true), fight);
     const quiet = await p.evaluate(async () => {
       const calls = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say() {}, sound: (n) => { if (n === 'boom') calls.push(n); }, layout() {}, paused: () => true, visit: () => calls.push('visit'), won: () => calls.push('won'), shown: () => calls.push('shown') });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say() {}, sound: (n) => { if (n === 'boom' && !s.state.u) calls.push(n); }, layout() {}, paused: () => true, visit: () => calls.push('visit'), won: () => calls.push('won'), shown: () => calls.push('shown') });
       const mood = { form: 4, stage: 1, caught: false, chase: 0, loot: false, still: false, sky: { alt: -30, cloud: 0, rain: 0, snow: 0, fog: 0, storm: false } };
       const go = (secs, tap) => { calls.length = 0; for (let t = 0; t < secs; t += 0.05) { s.advance(0.05); if (tap && s.state.u?.beam > 0.9) s.ufoTap(); } return calls.join(' ').replace(/boom( boom)+/, 'booms'); };
       s.set(mood); s.start(); const none = go(90);
@@ -1183,37 +1184,57 @@ const pushes = [];
       await tap(dad, free); await tap(dad, plan[1]); await settle(dad);
       eq('a second tap brings the plan back', [await sees(k), await sees(mum)], [plan, plan]);
     }
-    const noon = plan[0] * D + D / 24, kid = await open('egg kid', noon), tablet = await open('egg tablet', noon); // 12:00 in Melbourne
+    const evening = plan[0] * D + (9 * D) / 24, kid = await open('egg kid', evening - D / 12), tablet = await open('egg tablet', evening); // 20:00 in Melbourne
     const visit = async (p, win) => { const due = await p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return false; api.visit(); if (w) { api.won(); api.won(); } return true; }, win); await settle(p); return due; };
+    const early = await visit(kid, false); await kid.clock.setFixedTime(new Date(evening));
+    eq('it never comes before 7 in the evening', early, false);
     const both = [await visit(kid, true), await visit(tablet, true)];
-    const words = await kid.evaluate(() => document.querySelector('.kid-extra')?.textContent);
+    const words = await kid.evaluate(() => document.querySelector('.kid-party')?.textContent.trim());
     for (const p of [kid, tablet, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); }
     const cloud = () => dbGet(['starquest_families', 'EGG_kids', 'kid_1']);
-    const prizes = () => cloud().ledger.filter((l) => l.id.startsWith('L-UFO-')).map((l) => l.prize), first = prizes()[0];
-    eq('the UFO leaves one outfit and no coins, also with two devices', [both, words === '🎁 You got something new!', cloud().profile.currentPoints, prizes().length, cloud().profile.outfits, cloud().profile.outfit, await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], true, 100, 1, [first], first, [100, 0, 0]]);
-    eq('Chad wears it on both devices', [await kid.evaluate(() => { renderShell(); return window.testScene.mood.outfit; }), await tablet.evaluate(() => { renderShell(); return window.testScene.mood.outfit; })], [first, first]);
+    const entries = (end) => cloud().ledger.filter((l) => l.id.startsWith('L-UFO-') && l.id.endsWith(end)), won = () => entries('').filter((l) => l.box), prizes = () => entries('-GOT').map((l) => l.prize), first = won()[0].box;
+    const fetchAll = async () => { for (const p of [kid, tablet, dad, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } };
+    const chest = (p) => p.evaluate(() => { renderShell(); return [!document.getElementById('stage-chest-dot').classList.contains('hidden'), window.testScene.mood.loot, window.testScene.mood.outfit]; });
+    const openChest = async (p) => { const r = await p.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); if (!pendingPrizes().length) return null; openNextLootModal(); const d = document.getElementById('loot-dialog'), text = d.textContent, b = document.getElementById('claim-loot-confirm-btn'); b.click(); return text; }); await settle(p); return r; };
+    eq('the UFO leaves one prize in the chest and no coins, also with two devices', [both, words.length > 5, cloud().profile.currentPoints, won().length, cloud().profile.outfits || [], prizes(), await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], true, 100, 1, [], [], [100, 0, 0]]);
+    eq('the chest glows on both devices, nothing is worn yet', [await chest(kid), await chest(tablet)], [[true, true, ''], [true, true, '']]);
+    // The parent sees it in the chest and takes it back
+    const card = () => dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return ['got', 'chest', 'locked'].map((x) => document.querySelectorAll(`#prize-card [data-prize="${x}"]`).length); });
+    await fetchAll(); const waiting = await card(); await dad.evaluate(() => document.querySelector('[data-take-back]').click()); await settle(dad); const back = await card(); await fetchAll();
+    eq('parents see every prize and can take one back while it is in the chest', [waiting, back, await chest(kid), await chest(tablet)], [[0, 1, 7], [0, 0, 8], [false, false, ''], [false, false, '']]);
+    // Today switched off and on again: it comes once more
+    const today = () => dad.evaluate((d) => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); document.querySelector(`[data-ufo-day="${d}"]`).click(); return Boolean(document.querySelector(`[data-ufo-day="${d}"][data-ufo]`)); }, plan[0]);
+    await dad.clock.setFixedTime(new Date(evening)); const before = await visit(kid, false), off = await today(); await settle(dad); await fetchAll(); const without = await visit(kid, false), on = await today(); await settle(dad); await fetchAll();
+    eq('switched off and on again it comes once more today', [before, off, without, on, await visit(kid, true), await visit(kid, false)], [false, false, false, true, true, false]);
+    await fetchAll(); const second = won().find((l) => !cloud().ledger.some((x) => x.id === `${l.id}-BACK`)).box;
+    eq('the chest does not say what is inside', /armou?r|mech|Gundam|hunter|singer|star|monster|hero/i.test(await openChest(kid)), false);
+    await fetchAll();
+    eq('opened: Chad wears it on both devices, still no coins', [(await chest(kid))[2], (await chest(tablet))[2], prizes(), cloud().profile.currentPoints, await card()], [second, second, [second], 100, [1, 0, 7]]);
+    { // Opened by the kid and taken back by a parent in the same moment: the kid keeps it, everybody agrees
+      const kd = await kid.evaluate(() => { state.ledger.unshift({ id: 'L-UFO-test', type: 'earn', title: 'x', points: 0, box: 'kaiju', time: stamp() }); return saveState(true); }); await settle(kid); await fetchAll();
+      await Promise.all([kid.evaluate(() => claimPrize('L-UFO-test')), dad.evaluate(() => { renderShell(); document.querySelector('[data-take-back="L-UFO-test"]').click(); })]); await settle(kid); await settle(dad); await fetchAll(); await fetchAll();
+      eq('opened and taken back at the same time: the kid keeps it', [kd, cloud().profile.outfits.includes('kaiju'), await dad.evaluate(() => state.profile.outfits.includes('kaiju')), await tablet.evaluate(() => state.profile.outfits.includes('kaiju'))], [true, true, true, true]);
+    }
     const wardrobe = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [...document.querySelectorAll('#view-container [data-wear]')].map((b) => b.dataset.wear); });
-    eq('the kid sees only what was found, and no locked theme', [await wardrobe(), await kid.evaluate(() => document.querySelectorAll('#view-container .theme-lock, #prize-card, #pixel-card').length)], [['', first], 0]);
-    eq('it can be taken off and on', await kid.evaluate((id) => ['', id].map((x) => { document.querySelector(`[data-wear="${x}"]`).click(); return window.testScene.mood.outfit; }), first), ['', first]);
-    await settle(kid); await dad.evaluate(() => pullFromCloud(true)); await settle(dad);
-    eq('parents see every prize, found or not', await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return ['got', 'locked'].map((x) => document.querySelectorAll(`#prize-card [data-prize="${x}"]`).length); }), [1, 7]);
+    eq('the kid sees only what was found, and no locked theme', [(await wardrobe()).sort(), await kid.evaluate(() => document.querySelectorAll('#view-container .theme-lock, #prize-card, #pixel-card').length)], [['', ...cloud().profile.outfits].sort(), 0]);
+    eq('it can be taken off and on', await kid.evaluate((id) => ['', id].map((x) => { document.querySelector(`[data-wear="${x}"]`).click(); return window.testScene.mood.outfit; }), second), ['', second]);
+    await settle(kid);
     // A parent locks the pixel theme: the kid gets 3D and has to win it back
     const lock = () => dad.evaluate(() => { state.parentTab = 'settings'; openParentSub('settings', 'themes'); renderShell(); document.querySelector('[data-pixel-lock]').click(); });
     const theme = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [state.profile.activeTheme, state.profile.unlockedThemes.includes('chad'), document.querySelectorAll('#view-container [data-equip-theme]').length]; });
-    const fetchAll = async () => { for (const p of [kid, dad, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } };
     await lock(); await settle(dad); await fetchAll();
     const locked = await theme();
     await lock(); await settle(dad); await fetchAll(); const reopened = await theme(); await lock(); await settle(dad); await fetchAll();
     eq('a parent can lock the pixel theme and open it again', [locked, reopened.slice(1)], [['chad_poly', false, 1], [true, 2]]);
     const came = [];
-    for (let d = plan[0] + 1; d < one + 40; d++) { await kid.clock.setFixedTime(new Date(d * D + D / 24)); if (await visit(kid, false)) came.push(d); if (await visit(kid, false)) came.push('twice'); }
+    for (let d = plan[0] + 1; d < one + 40; d++) { await kid.clock.setFixedTime(new Date(d * D + (9 * D) / 24)); if (await visit(kid, false)) came.push(d); if (await visit(kid, false)) came.push('twice'); }
     eq('it comes on the planned days, once', came, plan.slice(1));
     eq('nothing in the kid app gives the plan away', await kid.evaluate(() => document.querySelectorAll('#ufo-card, [data-ufo-days]').length), 0);
-    eq('who does nothing gets nothing', [cloud().profile.currentPoints, prizes().length], [100, 1]);
-    const found = [first];
+    eq('who does nothing gets nothing', [cloud().profile.currentPoints, prizes().length], [100, 2]);
+    const found = [...cloud().profile.outfits];
     for (const d of (await kid.evaluate((x) => ufoDays('kid_1', x, 60), one + 40)).slice(0, 9)) {
-      await kid.clock.setFixedTime(new Date(d * D + D / 24));
-      if (await visit(kid, true)) { const p = prizes().find((x) => !found.includes(x)); if (p) found.push(p); }
+      await kid.clock.setFixedTime(new Date(d * D + (9 * D) / 24));
+      if (await visit(kid, true)) { await openChest(kid); const p = prizes().find((x) => !found.includes(x)); if (p) found.push(p); }
     }
     eq('never the same twice, the pixel theme is among them, diamond only for the grown-up', [found.length, new Set(found).size, found.some((x) => x.startsWith('chad/')), found.includes('diamond'), cloud().profile.currentPoints], [8, 8, true, false, 100]);
     eq('the pixel theme is back', (await theme())[1], true);

@@ -52,7 +52,7 @@ def put(name, s, ax=.5, ay=None, **k):
 
 
 # ---------- Soft shapes with clean lines: drawn large, then reduced to three tones and an outline ----------
-T3 = dict(red='A81C34 EC4038 FC8C70', skin='E09468 FCC898 FCE4C8', hair='382018 6C4028 98643C', blue='2C4498 4878E0 80ACFC', brn='683818 A86430 D89850', gold='C88C2C F4CC58 FCECA0', white='B0BCDC F4F4FC FFFFFF', apron='B8B4C8 F4F0F0 FFFFFF', shirt='A89060 DCCCA4 F8F0D8', navy='242A40 444C64 6C7690', yel='E0901C FCD038 FCF090', org='C05010 F88C20 FCC060', grey='606880 A8B0C8 E8ECFC', sky='2878B8 50B0E8 A0E0FC', iron='282838 4C4C60 7C7C94', green='287040 50B048 98DC68', lila='4840A0 7868D0 A89CF0', pink='D05870 F48C98 FCC0C0')
+T3 = dict(olive='46582E 6F8A4A 9CB86C', red='A81C34 EC4038 FC8C70', skin='E09468 FCC898 FCE4C8', hair='382018 6C4028 98643C', blue='2C4498 4878E0 80ACFC', brn='683818 A86430 D89850', gold='C88C2C F4CC58 FCECA0', white='B0BCDC F4F4FC FFFFFF', apron='B8B4C8 F4F0F0 FFFFFF', shirt='A89060 DCCCA4 F8F0D8', navy='242A40 444C64 6C7690', yel='E0901C FCD038 FCF090', org='C05010 F88C20 FCC060', grey='606880 A8B0C8 E8ECFC', sky='2878B8 50B0E8 A0E0FC', iron='282838 4C4C60 7C7C94', green='287040 50B048 98DC68', lila='4840A0 7868D0 A89CF0', pink='D05870 F48C98 FCC0C0')
 T3 = {k: R(v) for k, v in T3.items()}
 
 
@@ -149,15 +149,13 @@ def items():
     it('key', 20, 30, 9, 4, key)
     def worm(v): v.poly('pink', blob([(8, 2), (13, 8), (9, 14), (14, 22), (10, 24), (5, 15), (8, 9), (4, 3)]))
     it('worm', 18, 26, 8, 3, worm)
-    def gun(v): v.poly('brn', [(2, 12), (18, 7), (20, 12), (8, 21), (2, 20)]); v.poly('brn', [(18, 7), (34, 6), (34, 11), (20, 12)]); v.poly('iron', [(20, 4), (62, 4), (62, 8), (20, 8)]); v.line([(24, 12), (26, 16), (30, 12)], 1)
-    it('gun', 64, 24, 26, 9, gun)
+    def tube(v): v.poly('navy', [(26, 14), (31, 14), (30, 23), (25, 23)]); v.poly('olive', [(6, 6), (66, 6), (66, 14), (6, 14)]); v.poly('olive', [(64, 4), (71, 4), (71, 16), (64, 16)]); v.poly('olive', [(0, 3), (8, 6), (8, 14), (0, 17)]); v.poly('gold', [(44, 6), (48, 6), (48, 14), (44, 14)]); v.poly('navy', [(32, 0), (43, 0), (43, 7), (32, 7)])
+    it('tube', 74, 26, 30, 10, tube)
     def stick(v): v.poly('brn', [(2, 3), (60, 2.4), (60, 4.6), (2, 5.4)], .9)
     it('stick', 62, 8, 4, 4, stick)
     def guitar(v):
         v.poly('brn', [(32, 11), (66, 11), (66, 16), (32, 16)], 1); v.poly('brn', [(65, 8), (76, 9), (76, 17), (65, 18)], 1); v.poly('org', blob([(4, 13.5), (9, 3), (19, 3), (25, 7), (32, 5), (38, 13.5), (32, 22), (25, 20), (19, 24), (9, 24)])); v.ell('hair', 26, 13.5, 4.6, 4.6, .8); v.line([(11, 10), (11, 17)], 1.6)
     it('guitar', 78, 27, 26, 13.5, guitar)
-    def stone(v): v.poly('grey', blob([(3, 8), (6, 3), (12, 3), (15, 8), (11, 13), (5, 12)]))
-    it('stone', 18, 16, 9, 8, stone)
     def marsh(v): v.poly('white', [(2, 3), (10, 3), (10, 11), (2, 11)])
     it('marsh', 12, 14, 6, 7, marsh)
 
@@ -278,7 +276,10 @@ def animals():
 
 
 def saucer():
-    v = Vec(120, 60); v.ell('lila', 60, 40, 11, 6); v.ell('grey', 60, 32, 54, 11); v.poly('grey', blob([(28, 26), (36, 20), (60, 18), (84, 20), (92, 26), (60, 30)])); v.line([(8, 34), (30, 39), (60, 41), (90, 39), (112, 34)], 1.2); o, a = v.done(Z); put('ufo', (o, a), .5, 32 / Z)
+    # A big ship: drawn once at its largest, the app makes it smaller when it is far away
+    v = Vec(260, 110); v.ell('lila', 130, 84, 30, 13); v.ell('grey', 130, 66, 120, 24); v.poly('grey', blob([(58, 56), (74, 40), (130, 34), (186, 40), (202, 56), (130, 64)])); v.line([(16, 72), (64, 83), (130, 88), (196, 83), (244, 72)], 1.4)
+    for i in range(-3, 4): x = 130 + i * 21; v.ell('navy', x, 51 - abs(i) * .4, 6.5, 4.6, 1)
+    v.line([(88, 80), (84, 88)], 1); v.line([(172, 80), (176, 88)], 1); put('ufo', v.done(Z), .5, 66 / Z)
     v = Vec(40, 40); v.poly('green', blob([(10, 14), (20, 4), (30, 14), (26, 25), (28, 38), (12, 38), (14, 25)])); v.line([(15, 7), (11, 1)], 1.2); v.line([(25, 7), (29, 1)], 1.2); v.ell('hair', 15.5, 15, 3.4, 5, .8); v.ell('hair', 24.5, 15, 3.4, 5, .8); v.line([(17, 23.5), (20, 24.6), (23, 23.5)], .9); put('pilot', v.done(Z), .5, 36 / Z)
 
 

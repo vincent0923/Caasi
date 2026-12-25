@@ -162,7 +162,7 @@ export async function painter(src, map) {
     ears.filter((e) => e.d > 0.45).forEach(lob); D.stamp(P[['hat', 'mess', 'spike'][st - 1]], hx0, hy0 + clamp(look2 * 2, -1, 1), { shear: tilt, flip: sH < 0 });
     before.sort((a, b) => a.d - b.d); for (const a of before) { const first = ['bowl', 'book', 'cup'].some((k) => it[k].visible && (k === 'cup') === (a.i === 1)); if (first && !back) { arm(a); things(a); } else { things(a); arm(a); } }
     if (pet) { const e = drawBird(pet, time, true); D.stamp(e, ox + topX + 4 * dir, oy - hip + 3, { ang: 0.05 * sin(time * 1.3) }); for (const a of arms) D.limb([[mix(a.e[0], a.h[0], 0.75), mix(a.e[1], a.h[1], 0.75)], a.h], 2.9, RAMP.skin); } // he lies in his arms, the hands are on top
-    if (it.gun.visible) { const a = -(man.aimUp + man.kick * 0.25); D.stamp(P.gun, ox + topX + 6 * dir - man.kick * 3 * dir, oy - hip - UP + 2, { flip: dir < 0, ang: a * dir }); arm(arms[0]); }
+    if (it.tube.visible) { const a = man.items.tube.rotation.x; D.stamp(P.tube, ox + topX + 5 * dir - man.kick * 3 * dir, oy - hip - UP - 3, { flip: dir < 0, ang: a * dir }); arm(arms[0]); }
     if (down) return D; return D;
   }
   const nn = (v) => v;
@@ -244,7 +244,7 @@ export async function painter(src, map) {
       const x = CX - 118, y = G - 112 - alt * 5.6, R = mix(13, 24, dusk), a = clear * step(-6, -3, alt); pool(x, y, R * 4.4, R * 4.4, (i, X, Y) => { const q = floor((1 - hypot(X - x, Y - y) / (R * 4.4)) * 10) / 10; if (q > 0) { const o = i * 4, k = q ** 1.6 * (0.2 + 0.32 * dusk) * a; out[o] += 235 * k; out[o + 1] += 140 * k; out[o + 2] += 50 * k; } });
       const sc = [[1, 'F87020', 'FFF0B0'], [0.88, 'FC8C28', 'FFF6C8'], [0.7, 'FCA838', 'FFFADC'], [0.48, 'FCC850', 'FFFFF0']].map(([z, p, q]) => [z, hex(p).map((v, i) => mix(hex(q)[i], v, clamp(dusk * 1.4)))]); pool(x, y, R, R, (i, X, Y) => { const d = hypot(X - x, Y - y) / R; let c = sc[0][1]; for (const [z, k] of sc) if (d <= z) c = k; dot(X, Y, c, SKY, a); }); sunXY = [x, y, R];
     }
-    for (const p of w.glowing) { const v = at(p), k = p.age / p.life, c = k < 0.06 ? [255, 255, 255] : [(p.c >> 16) & 255, (p.c >> 8) & 255, p.c & 255], s = p.size * (1 - k * k) * (p.twinkle && k > 0.5 ? 0.45 + 0.55 * abs(sin(p.age * 31)) : 1); if (s < 0.12) continue; dot(v.x, v.y, c, GLOW, clamp(s * 1.3)); if (s > 0.62) { dot(v.x + 1, v.y, c, GLOW, 0.75); dot(v.x, v.y + 1, c, GLOW, 0.75); } }
+    shine(w, false);
     farm.clouds.forEach((c) => { if (!c.visible) return; const s = c.scale.x * 0.95, v = at(c.position); blit(P[`cloud${s > 0.95 ? 0 : s > 0.72 ? 1 : 2}`], v.x, v.y + 8, { k: CLOUD, sy: 1 + (c.userData.sq ? clamp(c.userData.sq.x, -0.3, 0.3) : 0), sx: s < 0.4 ? 0.6 : 1 }); });
     // hills and meadow
     const d = now.dir, tall = max(d.y, 2.2), sh = { x: clamp(-d.x / tall, -0.5, 0.5), y: clamp(((-d.z / tall) * KZ) / K, -0.34, 0.5) }; if (!rising && alt < 20 && alt > -4.5) { const k = step(20, 6, alt); sh.x = mix(sh.x, 0.62, k); sh.y = mix(sh.y, 0.4, k); }
@@ -299,9 +299,9 @@ export async function painter(src, map) {
     // small solid things: they are lit like the farm
     const SOLID = { grain: [252, 206, 72], drop: [150, 220, 250], snow: [255, 255, 255], marsh: null, feather: 'feather', leaf: 'leaf', dust: 'dust' };
     for (const k in SOLID) for (const p of bits.k[k].list) { const v = at(p), s = min(1, p.age * 7) * min(1, (p.life - p.age) * 4) * p.size; if (s < 0.2) continue; const c = SOLID[k]; if (k === 'marsh') blit(P.marsh, v.x, v.y); else if (typeof c === 'string') blit(P[k === 'dust' && s * (1 + p.age * (p.grow || 0)) < 1.1 ? 'dust1' : k], v.x, v.y, { flip: sin(p.r) > 0, a: k === 'dust' ? clamp((p.life - p.age) * 1.6, 0, 0.8) : 1, edge: false }); else { dot(v.x, v.y, c, FIGURE); if (k !== 'grain' || s > 1) dot(v.x + (k === 'drop' ? 0 : 1), v.y + (k === 'drop' ? 1 : 0), c, FIGURE); if (k === 'snow' && s > 1) dot(v.x, v.y + 1, c, FIGURE); } }
-    for (const t of w.thrown) { const v = at(t.mesh.position); D2.clear(); D2.stamp(P[t.kind], 30, 30, { ang: -t.mesh.rotation.x * 0.5 }); blit(D2, v.x, v.y); }
     if (w.sparrow.visible) { const v = at(w.sparrow.position); blit(P[`spar${floor(time * 9) % 2}`], v.x, v.y, { flip: sin(w.sparrow.rotation.y) > 0 }); }
     if (u) saucer(w, u);
+    shine(w, true); if (w.rocket) missile(w.rocket);
 
     // ----- Light: every pixel by what it belongs to -----
     const cl = [mix(0.32, 1, step(-9, 6, alt)) * grey[0], mix(0.36, 1, step(-9, 6, alt)) * grey[1], mix(0.62, 1, step(-9, 6, alt)) * grey[2]], sc = srgb(sky.sunC.value), ck = dusk * 0.62; for (let i = 0; i < 3; i++) cl[i] *= mix(1, (sc[i] / 255) * (alt < -4 ? 0.8 : 1.05), ck); if (cloud) for (let i = 0; i < 3; i++) cl[i] *= 1 - cloud * 0.28;
@@ -325,16 +325,29 @@ export async function painter(src, map) {
     for (let i = 0; i < px.length; i++) { const p = px[i]; px[i] = (p & 0xfff8f8f8) | ((p >>> 5) & 0x070707); }
     ctx.putImageData(img, 0, round(w.shake));
   }
-  const D2 = new Pic(60, 60, 30, 30), TAB = new Uint8ClampedArray(7 * 768);
+  const TAB = new Uint8ClampedArray(7 * 768);
   const drift = new Uint8Array(P.land.w * P.land.h); for (let i = 0; i < drift.length; i++) { const x = i % P.land.w, y = floor(i / P.land.w); drift[i] = clamp((patch(x / 26, y / 8) * 0.6 + patch(x / 8 + 40, y / 3) * 0.4 - 0.18) * 1.55) * 255; } // where the snow stays first
   const haze = (w) => { const k = w.sky.dusk.value; if (w.rising || k < 0.05) return null; const c = srgb(w.sky.low.value); return [...c, 0.22 * k]; };
-  function saucer(w, u) {
-    const q = w.saucer.position, v = at(q), x = v.x, y = v.y, s = scaleAt(q.z) / K * 0.94, a = w.saucer.rotation.z; D4.clear(); D4.stamp(P.pilot, 60, 48 - w.pilot.position.y * 40, { flip: w.pilot.rotation.y < 0 }); D4.stamp(P.ufo, 60, 50, { ang: snap(-a) });
-    const C = u.alert ? null : [hex('FFE066'), hex('66F0FF'), hex('FF7AD0')]; for (let i = 0; i < 7; i++) { const t = (i - 3) / 3, lx = 60 + t * 29, ly = 50 + 4 * sqrt(1 - t * t * 0.9) + sin(-a) * t * 29, c = u.alert ? (floor(u.age * 7 + i) % 2 ? [255, 74, 74] : [90, 26, 34]) : C[(i + floor(u.age * 5)) % 3]; for (const [p, r] of [[0, 0], [1, 0], [0, 1], [1, 1]]) D4.set(lx + p, ly + r, c); }
-    blit(D4, x, y, { sx: s, sy: s, edge: false }); pool(x, y - 13 * s, 17 * s, 17 * s, (i, X, Y) => { if (Y > y - 9 * s) return; const e = hypot(X - x, Y - y + 13 * s) / (17 * s); if (e > 0.9) dot(X, Y, [200, 240, 255], GLOW, 0.8); else dot(X, Y, [165, 236, 255], -1, X < x - 6 * s && Y < y - 18 * s ? 0.6 : 0.22); });
+  /** Fireworks far away, or sparks in front of the farm */
+  function shine(w, front) {
+    for (const p of w.glowing) { if (Boolean(p.near) !== front) continue; const v = at(p), k = p.age / p.life, c = k < 0.06 ? [255, 255, 255] : [(p.c >> 16) & 255, (p.c >> 8) & 255, p.c & 255], s = p.size * (1 - k * k) * (p.twinkle && k > 0.5 ? 0.45 + 0.55 * abs(sin(p.age * 31)) : 1); if (s < 0.12) continue; dot(v.x, v.y, c, GLOW, clamp(s * 1.3)); if (s > 0.62) { dot(v.x + 1, v.y, c, GLOW, 0.75); dot(v.x, v.y + 1, c, GLOW, 0.75); } }
   }
-  const D4 = new Pic(120, 76, 60, 50);
-  function beam(w, u, time) { const v = at(w.saucer.position), x = v.x, y0 = v.y + 6, y1 = at({ x: u.pos.x, y: 0, z: u.pos.z }).y, len = (y1 - y0) * u.beam; for (let Y = floor(y0); Y < y0 + len; Y++) { const k = (Y - y0) / (y1 - y0), r = mix(9, 25, k) * mix(0.6, 1, u.beam); for (let X = floor(x - r); X <= x + r; X++) dot(X, Y, [168, 255, 207], -1, (0.26 + ((Y + floor(time * 30)) % 9 < 2 ? 0.14 : 0) + (abs(X - x) > r - 1.5 ? 0.2 : 0)) * u.beam); } if (u.beam > 0.9) pool(x, y1, 26, 7, (i, X, Y) => dot(X, Y, [212, 255, 228], -1, 0.3)); }
+  const glowAt = (x, y, rx, ry, c, a) => pool(x, y, rx, ry, (i, X, Y) => { const q = 1 - hypot((X - x) / rx, (Y - y) / ry); if (q > 0) dot(X, Y, c, -1, floor(q * 6 + ((X + Y) & 1) * 0.5) / 6 * a); });
+  /** The ship: a soft glow around it, chasing lights on its edge and a beating light below, to be seen from far away */
+  function saucer(w, u) {
+    const v = at(w.saucer.position), x = v.x, y = v.y, s = (scaleAt(w.saucer.position.z) / K) * w.saucer.scale.x * 0.62, a = w.saucer.rotation.z, red = u.alert, t = u.age, beat = 0.55 + 0.45 * sin(t * (red ? 15 : 5)), hues = [hex('FFE066'), hex('66F0FF'), hex('FF7AD0')];
+    glowAt(x, y, 78 * s, 40 * s, red ? [255, 130, 110] : [150, 225, 255], 0.55); glowAt(x, y + 14 * s, 46 * s, 26 * s, red ? [255, 74, 74] : hues[floor(t * 1.6) % 3], 0.4 + 0.4 * beat);
+    D4.clear(); D4.stamp(P.pilot, D4.ax, D4.ay - 18 - w.pilot.position.y * 40, { flip: w.pilot.rotation.y < 0 }); D4.stamp(P.ufo, D4.ax, D4.ay, { ang: snap(-a) }); blit(D4, x, y, { sx: s, sy: s, edge: false });
+    const ca = cos(a), sa = sin(-a), q = max(1, round(3.2 * s)); for (let i = 0; i < 9; i++) { const e = (i - 4) / 4, lx = e * 66, ly = 4 + 8 * sqrt(1 - e * e * 0.9), c = red ? (floor(t * 7 + i) % 2 ? [255, 90, 80] : [110, 30, 40]) : hues[(i + floor(t * 5)) % 3], X = x + (lx * ca - ly * sa) * s, Y = y + (lx * sa + ly * ca) * s; for (let m = 0; m < q; m++) for (let n = 0; n < q; n++) dot(X + m, Y + n, c, GLOW); if (!red || floor(t * 7 + i) % 2) for (const [m, n] of [[-1, 0], [q, 0], [0, -1], [0, q]]) dot(X + m, Y + n, c, -1, 0.5); }
+    const dy = y - 30 * s, r = 30 * s; pool(x - 30 * s * sa, dy, r, r, (i, X, Y) => { if (Y > y - 20 * s) return; const e = hypot(X - x + 30 * s * sa, Y - dy) / r; if (e > 0.92) dot(X, Y, [200, 240, 255], GLOW, 0.8); else dot(X, Y, [165, 236, 255], -1, X < x - 10 * s && Y < dy - 12 * s ? 0.6 : 0.22); });
+  }
+  function missile(r) {
+    const a = at(r.pos), x = a.x, y = a.y, b = at({ x: r.pos.x - r.vel.x * 0.05, y: r.pos.y - r.vel.y * 0.05, z: r.pos.z - r.vel.z * 0.05 }), l = hypot(b.x - x, b.y - y) || 1, dx = (b.x - x) / l, dy = (b.y - y) / l; glowAt(x + dx * 7, y + dy * 7, 9, 9, [255, 170, 60], 0.9);
+    for (let i = -4; i <= 9; i++) for (const o of [-1, 0, 1]) { if ((i === -4 || i > 7) && o) continue; const c = i < -2 ? [240, 72, 60] : i < 5 ? (o > 0 ? [180, 186, 206] : [250, 250, 255]) : i < 7 ? [255, 236, 130] : [255, 160, 50]; dot(x + dx * i - dy * o, y + dy * i + dx * o, c, GLOW); }
+  }
+  const D4 = new Pic(200, 130, 100, 76);
+  /** From the ship to the place on the ground, also across the picture */
+  function beam(w, u, time) { if (!u.spot) return; const v = at(w.saucer.position), x0 = v.x, y0 = v.y + 8, g = at(u.spot), x1 = g.x, y1 = g.y, len = (y1 - y0) * u.beam; for (let Y = floor(y0); Y < y0 + len; Y++) { const k = (Y - y0) / (y1 - y0), x = mix(x0, x1, k), r = mix(10, 24, k) * mix(0.6, 1, u.beam); for (let X = floor(x - r); X <= x + r; X++) dot(X, Y, [168, 255, 207], -1, (0.26 + ((Y + floor(time * 30)) % 9 < 2 ? 0.14 : 0) + (abs(X - x) > r - 1.5 ? 0.2 : 0)) * u.beam); } if (u.beam > 0.9) pool(x1, y1, 26, 7, (i, X, Y) => dot(X, Y, [212, 255, 228], -1, 0.3)); }
   function flagPicture(which, make) { if (flagOf === which) return flagPic; flagOf = which; const big = make(which), h = 30, w = round((big.width / big.height) * h), c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, w, h); return (flagPic = { w, h, d: x.getImageData(0, 0, w, h).data }); }
   /** A still picture of Joe without the farm. */
   function portrait(man, w, h, canvas) { const D = drawJoe(man, null, 0); canvas.width = w; canvas.height = h; const c = canvas.getContext('2d'), im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x - (w >> 1) + D.ax, v = y - h + 3 + D.ay; if (u < 0 || v < 0 || u >= D.w || v >= D.h || !D.a[v * D.w + u]) continue; const i = (v * D.w + u) * 3, o = (y * w + x) * 4; im.data[o] = D.c[i]; im.data[o + 1] = D.c[i + 1]; im.data[o + 2] = D.c[i + 2]; im.data[o + 3] = 255; } c.putImageData(im, 0, 0); }
