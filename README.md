@@ -25,7 +25,7 @@ A family chores and rewards PWA with a Kid and a Parent Edition. Plain HTML, CSS
 
 ### 第一次连接
 1. 大人版「设置 → 连接孩子的 iPad」：填家庭代码，保存。
-2. 点「复制家庭配对链接」，发到孩子的设备。
+2. 点「配对链接」复制，发到孩子的设备。
 3. 在孩子的小孩版里点「🔗 连接家庭」，把整条链接贴进去。iPhone 和 iPad 上要在主屏幕的 App 里贴：直接点开链接只会连上 Safari。
 
 > ⚠️ 家庭代码就是钥匙，配对链接里也有它。请用难猜的代码，不要公开链接，并在 Firebase 里设置[规则](./docs/firebase-rules.json)。
