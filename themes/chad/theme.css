@@ -60,7 +60,6 @@
 [data-theme="chad"] :is(#stage-hero-btn, #stage-chest-btn) .blur-\[2px\] { filter: none; border-radius: 0; height: 6px; margin-top: -4px; background: rgba(90, 60, 24, 0.35); }
 [data-theme="chad"] #hud-points { color: #2B1E18 !important; }
 [data-theme="chad"] .float-bob { animation: none; } /* the sprites breathe on their own */
-[data-theme="chad"] #weekly-bar { background: linear-gradient(#FFE27A 0 34%, #FFC23C 34% 67%, #E9921E 67%) !important; }
 
 /* Tasks: the picture stands on a coloured plate */
 [data-theme="chad"] .kid-tile::before { left: 6px; right: 6px; top: 6px; height: 74px; border-radius: 0; background: conic-gradient(rgba(255, 255, 255, 0.4) 25%, transparent 0 50%, rgba(255, 255, 255, 0.4) 0 75%, transparent 0) 0 0 / 12px 12px, color-mix(in srgb, var(--tint) 34%, #FFFDF4); }

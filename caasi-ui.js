@@ -228,23 +228,6 @@ function buyThemeNow(buyTheme) {
   saveState(); applyTheme(buyTheme); AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.shake(); Juice.confettiBurst(); Juice.floatingScore(`${th.emoji} UNLOCKED!`);
   showToast(`Unlocked ${th.name}!`, 'gold'); renderShell();
 }
-const WEEKLY_CHESTS = {
-  silver: { need: 1500, bonus: 100, icon: '🥈', name: 'Silver', id: 'L-SC-', coins: 14, buzz: [30, 40, 30, 40, 90] },
-  gold: { need: 2400, bonus: 200, icon: '👑', name: 'Gold', id: 'L-GC-', coins: 20, buzz: [40, 40, 40, 40, 110] }
-};
-function claimWeeklyChest(tier) {
-  syncDerivedProgress();
-  const c = WEEKLY_CHESTS[tier], p = state.profile, badge = `${c.icon} ${c.name} Chest`;
-  if (p[`${tier}Claimed`] || p.weeklyPoints < c.need) return;
-  const prevLevel = getLevelInfo().level;
-  p[`${tier}Claimed`] = true; p.currentPoints += c.bonus; p.totalXP += c.bonus;
-  if (!p.badges.includes(badge)) p.badges.push(badge);
-  state.ledger.unshift({ id: c.id + Math.max(getWeekStart(), Number(p.weekResetAt) || 0), type: 'earn', title: `${c.icon} Weekly ${c.name} Chest!`, points: c.bonus, note: `${c.need.toLocaleString('en')} weekly points reached`, time: stamp() });
-  saveState(); AudioEngine.fanfare(); Juice.vibrate(c.buzz); Juice.shake(); Juice.confettiBurst(); Juice.coinFountain(c.coins); Juice.floatingScore(`+${c.bonus} ${c.name.toUpperCase()}!`);
-  renderShell(); checkEvolutionUnlock(prevLevel);
-}
-document.getElementById('silver-chest-btn').addEventListener('click', () => claimWeeklyChest('silver'));
-document.getElementById('gold-chest-btn').addEventListener('click', () => claimWeeklyChest('gold'));
 
 // Parent Approve / Surprise Award
 let activeApproveContext = null;
@@ -634,9 +617,7 @@ document.getElementById('stage-hero-btn').addEventListener('click', (e) => {
 document.getElementById('stage-chest-btn').addEventListener('click', (e) => {
   const hasLoot = Boolean(getPendingGift()) || state.submissions.some(s => s.status === 'approved_unclaimed');
   if (hasLoot) { openChestSlowly(e.currentTarget); return; }
-  if (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) { hintHold(document.getElementById('silver-chest-btn')); return; }
-  if (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400) { hintHold(document.getElementById('gold-chest-btn')); return; }
-  if (stageOnce('chest', 3000)) showToast(activeLang() === 'en' ? 'Earn 1,500 weekly pts to open Silver Chest!' : '本周满 1,500 分就能开启银宝箱哦', 'gold');
+  if (stageOnce('chest', 700)) AudioEngine.tap(); // nothing inside
 });
 
 

@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v71 (2026-12-25)
+- The weekly chests (1,500 and 2,400 points) are gone, with their progress bar and countdown: quests are paid once. Coins from earlier chests stay.
+
 ## v70 (2026-12-25)
 - Kid Edition: fewer words. Where a picture, an animation or a sound already says it, the text is gone: bottom bar, task types, Looks, Chad's album, reward chest, the Today page, handing in, and the evening check. Task names, dates, praise and notes from Mum and Dad stay.
 - Looks and Chad's album: tap the picture to put it on, a tick shows what is on.

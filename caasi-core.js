@@ -18,7 +18,7 @@ function getDefaultState() {
       currentPoints: 0,
       totalXP: 0, masteryXP: 0, baseLevel: 0, completedQuests: 0,
       weeklyPoints: 0,
-      silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
+      weeklyClaimedIds: [],
       activeTheme: DEFAULT_THEME, unlockedThemes: [DEFAULT_THEME], giftsClaimed: [],
       outfits: [], outfit: '', // what the UFO left behind, and the outfit Chad wears; see caasi-keeper.js
       selectedFormTier: null,
@@ -269,11 +269,10 @@ function syncDerivedProgress() {
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
   const hasPrefix = (i, list) => list.some(x => String(i.id || '').startsWith(x));
+  // L-SC- and L-GC- are the weekly chests, removed in v71
   p.weeklyPoints = weekLedger
     .filter(i => !hasPrefix(i, ['L-SC-', 'L-GC-', 'L-CXL-', 'L-REJ-', 'L-UFO-']))
     .reduce((sum, i) => sum + (Number(i.points) || 0), 0);
-  p.silverClaimed = weekLedger.some(i => hasPrefix(i, ['L-SC-']));
-  p.goldClaimed = weekLedger.some(i => hasPrefix(i, ['L-GC-']));
   p.weeklyClaimedIds = Array.from(new Set(state.submissions
     .filter(s => s && s.status === 'claimed' && (String(s.taskId).startsWith('UPK-') || s.taskId === 'DDL-HW') && inWeek(s.createdAt))
     .map(s => s.taskId)));
@@ -430,8 +429,6 @@ function mergeKidBuckets(localB, remoteB) {
     weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
     outfits: Array.from(new Set([...(lP.outfits || []), ...(rP.outfits || [])])),
     giftsClaimed: Array.from(new Set([...(lP.giftsClaimed || []), ...(rP.giftsClaimed || [])])),
-    silverClaimed: Boolean(baseP.silverClaimed),
-    goldClaimed: Boolean(baseP.goldClaimed),
     weeklyClaimedIds: Array.from(new Set([...(lP.weeklyClaimedIds || []), ...(rP.weeklyClaimedIds || [])])),
     unlockedThemes: Array.from(new Set([...(lP.unlockedThemes || []), ...(rP.unlockedThemes || [])])),
     badges: Array.from(new Set([...(lP.badges || []), ...(rP.badges || [])]))
@@ -1349,25 +1346,10 @@ function renderShell() {
     } else ptsEl.textContent = state.profile.currentPoints.toLocaleString();
     if (window.coinWorth) document.getElementById('hud-worth').innerHTML = coinWorth();
 
-    document.getElementById('weekly-panel').classList.toggle('hidden', state.childTab !== 'quests');
-    document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''}` : `${d} 天`))(7 - (familyDate().getDay() + 6) % 7)}`;
-    document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
-    document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
-    document.getElementById('silver-chest-label').textContent = '🥈 1,500';
-    document.getElementById('gold-chest-label').textContent = '👑 2,400';
-
-    for (const [tier, need, bonus, ready] of [['silver', 1500, 100, 'btn-blue loot-pulse'], ['gold', 2400, 200, 'btn-gold loot-pulse']]) {
-      const claimed = state.profile[`${tier}Claimed`], open = !claimed && state.profile.weeklyPoints >= need;
-      const btn = document.getElementById(`${tier}-chest-btn`);
-      btn.className = `btn-3d ${open ? ready : 'btn-white'} flex-1 min-w-0 py-1.5 px-2 text-xs whitespace-nowrap font-bold flex items-center justify-center gap-1.5${claimed ? ' opacity-55' : ''}`;
-      btn.disabled = !open;
-      document.getElementById(`${tier}-chest-status`).textContent = claimed ? '✓' : open ? `+${bonus}!` : '🔒';
-    }
-
     const gift = getPendingGift()?.gift;
     const hasGift = Boolean(gift);
     document.getElementById('stage-chest-btn').setAttribute('aria-label', hasGift ? (lang === 'en' ? gift.bannerEn : gift.bannerZh) : unclaimed.length ? t.chestsReady(unclaimed.length) : lang === 'en' ? 'Chest' : '宝箱');
-    const chestReady = hasGift || unclaimed.length > 0 || (!state.profile.silverClaimed && state.profile.weeklyPoints >= 1500) || (!state.profile.goldClaimed && state.profile.weeklyPoints >= 2400);
+    const chestReady = hasGift || unclaimed.length > 0;
     document.getElementById('stage-chest-dot').classList.toggle('hidden', !chestReady);
   }
 

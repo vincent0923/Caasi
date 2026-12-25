@@ -319,7 +319,7 @@
 
   // ===== 5. Buttons that move coins have to be held =====
   // A tap by accident must not send a request, open a chest or buy a theme.
-  const HOLD = '#confirm-submit-btn, #claim-loot-confirm-btn, #silver-chest-btn, #gold-chest-btn, #buy-theme-confirm, [data-submit-today-review]', HOLD_MS = 800;
+  const HOLD = '#confirm-submit-btn, #claim-loot-confirm-btn, #buy-theme-confirm, [data-submit-today-review]', HOLD_MS = 800;
   let held = null, heldDone = false;
   const holdButton = (e) => (state.mode === 'child' && e.target.closest ? e.target.closest(HOLD) : null);
   const letGo = () => { if (!held) return; clearTimeout(held.timer); held.b.classList.remove('is-holding'); held = null; };

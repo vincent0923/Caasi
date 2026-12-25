@@ -200,7 +200,6 @@ dialog[open]::backdrop { opacity: 1; }
 }
 .arcade-shake { animation: arcadeShake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
 @keyframes lootPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
-.loot-pulse { transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes floatUpFade {
   0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
   25% { opacity: 1; transform: translate(-50%, -26px) scale(1.18); }
@@ -356,7 +355,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arcade-shake, .loot-pulse, .float-score { animation: none !important; }
+  .arcade-shake, .float-score { animation: none !important; }
   dialog, dialog::backdrop, .btn-3d { transition: none !important; }
 }
 
@@ -506,7 +505,7 @@ body {
 .theme-lock { position: absolute; top: 6px; right: 6px; z-index: 1; font-size: 1.25rem; }
 
 /* Buttons that move coins: hold to confirm (caasi-kid.js) */
-#confirm-submit-btn, #claim-loot-confirm-btn, #silver-chest-btn, #gold-chest-btn, #buy-theme-confirm, [data-submit-today-review] { position: relative; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+#confirm-submit-btn, #claim-loot-confirm-btn, #buy-theme-confirm, [data-submit-today-review] { position: relative; touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .is-holding::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 255, 255, .5); transform-origin: left; animation: hold-fill .8s linear both; pointer-events: none; }
 @keyframes hold-fill { from { transform: scaleX(0); } }
 .hold-hint::before { content: attr(data-hint); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); padding: 6px 12px; border-radius: 12px; background: #2b2430; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 5; }

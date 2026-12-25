@@ -401,18 +401,15 @@ const pushes = [];
       for (let i = 0; i < n; i++) state.ledger.unshift({ id: `L-${iso}-${i}`, type: 'earn', title: 'x', points: 800, time: iso });
       saveState(false); renderShell();
     }, [new Date(at).toISOString(), count]);
-    const week = () => kid.evaluate(() => { renderShell(); const p = state.profile; return [p.weeklyPoints, p.silverClaimed, p.goldClaimed]; });
+    const week = () => kid.evaluate(() => { renderShell(); const p = state.profile; return p.weeklyPoints; });
     await claimAt(wed - 7 * DAY, 3);
-    eq("last week's points do not count", await week(), [0, false, false]);
+    eq("last week's points do not count", await week(), 0);
     await claimAt(wed, 2);
-    await kid.evaluate(() => claimWeeklyChest('silver'));
-    eq('silver chest claimed this week', await week(), [1600, true, false]);
-    await kid.evaluate(() => claimWeeklyChest('silver'));
-    eq('silver chest pays once', await kid.evaluate(() => state.ledger.filter((i) => i.id.startsWith('L-SC-')).length), 1);
+    eq('a full week brings no chest and no extra coins', [await week(), await kid.evaluate(() => { const before = state.profile.currentPoints; document.getElementById('stage-chest-btn').click(); return [state.profile.currentPoints - before, document.querySelectorAll('[id*="weekly"], [id^="silver-"], [id^="gold-"]').length, document.getElementById('stage-chest-dot').classList.contains('hidden') || Boolean(getPendingGift())]; })], [1600, [0, 0, true]]);
     await kid.clock.setFixedTime(new Date('2026-12-20T12:59:00Z')); // Sun 23:59
-    eq('still counted on Sunday night', await week(), [1600, true, false]);
+    eq('still counted on Sunday night', await week(), 1600);
     await kid.clock.setFixedTime(new Date('2026-12-20T13:00:00Z')); // Mon 00:00
-    eq('week resets on Monday 00:00', await week(), [0, false, false]);
+    eq('week resets on Monday 00:00', await week(), 0);
 
     // Every night is paid on its own, there is no bonus for a row of nights
     const nights = await kid.evaluate(() => {
