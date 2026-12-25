@@ -208,7 +208,7 @@ export async function painter(src, map) {
 
   // ----- One frame -----
   const stars = Array.from({ length: 150 }, (_, i) => ({ x: noise(i, 1), y: noise(i, 2) ** 1.3, k: noise(i, 3), t: noise(i, 4) * 6.3 })), tufts = [], srgb = (c) => [c.r, c.g, c.b].map((v) => 255 * clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * max(0, v) ** (1 / 2.4) - 0.055));
-  for (let i = 0; i < 70; i++) { const x = (noise(i, 7) - 0.5) * 24, near = i % 3; tufts.push({ x, z: near ? 2.15 + noise(i, 8) * 1 : -2.2 + noise(i, 8) * 0.9, flower: i % 5 === 0 ? floor(noise(i, 9) * 4) : -1 }); }
+  for (let i = 0; i < 130; i++) { const x = (noise(i, 7) - 0.5) * 24, near = i % 3; tufts.push({ x, tall: i % 4 === 1, z: near ? 2.15 + noise(i, 8) * 1 : -2.2 + noise(i, 8) * 0.9, flower: i % 5 === 0 ? floor(noise(i, 9) * 4) : -1 }); }
   const PIPS = { heart: ['heart', 'heart1'], star: ['star', 'star1'], note: ['note', 'note1'], zed: ['zed', 'zed1'] }, FIXED = [];
   for (const x of [-10.6, -6.2, -1.75, 2.65, 7.1, 11.5]) if (abs(x + 6.2) > 1) FIXED.push(['fence', x - 0.1, -2.55, 0]);
   FIXED.push(['fence', -14.9, -2.55, 0]);
@@ -219,7 +219,7 @@ export async function painter(src, map) {
   function ground0(w, sh) {
     const keepC = cls, keepO = out; cls = lay.cls; out = new Uint8ClampedArray(lay.px.buffer); cls.fill(0);
     const land = P.land, sn = snowOn > 0.02, lx = land.ax - CX;
-    for (let Y = max(0, G - land.ay); Y < H; Y++) { const v = Y - G + land.ay; for (let X = 0; X < W; X++) { let q = X + lx; if (q < 0) q = -q; if (q >= land.w) q = 2 * land.w - 2 - q; const i = v * land.w + clamp(q, 0, land.w - 1); if (!land.a[i]) continue; const o = (Y * W + X) * 4, dirt = land.c[i * 3] > land.c[i * 3 + 1]; let s = false; if (sn) s = drift[i] < (snowOn * (dirt ? 1.0 : 1.35) - (dirt ? 0.12 : 0.08)) * 255; if (s) { const e = drift[i] % 64 > 47; out[o + 3] = 255; out[o] = e ? 214 : 240; out[o + 1] = e ? 226 : 246; out[o + 2] = e ? 246 : 255; } else { out[o + 3] = 255; out[o] = land.c[i * 3]; out[o + 1] = land.c[i * 3 + 1]; out[o + 2] = land.c[i * 3 + 2]; } cls[Y * W + X] = Y < G - 42 ? FAR : GROUND; } }
+    for (let Y = max(0, G - land.ay); Y < H; Y++) { const v = Y - G + land.ay; for (let X = 0; X < W; X++) { let q = X + lx; if (q < 0) q = -q; if (q >= land.w) q = 2 * land.w - 2 - q; const i = v * land.w + clamp(q, 0, land.w - 1); if (!land.a[i]) continue; const o = (Y * W + X) * 4, dirt = land.c[i * 3] > land.c[i * 3 + 1]; let s = false; if (sn) s = drift[i] < (snowOn * (dirt ? 1.0 : 1.35) - (dirt ? 0.12 : 0.08)) * 255; if (s) { const e = drift[i] % 64 > 47; out[o + 3] = 255; out[o] = e ? 214 : 240; out[o + 1] = e ? 226 : 246; out[o + 2] = e ? 246 : 255; } else { out[o + 3] = 255; out[o] = land.c[i * 3]; out[o + 1] = land.c[i * 3 + 1]; out[o + 2] = land.c[i * 3 + 2]; } cls[Y * W + X] = land.c[i * 3 + 2] > land.c[i * 3] + 14 && Y < G - 40 ? FAR : GROUND; } }
     const cast = (p, q, dy = 0) => { const v = at(q); shadow(p, round(v.x), round(v.y + dy), sh); };
     FIXED.forEach(([n, x, z]) => cast(P[n], { x, y: 0, z })); cast(P.log, { x: w.SEAT.x - 0.04, y: 0, z: w.SEAT.z }, 2);
     let trees = 0; for (const o of w.farm.pieces) { const p = o.home, far = p.z < -6, n = o.kind === 'tree' ? trees++ : 0; if (o.gone || o.held) continue; if (o.kind === 'tree' && !far) cast(P[`tree${n % 2}`], p); else if (o.kind === 'pumpkin') cast(P[o.size > 0.8 ? 'pump0' : 'pump1'], p); else if (o.kind === 'can' || o.kind === 'trough') cast(P[o.kind], p, 2); else if (o.kind === 'barn') cast(P.barn, p); }
@@ -235,7 +235,7 @@ export async function painter(src, map) {
     for (let i = 0; i < 12; i++) { const c = i % 3; if (i >= 3 && i < 6) L[i] = mix(L[i], (L[i] + L[i + 3]) / 2, cloud * 0.55); if (i >= 6 && i < 9) L[i] = mix(L[i], L[i - 3], cloud * 0.8); L[i] *= grey[c] * mood[c] * mix(1, moon, night) * fl; }
     gold = rising ? 0 : fair * step(13, 5, alt) * step(-3.2, 0.5, alt); const goldC = [252, 178, 58];
     // sky
-    const top = srgb(sky.top.value), mid = srgb(sky.mid.value), low = srgb(sky.low.value), hill = G - 58, sat = 1 + 0.16 * step(0, 20, alt) * (1 - cloud) * (1 - air.fog);
+    const top = srgb(sky.top.value), mid = srgb(sky.mid.value), low = srgb(sky.low.value), hill = G - 78, sat = 1 + 0.16 * step(0, 20, alt) * (1 - cloud) * (1 - air.fog);
     for (let y = 0; y < H; y++) {
       const band = floor(clamp(y / hill) * 26) / 26, t = band, c = [0, 1, 2].map((i) => (t < 0.55 ? mix(top[i], mid[i], step(0, 1, t / 0.55)) : mix(mid[i], low[i], (t - 0.55) / 0.45))), l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, r = c.map((v) => clamp(l + (v - l) * sat + w.flash * 80, 0, 255)), o = y * W * 4;
       out[o] = r[0]; out[o + 1] = r[1]; out[o + 2] = r[2]; px.fill(px[y * W], y * W, y * W + W);
@@ -283,7 +283,7 @@ export async function painter(src, map) {
       }
     }
     farm.apples.forEach((a) => { if (!(a.show > 0.15)) return; const v = at(a.pos), x = v.x, y = v.y; add(a.state === 'fall' ? a.pos.z + 0.3 : a.tr.g.position.z + 0.02, () => blit(P.apple, x, y, { sx: a.show < 0.7 ? 0.6 : 1, sy: a.show < 0.7 ? 0.6 : 1, k: a.tr.g.position.z < -6 ? FAR : FIGURE })); });
-    tufts.forEach((t, i) => { const e = (t.x / 4.9) ** 2 + ((t.z - 0.35) / 2.2) ** 2; if (e < 1 || snowOn > 0.75) return; const v = at({ x: t.x, y: 0, z: t.z }), pk = farm.poke.value, near = pk.z * exp(-((t.x - pk.x) ** 2 + (t.z - pk.y) ** 2) * 1.2), a = sin(farm.wind.value * 1.7 + t.x * 0.9) * 0.6 + near * 1.6 * sin(pk.w * 11), x = v.x, y = v.y; add(t.z, () => { if (t.flower >= 0) blit(P[`flower${t.flower}`], x + round(a * 0.8), y - 3); else blit(P[`tuft${a < -0.35 ? 0 : a > 0.35 ? 2 : 1}`], x, y, { edge: false }); void i; }); });
+    tufts.forEach((t, i) => { const e = (t.x / 4.9) ** 2 + ((t.z - 0.35) / 2.2) ** 2; if (e < 1 || snowOn > 0.75) return; const v = at({ x: t.x, y: 0, z: t.z }), pk = farm.poke.value, near = pk.z * exp(-((t.x - pk.x) ** 2 + (t.z - pk.y) ** 2) * 1.2), a = sin(farm.wind.value * 1.7 + t.x * 0.9) * 0.6 + near * 1.6 * sin(pk.w * 11), x = v.x, y = v.y; add(t.z, () => { if (t.flower >= 0) blit(P[`flower${t.flower}`], x + round(a * 0.8), y - 3); else blit(P[`${t.tall ? 'reed' : 'tuft'}${a < -0.35 ? 0 : a > 0.35 ? 2 : 1}`], x, y, { edge: false }); void i; }); });
     if (!w.empty) { const v = at(w.nest.position), x = v.x, y = v.y, e = w.egg, ang = e.rotation.z, up = e.position.y * 20; ground(x, y - 2, 22); add(w.nest.position.z - 0.02, () => { blit(P.nestb, x, y - 5, { snow: snowOn * 0.6 }); blit(P.gegg, x, y - 6 - up, { shear: -ang * 1.3 }); blit(P.nestf, x, y, { snow: snowOn * 0.6 }); }); }
     if (!w.empty && w.tub.visible && chad.tub !== 'in') { const v = at(w.tub.position), x = v.x, y = v.y; stand(P.tubf, x, y, w.tub.position.z, {}, true); const hop = chad.tub === 'hop'; add(w.tub.position.z - (hop ? 0.01 : 0.01), () => blit(P.tubb, x, y)); }
     // birds

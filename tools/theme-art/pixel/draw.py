@@ -173,6 +173,8 @@ def items():
 def barn():
     s = Sp(132, 128); cx = 66; red = lambda X, Y: 3.1 - ((X - 12) % 8 == 0) * 1.5 - ((X - 12) % 8 == 7) * .7 + ((X - 12) % 8 == 2) * .7 - (Y < 60) * .6 - ((Y * 7 + X // 8 * 31) % 53 < 1); top = 63
     s.poly([(16, 125), (16, top), (30, 36), (cx, 20), (102, 36), (116, top), (116, 125)], RED, red); W4 = lambda *p: s.box(*p, WHT, lambda X, Y: 3 - (Y % 9 == 0))
+    for y in range(119, 126):
+        for x in range(16, 117): s.px(x, y, R('54506C 7C7C94 A4A8B8 C4CCD4')[0 if (y - 119) % 4 == 3 or (x + (y - 119) // 4 * 4) % 9 == 0 else 1 + (x // 9 * 5 + y // 4 * 3) % 3])
     W4(16, top, 19, 125); W4(113, top, 116, 125); s.line(19, top, 113, top, WHT[2], 2)
     W4(38, 69, 94, 125); s.box(42, 73, 90, 125, R('201020 30182C 48243C'), lambda X, Y: (Y > 112) + (Y > 120)); W4(54, 35, 78, 56); s.box(56, 37, 76, 54, R('5C7CA8 88A8CC'), lambda X, Y: (X + Y < 112))
     s.line(66, 37, 66, 54, WHT[2], 2); s.line(56, 46, 76, 46, WHT[2], 2); roof = R('301838 4C2448 703458 944C68 BC7480')
@@ -201,20 +203,31 @@ def mill():
 
 
 def trees():
-    def tree(r, seed, ramp=GRN):
-        s = Sp(int(r * 3.4), int(r * 3.9)); rs = np.random.RandomState(seed); cx, cy = s.w / 2, r * 1.35; b = s.h - 2; w = r * .17
-        s.poly([(cx - w * 1.9, b), (cx - w, b - r * .5), (cx - w, cy), (cx + w, cy), (cx + w, b - r * .5), (cx + w * 2.1, b)], BRN, lambda X, Y: 3.2 - (X - cx + w) / (w * .75) + ((X + Y // 5) % 4 == 0) * -.8); pts = []
-        for i in range(170): a = rs.uniform(0, 6.28); q = math.sqrt(rs.uniform(0, 1)); lob = 1 + .13 * math.sin(a * 5 + seed); pts.append((cx + math.cos(a) * q * r * 1.32 * lob, cy + math.sin(a) * q * r * lob))
-        s.ell(cx, cy, r * 1.2, r * .92, ramp[:2]); pts.sort(key=lambda p: -p[1] + rs.uniform(-5, 5))
-        for x, y in pts: l = -.5 * (x - cx) / (r * 1.3) - .75 * (y - cy) / r; k = np.clip(1.75 + l * 2.1 + rs.uniform(-.3, .3), 0, 3.4); z = r * .2 + rs.uniform(-.6, .8); s.ell(x, y, z * 1.25, z * .95, ramp[int(k):int(k) + 3], lo=0)
-        return s.outline((.3, .3, .5))
-    put('tree0', tree(30, 5)); put('tree1', tree(28, 8)); put('tree2', tree(18, 3))
-    for i, h in enumerate((44, 56, 70)):
-        s = Sp(int(h * .62), h + 2); cx = s.w / 2; s.box(cx - 2, h - 8, cx + 2, h, BRN, 1)
-        for k in range(5, -1, -1):
-            y = h * .08 + k * h * .135; w = (k + 1.5) * s.w / 16; b = y + h * .26
-            s.poly([(cx, y)] + [(cx + w - j * w / 3 + (1.5 if j % 2 else 0), b - (j % 2) * 3) for j in range(7)], PIN, lambda X, Y, w=w, y=y: 2.7 - (X - cx) / w * 1.7 - (Y - y) / (h * .2) * .6 + ((X * 3 + Y * 2) % 7 < 2) * .8)
-        put(f'pine{i}', s.outline((.4, .4, .55)))
+    def tree(r, seed, leaf, ramp):
+        """A crown of round clusters, each lit like a ball and covered with small leaves; lower and further ones first."""
+        s = Sp(int(r * 3.6), int(r * 4)); rs = np.random.RandomState(seed); cx, cy = s.w / 2, r * 1.42; b = s.h - 3; w = r * .15
+        bark = lambda X, Y: 3.3 - (X - cx + w) / (w * .8) - ((X * 2 + Y // 4) % 5 == 0) * .9 - (Y < cy + r * .95) * .9
+        s.poly([(cx - w * 2.3, b + 1), (cx - w * 1.3, b - r * .16), (cx - w, b - r * .5), (cx - w * .9, cy), (cx + w * .9, cy), (cx + w, b - r * .5), (cx + w * 1.4, b - r * .16), (cx + w * 2.6, b + 1), (cx + w * .8, b - 1), (cx, b + 1), (cx - w * .9, b - 1)], BRN, bark)
+        for d, y in ((-1, .72), (1, .62)): s.poly([(cx, cy + r * 1.15), (cx + d * r * .62, cy + r * y), (cx + d * r * .66, cy + r * (y - .14)), (cx, cy + r * .9)], BRN, 1 if d > 0 else 2)
+        lobes = [(-.02, .1, .72, 0)] + [(x + rs.uniform(-.04, .04), y + rs.uniform(-.04, .04), q, k) for x, y, q, k in ((.78, .42, .42, -.9), (-.74, .46, .42, -.4), (.1, .56, .44, -.8), (-.36, .62, .34, -.7), (.92, -.02, .42, -.35), (-.95, .04, .42, .1), (.6, -.44, .46, .05), (-.62, -.42, .48, .5), (0, -.68, .48, .5), (.3, .08, .5, 0), (-.3, .02, .52, .35))]
+        for lx, ly, q, k in lobes:
+            X, Y, q = cx + lx * r, cy + ly * r, q * r; s.ell(X, Y, q * 1.06, q, ramp[1:2] if k < 0 else ramp[2:3]); n = int((q / leaf) ** 2 * 5.5); P = []
+            for _ in range(n): a = rs.uniform(0, 6.283); e = math.sqrt(rs.uniform(0, 1)) * 1.02; P.append((math.cos(a) * e, math.sin(a) * e))
+            for u, v in sorted(P, key=lambda p: -p[1] + rs.uniform(-.25, .25)):
+                nz = math.sqrt(max(0, 1 - u * u - v * v)); l = -.5 * u - .66 * v + .42 * nz; tone = 2.15 + l * 2.0 + k * .55 - (ly + v * q / r) * .4 + rs.uniform(-.35, .35); m = int(np.clip(tone, 0, 5)); z = leaf * rs.uniform(.8, 1.15)
+                s.ell(X + u * q, Y + v * q, z * 1.2, z * .85, ramp[max(0, m - 1):m + 1], lo=-.1, rot=rs.uniform(-30, 30))
+        return s.outline((.32, .34, .5))
+    LEAF = R('184C3C 1C6C40 309048 50B44C 84D45C C0F080'); FARL = R('2C6C50 3C8858 58A864 78C470 A0DC84 C8F0A0')
+    put('tree0', tree(31, 5, 2.7, LEAF)); put('tree1', tree(29, 12, 2.6, LEAF)); put('tree2', tree(19, 3, 1.9, FARL))
+    NEED = R('10383C 18504C 286C54 3C8C60 60B074 98D894')
+    for i, h in enumerate((46, 58, 72)):
+        s = Sp(int(h * .66), h + 4); cx = s.w / 2; rs = np.random.RandomState(i + 3); s.box(cx - h * .035, h * .8, cx + h * .035, h + 2, BRN, lambda X, Y: 2.6 - (X - cx) * .5 - (Y < h * .88)); n = 7
+        for k in range(n - 1, -1, -1):
+            y = h * .02 + k * h * .118; w = (k + 1.25) * s.w / (2 * n + .6); b = y + h * .2; m = 2 * int(3 + w / 3)
+            edge = [(cx + w - j * 2 * w / m, b - abs(j - m / 2) * .18 + (0 if j % 2 == 0 else -h * .045) + math.cos(j) * .8) for j in range(m + 1)]
+            s.poly([(cx, y)] + edge, NEED, lambda X, Y, w=w, y=y, b=b: 2.9 - (X - cx) / w * 1.5 - np.clip(1.2 - (Y - y) / (b - y) * 3, 0, 2) * (k > 0) + ((X * 3 + Y * 5) % 11 < 2) * .9 - ((X * 5 + Y * 3) % 9 < 2) * .7)
+            for j in range(0, m // 2 + 1): x, q = edge[m - j] if j < len(edge) else edge[-1]; s.px(int(x + 1), int(q - 2), NEED[5 if j < m // 4 + 1 else 4])
+        put(f'pine{i}', s.outline((.4, .42, .55)))
 
 
 def props():
@@ -317,25 +330,68 @@ def small():
     G = R('287040 40985C 68C060 A8E878')
     for k in range(3): # a tuft in three winds
         s = Sp(15, 11); l = (-1, 0, 2)[k]; [s.line(7 + a, 10, 7 + a * 1.7 + l, 10 - b, G[c]) for a, b, c in ((-3, 5, 1), (3, 5, 0), (-2, 8, 2), (2, 7, 1), (0, 9, 3))]; put(f'tuft{k}', s)
+        s = Sp(23, 19); [s.line(11 + a, 18, 11 + a * 2 + l * b / 9, 18 - b, G[c]) for a, b, c in ((-4, 9, 0), (4, 10, 0), (-2, 13, 1), (3, 13, 1), (-3, 8, 2), (1, 16, 2), (-1, 11, 3), (2, 7, 3))]; put(f'reed{k}', s)
     for i, c in enumerate(('FFFFFF', 'F88CA8', 'FCD840', 'C0A0F8')): s = Sp(7, 10); s.line(3, 4, 3, 9, G[1]); s.px(2, 7, G[2]); [s.px(3 + a, 3 + b, c) for a, b in ((0, -2), (0, 2), (2, 0), (-2, 0), (1, 1), (-1, 1), (1, -1), (-1, -1), (0, -1), (0, 1), (1, 0), (-1, 0))]; s.px(3, 3, 'F8B020'); put(f'flower{i}', s)
     C = R('88B8E8 B8DCF8 E8F8FF FFFFFF')
     for i, z in enumerate((1.05, .85, .62)):
         s = Sp(76, 44); [s.ell(36 + a * z, 24 + b * z, r * z * 1.15, r * z, C, lo=-.25, clip=s.Y < 24 + 9 * z) for a, b, r in ((-20, 4, 8), (-10, -2, 11), (4, -7, 14), (17, -1, 11), (27, 5, 7), (0, 5, 12))]; put(f'cloud{i}', s, 36, 24)
 
 
+K_, KZ, EYE = 38, 12.5, 122  # the same numbers as in paint.js
+hill_at = lambda x, z: np.where(z > -3.2, 0, (-z - 3.2) * .035 + np.maximum(0, np.sin(x * .24 + 1.4) + .55) * np.minimum(1, (-z - 3.2) / 9) * .95)  # hillAt() in scene3d.js
+def project(x, z):
+    """Where a place on the ground is drawn, seen from the middle of the line z = 0 (at() in paint.js)."""
+    f = np.clip((-4.2 - z) / 2.8, 0, 1); f = f * f * (3 - 2 * f); s = K_ * 17.1 / (17.1 - z); y = hill_at(x, z); return x * (K_ + (s - K_) * f), (z * KZ - y * K_) * (1 - f) + (-EYE - (y - 3.2) * s) * f
+
+
+STAND = [(2.5, -8.8, 17), (-3.4, -9.5, 13), (-2.5, -11, 15), (3.6, -10.4, 12), (7.6, -10, 17), (9, -11.5, 19), (-7.6, -10, 15), (-9.4, -11, 18), (12.5, -9, 19), (-13.5, -8.5, 19), (5, -13, 12), (-4.6, -13, 15), (5.6, -12.4, 13), (4.1, -7, 19)]  # trees and the mill
 def land():
-    """The hills and the meadow. Row 100 is where z = 0; the app knows the same numbers."""
-    W, H, G, CX = 1040, 170, 100, 520; Y, X = np.mgrid[0:H, 0:W]; x0 = X - CX + 220; s = Sp(W, H); rs = np.random.RandomState(7)
-    for base, amp, fr2, ph, cs in ((G - 64, 8, 48, 1, '88C0B0 A8D8B8'), (G - 55, 6, 33, 4, '68B070 90CC78'), (G - 47, 4, 60, 2, '58A850 80C858')):
-        top = base + amp * np.sin(x0 / fr2 + ph) + amp * .4 * np.sin(x0 / fr2 * 2.3 + ph * 2); m = Y >= top; c = R(cs); s.c[m] = c[0]; s.c[m & (Y < top + 3)] = c[1]; s.c[m & (((X * 5 + Y * 13) % 37) < 2)] = c[1]; s.a |= m
-    g = R('58A850 68BC58 80D068 94DC74 B8F090'); n = (np.sin(x0 * .09 + Y * .23) + np.sin(x0 * .043 - Y * .17 + 2) + np.sin((x0 + Y) * .021)) / 3; m = Y >= G - 42; s.c[m] = g[np.clip(2.4 + np.round(n * .9), 1, 3).astype(int)][m]
-    for ty in range(G - 34, H, 14):
-        for tx in range((ty // 14 % 2) * 12 + 4, W - 10, 24):
-            for a, b in ((0, 0), (1, 1), (2, 2), (3, 1), (4, 0), (6, 0), (7, 1), (8, 2), (9, 1), (10, 0)):
-                if ty + b < H: s.c[ty + b, tx + a] = g[0]
-    d = R('B88850 D0A468 E8C888 F4DCA0 FCECC0'); e = ((X - CX) / 176) ** 2 + ((Y - G - 4) / 24) ** 2 + .06 * np.sin(x0 * .5) + .05 * np.sin(x0 * .23 + Y * .4); px = CX - 147 + (Y - G + 37) * .9; path = np.abs(X - px) < 17 + 2 * np.sin(Y * .8); path &= (Y > G - 38) & (Y < G - 12)
-    e = np.where(path, np.minimum(e, .8), e); m = e < 1; s.c[(e >= 1) & (e < 1.08)] = g[0]; s.c[m] = d[np.clip(2.2 + n * 1.2, 0, 4).astype(int)][m]; s.c[m & (e > .9) & (Y < G + 4)] = d[0]
-    for k in range(110): a, q = rs.uniform(0, 6.28), rs.rand() ** .5 * .92; x, y = int(CX + 176 * q * math.cos(a)), int(G + 4 + 23 * q * math.sin(a)); s.c[y, x:x + 2] = d[4]; s.c[y + 1, x:x + 2] = d[1]
+    """The hills and the meadow. Row G is where z = 0; the hills are the ones of scene3d.js, so whatever stands there has ground under it."""
+    W, H, G, CX = 1040, 194, 124, 520; Y, X = np.mgrid[0:H, 0:W]; s = Sp(W, H); rs = np.random.RandomState(7); x0 = X - CX + 220
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[Y % 4, X % 4] / 16 - .47
+    wave = lambda a, b, c: np.sin(X * a + 1.7 * c) + .5 * np.sin(X * a * 2.3 + b + c) + .25 * np.sin(X * a * 5.1 + 2 * c)
+    # blue mountains, misty woods, a last green ridge
+    for base, amp, a, c, cs, wood in ((22, 7, .013, 1, '90B8D0 A0C8D8 B4D8E0', 0), (33, 5, .021, 4, '78B0B0 8CC4B8 A8D8C4', 1), (43, 4, .017, 2, '5CA078 74B884 94D094', 1)):
+        top = base + amp * wave(a, 2, c) / 1.4
+        if wood: top = top - np.abs(np.sin(X * .33 + c) + .6 * np.sin(X * .71)) * 2.6 - (np.abs(X % 9 - 4) < 3 - (X // 9 * 7 % 3)) * 1.5
+        m = Y >= top; q = R(cs); d = Y - top; s.c[m] = q[np.clip(1.6 - d / 13 + bayer, 0, 2).astype(int)][m]; s.c[m & (d < 1.5)] = q[2]; s.a |= m
+    # the green hills, from the back to the front
+    Zs = np.linspace(-15, -2.6, 420); zmap = np.full((H, W), 99.)
+    for z in Zs:
+        gx = np.linspace(-34, 34, 2600); px, py = project(gx, np.full_like(gx, z)); col = np.interp(np.arange(W) - CX, px, py) + G; m = Y >= np.round(col); zmap[m] = z
+    near = Y - G > -2.6 * KZ; zmap[near] = ((Y - G) / KZ)[near]; m = zmap < 90; s.a |= m; z = np.where(m, zmap, 0); f = np.clip((-4.2 - z) / 2.8, 0, 1); xw = (X - CX) / (K_ + (K_ * 17.1 / (17.1 - z) - K_) * f)
+    noise = (np.sin(xw * 1.9 + z * 2.1) + np.sin(xw * .8 - z * 1.7 + 2) + np.sin(xw * 3.7 + z * .6) * .6 + np.sin(xw * .35 + z * .9 + 1) * .8) / 3.4
+    slope = (hill_at(xw + .4, z) - hill_at(xw - .4, z)) / .8; back = np.clip((-z - 3) / 11, 0, 1)
+    g = R('3C8848 509C4C 68B850 80D05C 9CE470 C0F490'); l = 2.75 + noise * 1.15 + slope * 3.2 + back * .35 + bayer * .75; crest = np.zeros_like(m); crest[2:] = np.abs(zmap[2:] - np.where(zmap[:-2] > 90, -40, zmap[:-2])) > 1.1; l += crest * m * 1.6
+    for x, zz, w in STAND:  # they stand in their own shade
+        cx, cy = project(np.array(float(x)), np.array(float(zz))); e = ((X - CX - cx - 5) / w) ** 2 + ((Y - G - cy - .5) / (w * .24)) ** 2; l = np.where((e < 1.15 + bayer * .5) & m, np.minimum(l, 1.2), l)
+    col = g[np.clip(l, 0, 5).astype(int)]; haze = (back ** 1.6 * .3)[..., None]; col = col * (1 - haze) + hx('A8DCB8') * haze; s.c[m] = col[m]
+    # blades of grass, smaller further away
+    for k in range(3600):
+        x, y = rs.randint(2, W - 5), rs.randint(40, H - 5)
+        if not m[y, x] or z[y, x] > 90: continue
+        q = z[y, x]; big = 3 if q > -2 else 2 if q > -5 else 1; c = g[0 if rs.rand() < .55 else 4] if q > -6 else g[1 if rs.rand() < .5 else 4]
+        for a, b in (((0, 0), (0, 1), (1, 2), (2, 1), (2, 2), (3, 0)) if big == 3 else ((0, 0), (1, 1), (2, 0)) if big == 2 else ((0, 0), (1, 0))): s.c[y + b, x + a] = c
+    # bushes and flowers of the far meadow
+    BU = R('1C5C40 2C8048 48A450 74C860 A8E878')
+    for k in range(34):
+        x, q = rs.uniform(-15, 15), rs.uniform(-9.5, -3.6); cx, cy = project(np.array(x), np.array(q)); cx, cy = float(cx) + CX, float(cy) + G; r = rs.uniform(3.6, 6.4) * 17.1 / (17.1 - q)
+        if abs(x + 4.7) < 2.4 or not 8 < cx < W - 8: continue
+        s.c[int(cy) + 1:int(cy) + 3, int(cx - r):int(cx + r * 1.5)] = g[0]
+        for a, b, e in ((.8, -.3, .8), (-.8, -.35, .85), (0, -.75, 1)): s.ell(cx + a * r, cy + b * r, r * e, r * e * .85, BU, lo=-.05)
+    for k in range(260):
+        x, y = rs.randint(4, W - 4), rs.randint(60, G - 34)
+        if m[y, x] and np.abs(s.c[y, x] - s.c[y, x + 1]).sum() < 60: s.c[y, x] = hx(('FFFFFF', 'F8D848', 'F8A0C0', 'D0B0F8')[k % 4])
+    # the yard and the path to the barn
+    d = R('A87848 C89458 E0B87C F0D098 FCE8BC'); e = ((X - CX) / 176) ** 2 + ((Y - G - 4) / 24) ** 2 + .06 * np.sin(x0 * .5) + .05 * np.sin(x0 * .23 + Y * .4); px = CX - 147 + (Y - G + 37) * .9; path = (np.abs(X - px) < 17 + 2 * np.sin(Y * .8)) & (Y > G - 38) & (Y < G - 12)
+    n = np.sin(x0 * .09 + Y * .23) + np.sin(x0 * .043 - Y * .17 + 2) + np.sin((x0 + Y) * .021); e = np.where(path, np.minimum(e, .8), e); y = e < 1; s.c[(e >= 1) & (e < 1.09)] = g[0]; s.c[y] = d[np.clip(2.55 + n * .42 + bayer * .7, 1, 4).astype(int)][y]; s.c[y & (e > .92) & (Y < G + 4)] = d[0]; s.c[y & (e > .94) & (Y >= G + 4)] = d[3]
+    for k in range(150): a, q = rs.uniform(0, 6.28), rs.rand() ** .5 * .9; x, r = int(CX + 176 * q * math.cos(a)), int(G + 4 + 23 * q * math.sin(a)); s.c[r, x:x + 2] = d[4]; s.c[r + 1, x:x + 2 + k % 2] = d[1 if k % 5 else 0]
+    # stones lie about
+    ST = R('585C78 8088A0 A8B0C4 D4DCE8')
+    for k in range(60):
+        x, r = rs.randint(10, W - 10), rs.randint(G - 26, H - 6); w = rs.uniform(2.4, 5)
+        if .8 < e[r, x] < 1.3 or e[r, x] < .8: continue
+        s.ell(x + .5, r + 1.6, w + 1.2, w * .5 + .6, g[:1]); s.ell(x, r, w, w * .62, ST, lo=-.3)
     out['land'] = (s.c, s.a, dict(ax=CX, ay=G))
 
 

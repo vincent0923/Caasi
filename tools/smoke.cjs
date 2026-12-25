@@ -1230,6 +1230,10 @@ const pushes = [];
     const alone = (id) => ({ came: true, left: true, taps: 0, marks: '', marksInFight: 0, faster: '', shot: false, high: true, won: 0, held: true, lost: [[id, 80]], home: false, ok: true, spoke: false }), fight = { ...alone(''), taps: 3, marks: '123', marksInFight: 0, faster: '2.99 3.89 5.05', shot: true, won: 1, lost: [], home: true };
     eq('nobody helps: after 45 + 15 + 20 seconds a hen is gone', await play(1, false, 'hen0', ''), alone('hen0'));
     eq('a pumpkin can be taken as well', await play(2, false, 'pumpkin1', ''), alone('pumpkin1'));
+    eq('every tree has ground under it, not the sky', await stage3d({ hour: 13 }, ({ s, st, go }) => {
+      go(0.5); s.draw(); const cv = s.canvas, box = cv.getBoundingClientRect(), k = cv.width / box.width, c = Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }).getContext('2d'); c.drawImage(cv, 0, 0); let n = 0; const sky = [];
+      for (const o of st().farm.pieces.filter((q) => ['tree', 'pine'].includes(q.kind))) { const [x, y] = st().where(o.home); if (x < 3 || x > box.width - 3) continue; n++; const [r, g, b] = c.getImageData(Math.round(x * k), Math.round((y + 4) * k), 1, 1).data; if (b > g) sky.push([o.id, r, g, b]); } return [n > 4, sky];
+    }), [true, []]);
     eq('animals and farm things can be taken, trees never', await stage3d({}, ({ s, st }) => [s.kinds().sort(), st().farm.pieces.some((o) => o.kind === 'tree')]), [['can', 'chick', 'hen', 'pumpkin', 'roo', 'trough'], true]);
     eq('three taps while it looks around: three marks, faster each time, the rocket, and nothing is lost', await play(1, false, 'hen0', 'u.seen'), { ...fight, held: false });
     eq('three taps while it pulls: the hen sinks back', await play(1, false, 'hen0', 'u.lift > 0.2'), fight);
