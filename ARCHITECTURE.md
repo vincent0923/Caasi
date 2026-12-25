@@ -1,7 +1,7 @@
-# Caasi Technical Architecture (``)
+# Caasi: how it is built
 
 Static PWA: plain HTML/CSS/JS, no build step, no npm dependencies. GitHub Pages serves `main`.
-Only Google Fonts load from another site; styles, icons and confetti ship with the app.
+Styles, icons and confetti ship with the app. From other sites it loads only Google Fonts, the pictures of the archived themes (section 6) and the weather (section 9).
 
 ## 1. Two editions, one codebase
 
@@ -17,18 +17,18 @@ Both editions share one origin, so in the same browser profile they also share `
 
 ## 2. Modules and load order
 
-Order matters: later files wrap or replace globals defined earlier.
+Order matters: later files wrap or replace globals defined earlier. `caasi-boot.js` runs in the head (section 11), `caasi-vendor.js` before everything else.
 
-1. `caasi-assets.js`: loads 32 images (see section 6).
+1. `caasi-assets.js`: loads the 32 images of the archived themes (section 6).
 2. `caasi-data.js`: `I18N`, an empty `THEMES`, `BASE_THEME` (offline fallback), `QUEST_ZONES`, `DEFAULT_TASKS`, `STORAGE_KEY`, `AudioEngine`, `Juice`.
-   Then `caasi-themes.js`: fills `THEMES` from the last download, then from `themes/` on the site (section 7).
+   Then `caasi-sound.js` and `caasi-music.js` (section 10) and `caasi-themes.js`: fills `THEMES` from the last download, then from `themes/` on the site (section 7).
 3. `caasi-core.js`: `state`, persistence, cloud sync and merge, levels, `renderShell()`, the themes view.
 4. `caasi-ui.js`: original parent views, dialogs, global click handler, boot, pairing link.
 5. `caasi-edition.js`: edition rules, `APP_VER`, caps, extra preset tasks, auto-update, ledger translation.
 6. `caasi-redeem.js`: parent direct redeem, kid equivalent-value view, reward settings.
 7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
 8. `caasi-adaptive.js`: Adaptive Engine and its sync.
-   Then `caasi-weather.js` (section 9, loaded after the keeper) and `caasi-keeper.js`: the keeper's mood, the moving stage scene, the daily coins and the parent card (section 8).
+   Then `caasi-keeper.js`: the keeper's mood, the moving stage scene, UFO, prizes, the daily coins and the parent cards (sections 4 and 8), and `caasi-weather.js` (section 9).
    Then `caasi-kid.js`: quests, check-in and wins pages, celebrations and the evening reminder (section 13).
 9. `caasi-parent-tools.js` (parent only): AI task import/export and file backup/restore. Imported text is validated in `planImport()`; a new task field must be added there and in `toSimple()`/`applyFields()`. A new family-config field must be added to `BACKUP_FIELDS`.
 
@@ -38,10 +38,13 @@ Where the live version of a function comes from:
 | --- | --- | --- |
 | `renderShell` | core | wrapped by edition, redeem, parent-oura, keeper, kid |
 | `renderChildQuests`, `renderChildTodayReview`, `renderChildHistory` | kid | – |
-| `renderParentApprovals`, `renderParentAdhocAndAward`, `renderParentSettings` | parent-oura | – |
+| `renderParentApprovals`, `renderParentAdhocAndAward` | parent-oura | – |
+| `renderParentSettings` | parent-oura | wrapped by parent-tools (themes, backup) |
+| `renderChildThemes` | core | wrapped by keeper (wardrobe) |
 | `renderParentTasks` | parent-oura | the list (zones, `openSortDialog()`), wrapped by adaptive, keeper and weather, which fill the economy and farm pages. Zones, AI import and long presses are in parent-tools |
 | `renderParentRedemptions` | redeem | – |
-| `pushToCloud`, `pullFromCloud`, `getLiveTaskPoints` | core | wrapped by adaptive |
+| `pushToCloud`, `getLiveTaskPoints` | core | wrapped by adaptive |
+| `pullFromCloud` | core | wrapped by adaptive and keeper |
 
 Parent tabs have sub pages: `SUBS` in parent-oura, `parentSub(tab)` tells which one is open, `openParentSub(tab, page)` opens one. The daily page comes first; new settings belong on a later one. Settings is a list of pages (`SETTINGS`).
 
@@ -53,7 +56,7 @@ Parent tabs have sub pages: `SUBS` in parent-oura, `parentSub(tab)` tells which 
 
 One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
-- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `pixelLock`, `farmer` (`aunt` or null), `music`, `releasedThemes` (archived themes a parent put into the kid's shop), `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `ufoChanges`, `ufoRuns`, `pixelLock`, `farmer` (`aunt` or null), `music`, `releasedThemes` (archived themes a parent put into the kid's shop), `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
 - **Derived**: `weeklyPoints`, `weeklyClaimedIds` and `unlockedThemes` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. A manual reset sets `weekResetAt`.
@@ -172,7 +175,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 
 ## 10. Sound
 
-`AudioEngine` (`caasi-data.js`) plays, `caasi-sound.js` makes the samples with small physical models; there are no audio files. `play(name)` answers a tap. `ambient(name)` is for the farm itself: silent until the user has touched the app, and when muted. A theme's own `sounds` notes are played on the same instruments.
+`AudioEngine` (`caasi-data.js`) plays, `caasi-sound.js` makes the samples with small physical models; there are no audio files. `play(name)` answers a tap. `ambient(name)` is for the farm itself: silent until the user has touched the app. A theme's own `sounds` notes are played on the same instruments.
 
 Nobody talks. `manTap()` in the scene makes the farmer hum: `hum-<uncle|aunt>-<calm|fond|angry|sad>`. Animals left alone call at most once in 90 seconds (`CALLS` in `scene3d.js`).
 

@@ -7,6 +7,7 @@ Entries for v35–v54 were reconstructed from the git history.
 - The farmer has no name. Parents can choose an uncle or an aunt in Settings > Themes and prizes: the same clothes, but long hair, another build and another voice, in both styles and all moods.
 - Background music in the style of a 16-bit farm game, our own tunes: one for the day, a lullaby after dark. Quiet pauses in between, softer while a UFO is there. Parents can switch it off on the same page.
 - Animals nobody taps are much quieter: about one call every two minutes instead of four a minute.
+- The documentation is brought up to date: new README, corrected known issues and architecture notes. Two outdated diagrams are gone.
 
 ## v78 (2026-12-25)
 - A kid device that is not connected yet shows a wide button above the farm, on phones too. The field takes the family code or the whole pairing link (for iPhones, where a link opens in Safari and not in the app on the home screen).

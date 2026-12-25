@@ -798,6 +798,7 @@ const pushes = [];
     if (process.env.SHOT_DIR) { await shot(kid, 'gift'); }
     await kid.locator('#claim-loot-confirm-btn').evaluate((b) => b.click());
     await settle(kid);
+    for (let i = 0; i < 100 && !dbGet(['starquest_families', 'CHAD_kids', 'kid_1']).profile.giftsClaimed; i++) await kid.waitForTimeout(100); // the 3D farm starts at the same time and keeps the page busy
     const saved = dbGet(['starquest_families', 'CHAD_kids', 'kid_1']).profile;
     eq('claiming is free, applies at once and is saved', [saved.activeTheme, saved.giftsClaimed, saved.currentPoints, await kid.locator('#loot-dialog').evaluate((d) => d.open), await banner()], ['chad_poly', ['chad_poly'], 900, false, false]);
     eq('Chad starts at the form for the level', await look(), ['chad_poly', './themes/chad_poly/form-6.webp', 900]);
