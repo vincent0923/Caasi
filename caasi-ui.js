@@ -306,34 +306,54 @@ document.getElementById('confirm-approve-btn').addEventListener('click', () => {
 });
 
 // Task Editor
+// The parent picks a standard emoji of the phone; the icon font of each theme draws the same one in its own style.
+// After adding one here run tools/theme-art/icons/icons.py. [category it belongs to, sign, Chinese, English, icons]
 const TASK_ICONS = [
-  ['study', '📚 📖 ✏️ 📝 🧮 🔤 🀄 🗣️ 🔬 🌍 🎨 🎹 🎻 🥁 🎵 ♟️ 🧩 💻 🚀 🐵 🎒 🏫'],
-  ['housekeeping', '🧹 🧺 🧽 🧼 🗑️ ♻️ 🛏️ 🧸 👕 👔 🧦 👟 🪥 🚿 🍽️ 🛒 📦 🪴 🌿 🍂 🚗 🚪 🛋️ 🐶 🐱 🐠 🐔'],
-  ['health', '🥛 💧 🍚 🍜 🥦 🥕 🍅 🍎 🍌 🍓 🥚 🐟 🍗 🥪 🥗 🍱 💊'],
-  ['active', '🏃 🎾 ⚽ 🏀 🏊 🚲 🛹 🏸 🥋 🤸 🧘 🚶 🛝 😴 🌙 ⏰ 🌅 🦷'],
-  ['', '⭐ ❤️ 🎁 🏆 🎯 🤝 💬 📞 💌 🙏 😊 👶 👵 🎂 ✈️ 📵 🎮 📺 🔑 🌈']
+  ['active', '🏃', '运动', 'Sport', '⚽ 🏀 🏐 🏓 🏸 🎾 🏈 🏉 ⚾ 🥎 🏏 🏑 🏒 🥍 ⛳ 🎳 🥏 🏹 🏊 🤽 🤿 🥽 🏄 🚣 🛶 ⛵ 🚲 🚴 🛴 🛹 🛼 ⛸️ ⛷️ 🏂 🛷 🥋 🥊 🤺 🤼 🤸 🧘 💪 🏋️ 🧗 🏇 🤾 🏃 🚶 🥾 💃 🕺 🩰 🤹 🛝 🪁 🪀 🎣 🏕️ 🥅 🥇 🏅 🏟️ 🎽'],
+  ['study', '📚', '学习', 'Learning', '📚 📖 📕 📓 📒 ✏️ 🖊️ 🖍️ 📝 ✍️ 📐 📏 ✂️ 🧮 🔢 ➕ 🔤 🀄 🗣️ 👂 🔬 🧪 🔭 🧲 🧬 🌍 🗺️ 🧭 🏛️ 🦖 🪐 🚀 💡 🧠 🧩 ♟️ 🎲 💻 ⌨️ 🖥️ 🤖 📱 📅 📰 🎓 🎒 🏫 🚌 🐵'],
+  ['study', '🎨', '音乐和手工', 'Music & craft', '🎹 🎻 🎸 🥁 🎺 🎷 🪕 🪗 🎤 🎧 🎵 🎼 🔔 🎨 🖌️ 🖼️ 🎭 🎬 📷 🧶 🧵 🪡 🪢 🏺 🧱 🪄 🎪 📽️'],
+  ['housekeeping', '🧹', '家务', 'Chores', '🧹 🧺 🧽 🧼 🧴 🧻 🪣 🗑️ ♻️ 🛏️ 🧸 👕 👔 👖 👗 🧦 👟 🧥 🍽️ 🥣 🥄 🍴 🥢 🍳 ☕ 🧊 🛒 🛍️ 📦 📬 🧳 🚪 🪟 🪑 🛋️ 🚽 🛁 🔌 🔋 🔧 🔨 🪛 🧰 🪜 🔑 🚗 🚙 🧯'],
+  ['housekeeping', '🪴', '花园和宠物', 'Garden & pets', '🪴 🌱 🌿 🍂 🍃 🌳 🌲 🌵 🌷 🌻 🌹 🌾 🍄 💦 🐶 🐱 🐰 🐹 🐠 🐟 🐢 🦎 🐦 🦜 🐔 🐣 🐴 🐮 🐷 🐑 🐝 🦋 🐞 🐌 🦴 🐾'],
+  ['health', '🍎', '吃饭', 'Eating', '🥛 💧 🥤 🧃 🍵 🍚 🍙 🍜 🍝 🥟 🍞 🥐 🥖 🥪 🌮 🍕 🍔 🥗 🍱 🍲 🥚 🍗 🥩 🍤 🧀 🥦 🥕 🌽 🍅 🥒 🥬 🥔 🍆 🫑 🧅 🫘 🍎 🍏 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥝 🥑 🥜 🍯 🍦 🍪 🍰 🍫'],
+  ['active', '🌙', '作息和卫生', 'Sleep & care', '😴 🛌 🌙 ⭐ ⏰ 🌅 ☀️ 🪥 🦷 🚿 🛀 🙌 👐 🤧 😷 💊 🩹 🌡️ 🩺 👓 🧢 🧣 🧤 ☂️ 👙 💇 💅 ⏱️ ⌛ 📵 🙅'],
+  ['', '❤️', '其他', 'More', '🌟 ❤️ 🎁 🏆 🎯 🤝 🤗 🫶 👍 👏 🙏 😊 😄 😎 🤫 💬 📞 💌 👶 👧 👦 👵 👴 👩 👨 🎂 🎈 🎉 🎄 🎃 🧧 🏮 ✈️ 🚆 ⛺ 🏖️ 🎮 🕹️ 📺 💰 🗝️ 🌈 ⛄ 🔥 ⚡ ✅ 🚦 🛟']
 ];
 function showTaskIcon(icon) {
   document.getElementById('edit-task-icon').value = icon;
   document.getElementById('edit-task-icon-shown').textContent = icon || '⭐';
 }
-function toggleIconList(open) {
-  document.getElementById('edit-task-icon-btn').setAttribute('aria-expanded', String(open));
-  document.getElementById('edit-task-icon-list').classList.toggle('hidden', !open);
-  if (!open) return;
-  const domain = document.getElementById('edit-task-domain').value, now = document.getElementById('edit-task-icon').value, en = activeLang() === 'en';
-  // The group of the chosen category comes first
-  document.getElementById('edit-task-icon-groups').innerHTML = [...TASK_ICONS].sort((a, b) => (b[0] === domain) - (a[0] === domain)).map(([id, icons]) => {
-    const d = QUEST_DOMAINS.find((x) => x.id === id);
-    return `<div><div class="text-xs font-bold text-muted mb-1">${d ? (en ? d.labelEn : d.labelZh) : (en ? 'More' : '其他')}</div><div class="icon-grid">${icons.split(' ').map((i) => `<button type="button" data-pick-icon="${i}" aria-pressed="${i === now}">${i}</button>`).join('')}</div></div>`;
-  }).join('');
-  document.getElementById('edit-task-icon-list').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+/** Opens the list on the group that fits the category of the task, or on the one of the icon it has */
+function openIconList() {
+  const domain = document.getElementById('edit-task-domain').value, now = document.getElementById('edit-task-icon').value, en = activeLang() === 'en', box = document.getElementById('edit-task-icon-groups');
+  const start = Math.max(0, TASK_ICONS.findIndex((g) => (now && now !== '⭐' ? g[4].split(' ').includes(now) : g[0] === domain)));
+  document.getElementById('icon-tabs').innerHTML = TASK_ICONS.map(([, sign, zh, eng], i) => `<button type="button" data-icon-group="${i}" aria-pressed="${i === start}"><b>${sign}</b>${en ? eng : zh}</button>`).join('');
+  box.innerHTML = TASK_ICONS.map(([, , zh, eng, icons], i) => `<section id="icon-group-${i}"><h4 class="text-xs font-bold text-muted mb-1">${en ? eng : zh}</h4><div class="icon-grid">${icons.split(' ').map((x) => `<button type="button" data-pick-icon="${x}" aria-pressed="${x === now}">${x}</button>`).join('')}</div></section>`).join('');
+  document.getElementById('icon-dialog').showModal();
+  showIconGroup(start);
 }
-document.getElementById('edit-task-icon-btn').addEventListener('click', () => { AudioEngine.tap(); toggleIconList(document.getElementById('edit-task-icon-list').classList.contains('hidden')); });
+function showIconGroup(i) {
+  const box = document.getElementById('edit-task-icon-groups');
+  box.scrollTop = document.getElementById(`icon-group-${i}`).offsetTop - box.offsetTop;
+  markIconGroup(i);
+}
+function markIconGroup(i) {
+  document.querySelectorAll('[data-icon-group]').forEach((b) => {
+    const on = Number(b.dataset.iconGroup) === i; if ((b.getAttribute('aria-pressed') === 'true') === on && !on) return;
+    b.setAttribute('aria-pressed', String(on));
+    if (on) { const row = b.parentElement; row.scrollLeft = b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2; }
+  });
+}
+document.getElementById('edit-task-icon-btn').addEventListener('click', () => { AudioEngine.tap(); openIconList(); });
+document.getElementById('icon-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-icon-group]'); if (b) { AudioEngine.tap(); showIconGroup(Number(b.dataset.iconGroup)); } });
+document.getElementById('edit-task-icon-groups').addEventListener('scroll', (e) => {
+  const box = e.currentTarget, parts = [...box.children], end = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+  const on = Number(document.querySelector('[data-icon-group][aria-pressed="true"]')?.dataset.iconGroup), shown = parts.filter((p) => p.offsetTop - box.offsetTop <= box.scrollTop + 8).length - 1;
+  if (shown !== on && !(end && on > shown)) markIconGroup(Math.max(0, shown)); // the last groups may be too short to reach the top
+});
 document.getElementById('edit-task-icon').addEventListener('input', (e) => { document.getElementById('edit-task-icon-shown').textContent = e.target.value.trim() || '⭐'; });
 document.getElementById('edit-task-icon-groups').addEventListener('click', (e) => {
   const icon = e.target.closest('[data-pick-icon]')?.dataset.pickIcon;
-  if (icon) { AudioEngine.tap(); showTaskIcon(icon); toggleIconList(false); }
+  if (icon) { AudioEngine.tap(); showTaskIcon(icon); document.getElementById('icon-dialog').close(); }
 });
 const capToKey = (c) => (c.period === 'none' || !(c.max > 0) ? 'none' : [c.period, c.max, ...(c.period === 'days' ? [c.intervalDays || 3] : [])].join(':'));
 const keyToCap = (k) => { const [period, max, days] = k.split(':'); return period === 'days' ? { period, intervalDays: Number(days), max: Number(max) } : { period, max: Number(max) || 0 }; };
@@ -344,7 +364,6 @@ function openTaskEditor(taskId = null) {
   document.getElementById('edit-task-title-en').value = q ? (q.titleEn || q.title) : '';
   document.getElementById('edit-task-title').value = q ? (q.title || '') : '';
   showTaskIcon((q && q.icon) || '⭐');
-  toggleIconList(false);
   document.getElementById('edit-task-desc').value = q ? (q.desc || '') : '';
   document.getElementById('edit-task-desc-en').value = q ? (q.descEn || '') : '';
   document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';

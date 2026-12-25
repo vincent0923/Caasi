@@ -2,6 +2,10 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v72 (2026-12-25)
+- Icons for tasks: 361 standard ones in eight groups (sport, learning, music and craft, chores, garden and pets, eating, sleep and care, more), so parents need no emoji keyboard. The list has its own window and opens on the group that fits.
+- Each of them is drawn in the style of both Chad themes.
+
 ## v71 (2026-12-25)
 - The weekly chests (1,500 and 2,400 points) are gone, with their progress bar and countdown: quests are paid once. Coins from earlier chests stay.
 

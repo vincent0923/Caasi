@@ -12,12 +12,12 @@
   <meta name="apple-mobile-web-app-title" content="Caasi">
   <link rel="icon" type="image/png" href="./chad/icon-192.png">
   <script>window.CAASI_APP_EDITION = 'kid';</script>
-  <script src="./caasi-boot.js?v=71"></script>
+  <script src="./caasi-boot.js?v=72"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./styles.css?v=71">
-  <link rel="stylesheet" href="./vendor.css?v=71">
+  <link rel="stylesheet" href="./styles.css?v=72">
+  <link rel="stylesheet" href="./vendor.css?v=72">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-192.png">
 </head>
@@ -270,10 +270,11 @@
     <div class="pop-card p-5 sm:p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 id="task-editor-title" class="text-lg font-bold">Add / Edit Quest</h3>
-        <button type="button" data-close-dialog="task-editor-dialog" class="w-8 h-8 rounded-xl surface-alt font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <button type="button" data-close-dialog="task-editor-dialog" class="w-9 h-9 rounded-xl surface-alt flex items-center justify-center font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <form id="task-editor-form" class="space-y-3">
         <input type="hidden" id="edit-task-id">
+        <button id="edit-task-icon-btn" type="button" aria-haspopup="dialog" class="theme-input w-full px-3.5 py-2.5 flex items-center gap-3"><span id="edit-task-icon-shown" class="text-4xl leading-none"></span><span class="text-sm font-bold">选图标 / Icon</span><span class="ml-auto text-muted">›</span></button>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="edit-task-title-en" class="block text-xs font-bold text-muted mb-1">Quest Name (English)</label>
@@ -292,11 +293,7 @@
           <label for="edit-task-desc-en" class="block text-xs font-bold text-muted mb-1">Notes (English)</label>
           <input id="edit-task-desc-en" type="text" maxlength="500" placeholder="What counts as done" class="theme-input w-full px-3.5 py-2.5 text-sm">
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div>
-            <span class="block text-xs font-bold text-muted mb-1">图标 / Icon</span>
-            <button id="edit-task-icon-btn" type="button" aria-expanded="false" aria-controls="edit-task-icon-list" class="theme-input w-full px-2.5 py-2.5 flex items-center justify-between"><span id="edit-task-icon-shown" class="text-xl leading-none"></span><span class="text-xs text-muted">▾</span></button>
-          </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           <div>
             <label for="edit-task-rarity" class="block text-xs font-bold text-muted mb-1">⭐ 星级 / Stars</label>
             <select id="edit-task-rarity" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
@@ -315,7 +312,7 @@
               <option value="active">🏃 作息运动 / Sleep & Sport</option>
             </select>
           </div>
-          <div>
+          <div class="col-span-2 sm:col-span-1">
             <label for="edit-task-zone" class="block text-xs font-bold text-muted mb-1">区域 / Zone</label>
             <select id="edit-task-zone" class="theme-input w-full px-2.5 py-2.5 text-xs font-bold">
               <option value="car">🚗 车子里 / Car</option>
@@ -330,10 +327,6 @@
               <option value="school">🏫 学校 / School</option>
             </select>
           </div>
-        </div>
-        <div id="edit-task-icon-list" class="hidden theme-input p-2.5 space-y-2">
-          <div id="edit-task-icon-groups" class="space-y-2 max-h-56 overflow-y-auto"></div>
-          <div class="flex items-center gap-2 text-xs font-bold text-muted"><label for="edit-task-icon">其他 / Other</label><input id="edit-task-icon" type="text" maxlength="12" autocomplete="off" class="theme-input w-20 px-2 py-1.5 text-center"></div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -368,6 +361,15 @@
     </div>
   </dialog>
 
+
+  <!-- Icons for a task -->
+  <dialog id="icon-dialog" aria-label="选图标 / Icon">
+    <div class="pop-card p-4 space-y-3">
+      <div class="flex items-center gap-2"><div id="icon-tabs"></div><button type="button" data-close-dialog="icon-dialog" class="w-9 h-9 shrink-0 rounded-xl surface-alt flex items-center justify-center font-bold"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+      <div id="edit-task-icon-groups" class="space-y-3"></div>
+      <div class="flex items-center gap-2 text-xs font-bold text-muted"><label for="edit-task-icon">自己输入 / Type one</label><input id="edit-task-icon" type="text" maxlength="12" autocomplete="off" class="theme-input w-20 px-2 py-1.5 text-center"></div>
+    </div>
+  </dialog>
 
   <!-- HERO EVOLUTION & ARMORY MODAL -->
   <dialog id="evo-armory-dialog" class="rounded-3xl p-0 w-[94vw] max-w-lg surface border-2 shadow-2xl max-h-[90dvh] overflow-y-auto" style="border-color:var(--accent-gold);">
@@ -416,19 +418,19 @@
     </div>
   </dialog>
 
-  <script src="./caasi-vendor.js?v=71"></script>
-  <script src="./caasi-assets.js?v=71"></script>
-  <script src="./caasi-data.js?v=71"></script>
-  <script src="./caasi-sound.js?v=71"></script>
-  <script src="./caasi-themes.js?v=71"></script>
-  <script src="./caasi-core.js?v=71"></script>
-  <script src="./caasi-ui.js?v=71"></script>
-  <script src="./caasi-edition.js?v=71"></script>
-  <script src="./caasi-redeem.js?v=71"></script>
-  <script src="./caasi-adaptive.js?v=71"></script>
-  <script src="./caasi-keeper.js?v=71"></script>
-  <script src="./caasi-weather.js?v=71"></script>
-  <script src="./caasi-kid.js?v=71"></script>
+  <script src="./caasi-vendor.js?v=72"></script>
+  <script src="./caasi-assets.js?v=72"></script>
+  <script src="./caasi-data.js?v=72"></script>
+  <script src="./caasi-sound.js?v=72"></script>
+  <script src="./caasi-themes.js?v=72"></script>
+  <script src="./caasi-core.js?v=72"></script>
+  <script src="./caasi-ui.js?v=72"></script>
+  <script src="./caasi-edition.js?v=72"></script>
+  <script src="./caasi-redeem.js?v=72"></script>
+  <script src="./caasi-adaptive.js?v=72"></script>
+  <script src="./caasi-keeper.js?v=72"></script>
+  <script src="./caasi-weather.js?v=72"></script>
+  <script src="./caasi-kid.js?v=72"></script>
   <script>caasiBooted();</script>
 
 </body>

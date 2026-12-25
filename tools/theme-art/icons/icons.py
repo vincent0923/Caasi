@@ -19,17 +19,20 @@ from shapely.ops import unary_union
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
+from fontTools.misc.transform import Transform
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
+from fontTools.svgLib.path.shapes import PathBuilder
+from xml.etree import ElementTree
 
 ROOT = os.path.dirname(os.path.abspath(__file__)) + '/../../../'
 SRC = os.environ.get('EMOJI', '')
 EM, SIZE, LOW = 1000, 1120, -170  # an icon is a little larger than the letters and hangs a little below the line
 INK = (43, 30, 24)
-EMOJI = re.compile('[\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FF\u231A\u231B\u2139]\uFE0F?(?:\u200D[\U0001F300-\U0001FAFF\u2600-\u27BF]\uFE0F?)*')
+EMOJI = re.compile('[\U0001F004\U0001F300-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FF\u231A\u231B\u2139]\uFE0F?(?:\u200D[\U0001F300-\U0001FAFF\u2600-\u27BF]\uFE0F?)*')
 FLAT = set('🐵 👑 🔒 🐔 🥈 🧼 🐶 🐱 👟 🏫 ⏳ 🗑 📝 🐟 🎻'.split())  # clearer when small
 ALIKE = {'🌟': '⭐'}  # the sparks around it turn to crumbs
 WORDS = set('✕➔★✓▶')  # signs that take the colour of the text around them
@@ -234,16 +237,32 @@ def outline(ops):
     return unary_union(polys) if polys else Polygon()
 
 
+def moved(text):
+    t = Transform()
+    for name, nums in re.findall(r'(\w+)\(([^)]*)\)', text):
+        v = [float(x) for x in re.split(r'[\s,]+', nums.strip())]
+        if name == 'matrix': t = t.transform(v)
+        elif name == 'translate': t = t.translate(*v)
+        elif name == 'scale': t = t.scale(*v)
+        elif name == 'rotate': c = v[1:] or [0, 0]; t = t.translate(*c).rotate(np.radians(v[0])).translate(-c[0], -c[1])
+        else: raise ValueError(text)
+    return t
+
+
 def paper(e, facets=True):
     svg = open(art('fluent-emoji-flat', ALIKE.get(e, e)), encoding='utf-8').read()
     body = re.sub(r'<(defs|clipPath|filter)\b.*?</\1>', '', svg, flags=re.S)
     layers, whole = [], []
-    for tag in re.findall(r'<path\b[^>]*>', body):
+    for tag in re.findall(r'<(?:path|circle|ellipse|rect)\b[^>]*>', body):
         a = dict(re.findall(r'([a-z-]+)="([^"]*)"', tag))
         c = colour(svg, a.get('fill', 'black'), float(a.get('opacity', 1)) * float(a.get('fill-opacity', 1)))
         if not c: continue
         pen = RecordingPen()
-        parse_path(a['d'], pen)
+        shape = PathBuilder()
+        el = ElementTree.fromstring(tag.rstrip('/>') + '/>')
+        turn = moved(el.attrib.pop('transform', ''))
+        shape.add_path_from_element(el)
+        if shape.paths: parse_path(shape.paths[0], TransformPen(pen, turn))
         layers.append((c, pen.value))
         if c[3] == 255: whole.append(outline(pen.value))
     if not facets: return layers
