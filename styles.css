@@ -99,7 +99,7 @@
   border-top: 3px solid #E60012 !important;
 }
 
-html {
+html:root { /* stronger than the reset in vendor.css, which would take the fonts of the themes away */
   scrollbar-gutter: stable;
   font-family: var(--font-main);
   background-color: var(--bg-page);
@@ -438,7 +438,7 @@ body {
 .kid-pick.on { border-color: #16A34A; background: color-mix(in srgb, #16A34A 16%, var(--surface)); }
 .kid-pick.just-on { animation: kidPop 0.34s cubic-bezier(0.3, 1.7, 0.5, 1); }
 .kid-pick.just-on .kid-mark { animation: kidStamp 0.34s ease-out; }
-.kid-picks-scroll { max-height: 48dvh; overflow-y: auto; padding: 2px; }
+.kid-picks-scroll { max-height: 48dvh; overflow-y: auto; padding: 2px; outline: none; }
 .kid-sendbar.is-empty button:disabled { opacity: 1; }
 .kid-sendbar {  position: sticky; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 20; margin-top: 14px; }
 @media (min-width: 1024px) { .kid-sendbar { bottom: 16px; } }

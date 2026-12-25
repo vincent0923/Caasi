@@ -48,3 +48,7 @@ Keep `art/` out of the repository.
 Every selector starts with `[data-theme="<id>"]`. Files are written as `url("./file")`. The variables are at the top of `styles.css`.
 
 Text inside `theme.json` is inserted into the page, so only publish themes you wrote or checked. Keep a theme below 2 MB.
+
+## Look of the pages
+`theme.css` also dresses the pages of the Kid Edition. The last block of the file (frames, ground, coin) is written by `tools/theme-art/icons/frames.py`; do not edit it by hand.
+`icons.woff2` holds the emoji of the app in the style of the theme and stands first in `--font-main`, limited by `unicode-range` so that letters and digits never come from it. After using a new emoji in the app or in a theme run `tools/theme-art/icons/icons.py`, after new Chinese texts with rare characters `words.py` (both name their sources at the top). Without that the phone draws the missing sign itself.

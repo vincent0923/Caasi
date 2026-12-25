@@ -188,6 +188,7 @@ function openNextLootModal() {
   document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'A SURPRISE FOR YOU!' : '爸爸妈妈送你的惊喜') : (lang === 'en' ? 'MUM & DAD SAID YES!' : '爸爸妈妈点头了');
   document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
   document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : whatWentWell(loot);
+  document.getElementById('loot-reward-label').textContent = lang === 'en' ? 'Reward Earned' : '得到的奖励';
   const shown = document.getElementById('loot-pts-value');
   shown.textContent = `+${loot.finalPoints}`;
   document.getElementById('claim-loot-confirm-btn').textContent = T().claimCoins;

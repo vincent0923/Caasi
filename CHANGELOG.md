@@ -2,6 +2,12 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v66 (2026-12-25)
+- The whole Kid Edition looks like the theme that is on. Pixel Chad: pixel frames, a wooden menu, grass behind the page, pixel letters (also Chinese) and pixel icons. Chad 3D: facets on buttons, a folded meadow, round letters (also Chinese) and folded-paper icons. The coin is drawn in both styles.
+- The icons are a font of the theme (`icons.woff2`), so every emoji in the app changes with it, also the ones of a parent's own tasks. An emoji the font does not have shows as before. Made by `tools/theme-art/icons/`.
+- Fixed: the fonts of the themes were never used, because the reset in `vendor.css` won over `styles.css`.
+- The tick box on the Today page no longer covers the picture.
+
 ## v65 (2026-12-25)
 - **The pixel theme is a new drawing.** Real 2D sprites in the style of a handheld game instead of 3D made blocky: barn, trees, animals, Uncle Joe in all three moods, and light, shadows, sunset, snow and night to match. Chad's thirteen forms follow the kid's own drawings. The king's black feathers are his tail, not hair.
 - Chad no longer snaps back in one frame when a small move is interrupted (both themes).

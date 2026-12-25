@@ -1152,7 +1152,7 @@ function openEvoArmoryModal() {
         <div class="text-xs font-bold leading-tight min-h-[28px] flex items-center">${unlocked ? (lang === 'en' ? f.nameEn : f.nameZh) : '???'}</div>
         <div class="text-xs font-bold text-muted leading-tight min-h-[22px]">${unlocked ? (lang === 'en' ? f.gearEn : f.gearZh) : `LV.${levels[idx]}`}</div>
         ${unlocked
-          ? `<button type="button" data-select-evo="${f.tier}" ${isEquipped ? 'disabled' : ''} class="btn-3d ${isEquipped ? 'btn-white' : 'btn-blue'} w-full py-1 text-xs font-bold">${isEquipped ? 'ON' : (lang === 'en' ? 'USE' : '换上')}</button>`
+          ? `<button type="button" data-select-evo="${f.tier}" ${isEquipped ? 'disabled' : ''} class="btn-3d ${isEquipped ? 'btn-white' : 'btn-blue'} w-full py-1 text-xs font-bold">${isEquipped ? (lang === 'en' ? 'ON' : '用着呢') : (lang === 'en' ? 'USE' : '换上')}</button>`
           : `<div class="w-full py-1 text-xs font-bold text-muted opacity-70">🔒</div>`
         }
       </div>
@@ -1404,7 +1404,7 @@ function renderShell() {
   mobNav.innerHTML = activeTabs.map(tab => {
     const active = tab.id === currentTab;
     return `
-      <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-bold transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
+      <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" ${active ? 'aria-current="page"' : ''} class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-bold transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
         ${tab.emoji ? `<span class="text-2xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
         <span class="text-xs leading-tight truncate max-w-full">${tab.label}</span>
         ${active ? `<span class="w-5 h-1 rounded-full" style="background:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'};"></span>` : ''}
@@ -1477,11 +1477,11 @@ function renderChildThemes(container) {
               ${owned || th.gift ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}
               <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:${owned || th.gift ? '' : 'grayscale(1) brightness(0.55) '}drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
             </div>
-            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${th.name}</h4>
+            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${lang === 'en' ? th.name : th.shortZh}</h4>
             ${th.gift && !owned
               ? `<button type="button" data-open-gift="${th.id}" class="btn-3d btn-gold w-full py-2 font-bold text-xs">🎁 ${lang === 'en' ? 'OPEN GIFT' : '打开礼物'}</button>`
               : owned
-              ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? 'ON' : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
+              ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? (lang === 'en' ? 'ON' : '用着呢') : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
               : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-bold text-xs">${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
             }
           </div>

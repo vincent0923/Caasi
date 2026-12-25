@@ -1,9 +1,11 @@
 /* CHAD THE CHICKEN: paper, ink and pixel corners, after the kid's own drawings */
 @font-face { font-family: "Jersey 20"; src: url("./jersey-20.woff2") format("woff2"); font-weight: 400 700; font-display: swap; size-adjust: 118%; }
+@font-face { font-family: "Fusion Pixel"; src: url("./fusion-pixel.woff2") format("woff2"); font-weight: 400; font-display: swap; size-adjust: 112%; }
+@font-face { font-family: "Chad Icons"; src: url("./icons.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+200D, U+231A-23FF, U+2600-2712, U+2714-2BFF, U+FE0F, U+1F000-1FAFF; }
 [data-theme="chad"] {
-  --bg-page: #FBF1D9;
-  --bg-pattern: linear-gradient(90deg, rgba(120, 84, 40, 0.06) 2px, transparent 2px), linear-gradient(rgba(120, 84, 40, 0.06) 2px, transparent 2px);
-  --bg-size: 24px 24px;
+  --bg-page: #C6E594;
+  --bg-pattern: var(--ground);
+  --bg-size: 96px 96px;
   --surface: #FFFDF4;
   --surface-alt: #F6E8C6;
   --surface-gold: #FFE9A8;
@@ -12,7 +14,7 @@
   --gold-border: #2B1E18;
   --gold-bottom: #2B1E18;
   --ink: #2B1E18;
-  --ink-muted: #6E5847;
+  --ink-muted: #5F4A39;
   --accent-1: #CF3A30;
   --accent-1-dark: #96241F;
   --accent-2: #1F75A8;
@@ -27,39 +29,85 @@
   --radius-card: 0px;
   --radius-btn: 0px;
   --card-shadow: none;
-  --font-main: "Jersey 20", "Inter", "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --font-main: "Chad Icons", "Jersey 20", "Fusion Pixel", "PingFang SC", system-ui, sans-serif;
 }
-/* Four offset shadows draw a pixel frame with notched corners */
-[data-theme="chad"] :is(.pop-card, .pop-card-gold, .finch-row, .finch-row-gold, .finch-stage) {
-  border: 0 !important;
+/* Every box is a drawn pixel frame: stepped corners, bright upper edge, thick lower one */
+[data-theme="chad"] :is(.pop-card, .pop-card-gold, .finch-row, .finch-row-gold, .btn-3d, .stage-pill, .kid-pick, .kid-chip, .kid-sticker) {
+  border: 3px solid transparent !important;
+  border-image: var(--f, var(--f-card)) 12 fill / 12px stretch !important;
   border-radius: 0 !important;
-  box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18, 0 7px 0 rgba(43, 30, 24, 0.22) !important;
+  background: none !important;
+  box-shadow: none !important;
 }
-[data-theme="chad"] :is(.finch-row, .finch-row-gold) { margin-inline: 3px; }
-[data-theme="chad"] .finch-stage { margin: 3px; }
+[data-theme="chad"] :is(.pop-card-gold, .finch-row-gold) { --f: var(--f-gold); }
+[data-theme="chad"] .btn-3d { --f: var(--f-white); padding-bottom: calc(var(--pb, 0px) + 6px); text-shadow: none; }
+[data-theme="chad"] .btn-red { --f: var(--f-red); }
+[data-theme="chad"] .btn-blue { --f: var(--f-blue); }
+[data-theme="chad"] .btn-green { --f: var(--f-green); }
+[data-theme="chad"] .btn-gold { --f: var(--f-yellow); }
+[data-theme="chad"] .btn-purple { --f: var(--f-purple); }
+[data-theme="chad"] :is(.btn-red, .btn-blue, .btn-green, .btn-purple) { text-shadow: 0 2px 0 rgba(43, 30, 24, 0.55); }
+[data-theme="chad"] .btn-3d:active:not(:disabled) { transform: translateY(3px); filter: brightness(0.94); }
+[data-theme="chad"] .btn-3d:disabled { opacity: 1; color: #7B6650; filter: grayscale(0.55); }
+[data-theme="chad"] .stage-pill { color: #2B1E18 !important; }
+[data-theme="chad"] :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg, .rounded-full, .theme-input) { border-radius: 0 !important; }
+[data-theme="chad"] .is-holding::after { inset: 3px; }
+
+/* The farm in a wooden frame with nails */
+[data-theme="chad"] .finch-stage { border: 6px solid #8A5A30 !important; border-radius: 0 !important; margin: 3px; box-shadow: 0 0 0 3px #2B1E18, inset 0 0 0 3px #2B1E18, 0 9px 0 rgba(43, 30, 24, 0.25) !important; }
 [data-theme="chad"] .stage-bg-nintendo { background-position: center bottom; image-rendering: pixelated; }
 [data-theme="chad"] #stage-hero-avatar { height: 9.5rem; }
-[data-theme="chad"] #stage-hero-btn .blur-\[2px\],
-[data-theme="chad"] #stage-chest-btn .blur-\[2px\] { filter: none; border-radius: 0; height: 6px; margin-top: -4px; background: rgba(90, 60, 24, 0.35); }
-[data-theme="chad"] .btn-3d {
-  border: 0 !important;
-  border-radius: 0 !important;
-  margin: 3px;
-  box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18, inset 0 -4px 0 rgba(43, 30, 24, 0.22) !important;
-}
-[data-theme="chad"] .btn-3d:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18, inset 0 4px 0 rgba(43, 30, 24, 0.22) !important; }
-[data-theme="chad"] :is(.rounded-xl, .rounded-2xl, .rounded-3xl, .rounded-lg, .rounded-full, .theme-input) { border-radius: 0 !important; }
-[data-theme="chad"] .stage-pill {
-  background: #FFFDF4 !important;
-  color: #2B1E18 !important;
-  border: 0 !important;
-  margin: 3px;
-  box-shadow: 0 -3px 0 #2B1E18, 0 3px 0 #2B1E18, -3px 0 0 #2B1E18, 3px 0 0 #2B1E18 !important;
-}
-[data-theme="chad"] .finch-check-btn { border-radius: 0 !important; }
+[data-theme="chad"] :is(#stage-hero-btn, #stage-chest-btn) .blur-\[2px\] { filter: none; border-radius: 0; height: 6px; margin-top: -4px; background: rgba(90, 60, 24, 0.35); }
 [data-theme="chad"] #hud-points { color: #2B1E18 !important; }
-[data-theme="chad"] .float-bob { animation: none; }
- /* the sprites breathe on their own */
-[data-theme="chad"] :is(nav[aria-label], #mobile-bottom-nav) { background: #FFFDF4 !important; border-top: 3px solid #2B1E18 !important; }
+[data-theme="chad"] .float-bob { animation: none; } /* the sprites breathe on their own */
+[data-theme="chad"] #weekly-bar { background: linear-gradient(#FFE27A 0 34%, #FFC23C 34% 67%, #E9921E 67%) !important; }
+
+/* Tasks: the picture stands on a coloured plate */
+[data-theme="chad"] .kid-tile::before { left: 6px; right: 6px; top: 6px; height: 74px; border-radius: 0; background: conic-gradient(rgba(255, 255, 255, 0.4) 25%, transparent 0 50%, rgba(255, 255, 255, 0.4) 0 75%, transparent 0) 0 0 / 12px 12px, color-mix(in srgb, var(--tint) 34%, #FFFDF4); }
+[data-theme="chad"] :is(.kid-tile, .kid-pick, .kid-chip, .kid-sticker) > * { position: relative; }
+[data-theme="chad"] :is(.kid-mark, .kid-sticker i) { position: absolute; }
+[data-theme="chad"] .kid-tile { padding-top: 13px; padding-bottom: 14px; }
+[data-theme="chad"] .kid-tile .kid-pic { margin-bottom: 9px; }
+[data-theme="chad"] .kid-name { font-size: 15px; line-height: 1.2; }
+[data-theme="chad"] .kid-pick .kid-name { font-size: 14px; }
+[data-theme="chad"] :is(.kid-pick.on) { --f: var(--f-on); }
+[data-theme="chad"] .kid-chip.on { --f: var(--f-pick); }
+[data-theme="chad"] .kid-chip { padding-bottom: 8px; }
+[data-theme="chad"] .kid-sticker.gift { --f: var(--f-gold); }
+[data-theme="chad"] .kid-sticker { transform: none; }
+[data-theme="chad"] .kid-box { border-radius: 0; border: 3px solid #2B1E18; background: #FFFDF4; box-shadow: inset 0 3px 0 #E3CF9F; }
+[data-theme="chad"] .kid-pick .kid-mark:not(.kid-again) { top: 3px; right: 3px; min-width: 25px; width: 25px; height: 25px; }
+[data-theme="chad"] .kid-pick .kid-pic { font-size: 36px; transform-origin: center; }
+[data-theme="chad"] .kid-mark.on { border-radius: 0; background: #39802B; border: 3px solid #2B1E18; box-shadow: none; }
+[data-theme="chad"] .finch-check-btn { border-radius: 0 !important; }
+
+/* The menu at the bottom is a plank, the open page a paper on it */
+[data-theme="chad"] :is(nav[aria-label], #mobile-bottom-nav) { background: repeating-linear-gradient(90deg, rgba(43, 30, 24, 0.18) 0 3px, transparent 3px 96px), linear-gradient(#B27B45 0 6px, #966236 6px) !important; border-top: 3px solid #2B1E18 !important; }
+[data-theme="chad"] #mobile-bottom-nav [data-nav-tab] { color: #FFF1D0 !important; opacity: 1; border: 3px solid transparent; }
+[data-theme="chad"] #mobile-bottom-nav [data-nav-tab] * { opacity: 1 !important; }
+[data-theme="chad"] #mobile-bottom-nav [data-nav-tab][aria-current] { color: #2B1E18 !important; border-image: var(--f-card) 12 fill / 12px stretch; }
+[data-theme="chad"] #mobile-bottom-nav [data-nav-tab] > .h-1 { display: none; }
+[data-theme="chad"] #evo-armory-dialog { border: 3px solid transparent; border-image: var(--f-card) 12 fill / 12px stretch; background: none; }
 [data-theme="chad"] #keeper-face { image-rendering: pixelated; }
-[data-theme="chad"] .keeper-meter > div { background: var(--surface-alt); outline: 2px solid var(--border); }
+[data-theme="chad"] .keeper-meter > div { background: var(--surface-alt); outline: 3px solid var(--border); border-radius: 0; }
+[data-theme="chad"] img[src*="c-coin.svg"] { content: var(--coin); }
+[data-theme="chad"] svg.lucide { stroke-width: 3.5; stroke-linecap: square; stroke-linejoin: miter; }
+[data-theme="chad"] .kid-layer p { border-radius: 0; }
+[data-theme="chad"] #loot-emoji { background: none; border: 0; box-shadow: none; font-size: 32px; }
+/* drawn by tools/theme-art/icons/frames.py */
+[data-theme="chad"] {
+  --f-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23FFFDF4' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23FFFDF4' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23FFFFFF' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23FFFFFF' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23E3CF9F' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23E3CF9F' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23FFE9A8' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23FFE9A8' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23FFF8DC' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23FFF8DC' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23E8B546' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23E8B546' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23FFF6DF' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23FFF6DF' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23FFFFFF' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23FFFFFF' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23DDBF86' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23DDBF86' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23D2453A' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23D2453A' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23F0877B' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23F0877B' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%2396241F' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%2396241F' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-blue: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%231F75A8' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%231F75A8' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%235FB3DE' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%235FB3DE' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23134D70' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23134D70' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-green: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%2339802B' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%2339802B' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%237DC25E' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%237DC25E' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23225317' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23225317' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-yellow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23FFC23C' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23FFC23C' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23FFE9A0' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23FFE9A0' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23D08A12' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23D08A12' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-purple: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%237A4FA3' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%237A4FA3' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23B48AD8' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23B48AD8' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%23553474' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%23553474' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23DDF2C4' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23DDF2C4' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23F4FFE4' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23F4FFE4' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%238CC063' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%238CC063' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-pick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%23CDE8F7' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%23CDE8F7' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%23EFFAFF' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%23EFFAFF' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%237FB8D8' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%237FB8D8' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --f-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M2 0h8v12h-8z'/%3E%3Cpath fill='%232B1E18' d='M1 1h10v10h-10z'/%3E%3Cpath fill='%232B1E18' d='M0 2h12v8h-12z'/%3E%3Cpath fill='%234A2F1E' d='M2 1h8v10h-8z'/%3E%3Cpath fill='%234A2F1E' d='M1 2h10v8h-10z'/%3E%3Cpath fill='%2374502F' d='M2 1h8v1h-8z'/%3E%3Cpath fill='%2374502F' d='M1 2h1v1h-1z'/%3E%3Cpath fill='%2333200F' d='M2 10h8v1h-8z'/%3E%3Cpath fill='%2333200F' d='M1 9h10v1h-10z'/%3E%3C/svg%3E");
+  --ground: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23C6E594' d='M0 0h32v32h-32z'/%3E%3Cpath fill='%23BCDE88' d='M0 0h16v16h-16z'/%3E%3Cpath fill='%23BCDE88' d='M16 16h16v16h-16z'/%3E%3Cpath fill='%239CC866' d='M4 5h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M6 5h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M5 6h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M21 9h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M23 9h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M22 10h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M9 24h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M11 24h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M10 25h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M26 27h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M28 27h1v2h-1z'/%3E%3Cpath fill='%239CC866' d='M27 28h1v2h-1z'/%3E%3Cpath fill='%23FFFDF4' d='M24 2h1v3h-1z'/%3E%3Cpath fill='%23FFFDF4' d='M23 3h3v1h-3z'/%3E%3Cpath fill='%23E9A93A' d='M24 3h1v1h-1z'/%3E%3Cpath fill='%23FFD75E' d='M6 17h1v3h-1z'/%3E%3Cpath fill='%23FFD75E' d='M5 18h3v1h-3z'/%3E%3Cpath fill='%23E9A93A' d='M6 18h1v1h-1z'/%3E%3C/svg%3E");
+  --coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%232B1E18' d='M5 0h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M6 0h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M7 0h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M8 0h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M9 0h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M10 0h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M3 1h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M4 1h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M5 1h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M6 1h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M7 1h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M8 1h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M9 1h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M10 1h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M11 1h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M12 1h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M2 2h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M3 2h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M4 2h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M5 2h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M6 2h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 2h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 2h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M9 2h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M10 2h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 2h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M12 2h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M13 2h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M1 3h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M2 3h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M3 3h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M4 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M5 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M6 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M9 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 3h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 3h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M13 3h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M14 3h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M1 4h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M2 4h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M3 4h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 4h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M5 4h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 4h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M7 4h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M8 4h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M9 4h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 4h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 4h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 4h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M13 4h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M14 4h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M0 5h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M1 5h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M2 5h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 5h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 5h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M5 5h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 5h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 5h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 5h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M9 5h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M10 5h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 5h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 5h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M13 5h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M14 5h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M15 5h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M0 6h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M1 6h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M2 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 6h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M5 6h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M9 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 6h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 6h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M13 6h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M14 6h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M15 6h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M0 7h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M1 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M2 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 7h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M5 7h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M9 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 7h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M13 7h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M14 7h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M15 7h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M0 8h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M1 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M2 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 8h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M5 8h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M9 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 8h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M13 8h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M14 8h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M15 8h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M0 9h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M1 9h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M2 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 9h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M5 9h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M9 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 9h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 9h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M13 9h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M14 9h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M15 9h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M0 10h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M1 10h1v1h-1z'/%3E%3Cpath fill='%23FFF3B0' d='M2 10h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 10h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 10h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M5 10h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 10h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 10h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 10h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M9 10h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M10 10h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 10h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M12 10h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M13 10h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M14 10h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M15 10h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M1 11h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M2 11h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 11h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 11h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M5 11h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M6 11h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M7 11h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M8 11h1v1h-1z'/%3E%3Cpath fill='%238F5A00' d='M9 11h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 11h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M11 11h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M12 11h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M13 11h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M14 11h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M1 12h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M2 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M3 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M5 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M6 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M9 12h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M10 12h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M11 12h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M12 12h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M13 12h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M14 12h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M2 13h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M3 13h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M4 13h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M5 13h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M6 13h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M7 13h1v1h-1z'/%3E%3Cpath fill='%23FFC23C' d='M8 13h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M9 13h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M10 13h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M11 13h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M12 13h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M13 13h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M3 14h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M4 14h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M5 14h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M6 14h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M7 14h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M8 14h1v1h-1z'/%3E%3Cpath fill='%23D98A14' d='M9 14h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M10 14h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M11 14h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M12 14h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M5 15h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M6 15h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M7 15h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M8 15h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M9 15h1v1h-1z'/%3E%3Cpath fill='%232B1E18' d='M10 15h1v1h-1z'/%3E%3C/svg%3E");
+}
+/* end of drawn */

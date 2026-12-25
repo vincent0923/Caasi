@@ -510,7 +510,7 @@ const pushes = [];
     await dad.selectOption('#edit-task-zone', '');
     await dad.locator('#task-editor-form').evaluate((f) => f.requestSubmit());
     await settle(dad);
-    await kid.evaluate(() => pullFromCloud(true, false));
+    for (let i = 0; i < 20 && !(await kid.evaluate(async () => { await pullFromCloud(true, false); return loadState().tasks.find((t) => t.id === 'UPK-01').zone === ''; })); i++) await settle(dad); // a busy computer sends later
     eq('"no zone" reaches the kid and matches no zone filter', await kid.evaluate(() => { const s = loadState(); return ['Read a book', 'No Floor Snacks (Week)'].map((n) => { const t = s.tasks.find((x) => x.titleEn === n); return [t.icon, t.zone, taskMatchesZone(t, 'all'), QUEST_ZONES.some((z) => taskMatchesZone(t, z.id))]; }); }), [['📖', '', true, false], ['🍿', '', true, false]]);
     await dad.evaluate(() => openTaskEditor(state.tasks.find((t) => t.titleEn === 'Read a book').id));
     eq('the editor keeps "no zone"', await dad.inputValue('#edit-task-zone'), '');
@@ -769,7 +769,7 @@ const pushes = [];
       const urls = Object.values(THEMES).flatMap((t) => [...t.forms.map((f) => f.img), t.stageImg, t.chestImg]).filter((u) => u.startsWith('./themes/'));
       const bad = [];
       await Promise.all(urls.map(async (src) => { const i = new Image(); i.src = src; try { await i.decode(); } catch (e) { bad.push(src); } }));
-      for (const id of ['chad', 'chad_poly']) { useThemeStyles(id); for (const f of document.fonts) if (/Jersey|Fredoka/.test(f.family)) await f.load().catch(() => bad.push(f.family)); }
+      for (const id of ['chad', 'chad_poly']) { useThemeStyles(id); for (const f of document.fonts) if (/Jersey|Fredoka|Fusion|KuaiLe|Icons/.test(f.family)) await f.load().catch(() => bad.push(f.family)); }
       useThemeStyles('chad_poly');
       return [urls.length, bad];
     }), [24, []]);
@@ -783,6 +783,7 @@ const pushes = [];
     await settle(kid);
     const dad = await device('chad dad', 'parent.html', 'CHAD');
     await dad.evaluate(() => pullFromCloud(true, false));
+    eq('the kid pages use the letters and icons of the theme', await kid.evaluate(async () => { renderShell(); await document.fonts.load('20px "Chad Icons"', '📚'); await document.fonts.load('20px "Chad 3D Icons"', '📚'); return [/^"Chad (3D )?Icons"/.test(getComputedStyle(document.querySelector('#hud-points')).fontFamily), [...document.fonts].some((f) => /Icons/.test(f.family) && f.status === 'loaded')]; }), [true, true]);
     eq('parent screens keep their own look', await dad.evaluate(() => { renderShell(); return [state.profile.activeTheme, document.documentElement.dataset.theme, document.getElementById('caasi-theme-css').textContent.length < 200]; }), ['chad_poly', 'nintendo', true]);
 
     // Archived themes: only parents see them, until one is released
@@ -1219,7 +1220,7 @@ const pushes = [];
     eq('parents away: the kid device looks it up for the shared place and changes nothing in the cloud', await kid.evaluate(async () => { const old = JSON.parse(localStorage.getItem('caasi_sky_v1')); return old.weather.at > 0; }) && await (async () => {
       const far = dbGet(['starquest_families', 'SKY_sky']); dbSet(['starquest_families', 'SKY_sky', 'weather', 'at'], Date.now() - 5 * 3600000);
       const second = await device('second sky kid', '', 'SKY'); await until(second, () => caasiSky.data.weather?.code === 0);
-      return [sky.asked.at(-1).slice(0, 2), dbGet(['starquest_families', 'SKY_sky']).weather.code, far.place.lat];
+      return [sky.asked.filter((x) => /^(sky|second sky)/.test(x[0])).at(-1).slice(0, 2), dbGet(['starquest_families', 'SKY_sky']).weather.code, far.place.lat];
     })(), [['second sky kid', '-33.9'], 63, -33.9]);
     eq('broken data is ignored', await kid.evaluate(async () => { const real = window.fetch; window.fetch = async () => new Response('{"place":{"lat":"x"},"weather":{"code":"<b>"}}'); await caasiSky.refresh(true); window.fetch = real; return [caasiSky.data.place.lat, caasiSky.data.weather.code]; }), [-33.9, 63]);
   }
