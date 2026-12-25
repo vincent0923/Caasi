@@ -1091,7 +1091,7 @@ function pendingPrizes(bucket = state) {
 }
 /**
  * What the UFO took from the farm and has not brought back, oldest first. Again two entries that are only ever added:
- * `L-UFO-<visit>-TAKE` with `took` (hen0, tree2, ...) and the coins it cost, `...-TAKE-HOME` when it is returned with the same coins.
+ * `L-UFO-<visit>-TAKE` with `took` (hen0, tree2, ...) and the coins it cost, `...-TAKE-HOME` when it is returned with the same coins (only after an important task with `rescue`).
  */
 function missingThings(bucket = state) {
   const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id));

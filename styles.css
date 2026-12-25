@@ -412,6 +412,30 @@ body {
 .kid-party .gem { width: min(46vw, 220px); height: min(46vw, 220px); filter: drop-shadow(0 0 22px rgba(141, 243, 255, 0.75)); }
 .gem-new { animation: gem-snap 0.62s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
 .gem.is-fresh.is-full { animation: gem-whole 1.1s 0.62s ease-out both; }
+.jail-btn { position: absolute; left: 8px; bottom: 8px; z-index: 12; padding: 0; }
+.jail-btn em { position: absolute; right: -6px; top: -8px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; background: #E5383B; color: #fff; border: 2px solid #fff; font: 700 12px/18px inherit; font-style: normal; font-size: 13px; text-align: center; }
+.jail-cell { position: relative; display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; border: 4px solid #4A4E63; border-radius: 14px; background: #C9D4E8; overflow: hidden; }
+.jail-cell img { width: 88%; height: 88%; object-fit: contain; }
+.jail-cell b { font-size: 46px; }
+.jail-cell::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 13px, #34384B 13px 14px, #8088A0 14px 16px, #4A4E63 16px 18px); }
+.jail-cell.is-free::after { display: none; }
+.jail-cell i { position: absolute; right: 2px; bottom: 2px; z-index: 1; font-style: normal; font-size: 26px; line-height: 1; }
+.jail-btn .jail-cell { width: 52px; height: 52px; border-width: 3px; border-radius: 10px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); }
+.jail-btn .jail-cell::after { background: repeating-linear-gradient(90deg, transparent 0 8px, #34384B 8px 9px, #8088A0 9px 10px, #4A4E63 10px 11px); }
+.jail-btn .jail-cell i { font-size: 18px; }
+.jail-btn .is-jail img, .jail-row [aria-pressed="true"] img { animation: jail-hop 1.6s ease-in-out infinite; }
+.jail-dialog { width: min(94vw, 560px); max-height: 92dvh; overflow-y: auto; border-radius: 24px; background: var(--surface); }
+.jail-panel { padding: 12px 14px 18px; }
+[data-theme="chad"] .jail-dialog { border-radius: 0; border: 3px solid #2B1E18; }
+.jail-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+.jail-row:empty { display: none; }
+#submit-rescue { margin-bottom: 12px; font-size: 30px; }
+.jail-row button { border-radius: 18px; padding: 4px; border: 4px solid transparent; }
+.jail-row [aria-pressed="true"] { border-color: #FFC800; }
+.jail-key { text-align: center; font-size: 40px; margin: 10px 0; }
+[data-theme="chad"] .jail-cell { border-radius: 0; }
+[data-theme="chad"] .jail-cell img { image-rendering: pixelated; }
+@keyframes jail-hop { 0%, 60%, 100% { transform: none; } 70% { transform: translateY(-9%) rotate(-5deg); } 80% { transform: none; } 90% { transform: translateY(-6%) rotate(5deg); } }
 .gem-slot { position: absolute; left: -1rem; top: -2rem; width: 2rem; height: 2rem; z-index: 3; pointer-events: none; animation: gem-hang 2.6s ease-in-out infinite; }
 .gem-slot.is-whole { animation: gem-drop 1.5s ease-in both; }
 @keyframes gem-snap { 0% { transform: translateY(-140%) rotate(-160deg) scale(1.5); opacity: 0; } 30% { opacity: 1; } 88% { transform: none; filter: brightness(3); } 100% { transform: none; } }

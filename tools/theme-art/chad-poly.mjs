@@ -35,6 +35,7 @@ for (const n of ['robot', 'titan', 'diamond', 'hunter', 'kaiju', 'street', 'rock
 save('chad_poly/nest.webp', await page.evaluate(() => window.renderSprite('nest')));
 for (const [id, style, ext] of [['chad_poly', '', 'webp'], ['chad', 'pixel', 'png']]) {
   const pics = await page.evaluate((s) => window.renderLive(s), style);
-  pics.forEach((url, i) => save(i < 3 ? `${id}/keeper-${i + 1}.${ext}` : i < 6 ? `${id}/aunt-${i - 2}.${ext}` : `${id}/farm.${ext}`, url));
+  pics.slice(7).forEach(([kind, url]) => save(`${id}/thing-${kind}.${ext}`, url));
+  pics.slice(0, 7).forEach((url, i) => save(i < 3 ? `${id}/keeper-${i + 1}.${ext}` : i < 6 ? `${id}/aunt-${i - 2}.${ext}` : `${id}/farm.${ext}`, url));
 }
 await browser.close();

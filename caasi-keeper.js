@@ -99,8 +99,8 @@
   // Chasing it away is an Easter egg: it leaves a third of an energy gem, never coins. Three make an outfit for Chad. It falls into the chest, where the kid opens it without
   // knowing what is inside (pendingPrizes() in caasi-core.js). A parent can take it back, before and after, and put one there.
   // It looks around for 45 seconds, pulls something up for 15 and needs 20 to get away. Three hits in these 80 seconds and the farmer
-  // shoots it down. What it gets away with is missing on the farm (missingThings() in caasi-core.js) and costs coins until it is
-  // chased away on another evening: every time it returns one thing and the coins.
+  // shoots it down. What it gets away with is missing on the farm (missingThings() in caasi-core.js) and costs coins.
+  // Chasing it away never brings anything back: only an important task does (see the jail below).
   // The prize follows from family, kid and number of the gem, so two devices find the same one. The ledger entry (no points) keeps it.
   const OUTFITS = [
     { id: 'robot', icon: '🤖', zh: '高达', en: 'Gundam' }, { id: 'titan', icon: '🦾', zh: '巨型机甲', en: 'Giant mech' },
@@ -146,6 +146,63 @@
     visitId = again ? `${today}-${again}` : `${today}`; state.profile.ufoSeen = visitNo();
     saveState(true);
   }
+  // ----- The jail: what the UFO took. The kid picks one and an important task for it: the submission gets `rescue`, the id of the
+  // ledger entry. Once a parent approved it, the UFO brings the thing and its coins back, the next time the app is opened. -----
+  let openedAt = performance.now();
+  const rescueOf = (l, b = state) => (b.submissions || []).filter((s) => s && s.rescue === l.id && DONE.includes(s.status)).sort((x, y) => (x.status === 'pending') - (y.status === 'pending'))[0];
+  /** jail, asked (a parent has to look) or free (the UFO is on its way) */
+  const jailState = (l, b) => { const s = rescueOf(l, b); return !s ? 'jail' : s.status === 'pending' ? 'asked' : 'free'; };
+  const comesHome = () => { const opened = familyNow() - (performance.now() - openedAt); return missingThings().filter((l) => jailState(l) === 'free' && !(new Date(rescueOf(l).approvedAt || 0) > opened)); };
+  function ufoReturned(thing) {
+    const back = comesHome().filter((l) => l.took === thing); if (!back.length) return;
+    back.forEach((l) => {
+      const points = Math.max(0, -Number(l.points) || 0);
+      state.profile.currentPoints = (Number(state.profile.currentPoints) || 0) + points;
+      state.ledger.unshift({ id: `${l.id}-HOME`, type: 'earn', title: '🛸 The UFO gave it back', points, took: l.took, note: '', time: stamp() });
+    });
+    saveState(true); Juice.vibrate([20, 40, 20]); renderShell();
+  }
+  const THING = { hen: ['🐔', '母鸡', 'Hen'], roo: ['🐓', '公鸡', 'Rooster'], chick: ['🐤', '小鸡', 'Chick'], tree: ['🌳', '树', 'Tree'], pine: ['🌲', '松树', 'Pine'], pumpkin: ['🎃', '南瓜', 'Pumpkin'], can: ['🥛', '牛奶桶', 'Milk can'], trough: ['🪣', '食槽', 'Trough'] };
+  const thingKind = (id) => ({ hen1: 'roo', hen3: 'chick', hen4: 'chick' })[id] || String(id).replace(/\d+$/, '');
+  const thingInfo = (id) => THING[thingKind(id)] || ['❔', '东西', 'Thing'], thingName = (id) => L(thingInfo(id)[1], thingInfo(id)[2]);
+  /** Behind bars, unless it is on its way home */
+  function jailPic(l) {
+    const src = THEMES[document.documentElement.dataset.theme]?.scene?.things?.[thingKind(l.took)], at = jailState(l);
+    return `<span class="jail-cell is-${at}">${src ? `<img src="${src}" alt="">` : `<b>${thingInfo(l.took)[0]}</b>`}${at === 'jail' ? '' : `<i aria-hidden="true">${at === 'asked' ? '⏳' : '🛸'}</i>`}</span>`;
+  }
+  const jailBtn = add('button', 'jail-btn hidden', stageEl); jailBtn.type = 'button';
+  const jail = add('dialog', 'jail-dialog', document.body); let picked = null;
+  function showJail() {
+    const list = state.mode === 'child' ? missingThings() : [], first = list.find((l) => jailState(l) === 'jail') || list[0];
+    jailBtn.classList.toggle('hidden', !list.length);
+    const html = list.length ? `${jailPic(first)}${list.length > 1 ? `<em>${list.length}</em>` : ''}` : '';
+    if (jailBtn.innerHTML !== html) jailBtn.innerHTML = html;
+    jailBtn.setAttribute('aria-label', L(`UFO 的牢笼：${list.length}`, `UFO jail: ${list.length}`));
+    if (jail.open) { if (list.length) drawJail(); else jail.close(); }
+  }
+  const ORDER = { open: 0, wait: 1, late: 2, done: 3 };
+  function drawJail() {
+    const list = missingThings(), free = list.filter((l) => jailState(l) === 'jail'), c = conf() || DEFAULT_KEEPER, all = state.tasks.filter((q) => isImportant(q, c)), marked = all.filter((q) => q.critical);
+    if (!free.some((l) => l.id === picked)) picked = free[0]?.id || null;
+    const tasks = picked ? (marked.length ? marked : all).map((q) => [q, window.questStatus(q)]).sort((a, b) => ORDER[a[1]] - ORDER[b[1]]) : [];
+    jail.setAttribute('aria-label', L('UFO 的牢笼', 'UFO jail'));
+    const html = `<div class="jail-panel"><div class="flex justify-end mb-2"><button type="button" data-jail-close aria-label="${L('关闭', 'Close')}" class="w-10 h-10 rounded-xl surface-alt font-bold">✕</button></div>
+      <div class="jail-row">${list.map((l) => `<button type="button" ${jailState(l) === 'jail' ? `data-jail="${safe(l.id)}"` : 'disabled'} aria-pressed="${l.id === picked}" aria-label="${thingName(l.took)}">${jailPic(l)}</button>`).join('')}</div>
+      ${tasks.length ? `<div class="jail-key" aria-hidden="true">🔑</div><div class="kid-grid">${tasks.map(([q, st], i) => `<button type="button" ${st === 'open' ? `data-jail-task="${safe(q.id)}"` : 'disabled'} class="finch-row kid-tile ${st === 'open' ? '' : 'kid-tile-off'}" style="--i:${i};--tint:${getDomainMeta(q.domain).color}"><span class="kid-pic">${q.icon || '⭐'}</span><h3 class="kid-name">${safe(taskTitle(q))}</h3>${st === 'open' ? '' : `<span class="kid-mark" aria-hidden="true">${{ wait: '⏳', done: '✅', late: '🔒' }[st]}</span>`}</button>`).join('')}</div>` : ''}</div>`;
+    if (jail.innerHTML !== html) jail.innerHTML = html;
+  }
+  jailBtn.addEventListener('click', () => { AudioEngine.tap(); picked = null; drawJail(); jail.showModal(); });
+  jail.addEventListener('click', (e) => {
+    const cell = e.target.closest('[data-jail]'), task = e.target.closest('[data-jail-task]');
+    if (e.target === jail || e.target.closest('[data-jail-close]')) { AudioEngine.tap(); jail.close(); return; }
+    if (cell) { AudioEngine.tap(); picked = cell.dataset.jail; drawJail(); }
+    if (task && picked) { AudioEngine.tap(); jail.close(); openSubmitModal(task.dataset.jailTask, false, picked); }
+  });
+  /** In the form of the task: what it is for */
+  window.rescuePic = (id) => { const l = missingThings().find((x) => x.id === id); return l ? `<span aria-hidden="true">🔑</span>${jailPic(l)}` : ''; };
+  /** For parents: what an approval sets free */
+  window.rescueNote = (sub, kidId) => { const l = sub.rescue && ((kidId === state.activeKidId ? state : state.kidData[kidId] || {}).ledger || []).find((x) => x && x.id === sub.rescue); return l ? `<p class="text-sm font-semibold">🔑 ${L('救回', 'Frees')} ${thingInfo(l.took)[0]} ${thingName(l.took)}</p>` : ''; };
+
   const EGG_LINES = [
     ['👽', '外星人屁股开花，飞回家啦！', 'You kicked alien butt!'],
     ['🛸', '外星人哭着回家找妈妈啦！', 'You sent the aliens crying home to Mummy!'],
@@ -166,17 +223,11 @@
   function ufoBeaten() {
     const id = `L-UFO-${visitId}`;
     if (visitId === null || state.ledger.some((l) => l && l.id === id)) return;
-    const home = missingThings()[0];
-    if (home) { // it lets go of one thing, with exactly the coins that it cost
-      const points = Math.max(0, -Number(home.points) || 0);
-      state.profile.currentPoints = (Number(state.profile.currentPoints) || 0) + points;
-      state.ledger.unshift({ id: `${home.id}-HOME`, type: 'earn', title: '🛸 The UFO gave it back', points, took: home.took, note: '', time: stamp() });
-    }
     const [icon, zh, eng] = pick(EGG_LINES), shard = prizesLeft().length > 0;
     visitId = null;
     if (shard) state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: 0, gem: 1, note: 'A piece of an energy gem', time: stamp() });
     if (shard) joinGems();
-    if (shard || home) saveState(true);
+    if (shard) saveState(true);
     AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]);
     Juice.celebrate(icon, L(zh, eng), ' ');
     const big = document.querySelector('.kid-party.is-long:last-of-type b'), n = shard ? (shards() - 1) % 3 + 1 : 0;
@@ -260,7 +311,7 @@
   const mood = () => ({
     hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase, aunt: state.farmer === 'aunt',
-    outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), gone: missingThings().map((l) => l.took), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
+    outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), gone: missingThings().map((l) => l.took), back: comesHome().map((l) => l.took), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: false
   });
   function stopLive() {
@@ -279,7 +330,7 @@
       // The page comes first and its cover fades out: building the farm keeps a phone busy for a moment
       const html = document.documentElement.classList;
       if (html.contains('booting')) { while (html.contains('booting')) await new Promise((r) => setTimeout(r, 40)); await new Promise((r) => setTimeout(r, 260)); }
-      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, visit: ufoCame, won: ufoBeaten, took: ufoTook, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => { if (name === 'blast') Juice.vibrate([90, 40, 160]); AudioEngine.ambient(name, volume); }, layout, paused: resting });
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, visit: ufoCame, won: ufoBeaten, took: ufoTook, returned: ufoReturned, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => { if (name === 'blast') Juice.vibrate([90, 40, 160]); AudioEngine.ambient(name, volume); }, layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
       mine.play = play; fails = 0;
       play.set(mood()); play.start();
@@ -319,10 +370,13 @@
     if (live.play.tap(x, y)) { const ring = add('i', 'stage-tapped', stageEl); ring.style.left = `${x}px`; ring.style.top = `${y}px`; setTimeout(() => ring.remove(), 400); }
   });
 
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { openedAt = performance.now(); if (state.mode === 'child') renderKeeper(); } });
   function renderKeeper() {
     const th = THEMES[document.documentElement.dataset.theme];
     const k = getKeeperState();
     const on = state.mode === 'child' && th && th.scene;
+    showJail();
+    if (!on || !th.scene.things) comesHome().forEach((l) => state.mode === 'child' && window.CAASI_APP_EDITION === 'kid' && setTimeout(ufoReturned, 0, l.took)); // a theme without a farm: it is simply there again
     if (!on) {
       scene = null; stopLive();
       keeperBtn.classList.add('hidden');
@@ -415,10 +469,9 @@
     const clean = (t) => String(t || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
     const fmt = (d, o) => new Date(d * 86400000).toLocaleDateString(L('zh-CN', 'en-AU'), { timeZone: 'UTC', ...o });
     const long = (d) => fmt(d, { month: 'long', day: 'numeric', weekday: 'long' });
-    const PIC = { hen: '🐔', tree: '🌳', pine: '🌲', pumpkin: '🎃', can: '🥛', trough: '🪣' };
     const away = (kid) => {
-      const list = missingThings(kid.id === state.activeKidId ? state : state.kidData[kid.id] || {});
-      return list.length ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mb-2" data-ufo-missing="${list.length}">🛸 ${L('还没还回来', 'Still up there')}：${list.map((l) => `${l.took === 'hen1' ? '🐓' : /hen[34]/.test(l.took) ? '🐤' : PIC[l.took.replace(/\d+$/, '')] || '❔'} <span class="tabular-nums text-muted">${Number(l.points) || 0}</span>`).join(' · ')}</p>` : '';
+      const b = kid.id === state.activeKidId ? state : state.kidData[kid.id] || {}, list = missingThings(b);
+      return list.length ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mb-2" data-ufo-missing="${list.length}">🛸 ${L('还没还回来', 'Still up there')}：${list.map((l) => `${thingInfo(l.took)[0]}${{ asked: '⏳', free: '🔑' }[jailState(l, b)] || ''} <span class="tabular-nums text-muted">${Number(l.points) || 0}</span>`).join(' · ')}</p>` : '';
     };
     const calendar = (kid) => {
       const days = ufoDays(kid.id, today, 30), cells = [];
@@ -432,7 +485,7 @@
     };
     return `<div class="pop-card p-4 space-y-3" id="ufo-card">
       <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
-      <p class="text-xs text-muted">${L('晚上 7–10 点，孩子打开农场时来一次。点日期加上或去掉（今天去掉再加，会再来一次）。80 秒内点中 3 次就打跑，不然少一样东西、扣 50 分；以后每打跑一次还一样。', 'Comes once between 7 and 10 pm when the farm is open. Tap a date to add or remove it (today off and on: it comes again). Three hits in 80 seconds chase it away, or one thing is gone and costs 50 coins. Every later win returns one.')}</p>
+      <p class="text-xs text-muted">${L('晚上 7–10 点，孩子打开农场时来一次。点日期加上或去掉（今天去掉再加，会再来一次）。80 秒内点中 3 次就打跑，不然少一样东西、扣 50 分。孩子点农场上的牢笼，选一个重点任务来救；你通过后，UFO 下次送回来，分也还回来。', 'Comes once between 7 and 10 pm when the farm is open. Tap a date to add or remove it (today off and on: it comes again). Three hits in 80 seconds chase it away, or one thing is gone and costs 50 coins. To free it, the kid taps the jail on the farm and picks an important task. Once you approve, the UFO returns it with the coins.')}</p>
       ${state.kids.map(calendar).join('')}
       ${state.kids.map((k) => { const n = shards(bucketOf(k.id)) % 3; return `<p class="flex items-center gap-2 text-sm font-semibold" data-gem="${n}">${gemPic(n)}<span>${state.kids.length > 1 ? `${safe(k.name)} ` : ''}${n}/3</span><span class="text-xs text-muted font-normal">${L('打跑一次一片，三片换一件惊喜', 'One piece per victory, three make a surprise')}</span></p>`; }).join('')}
       <button type="button" data-parent-sub="settings:themes" class="btn-3d btn-white w-full py-3 text-sm">🎁 ${L('主题和道具', 'Themes and prizes')} ›</button>

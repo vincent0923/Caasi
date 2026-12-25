@@ -65,6 +65,7 @@
       if (th.scene) {
         const src = pack.def.scene;
         th.scene.live = imageUrl(pack, src.live);
+        if (src.things) th.scene.things = Object.fromEntries(Object.entries(src.things).map(([k, v]) => [k, imageUrl(pack, v)]));
         th.scene.keeper.stages.forEach((k, i) => { const from = src.keeper.stages[i]; k.portrait = imageUrl(pack, from.portrait); if (from.aunt) k.aunt = imageUrl(pack, from.aunt); });
       }
       if (pack.def.outfits) th.outfits = Object.fromEntries(Object.entries(pack.def.outfits).map(([k, v]) => [k, imageUrl(pack, v)]));

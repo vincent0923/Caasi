@@ -54,7 +54,7 @@ export function checkThemes() {
       for (const [i, k] of (sc.keeper?.stages ?? []).entries()) for (const f of ['portrait', 'nameEn', 'nameZh', 'sayEn', 'sayZh', 'linesEn', 'linesZh']) if (!k[f]?.length) err(`scene: stage ${i + 1}: "${f}" is missing`);
       for (const f of ['sayEn', 'sayZh', 'linesEn', 'linesZh']) if (!sc.keeper?.caught?.[f]?.length) err(`scene: caught."${f}" is missing`);
     }
-    const files = [sc?.live, ...(sc?.keeper?.stages ?? []).flatMap((k) => [k.portrait, k.aunt].filter(Boolean)), def.stageImg, def.campImg, def.chestImg, ...forms.flatMap((f) => [f.img, ...Object.values(f.hats ?? {})]), ...Object.values(def.outfits ?? {}), ...[...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]).filter((u) => !u.startsWith('data:'))];
+    const files = [sc?.live, ...Object.values(sc?.things ?? {}), ...(sc?.keeper?.stages ?? []).flatMap((k) => [k.portrait, k.aunt].filter(Boolean)), def.stageImg, def.campImg, def.chestImg, ...forms.flatMap((f) => [f.img, ...Object.values(f.hats ?? {})]), ...Object.values(def.outfits ?? {}), ...[...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map((m) => m[1]).filter((u) => !u.startsWith('data:'))];
     for (const f of files) {
       if (!f || f.startsWith('asset:')) continue;
       if (/^(https?:|\/)|\.\./.test(f) || !existsSync(join(dir, f))) err(`file not in the theme folder: ${f}`);

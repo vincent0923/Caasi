@@ -9,7 +9,10 @@ function refuseLateClaim(q) {
   AudioEngine.error();
   showToast(`⏰ ${taskTitle(q)}: ${getCountdownText(q.deadlineType)}`, 'warn');
 }
-function openSubmitModal(taskId, adhoc = false) {
+let activeRescue = '';
+function openSubmitModal(taskId, adhoc = false, rescue = '') {
+  activeRescue = rescue; // the id of what the UFO took, if this task is done to free it
+  document.getElementById('submit-rescue').innerHTML = rescue ? rescuePic(rescue) : '';
   const t = T(), lang = activeLang();
   isAdhocSubmit = adhoc; activeSubmitTaskId = taskId; tempBeforePhoto = null; tempAfterPhoto = null;
 
@@ -129,7 +132,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
   const subPts = hwTier ? hwTier.pts : getLiveTaskPoints(q);
   const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
-  state.submissions.unshift({ id: uid('SUB-'), taskId: q.id, taskTitle: subTitle, domain: q.domain, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
+  state.submissions.unshift({ id: uid('SUB-'), ...(activeRescue ? { rescue: activeRescue } : {}), taskId: q.id, taskTitle: subTitle, domain: q.domain, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
   saveState(); document.getElementById('submit-dialog').close(); Juice.sendOff([q.icon || '⭐']);
   sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${subPts} pts)`);
   renderShell();

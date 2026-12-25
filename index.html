@@ -11,13 +11,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Caasi">
   <link rel="icon" type="image/png" href="./chad/icon-192.png">
-  <script>window.CAASI_APP_EDITION = 'kid';</script>
-  <script src="./caasi-boot.js?v=80"></script>
+  <script>window.CAASI_APP_EDITION = 'kid'; if (location.pathname.endsWith('/')) history.replaceState(null, '', `./index.html${location.search}${location.hash}`); // its own address, or phones take both editions for one app</script>
+  <script src="./caasi-boot.js?v=81"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./styles.css?v=80">
-  <link rel="stylesheet" href="./vendor.css?v=80">
+  <link rel="stylesheet" href="./styles.css?v=81">
+  <link rel="stylesheet" href="./vendor.css?v=81">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-192.png">
 </head>
@@ -130,6 +130,7 @@
         <button type="button" data-close-dialog="submit-dialog" class="w-9 h-9 rounded-xl surface-alt flex items-center justify-center font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
+      <div id="submit-rescue" class="jail-row"></div>
       <div id="submit-task-desc" class="hidden mb-3.5 p-3 rounded-2xl surface-alt border text-xs sm:text-sm font-bold leading-relaxed"></div>
 
       <div id="submit-adhoc-wrap" class="hidden mb-3">
@@ -409,20 +410,20 @@
     </div>
   </dialog>
 
-  <script src="./caasi-vendor.js?v=80"></script>
-  <script src="./caasi-assets.js?v=80"></script>
-  <script src="./caasi-data.js?v=80"></script>
-  <script src="./caasi-sound.js?v=80"></script>
-  <script src="./caasi-music.js?v=80"></script>
-  <script src="./caasi-themes.js?v=80"></script>
-  <script src="./caasi-core.js?v=80"></script>
-  <script src="./caasi-ui.js?v=80"></script>
-  <script src="./caasi-edition.js?v=80"></script>
-  <script src="./caasi-redeem.js?v=80"></script>
-  <script src="./caasi-adaptive.js?v=80"></script>
-  <script src="./caasi-keeper.js?v=80"></script>
-  <script src="./caasi-weather.js?v=80"></script>
-  <script src="./caasi-kid.js?v=80"></script>
+  <script src="./caasi-vendor.js?v=81"></script>
+  <script src="./caasi-assets.js?v=81"></script>
+  <script src="./caasi-data.js?v=81"></script>
+  <script src="./caasi-sound.js?v=81"></script>
+  <script src="./caasi-music.js?v=81"></script>
+  <script src="./caasi-themes.js?v=81"></script>
+  <script src="./caasi-core.js?v=81"></script>
+  <script src="./caasi-ui.js?v=81"></script>
+  <script src="./caasi-edition.js?v=81"></script>
+  <script src="./caasi-redeem.js?v=81"></script>
+  <script src="./caasi-adaptive.js?v=81"></script>
+  <script src="./caasi-keeper.js?v=81"></script>
+  <script src="./caasi-weather.js?v=81"></script>
+  <script src="./caasi-kid.js?v=81"></script>
   <script>caasiBooted();</script>
 
 </body>

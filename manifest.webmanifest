@@ -1,8 +1,9 @@
 {
+  "id": "/Caasi/",
   "name": "Caasi",
   "short_name": "Caasi",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "background_color": "#0F172A",
   "theme_color": "#0F172A",

@@ -4,7 +4,7 @@
   "short_name": "Caasi 家长",
   "description": "Caasi Parent Portal — approve quests, award C Coins, manage tasks & screen time requests.",
   "start_url": "./parent.html",
-  "scope": "./",
+  "scope": "./parent.html",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0F172A",

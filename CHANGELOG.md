@@ -2,6 +2,11 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v81 (2026-12-25)
+- A jail on the kid's farm shows what the UFO took. The kid picks a thing and an important task for it; once a parent approves, the UFO brings it back with its coins the next time the app is opened. It cannot be shot at then.
+- Chasing the UFO away no longer brings anything back: it only saves what it was after and leaves a piece of the gem.
+- Phones and computers now take the Kid and the Parent Edition for two different apps. Before, the kid's app claimed the whole address, the parent page included.
+
 ## v80 (2026-12-25)
 - A tap no longer plays notes of a scale: one soft wooden tick on the farm, always the same, so it does not clash with the music. The tap of the buttons keeps one pitch too.
 

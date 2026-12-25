@@ -38,6 +38,7 @@ window.renderLive = async (style) => {
   const px = style === 'pixel', out = [1, 2, 3].map((n) => (px ? play.picture(n, 104, 112, 'image/png') : play.picture(n, 390, 416, 'image/webp')));
   for (const n of [1, 2, 3]) out.push(px ? play.picture(n, 104, 112, 'image/png', true) : play.picture(n, 390, 416, 'image/webp', true));
   out.push(px ? play.picture('farm', 390, 232, 'image/png') : play.picture('farm', 1340, 800, 'image/webp'));
+  for (const k of play.kinds()) out.push([k, play.thingPicture(k, 160, px ? 'image/png' : 'image/webp')]);
   return out;
 };
 window.ready = true;

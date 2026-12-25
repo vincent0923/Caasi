@@ -26,6 +26,7 @@
     if ((state.profile.weeklyClaimedIds || []).includes(q.id) || getTaskClaimUsage(q.id).reached) return 'done';
     return isPastDeadline(q) ? 'late' : 'open';
   }
+  window.questStatus = questStatus;
   function questTile(q, i) {
     const st = questStatus(q), usage = getTaskClaimUsage(q.id), repeat = getRepeatInfo(q).mult;
     const small = [];

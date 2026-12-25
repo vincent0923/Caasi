@@ -692,6 +692,7 @@
                   </span>
                   <span class="text-muted text-lg shrink-0" aria-hidden="true">›</span>
                 </button>
+                ${rescueNote(sub, kid.id)}
                 ${(sub.checkedSubItems && sub.checkedSubItems.length) ? `<div class="flex flex-wrap gap-1">${sub.checkedSubItems.map(z => `<span class="px-2 py-0.5 rounded-md border text-xs text-muted">✓ ${z}</span>`).join('')}</div>` : ''}
                 ${sub.childNote && !/^(Today's Review|今日回顾)$/.test(sub.childNote) ? `<p class="text-sm">“${sub.childNote}”</p>` : ''}
                 ${photos.length ? `<div class="grid grid-cols-2 gap-2">${photos.map((p) => `<img src="${p}" alt="" class="w-full h-28 object-cover rounded-xl border">`).join('')}</div>` : ''}

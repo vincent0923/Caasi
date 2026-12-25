@@ -61,6 +61,9 @@ function check() {
   for (const f of readdirSync(root).filter((x) => x.endsWith('.webmanifest'))) {
     try { JSON.parse(read(f)); } catch (e) { errors.push(`${f}: ${e.message}`); }
   }
+  // Two apps on one phone: neither may claim the address of the other
+  const [kid, parent] = ['manifest.webmanifest', 'manifest-parent.webmanifest'].map((f) => JSON.parse(read(f))), url = (m) => new URL(m.scope, 'https://x/Caasi/').href;
+  if (kid.id === parent.id || url(parent).startsWith(url(kid)) || url(kid).startsWith(url(parent))) errors.push('the two manifests overlap: phones would take both editions for one app');
   // The family wants the same app on every device, whatever its Reduce Motion setting says
   const styles = readdirSync(join(root, 'themes'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `themes/${d.name}/theme.css`);
   for (const f of [...modules.filter((x) => x !== 'caasi-vendor.js'), 'styles.css', 'index.html', 'parent.html', ...styles]) if (read(f).includes('prefers-reduced-motion')) errors.push(`${f}: prefers-reduced-motion must not change the app`);
