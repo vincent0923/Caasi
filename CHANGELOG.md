@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v86 (2026-12-25)
+- The UFO takes only animals and things of the farm, never trees. A tree that was taken before stands again.
+
 ## v85 (2026-12-25)
 - Fixed: the farm went black and stayed black when Chad got a hat, an outfit or a new form while he slept.
 

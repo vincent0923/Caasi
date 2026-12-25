@@ -1091,11 +1091,13 @@ function pendingPrizes(bucket = state) {
 }
 /**
  * What the UFO took from the farm and has not brought back, oldest first. Again two entries that are only ever added:
- * `L-UFO-<visit>-TAKE` with `took` (hen0, tree2, ...) and the coins it cost, `...-TAKE-HOME` when it is returned with the same coins (only after an important task with `rescue`).
+ * `L-UFO-<visit>-TAKE` with `took` (hen0, can0, ...) and the coins it cost, `...-TAKE-HOME` when it is returned with the same coins (only after an important task with `rescue`).
+ * Up to v85 trees were taken as well. They stand again, unless a rescue was already asked for: that one goes on and returns its coins.
  */
 function missingThings(bucket = state) {
+  const asked = (l) => (bucket.submissions || []).some((s) => s && s.rescue === l.id && s.status !== 'rejected');
   const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id));
-  return list.filter((l) => l.took && String(l.id).endsWith('-TAKE') && !ids.has(`${l.id}-HOME`)).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.id < b.id ? -1 : 1));
+  return list.filter((l) => l.took && String(l.id).endsWith('-TAKE') && !ids.has(`${l.id}-HOME`) && (!/^(tree|pine)/.test(l.took) || asked(l))).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.id < b.id ? -1 : 1));
 }
 function getPendingGift() { return Object.values(THEMES).find(th => th.gift && !state.profile.giftsClaimed.includes(th.id)) || null; }
 

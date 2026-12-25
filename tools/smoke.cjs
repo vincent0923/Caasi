@@ -1229,11 +1229,12 @@ const pushes = [];
     }, [stage, caught, loot, when, more]);
     const alone = (id) => ({ came: true, left: true, taps: 0, marks: '', marksInFight: 0, faster: '', shot: false, high: true, won: 0, held: true, lost: [[id, 80]], home: false, ok: true, spoke: false }), fight = { ...alone(''), taps: 3, marks: '123', marksInFight: 0, faster: '2.99 3.89 5.05', shot: true, won: 1, lost: [], home: true };
     eq('nobody helps: after 45 + 15 + 20 seconds a hen is gone', await play(1, false, 'hen0', ''), alone('hen0'));
-    eq('a tree can be taken as well', await play(2, false, 'tree1', ''), alone('tree1'));
+    eq('a pumpkin can be taken as well', await play(2, false, 'pumpkin1', ''), alone('pumpkin1'));
+    eq('animals and farm things can be taken, trees never', await stage3d({}, ({ s, st }) => [s.kinds().sort(), st().farm.pieces.some((o) => o.kind === 'tree')]), [['can', 'chick', 'hen', 'pumpkin', 'roo', 'trough'], true]);
     eq('three taps while it looks around: three marks, faster each time, the rocket, and nothing is lost', await play(1, false, 'hen0', 'u.seen'), { ...fight, held: false });
     eq('three taps while it pulls: the hen sinks back', await play(1, false, 'hen0', 'u.lift > 0.2'), fight);
     eq('the pumpkin too, back in its place', await play(2, false, 'pumpkin0', 'u.lift > 0.2'), fight);
-    eq('three taps while it flees with the tree: it comes back', await play(1, false, 'tree0', 'u.aboard'), fight);
+    eq('three taps while it flees with the trough: it comes back', await play(1, false, 'trough0', 'u.aboard'), fight);
     eq('the third tap in the last moment: it stays until the rocket has hit', await play(1, false, 'can0', 'u.hits < 2 ? u.seen : u.aboard && u.age > u.until - 0.12'), fight);
     eq('the evil cook hits it too, also while Chad sits in the cage', [await play(3, false, 'hen2', 'u.lift > 0.2'), await play(3, true, 'hen2', 'u.lift > 0.2')], [fight, fight]);
     eq('two taps are not enough', await play(1, false, 'trough0', 'u.seen && u.hits < 2'), { ...alone('trough0'), taps: 2, marks: '12', faster: '2.99 3.89' });
@@ -1249,10 +1250,10 @@ const pushes = [];
       const step = () => s.advance(1 / 40); while (!st().u?.seen) step(); const path = (secs) => { let sum = 0, turns = 0, dir = 0; for (let i = 0; i < secs * 40; i++) { const [x, y] = st().where(st().u.pos); step(); const [a, b] = st().where(st().u.pos), d = Math.sign(a - x); sum += Math.hypot(a - x, b - y); if (d && dir && d !== dir) turns++; if (d) dir = d; } return [sum, turns]; };
       const calm = path(14); const first = s.ufoTap(); const wild = [0, 0], again = []; for (let i = 0; i < 4; i++) { const w = path(0.7); wild[0] += w[0]; wild[1] += w[1]; again.push(s.ufoTap()); } path(0.7); return [s.visitor === 'here' && first, again, wild[0] / 2.8 > 120, wild[1] >= 2, heard.includes('tink'), s.ufoTap(), st().u.hits];
     }), [1, [-1, -1, -1, -1], true, true, true, 2, 2]);
-    eq('what is gone cannot be tapped or taken again, the farmer does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'tree0', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
-      const f = st().farm, can = f.pieces.find((o) => o.id === 'can0'), tree = f.pieces.find((o) => o.id === 'tree0'), before = [can.gone, tree.gone, st().hens.every((h) => h.stolen && !h.root.visible), tap(can.g, 0.3) === 'can']; go(60);
+    eq('what is gone cannot be tapped or taken again, the farmer does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'pumpkin1', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
+      const f = st().farm, can = f.pieces.find((o) => o.id === 'can0'), other = f.pieces.find((o) => o.id === 'pumpkin1'), before = [can.gone, other.gone, st().hens.every((h) => h.stolen && !h.root.visible), tap(can.g, 0.3) === 'can']; go(60);
       set({ gone: ['hen0', 'hen1', 'hen2', 'hen3'] }); go(1); const air = [can.held && can.g.position.y > 1, st().hens[4].held]; go(8);
-      return [...before, ...air, !can.gone && !can.held && can.g.position.distanceTo(can.home) < 0.01, !tree.gone, st().hens.map((h) => h.root.visible)];
+      return [...before, ...air, !can.gone && !can.held && can.g.position.distanceTo(can.home) < 0.01, !other.gone, st().hens.map((h) => h.root.visible)];
     }), [true, true, true, false, true, true, true, true, [false, false, false, false, true]]);
     eq('it brings back what was freed, one after the other, cannot be hit, and nobody is angry', await stage3d({ gone: ['pumpkin0', 'hen0', 'can0'], back: ['pumpkin0', 'hen0'] }, ({ s, st, go, set, calls }) => {
       const f = st().farm, p = f.pieces.find((o) => o.id === 'pumpkin0'), can = f.pieces.find((o) => o.id === 'can0'); let t = 0, held = false, hits = 0, hum = ''; while (!st().u?.seen && t++ < 60) go(0.5); const came = Boolean(st().u?.seen); hum = s.manTap();
@@ -1404,15 +1405,15 @@ const pushes = [];
     const [kid, tablet, dad] = await Promise.all([open('taken kid'), open('taken tablet'), device('taken dad', 'parent.html', 'TAKEN', one * D)]);
     const fetchAll = async () => { for (const p of [kid, tablet, dad, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } }, cloud = () => dbGet(['starquest_families', 'TAKEN_kids', 'kid_1']);
     const days = await kid.evaluate((x) => ufoDays('kid_1', x, 60), one), coins = (p) => p.evaluate(() => [state.profile.currentPoints, missingThings().map((l) => l.took), window.testScene.mood.gone, state.profile.weeklyPoints, state.profile.totalXP]);
-    const night = async (d, what, on = [kid]) => { for (const p of on) await p.clock.setFixedTime(new Date(d * D + (9 * D) / 24)); await Promise.all(on.map((p) => p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return; api.visit(); if (w) { api.took(w); api.took('tree5'); api.won(); } else { api.won(); api.won(); } }, what))); for (const p of on) await settle(p); };
+    const night = async (d, what, on = [kid]) => { for (const p of on) await p.clock.setFixedTime(new Date(d * D + (9 * D) / 24)); await Promise.all(on.map((p) => p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return; api.visit(); if (w) { api.took(w); api.took('hen3'); api.won(); } else { api.won(); api.won(); } }, what))); for (const p of on) await settle(p); };
     const start = (await coins(kid))[0], xp = (await coins(kid)).slice(3), seen = [];
-    await night(days[0], 'hen0'); seen.push(await coins(kid)); await night(days[1], 'tree2'); seen.push(await coins(kid)); await night(days[2], 'can0'); seen.push(await coins(kid));
+    await night(days[0], 'hen0'); seen.push(await coins(kid)); await night(days[1], 'pumpkin2'); seen.push(await coins(kid)); await night(days[2], 'can0'); seen.push(await coins(kid));
     await fetchAll(); const mum = await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return document.querySelector('[data-ufo-missing]')?.dataset.ufoMissing; });
     await tablet.evaluate(() => pullFromCloud(true)); await settle(tablet);
-    eq('what it takes costs 50, or what is there, or nothing', [seen.map((x) => x.slice(0, 3)), mum], [[[30, ['hen0'], ['hen0']], [0, ['hen0', 'tree2'], ['hen0', 'tree2']], [0, ['hen0', 'tree2', 'can0'], ['hen0', 'tree2', 'can0']]], '3']);
+    eq('what it takes costs 50, or what is there, or nothing', [seen.map((x) => x.slice(0, 3)), mum], [[[30, ['hen0'], ['hen0']], [0, ['hen0', 'pumpkin2'], ['hen0', 'pumpkin2']], [0, ['hen0', 'pumpkin2', 'can0'], ['hen0', 'pumpkin2', 'can0']]], '3']);
     // Chasing it away brings nothing back, only a piece of a gem
     await night(days[3], '', [kid, tablet]); await fetchAll(); await fetchAll(); await night(days[4], ''); await night(days[5], ''); await night(days[6], ''); await fetchAll();
-    eq('chasing it away frees nothing and pays nothing', [await coins(kid), await coins(tablet)].map((x) => x.slice(0, 2)), [[0, ['hen0', 'tree2', 'can0']], [0, ['hen0', 'tree2', 'can0']]]);
+    eq('chasing it away frees nothing and pays nothing', [await coins(kid), await coins(tablet)].map((x) => x.slice(0, 2)), [[0, ['hen0', 'pumpkin2', 'can0']], [0, ['hen0', 'pumpkin2', 'can0']]]);
     const pieces = (p) => p.evaluate(() => [state.ledger.filter((l) => l.gem).length, state.ledger.filter((l) => l.box).length, pendingPrizes().length, document.querySelector('.gem-slot [role]')?.getAttribute('aria-label') || '']);
     eq('three victories make one gem and one prize, the fourth begins a new gem', [cloud().ledger.filter((l) => l.gem).length, cloud().ledger.filter((l) => l.box).map((l) => l.id), await pieces(kid), await pieces(tablet)], [4, ['L-UFO-GEM1'], [4, 1, 1, '1/3'], [4, 1, 1, '1/3']]);
     // Pieces five and six are won on two devices that do not know of each other: together they make the second gem, once
@@ -1421,22 +1422,24 @@ const pushes = [];
     // The jail: pick a thing, pick an important task, a parent approves, and the next time the app is opened the UFO brings it
     await dad.evaluate(() => { state.tasks = state.tasks.slice(0, 6).map((q, i) => ({ ...q, enabled: true, critical: i < 3, deadlineType: 'none', photoPolicy: 'none', cap: { period: 'day', max: 1 }, domain: 'health', isHomeworkLadder: false, subSingleHint: false })); state.keeper = { cats: [], pace: 'normal', fine: 0, paused: true }; saveState(true, false, 'config'); }); await settle(dad); await fetchAll();
     const jail = await kid.evaluate(() => { document.querySelector('.jail-btn').click(); const d = document.querySelector('.jail-dialog'), res = [document.querySelector('.jail-btn em').textContent, d.querySelectorAll('[data-jail]').length, d.querySelectorAll('[data-jail-task]').length, d.querySelectorAll('.jail-cell img').length]; d.querySelectorAll('[data-jail]')[1].click(); const words = d.innerText.split('\n').map((x) => x.trim()).filter((x) => /[a-z\u4e00-\u9fff]/i.test(x)), names = state.tasks.map(taskTitle); return [...res, words.every((w) => names.includes(w)), d.querySelector('[aria-pressed="true"]').getAttribute('aria-label')]; });
-    eq('the jail shows what was taken and only the important tasks, without words', jail, ['3', 3, 3, 3, true, 'Tree']);
+    eq('the jail shows what was taken and only the important tasks, without words', jail, ['3', 3, 3, 3, true, 'Pumpkin']);
     await kid.evaluate(() => { document.querySelector('[data-jail-task]').click(); }); const form = await kid.evaluate(() => [document.getElementById('submit-dialog').open, document.querySelectorAll('#submit-rescue .jail-cell').length]);
     await kid.evaluate(() => { document.getElementById('confirm-submit-btn').click(); }); await settle(kid); await fetchAll();
     const back = (p) => p.evaluate(() => [window.testScene.mood.back, missingThings().map((l) => l.took)]), sub = cloud().submissions.find((s) => s.rescue);
-    eq('the request remembers what it is for and waits', [form, sub.rescue.endsWith('-TAKE'), sub.status, await kid.evaluate(() => document.querySelectorAll('.jail-cell.is-asked').length >= 0 && document.querySelector('.jail-btn em').textContent), await back(kid)], [[true, 1], true, 'pending', '3', [[], ['hen0', 'tree2', 'can0']]]);
-    const note = await dad.evaluate(() => { state.parentTab = 'approvals'; openParentSub('approvals', 'todo'); renderShell(); return /救回 🌳|Frees 🌳/.test(document.body.innerText); });
+    eq('the request remembers what it is for and waits', [form, sub.rescue.endsWith('-TAKE'), sub.status, await kid.evaluate(() => document.querySelectorAll('.jail-cell.is-asked').length >= 0 && document.querySelector('.jail-btn em').textContent), await back(kid)], [[true, 1], true, 'pending', '3', [[], ['hen0', 'pumpkin2', 'can0']]]);
+    const note = await dad.evaluate(() => { state.parentTab = 'approvals'; openParentSub('approvals', 'todo'); renderShell(); return /救回 🎃|Frees 🎃/.test(document.body.innerText); });
     const clock = days[6] * D + (10 * D) / 24; for (const p of [kid, tablet, dad]) await p.clock.setFixedTime(new Date(clock));
     const had = (await coins(kid))[0]; await dad.evaluate((id) => document.querySelector(`[data-quick-approve-sub="${id}"]`).click(), sub.id); await settle(dad); await kid.clock.setFixedTime(new Date(clock)); await fetchAll();
     const reopen = (p) => p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
     for (const p of [kid, tablet]) { await p.clock.setFixedTime(new Date(clock + 60000)); await reopen(p); }
-    const coming = [await back(kid), await back(tablet)]; await Promise.all([kid, tablet].map((p) => p.evaluate(() => { const { api } = window.testScene; api.returned('can0'); api.returned('tree2'); api.returned('tree2'); }))); for (const p of [kid, tablet]) await settle(p); await fetchAll(); await fetchAll();
-    eq('approved: the UFO brings exactly that one, with its coins, once, also with two devices', [note, coming, await coins(kid).then((x) => [x[0] - had, x[1]]), await coins(tablet).then((x) => [x[0] - had, x[1]]), cloud().profile.currentPoints - had], [true, Array(2).fill([['tree2'], ['hen0', 'tree2', 'can0']]), [30, ['hen0', 'can0']], [30, ['hen0', 'can0']], 30]);
+    const coming = [await back(kid), await back(tablet)]; await Promise.all([kid, tablet].map((p) => p.evaluate(() => { const { api } = window.testScene; api.returned('can0'); api.returned('pumpkin2'); api.returned('pumpkin2'); }))); for (const p of [kid, tablet]) await settle(p); await fetchAll(); await fetchAll();
+    eq('approved: the UFO brings exactly that one, with its coins, once, also with two devices', [note, coming, await coins(kid).then((x) => [x[0] - had, x[1]]), await coins(tablet).then((x) => [x[0] - had, x[1]]), cloud().profile.currentPoints - had], [true, Array(2).fill([['pumpkin2'], ['hen0', 'pumpkin2', 'can0']]), [30, ['hen0', 'can0']], [30, ['hen0', 'can0']], 30]);
     // Sent back by the parent: it stays in jail and can be asked for again
     const refused = await kid.evaluate(() => { const l = missingThings()[0]; state.submissions.unshift({ id: 'SUB-NO', taskId: state.tasks[1].id, taskTitle: 'x', status: 'rejected', rescue: l.id, basePoints: 1, createdAt: stamp(), rejectedAt: stamp() }); renderShell(); document.querySelector('.jail-btn').click(); const n = document.querySelectorAll('.jail-dialog [data-jail]').length; document.querySelector('[data-jail-close]').click(); return [n, window.testScene.mood.back]; });
     eq('a refused request frees nothing and can be repeated', refused, [2, []]);
     eq('coins that come back are not earned again', (await coins(kid)).slice(3)[1], xp[1]);
+    // Older versions took trees too: they stand again by themselves, a rescue that was asked for goes on
+    eq('a tree from an older version is not missing any more, its coins stay as they are', await kid.evaluate(() => { const before = state.profile.currentPoints, n = missingThings().length, l = { id: 'L-UFO-1-TAKE', type: 'spend', title: 'x', points: -50, took: 'tree1', time: stamp() }; state.ledger.unshift(l); const plain = missingThings().length - n, s = { id: 'SUB-T', taskId: 'x', status: 'pending', rescue: l.id }; state.submissions.unshift(s); const asked = missingThings().length - n; state.submissions.shift(); state.ledger.shift(); return [plain, asked, state.profile.currentPoints - before]; }), [0, 1, 0]);
   }
 
   // Place and weather: found by any parent device, only read by the kid

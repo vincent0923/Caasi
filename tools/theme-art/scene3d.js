@@ -1040,7 +1040,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   /** Long curves over the hills, from one side to the other, with all lights on */
   function* cruise(turns, pull) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3, 11), rnd(4.6, 11), rnd(-46, -26), rnd(2.2, 3.6), false, pull); } }
   // What it can take: hens and everything loose on the farm. Not the farmer, not Chad, and not what the farmer lives in or sits at.
-  const LOOSE = ['tree', 'pine', 'pumpkin', 'can', 'trough'], falling = []; let gone = null, nextBack = 2.5;
+  // Animals and what belongs to the farm. Trees are landscape: they stay.
+  const LOOSE = ['pumpkin', 'can', 'trough'], falling = []; let gone = null, nextBack = 2.5;
   const things = [...hens.map((b, i) => ({ id: `hen${i}`, b })), ...farm.pieces.filter((o) => LOOSE.includes(o.kind)).map((o) => ({ id: o.id, o }))];
   const isGone = (t) => (t.b ? t.b.stolen : t.o.gone);
   const homeOf = (t) => (t.o ? t.o.home : V(t.b.home.x, 0, t.b.home.z));
@@ -1612,7 +1613,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     /** What the UFO may take, one of each kind, each alone on an empty picture */
     kinds: () => [...new Set(things.map((t) => kindOf(t.id)))],
     thingPicture(kind, size, type) {
-      const t = things.find((x) => kindOf(x.id) === kind); if (FLAT) { art.alone(t.b ? t.b.flat.name : t.o.kind === 'tree' ? 'tree0' : t.o.kind === 'pine' ? 'pine1' : t.o.kind === 'pumpkin' ? 'pump0' : t.o.kind, canvas); W = 0; return canvas.toDataURL(type); }
+      const t = things.find((x) => kindOf(x.id) === kind); if (FLAT) { art.alone(t.b ? t.b.flat.name : t.o.kind === 'pumpkin' ? 'pump0' : t.o.kind, canvas); W = 0; return canvas.toDataURL(type); }
       this.set({ form: 4, stage: 1, caught: false, chase: 0, loot: false, still: true }); st.stage = 1; lit = false; weather(1); light(1);
       const seen = scene.children.map((c) => [c, c.visible]), g = t.b ? t.b.root : t.o.g, home = g.parent, pos = g.position.clone(), rot = g.rotation.clone(); seen.forEach(([c]) => { if (!c.isLight) c.visible = false; });
       scene.add(g); g.visible = true; g.position.set(0, 0, 0); if (t.b) g.rotation.set(0, 0.75, 0); g.updateMatrixWorld(true);
