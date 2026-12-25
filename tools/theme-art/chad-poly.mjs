@@ -16,6 +16,7 @@ const files = {
   '/render.js': ['text/javascript', readFileSync(join(here, 'chad-poly-render.js'))],
   '/scene3d.js': ['text/javascript', readFileSync(join(themes, 'chad_poly/scene3d.js'))],
   '/scene2d.js': ['text/javascript', readFileSync(join(themes, 'chad/scene3d.js'))],
+  '/outfits.js': ['text/javascript', readFileSync(join(here, 'outfits.js'))],
   '/chad-poly-models.js': ['text/javascript', readFileSync(join(here, 'chad-poly-models.js'))],
 };
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -30,6 +31,7 @@ await page.waitForFunction(() => window.ready, null, { timeout: 15000 });
 const save = (name, url) => writeFileSync(join(themes, name), Buffer.from(url.split(',')[1], 'base64'));
 const pictures = [['egg', 1], ['chick', 'chick'], ['noodle', 2], ['cool', 'cool'], ['puff', 3], ['tall', 5], ['runner', 6], ['flyer', 'fly'], ['big', 'big'], ['big', 7, 'party'], ['big', 8, 'santa'], ['big', 'wealth', 'wealth'], ['king', 9]]; // form, file, hat
 for (const [n, file, hat] of pictures) save(`chad_poly/form-${file}.webp`, await page.evaluate((a) => window.renderSprite(...a), [n, hat]));
+for (const n of ['robot', 'titan', 'diamond', 'hunter', 'kaiju', 'street', 'rock', 'star']) save(`chad_poly/fit-${n}.webp`, await page.evaluate((a) => window.renderSprite('big', '', a), n));
 save('chad_poly/nest.webp', await page.evaluate(() => window.renderSprite('nest')));
 for (const [id, style, ext] of [['chad_poly', '', 'webp'], ['chad', 'pixel', 'png']]) {
   const pics = await page.evaluate((s) => window.renderLive(s), style);

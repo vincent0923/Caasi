@@ -128,6 +128,16 @@
       "gearZh": "整个鸡窝都归他管"
     }
   ],
+  "outfits": {
+    "robot": "fit-robot.png",
+    "titan": "fit-titan.png",
+    "diamond": "fit-diamond.png",
+    "hunter": "fit-hunter.png",
+    "kaiju": "fit-kaiju.png",
+    "street": "fit-street.png",
+    "rock": "fit-rock.png",
+    "star": "fit-star.png"
+  },
   "scene": {
     "live": "scene3d.js",
     "style": "pixel",

@@ -334,7 +334,9 @@ B = Image.open(os.path.join(HERE, 'birds.png')); bj = json.load(open(os.path.joi
 for n, d in bj.items():
     p = np.array(B.crop((d['x'], d['y'], d['x'] + d['w'], d['y'] + d['h']))); h = d.get('hips'); mid = sum(h) / len(h) if h else d['w'] / 2
     out['c_' + n] = (p[..., :3].astype(float), p[..., 3] > 0, dict(ax=int(round(mid)), ay=int(d.get('hipY', 0)) if h else d['h'], **{k: d[k] for k in ('eyes', 'hips', 'leg') if d.get(k)}))
-W = 1040; order = sorted(out, key=lambda n: (n != 'land', -out[n][1].shape[0])); X = np.zeros((900, W, 4), np.uint8); x = y = rh = 0; J = {}
+import sys; sys.dont_write_bytecode = True; sys.path.insert(0, HERE); from outfits import all_outfits, NAMES as OUTFITS
+all_outfits(out)
+W = 1040; order = sorted(out, key=lambda n: (n != 'land', -out[n][1].shape[0])); X = np.zeros((2400, W, 4), np.uint8); x = y = rh = 0; J = {}
 for n in order:
     c, a, d = out[n]; h, w = a.shape
     if x + w > W: x = 0; y += rh; rh = 0
@@ -370,6 +372,13 @@ def save(name, frames, k):
     P = [Image.fromarray(np.dstack([np.clip(c, 0, 255), a * 255]).astype(np.uint8)).resize((a.shape[1] * k, a.shape[0] * k), 0) for c, a in frames]
     P[0].save(os.path.join(THEME, name), **(dict(save_all=True, append_images=P[1:], duration=[620, 620, 620, 140], loop=0) if len(P) > 1 else {}), optimize=True)
 for f, n in FORMS.items(): save(f'chad-{f}.png', [still(n, 0, 0), still(n, 1, 0), still(n, 0, 0), still(n, 0, 1)], 4)
+def fit(name):  # the grown-up form in an outfit
+    W, H, F = 96, 100, 90; C, A = np.zeros((H, W, 3)), np.zeros((H, W), bool); pic = out['c_big+' + name]; d = pic[2]; leg = int(d['leg']); x0 = 42 - d['ax']; b = out['boot_' + name]
+    def lay(c, a, x, y): ys, xs = np.nonzero(a); C[ys + y, xs + x] = c[ys, xs]; A[ys + y, xs + x] = True
+    if 'c_big+' + name + '_b' in out: q = out['c_big+' + name + '_b']; lay(q[0], q[1], 42 - q[2]['ax'], F - leg - q[2]['ay'])
+    for q in d['hips']: x = int(round(x0 + q)); C[F - leg - 3:F - 5, x - 1:x + 3] = hx('4C2C14'); C[F - leg - 3:F - 5, x:x + 2] = hx('F88C20'); A[F - leg - 3:F - 5, x - 1:x + 3] = True; lay(b[0], b[1], x - 4, F - 10)
+    lay(pic[0], pic[1], x0, F - leg - d['ay']); return C, A
+for n in OUTFITS: save(f'fit-{n}.png', [fit(n)], 3)
 C, A = np.zeros((54, 60, 3)), np.zeros((54, 60), bool)
 for n, x, y in (('nestb', 30, 45), ('gegg', 30, 44), ('nestf', 30, 50)):
     c, a, d = out[n]; ys, xs = np.nonzero(a); C[ys + y - d['ay'], xs + x - d['ax']] = c[ys, xs]; A[ys + y - d['ay'], xs + x - d['ax']] = True

@@ -179,8 +179,9 @@
       ${badges.length ? `<div class="pop-card p-4"><h3 class="text-base font-bold mb-2.5">🏅 ${L('我的奖章', 'My badges')}</h3><div class="flex flex-wrap gap-2">${badges.map((b) => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${esc(badgeText(b))}</span>`).join('')}</div></div>` : ''}`;
   }
   function coinPage(limit, more) {
+    const moves = state.ledger.filter((r) => r && Number(r.points ?? r.delta)); // an outfit moves no coins
     // Redemptions saved before v55 used delta and subtitle
-    const rows = state.ledger.slice(0, limit).map((r) => {
+    const rows = moves.slice(0, limit).map((r) => {
       const n = Number(r.points ?? r.delta) || 0;
       return `<div class="flex items-center gap-3 py-3">
         <span class="text-2xl shrink-0">${n >= 0 ? '⬆️' : '🎁'}</span>
@@ -188,7 +189,7 @@
         <span class="font-bold text-lg shrink-0 tabular-nums" style="color:${n >= 0 ? 'var(--accent-3)' : 'var(--accent-1)'};">${n >= 0 ? '+' : ''}${n.toLocaleString()}</span>
       </div>`;
     }).join('');
-    return `<div class="pop-card px-4 py-1 divide-y divide-[var(--border)]">${rows || note('🪙', L('还没有金币记录', 'No coins yet'))}</div>${more(state.ledger.length)}`;
+    return `<div class="pop-card px-4 py-1 divide-y divide-[var(--border)]">${rows || note('🪙', L('还没有金币记录', 'No coins yet'))}</div>${more(moves.length)}`;
   }
 
   function dialog(id, html) {
@@ -232,9 +233,9 @@
     layer('kid-letter', `${some.map((x, i) => { const a = (i / some.length) * 6.283 - 1.57; return `<span style="--x:${Math.round(Math.cos(a) * 130)}px;--y:${Math.round(Math.sin(a) * 130)}px;--i:${i}">${x}</span>`; }).join('')}<b>💌</b><p>${L('送给爸爸妈妈啦！', 'Off to Mum & Dad!')}</p>`, 1900);
   };
   /** A big picture of what was done, with a different party every time */
-  Juice.celebrate = function (icon, title, extra) {
+  Juice.celebrate = function (icon, title, extra, picture) {
     if (calm()) { if (extra) showToast(`${title} ${extra}`, 'success'); return; }
-    layer('kid-party', `<div class="kid-rays"></div><b>${icon}</b><p>${esc(title)}</p>${extra ? `<p class="kid-extra">${esc(extra)}</p>` : ''}`, extra ? 4200 : 2100).classList.toggle('is-long', Boolean(extra));
+    layer('kid-party', `<div class="kid-rays"></div><b>${picture ? `<img src="${esc(picture)}" alt="">` : icon}</b><p>${esc(title)}</p>${extra ? `<p class="kid-extra">${esc(extra)}</p>` : ''}`, extra ? 4200 : 2100).classList.toggle('is-long', Boolean(extra));
     const colors = (THEMES[state.profile.activeTheme] || THEMES.nintendo).confetti;
     const parties = [
       () => { const shapes = [confetti.shapeFromText({ text: icon, scalar: 3 })]; for (let i = 0; i < 5; i++) setTimeout(() => confetti({ particleCount: 7, startVelocity: 12, spread: 160, gravity: 0.7, ticks: 190, scalar: 3, shapes, origin: { x: 0.1 + i * 0.2, y: -0.05 } }), i * 130); },

@@ -92,7 +92,7 @@ function leg(x, top, z = 0) {
   for (const a of [-0.6, 0, 0.6]) g.add(rod([0, y + 0.05, 0], [Math.sin(a) * 0.24, y + 0.035, Math.cos(a) * 0.24], 0.04, C.leg, 5));
   g.add(rod([0, y + 0.05, 0], [0, y + 0.035, -0.13], 0.035, C.leg, 5));
   const side = x < 0 ? 0 : 0.5;
-  g.userData = { part: 'leg', side: x < 0 ? -1 : 1 };
+  g.userData = { part: 'leg', side: x < 0 ? -1 : 1, top };
   return at(g, x, top + Math.max(0, swing(side + 0.25)) * 0.13, z, -swing(side) * 0.75);
 }
 /** Wing made of three overlapping feathers. side: -1 left, 1 right. lift: 0 hanging, 1 raised. */
@@ -122,6 +122,7 @@ function tail(x, y, z, color = C.black, s = 1) {
 let hat = '';
 const setHat = (name) => { hat = hats[name] ? name : ''; };
 const hats = {
+  none: () => new THREE.Group(), // an outfit brings its own head gear, see outfits.js
   party() {
     const g = new THREE.Group();
     for (let i = 0; i < 5; i++) { const r = (t) => 0.42 * (1 - t); g.add(at(facet(new THREE.CylinderGeometry(r((i + 1) / 5) + 0.001, r(i / 5), 0.19, 9), i % 2 ? C.gold : C.blue, { jitter: 0 }), 0, 0.19 * (i + 0.5), 0)); }
@@ -321,11 +322,12 @@ const forms = {
   king() {
     const g = pear(1.12);
     face(g, g.userData.body, 1.8, { gap: 0.23, eye: 0.085, s: 1.1 });
-    // Cape
+    if (hat !== 'none') { // an outfit replaces his own cape
     const cape = new THREE.LatheGeometry([[0.5, 1.5], [0.8, 1.15], [1.04, 0.65], [1.22, 0.1]].map(([r, y]) => new THREE.Vector2(r, y)), 14, Math.PI * 0.3, Math.PI * 1.4);
     g.add(facet(cape, C.red, { jitter: 0.03, extra: { side: THREE.DoubleSide } }));
     for (let i = 0; i <= 14; i++) { const a = Math.PI * 0.3 + (i / 14) * Math.PI * 1.4; g.add(at(ball(0.15, 0.11, 0.13, i % 3 === 1 ? 0xe9ddcb : 0xffffff, { detail: 1 }), Math.sin(a) * 1.22, 0.12, Math.cos(a) * 1.22)); }
     g.add(at(facet(new THREE.TorusGeometry(0.52, 0.1, 6, 12), 0xffffff, { jitter: 0.03 }), 0, 1.45, 0, Math.PI / 2));
+    }
     g.userData.turn = -0.3;
     if (hat) { g.add(crest(1, 0, 2.3, 0, 2.16, 1.06)); return g; } // a holiday hat instead of the crown
     // Black spiky crown from the drawing on a gold band

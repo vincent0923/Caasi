@@ -53,7 +53,7 @@ Parent tabs have sub pages: `SUBS` in parent-oura, `parentSub(tab)` tells which 
 
 One global `state`, stored in `localStorage` under `starquest_pwa_state_v11`.
 
-- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `releasedThemes` (archived themes a parent put into the kid's shop), `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
+- **Family config**: `kids`, `deviceBindings`, `tasks`, `zones`, `redeemAssets`, `adaptiveEngine`, `keeper`, `categoriesVersion`, `pixelLock`, `releasedThemes` (archived themes a parent put into the kid's shop), `deletedTaskIds` (built-in tasks a parent deleted; without the list they would be added again).
 - **Per kid**: `kidData[kidId]` = `{ profile, submissions, redemptions, ledger, updatedAt, forceResetAt }`.
 - **Active kid**: `state.profile`, `submissions`, `redemptions` and `ledger` mirror the active kid's bucket. `commitActiveKidState()` writes them back; `loadActiveKidIntoState()` reads them.
 - **Derived**: `weeklyPoints`, `silverClaimed`, `goldClaimed`, `weeklyClaimedIds` and `unlockedThemes` are recalculated from the ledger and submissions by `syncDerivedProgress()`. Do not write them directly. A manual reset sets `weekResetAt`.
@@ -111,6 +111,8 @@ A task, cap, zone or kid-list change **must** use `config`, or it never leaves t
 - `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
 - **Buttons that move coins** (`HOLD` in `caasi-kid.js`) need a long press; a tap shows `data-hint`. Scripts and tests may still use `.click()`.
 - **UFO**: `ufoDays(kidId, from, count)` computes the days from family and kid, saved are only `profile.ufoSeen` and the days a parent switched (`ufoChanges` in the family config). Parents see and tap them in `ufoCard()`; never show them in the Kid Edition.
+- **Outfits**: chasing the UFO away pays no coins but leaves a prize. It is chosen by `dice()` from family, kid, day and what is still missing (`prizesLeft()`), and saved as `prize` in the ledger entry `L-UFO-<day>` (0 points); `profile.outfits` is derived from the ledger, `profile.outfit` is the one he wears. The kid must never see that anything is still to be won; parents see all in `prizeCard()`. Entries from before v68 have 150 points and no prize.
+- **Pixel theme lock**: `state.pixelLock` (family config) is the time a parent locked `chad`. The prize `chad/<pixelLock>` opens it again, so an older win does not count for a new lock. `pixelLocked()` tells; meanwhile `chad_poly` is the default.
 - A kid device not bound to a kid does not push when the family has several kids.
 
 ## 5. Adaptive Engine

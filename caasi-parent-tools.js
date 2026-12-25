@@ -426,7 +426,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   document.getElementById('edit-task-delete').addEventListener('click', () => { AudioEngine.tap(); askDelete(document.getElementById('edit-task-id').value); });
 
   // --- Backup & restore ---
-  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'releasedThemes', 'ufoChanges', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'releasedThemes', 'ufoChanges', 'pixelLock', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
 
   async function exportBackup() {
     commitActiveKidState(false);
@@ -573,7 +573,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   window.renderParentSettings = function (container) {
     const r = prevSettings.apply(this, arguments);
     if (parentSub('settings') === 'cloud' && getCloudEndpoint()) container.firstElementChild.insertAdjacentHTML('beforeend', `<p id="sync-mode" class="text-xs text-muted px-1">${tags.write ? L('🛡️ 防撞车保存：已启用', '🛡️ Protected saving: on') : tags.write === null && tags.read ? L('🛡️ 防撞车保存：下次保存任务或设置时检测', '🛡️ Protected saving: checked at the next save of tasks or settings') : L('⚠️ 防撞车保存：备用方式。请避免两位家长同时改任务', '⚠️ Protected saving: fallback. Two parents should not edit tasks at the same time')}</p>`);
-    if (parentSub('settings') === 'themes') container.firstElementChild.insertAdjacentHTML('beforeend', themeArchive());
+    if (parentSub('settings') === 'themes') container.firstElementChild.insertAdjacentHTML('beforeend', pixelCard() + themeArchive());
     if (parentSub('settings') !== 'backup') return r;
     const last = Number(localStorage.getItem(BACKUP_KEY));
     const days = Math.floor((Date.now() - last) / 86400000);

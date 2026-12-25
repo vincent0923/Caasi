@@ -30,15 +30,15 @@ class Pic {
   set(x, y, c) { x = round(x); y = round(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = y * this.w + x; this.a[i] = 1; this.c[i * 3] = c[0]; this.c[i * 3 + 1] = c[1]; this.c[i * 3 + 2] = c[2]; }
   /** Colours only what is there already. */
   tint(x, y, c) { x = round(x); y = round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h && this.a[y * this.w + x]) this.set(x, y, c); }
-  /** Turned, squeezed or bent copy of another picture; its anchor lands on x, y. */
-  stamp(p, x, y, { ang = 0, flip = false, sx = 1, sy = 1, shear = 0, wing = 0, wl = 0, wr = 99, bend = null, cut = 1e9, tone = null } = {}) {
+  /** Turned, squeezed or bent copy of another picture; its anchor lands on x, y. wt: rows above it stay still while the wings flap. */
+  stamp(p, x, y, { ang = 0, flip = false, sx = 1, sy = 1, shear = 0, wing = 0, wl = 0, wr = 99, wt = 0, bend = null, cut = 1e9, tone = null } = {}) {
     const n = cos(ang), m = sin(ang), f = flip ? -1 : 1, R = ang || wing ? hypot(p.w, p.h) * max(sx, sy) + 2 : 0, W = p.w * sx + abs(shear) * p.h + 4;
     const x0 = max(0, floor(x - (R || W))), x1 = min(this.w - 1, floor(x + (R || W))), y0 = max(0, floor(y - (R || p.ay * sy + 8))), y1 = min(this.h - 1, cut, floor(y + (R || (p.h - p.ay) * sy + 8)));
     for (let Y = y0; Y <= y1; Y++) {
       const dy = Y - y, off = bend ? round(bend(-dy)) : 0;
       for (let X = x0; X <= x1; X++) {
         const dx = X - x - off + shear * dy, u = floor((((dx * n + dy * m) / sx) * f) + p.ax + 0.5); if (u < 0 || u >= p.w) continue;
-        let v = (-dx * m + dy * n) / sy + p.ay; if (wing) v += wing * max(0, wl - u, u - wr); v = floor(v + 0.5); if (v < 0 || v >= p.h) continue;
+        let v = (-dx * m + dy * n) / sy + p.ay; if (wing && v >= wt) v += wing * max(0, wl - u, u - wr); v = floor(v + 0.5); if (v < 0 || v >= p.h) continue;
         const i = v * p.w + u; if (!p.a[i]) continue; const k = Y * this.w + X; this.a[k] = 1; for (let q = 0; q < 3; q++) this.c[k * 3 + q] = tone ? p.c[i * 3 + q] * tone[q] : p.c[i * 3 + q];
       }
     }
@@ -72,12 +72,12 @@ export async function painter(src, map) {
   const image = new Image(); image.src = src; await image.decode();
   const cv = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(image, 0, 0);
   const all = cx.getImageData(0, 0, cv.width, cv.height).data, P = {};
-  for (const n in map) { const m = map[n], p = P[n] = new Pic(m.w, m.h, m.ax, m.ay); Object.assign(p, { still: true, eyes: m.eyes, hips: m.hips, leg: m.leg || 0 }); for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const i = y * m.w + x, k = ((m.y + y) * cv.width + m.x + x) * 4; if (all[k + 3] > 127) { p.a[i] = 1; p.c[i * 3] = all[k]; p.c[i * 3 + 1] = all[k + 1]; p.c[i * 3 + 2] = all[k + 2]; } } }
+  for (const n in map) { const m = map[n], p = P[n] = new Pic(m.w, m.h, m.ax, m.ay); Object.assign(p, { still: true, eyes: m.eyes, hips: m.hips, leg: m.leg || 0, ox: m.ox, oy: m.oy }); for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const i = y * m.w + x, k = ((m.y + y) * cv.width + m.x + x) * 4; if (all[k + 3] > 127) { p.a[i] = 1; p.c[i * 3] = all[k]; p.c[i * 3 + 1] = all[k + 1]; p.c[i * 3 + 2] = all[k + 2]; } } }
   const DARK = hex('241828');
   /** The same bird with its eyes shut (how: 1) or laughing (2). */
   function look(name, how) {
     const p = P[name]; if (!how || !p.eyes || !p.eyes.length) return p; if (p.v[how]) return p.v[how];
-    const q = p.v[how] = Object.assign(new Pic(p.w, p.h, p.ax, p.ay), { hips: p.hips, leg: p.leg }); q.c.set(p.c); q.a.set(p.a); const big = name.includes('puff') ? 5 : name.includes('runner') ? 3 : 0;
+    const q = p.v[how] = Object.assign(new Pic(p.w, p.h, p.ax, p.ay), { hips: p.hips, leg: p.leg, ox: p.ox, oy: p.oy }); q.c.set(p.c); q.a.set(p.a); const big = name.includes('puff') ? 5 : name.includes('runner') ? 3 : 0;
     for (const [x, y] of p.eyes) { const at = ((y + (big ? 0 : 2)) * p.w + x - (big ? big + 2 : 2)) * 3, skin = [...p.c.slice(at, at + 3)], r = big || 1.6; for (let b = -floor(r) - 1; b <= r + 1; b++) for (let a = -floor(r) - 1; a <= r + 1; a++) if (hypot(a - (big ? 0 : 0.5), b) <= r + 0.7) q.tint(x + a, y + b, skin); const w = big ? big - 1 : 1; for (let a = -w; a <= w + (big ? 0 : 1); a++) { const m = big ? 0 : 0.5, k = (abs(a - m) / (w + m)) ** 2 * (big ? 2 : 1); q.tint(x + a, y + (how === 2 ? k - (big ? 1 : 0) : big ? 1 - k : 0), DARK); } }
     return q;
   }
@@ -173,10 +173,10 @@ export async function painter(src, map) {
     const D = bird; D.clear(); const f = kindOf(b), chad = b.chad, x = D.ax, y = D.ay, right = (b.right = sin(b.h) > 0.2 ? true : sin(b.h) < -0.2 ? false : b.right ?? true), name = chad ? `c_${held ? 'h_' : ''}${f.name}` : f.name;
     const how = b.asleep || b.doze ? 1 : b.joy > 0.6 ? 2 : b.blink < 0.13 ? 1 : 0, r = b.tilt.rotation, sl = b.sl, S = b.body.scale;
     const shape = SHAPE[f.name] || [-1], flip = (shape[0] > 0) !== right, dir = right ? 1 : -1;
-    if (b.tub === 'in') { D.stamp(look('c_tub', b.doze ? 1 : how), x, y + 1, { ang: snap(b.roll.x * 0.6), sx: S.x, sy: S.y }); return D; }
+    if (b.tub === 'in') { D.stamp(look(worn(b, 'c_tub'), b.doze ? 1 : how), x, y + 1, { ang: snap(b.roll.x * 0.6), sx: S.x, sy: S.y }); return D; }
     if (f.name === 'egg') {
       const sit = b.p.sit[0], up = (sit.position.y - (sit.userData.y ?? sit.position.y)) * b.scale * K * 1.7, ang = snap(r.z * 1.1 + r.x * 0.5 * dir), sx = S.x, sy = S.y;
-      const head = look(held ? 'c_h_egg' : 'c_egg', how), rim = head.h * 0.42, lean = clamp(snap(b.peck * 0.45 * dir + sit.rotation.z), -0.42, 0.42); head.ay = round(head.h - rim); // he turns around the rim of the shell
+      const plain = P[held ? 'c_h_egg' : 'c_egg'], head = look(worn(b, held ? 'c_h_egg' : 'c_egg'), how), rim = plain.h * 0.42, lean = clamp(snap(b.peck * 0.45 * dir + sit.rotation.z), -0.42, 0.42); head.ay = round((head.oy || 0) + plain.h - rim); // he turns around the rim of the shell
       D.stamp(head, x + sin(ang) * rim + b.peck * 3 * dir, y - rim * sy * cos(ang) - clamp(up, -9, 4) + b.peck * 3, { flip, ang: ang + lean, sx, sy }); D.stamp(P[held ? 'c_h_egg_shell' : 'c_egg_shell'], x, y, { ang, sx, sy, flip }); return D;
     }
     if (!chad) { // hens and chicks have a picture for pecking and one for sleeping
@@ -184,16 +184,19 @@ export async function painter(src, map) {
       if (h > 1.5) legs(b, x, y, [-2 * (leg / 5), 2.4 * (leg / 5)], h + (held ? -2 : 0), dir, 0.9, held);
       D.stamp(p, x, y - h - lift + (sl > 0.5 ? 1 : 0), { flip, ang: snap(r.z * 0.9 + (b.peck <= 0.5 ? r.x * 0.35 * dir : 0) - b.gaze * 0.28 * dir), sx: S.x, sy: S.y }); return D;
     }
-    const p = look(name, how), full = p.leg || 8, h = held ? 0 : full * (1 - clamp(sl * 1.5)), lift = held ? 0 : max(0, (b.tilt.position.y - b.hip) * b.scale * K) , ang = held ? 0 : snap(r.x * (f.name === 'runner' ? 0.55 : 0.72) * dir + r.z);
+    const p = look(worn(b, name), how), base = P[name], back = P[`${worn(b, name)}_b`], full = p.leg || 8, h = held ? 0 : full * (1 - clamp(sl * 1.5)), lift = held ? 0 : max(0, (b.tilt.position.y - b.hip) * b.scale * K) , ang = held ? 0 : snap(r.x * (f.name === 'runner' ? 0.55 : 0.72) * dir + r.z);
+    if (back) D.stamp(back, x, y - h - lift, { flip, ang, sx: S.x, sy: S.y }); // the cape hangs behind his legs
     if (h > 2) legs(b, x, y, p.hips.map((q) => (q - p.ax) * (flip ? -1 : 1)), h, dir, f.name === 'runner' || f.name === 'puff' ? 1.4 : 1.2, false);
-    const wing = p.w > 20 && shape.length > 1 && b.p.wing.length ? clamp(b.p.wing[1].rotation.z, -0.3, 1.6) * (f.name === 'flyer' ? 0.6 : 0.75) : 0, k = p.w / P[`c_${f.name}`].w;
-    D.stamp(p, x, y - h - lift, { flip, ang, sx: S.x, sy: S.y, wing, wl: (shape[1] || 0) * k, wr: (shape[2] || 99) * k }); return D;
+    const wing = p.w > 20 && shape.length > 1 && b.p.wing.length ? clamp(b.p.wing[1].rotation.z, -0.3, 1.6) * (f.name === 'flyer' ? 0.6 : 0.75) : 0, k = base.w / P[`c_${f.name}`].w, ox = p.ox || 0;
+    D.stamp(p, x, y - h - lift, { flip, ang, sx: S.x, sy: S.y, wing, wl: (shape[1] || 0) * k + ox, wr: (shape[2] || 99) * k + ox, wt: p.oy ? p.oy + base.h * 0.4 : 0 }); return D;
   }
   const snap = (a) => round(a / 0.07) * 0.07; // turns in small steps, so the pixels do not crawl
+  /** The name of his picture with today's outfit on. */
+  const worn = (b, name) => (b.flat.fit && P[`${name}+${b.flat.fit}`] ? `${name}+${b.flat.fit}` : name);
   function legs(b, x, y, at2, h, dir, r, held) {
     const w = b.phase * PI * 2, run = b.s.run, air = b.y > 0.03 && !b.sail ? 1 : 0; at2.slice(0, 2).forEach((q, i) => {
       const a = w + (i ? PI : 0), dx = held ? 1 : sin(a) * h * 0.62 * run * dir + (air ? (i ? 2 : -2) : 0) - (b.glide || 0) * 5 * dir, dy = max(0, cos(a)) * 3.4 * run - (air ? -2 : 0), fx = x + q * 0.9 + dx, fy = y - 2 - dy, k = r > 1 ? 3 : 2;
-      D3(bird, [[x + q * 0.8, y - h - 3], [x + q * 0.85 + dx * 0.55 + (run > 0.3 ? 1.5 * dir : 0), y - h * 0.5 - dy * 0.5], [fx, fy]], r, [[fx - k + (dir > 0 ? 1 : 0), fy + 1.6], [fx + k * 0.3 * dir, fy + 1.8], [fx + k - (dir < 0 ? 1 : 0), fy + 1.6]]); });
+      D3(bird, [[x + q * 0.8, y - h - 3], [x + q * 0.85 + dx * 0.55 + (run > 0.3 ? 1.5 * dir : 0), y - h * 0.5 - dy * 0.5], [fx, fy]], r, [[fx - k + (dir > 0 ? 1 : 0), fy + 1.6], [fx + k * 0.3 * dir, fy + 1.8], [fx + k - (dir < 0 ? 1 : 0), fy + 1.6]]); const boot = P[`boot_${b.flat.fit}`]; if (boot) bird.stamp(boot, fx, fy + 2, { flip: dir < 0, sx: k > 2 ? 1 : 0.8, sy: h < 7 ? 0.7 : 1 }); });
   }
   const TOE = RAMP.leg; const D3 = (D, line, r, toes) => { for (const [a, b] of toes) D.limb([line[2], [a, b]], 0.5, TOE); D.limb(line, r - 0.45, TOE); for (const [a, b] of toes) { D.limb([line[2], [a, b]], 0.4, TOE, { ink: false }); } };
 

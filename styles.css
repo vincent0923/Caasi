@@ -479,6 +479,7 @@ body {
 .kid-letter b { font-size: 92px; line-height: 1.2; animation: kidFly 1.85s ease-in-out both; }
 .kid-letter p { animation: kidText 1.85s ease both; }
 .kid-party b { font-size: 128px; line-height: 1.25; position: relative; animation: kidBig 2.05s cubic-bezier(0.25, 1.4, 0.45, 1) both; }
+.kid-party b img { height: min(46vh, 300px); width: auto; display: block; margin: 0 auto; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); }
 .kid-party p { position: relative; animation: kidText 2.05s ease both; }
 /* The cheer after the UFO: words that fade in and out over the farm, nobody says them */
 .kid-party.is-long::before { content: ''; position: absolute; inset: 0; background: rgba(24, 16, 44, 0.62); animation: kidVeil 4.1s ease both; }
@@ -518,6 +519,20 @@ body {
 @keyframes chest-unfold { from { transform: scale(.25); opacity: 0; } }
 .kid-party.is-long > * { animation-duration: 4.1s; }
 .kid-party .kid-extra { margin-top: 10px; background: var(--gold, #FFC93C); color: #3B2500; }
+/* Outfits: the kid's wardrobe, and the parents' list of all prizes */
+.wardrobe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.wardrobe { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 16px; background: var(--surface-alt); border: 3px solid transparent; transition: transform .12s; }
+.wardrobe:active { transform: scale(.94); }
+.wardrobe.is-on { border-color: var(--accent-3); }
+.wardrobe img { height: 92px; width: 100%; object-fit: contain; }
+.wardrobe b { font-size: 13px; line-height: 1.2; }
+.wardrobe i { position: absolute; top: -6px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-3); color: #fff; font: 800 15px/26px sans-serif; text-align: center; }
+.prizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.prize { position: relative; text-align: center; padding: 6px 2px; border-radius: 14px; background: var(--surface-alt); }
+.prize img { height: 64px; width: 100%; object-fit: contain; }
+.prize small { display: block; font-size: 12px; line-height: 1.25; }
+.prize.is-locked img { filter: grayscale(1) opacity(.45); }
+.prize i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: 15px; }
 .ufo-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .ufo-month > small { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
 .ufo-day { position: relative; height: 50px; border-radius: 12px; background: var(--surface-alt); display: flex; flex-direction: column; align-items: center; justify-content: center; }

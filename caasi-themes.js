@@ -67,6 +67,7 @@
         th.scene.live = imageUrl(pack, src.live);
         th.scene.keeper.stages.forEach((k, i) => { k.portrait = imageUrl(pack, src.keeper.stages[i].portrait); });
       }
+      if (pack.def.outfits) th.outfits = Object.fromEntries(Object.entries(pack.def.outfits).map(([k, v]) => [k, imageUrl(pack, v)]));
       th.heroImg = th.forms[0].img;
       th.stageImg = imageUrl(pack, pack.def.stageImg);
       th.campImg = imageUrl(pack, pack.def.campImg || pack.def.stageImg);

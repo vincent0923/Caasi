@@ -127,6 +127,16 @@
       "gearZh": "整个鸡窝都归他管"
     }
   ],
+  "outfits": {
+    "robot": "fit-robot.webp",
+    "titan": "fit-titan.webp",
+    "diamond": "fit-diamond.webp",
+    "hunter": "fit-hunter.webp",
+    "kaiju": "fit-kaiju.webp",
+    "street": "fit-street.webp",
+    "rock": "fit-rock.webp",
+    "star": "fit-star.webp"
+  },
   "gift": {
     "bannerEn": "A free gift is in your chest!",
     "bannerZh": "宝箱里有一份免费礼物！",

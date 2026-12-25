@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { C, at, ball, box, cage as cageFront, comb, cone, facet, forms, hash, leg, nest, rod, rodTaper, setHat, setPose, smooth, star, tub as tubModel, turned } from './chad-poly-models.js';
+import { dressed } from './outfits.js';
 import { painter } from './pixel/paint.js';
 import atlasImage from './pixel/atlas.png';
 import atlasMap from './pixel/atlas.json';
@@ -239,12 +240,12 @@ function chickModel() {
   g.add(leg(-0.1, 0.2), leg(0.1, 0.2)); g.scale.setScalar(0.42);
   return g;
 }
-const FORMS = Object.keys(forms);
+const FORMS = Object.keys(forms), OUTFITS = ['robot', 'titan', 'diamond', 'hunter', 'kaiju', 'street', 'rock', 'star'];
 // He gets a little taller with every form
 const SIZE = { egg: 0.4, chick: 0.385, noodle: 0.335, cool: 0.38, puff: 0.42, tall: 0.375, runner: 0.415, flyer: 0.425, big: 0.45, king: 0.45 };
-function chadModel(i, hat) {
+function chadModel(i, hat, outfit) {
   setPose({ act: 'idle', t: 0 }); setHat(hat);
-  const name = FORMS[i] || FORMS[0], g = forms[name]();
+  const name = FORMS[i] || FORMS[0], g = outfit && !FLAT ? dressed(name, outfit) : forms[name]();
   setPose(null); setHat('');
   if (name === 'runner') { g.children[0].rotation.y = 0; g.children[0].position.x = 0; }
   g.scale.setScalar(SIZE[name]);
@@ -770,7 +771,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     flash = max(0, flash - dt * 3.2); if (s.storm && (nextFlash -= dt) < 0) { nextFlash = flash > 0 || random() < 0.7 ? rnd(5, 14) : 0.22; if (flash < 0.05) sound('thunder', 0.8); flash = 1; }
   }
 
-  const st = { hour: 12, awake: [], sky: null, hat: '', form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
+  const st = { hour: 12, awake: [], sky: null, hat: '', outfit: '', form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
   let chad = null, man = null, time = 0, script = null, waitFor = 0, zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0;
   const sprite = (name, height) => (FLAT ? { flat: { name, height } } : {}), hens = [new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.47), sprite('hen', 0.95)), new Bird(roosterModel(), sprite('roo', 1.05)), new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.44), sprite('hen', 0.95)), new Bird(chickModel(), sprite('chk', 0.5)), new Bird(chickModel(), sprite('chk', 0.5))];
   hens.forEach((b, i) => { b.pos.set([-2.6, 1.7, 0.5, 2.2, 2.0][i], 0, [1.1, -0.6, -0.9, -0.2, 0.1][i]); b.h = rnd(-1, 1); b.home = b.pos.clone(); scene.add(b.root); });
@@ -779,7 +780,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const plays = () => tub.visible && !st.caught;
 
   function setChad(i) {
-    const old = chad; const look = FORMS[i] === 'big' && st.hat ? st.hat : FORMS[i] || FORMS[0]; chad = new Bird(chadModel(i, st.hat), { hop: false, ...sprite(look, FLAT ? art.heightOf(look) : 0) }); chad.chad = true; tub.visible = FORMS[i] === 'puff'; chad.flies = i >= FORMS.indexOf('flyer');
+    const old = chad, fit = OUTFITS.includes(st.outfit) && (st.outfit !== 'diamond' || i >= FORMS.indexOf('big')) ? st.outfit : ''; // the diamond armour fits the grown-up only
+    const look = FORMS[i] === 'big' && st.hat && !fit ? st.hat : FORMS[i] || FORMS[0]; chad = new Bird(chadModel(i, st.hat, fit), { hop: false, ...sprite(look, FLAT ? art.heightOf(look) : 0) }); if (FLAT) chad.flat.fit = fit; chad.chad = true; tub.visible = FORMS[i] === 'puff'; chad.flies = i >= FORMS.indexOf('flyer');
     if (old) { chad.pos.copy(old.pos); chad.h = old.h; old.root.removeFromParent(); puff(old.pos, 12, 'star'); } else { chad.pos.set(0.75, 0, 0.55); chad.h = -0.1; }
     if (old && old.asleep) { chad.asleep = true; chad.sl = 1; }
     if (chad.seated) { chad.pos.copy(EGG); chad.h = 0.25; }
@@ -1411,8 +1413,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const scenePlay = {
     canvas, lost,
     set(n) {
-      const wasStage = st.stage, wasCaught = st.caught; const form = n.form, hat = n.sky?.hat || ''; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
-      if (form !== st.form || hat !== st.hat) { st.form = form; st.hat = hat; setChad(form); if (caged) toCamera(chad, 0.2); }
+      const wasStage = st.stage, wasCaught = st.caught; const form = n.form, hat = n.sky?.hat || '', outfit = n.outfit || ''; Object.assign(st, { chase: n.chase, loot: n.loot, still: n.still, ufo: Boolean(n.ufo), show: n.show || 0, sky: n.sky ? { ...CALM, ...n.sky } : null });
+      if (form !== st.form || hat !== st.hat || outfit !== st.outfit) { st.form = form; st.hat = hat; st.outfit = outfit; setChad(form); if (caged) toCamera(chad, 0.2); }
       if (typeof n.hour === 'number') st.hour = n.hour; if (n.awake) n.awake.forEach((x) => awake.add(x));
       const stage = n.caught ? 3 : n.stage; st.caught = n.caught;
       if (stage !== wasStage || n.caught !== wasCaught) { st.stage = stage; const fresh = !man; if (!man || man.stage !== stage) setMan(stage); if (fresh) man.pos.set(-1.6, 0, 0.4);

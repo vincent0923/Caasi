@@ -20,6 +20,7 @@ function getDefaultState() {
       weeklyPoints: 0,
       silverClaimed: false, goldClaimed: false, weeklyClaimedIds: [],
       activeTheme: DEFAULT_THEME, unlockedThemes: [DEFAULT_THEME], giftsClaimed: [],
+      outfits: [], outfit: '', // what the UFO left behind, and the outfit Chad wears; see caasi-keeper.js
       selectedFormTier: null,
       formTiers: {}, // picks for themes with their own level list; the others share selectedFormTier
       badges: []
@@ -35,6 +36,7 @@ function getDefaultState() {
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
     releasedThemes: [], // archived themes a parent put into the kid's shop
     ufoChanges: [], // days a parent switched in the UFO calendar: "<kid id>/<day number>", see caasi-keeper.js
+    pixelLock: null, // set when a parent locked the pixel theme; the UFO then brings it back as the prize `chad/<pixelLock>`
     deletedTaskIds: [], // built-in tasks a parent deleted; without this list they would be added again
     categoriesVersion: 0, // 1: v58 categories, 2: no weekly tidy tasks (v63)
     keeper: null, // which tasks are important: { cats, pace, fine, paused, since }, see caasi-keeper.js
@@ -245,6 +247,8 @@ function loadActiveKidIntoState() {
 function getWeekStart(d = familyDate()) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime();
 }
+/** A parent locked the pixel theme and the kid has not won it back from the UFO since */
+function pixelLocked(p = state.profile) { return Boolean(state.pixelLock) && !(p.outfits || []).includes(`${DEFAULT_THEME}/${state.pixelLock}`); }
 function syncDerivedProgress() {
   const p = state.profile;
   if (p.chadFormTier) p.formTiers = Object.assign({ chad: p.chadFormTier }, p.formTiers); // v57
@@ -252,12 +256,15 @@ function syncDerivedProgress() {
   Object.values(THEMES).forEach(th => {
     if (th.gift && p.activeTheme === th.id && !p.giftsClaimed.includes(th.id)) p.giftsClaimed.push(th.id);
   });
+  p.outfits = Array.from(new Set([...(Array.isArray(p.outfits) ? p.outfits : []), ...state.ledger.filter(i => i && i.prize).map(i => i.prize)]));
   // Free, claimed and bought themes are open, all others locked. Buying leaves a ledger entry and a badge.
-  const opened = (th) => th.free || p.giftsClaimed.includes(th.id) || p.badges.includes(`${th.emoji} ${th.shortEn}`)
+  // While a parent has locked the pixel theme, the 3D theme takes its place.
+  const locked = pixelLocked(p);
+  const opened = (th) => (th.free ? !(locked && th.id === DEFAULT_THEME) : locked && th.id === 'chad_poly') || p.giftsClaimed.includes(th.id) || p.badges.includes(`${th.emoji} ${th.shortEn}`)
     || state.ledger.some(i => i && String(i.id).startsWith('L-THM-') && String(i.title).includes(th.name));
   const known = Object.values(THEMES);
   p.unlockedThemes = [...known.filter(opened).map(th => th.id), ...p.unlockedThemes.filter(id => !THEMES[id])];
-  if (window.CAASI_APP_EDITION !== 'parent' && themeIsGone(p.activeTheme) || THEMES[p.activeTheme] && !p.unlockedThemes.includes(p.activeTheme)) p.activeTheme = DEFAULT_THEME;
+  if (window.CAASI_APP_EDITION !== 'parent' && themeIsGone(p.activeTheme) || THEMES[p.activeTheme] && !p.unlockedThemes.includes(p.activeTheme)) p.activeTheme = locked ? 'chad_poly' : DEFAULT_THEME;
   const since = Math.max(getWeekStart(), Number(p.weekResetAt) || 0);
   const inWeek = iso => new Date(iso || 0).getTime() >= since;
   const weekLedger = state.ledger.filter(i => i && i.type === 'earn' && inWeek(i.time));
@@ -421,6 +428,7 @@ function mergeKidBuckets(localB, remoteB) {
     ufoSeen: Math.max(Number(lP.ufoSeen) || 0, Number(rP.ufoSeen) || 0),
     completedQuests: Math.max(0, (Number(baseP.completedQuests) || 0) + extraQuests),
     weeklyPoints: Math.max(0, (Number(baseP.weeklyPoints) || 0) + earnXpDelta),
+    outfits: Array.from(new Set([...(lP.outfits || []), ...(rP.outfits || [])])),
     giftsClaimed: Array.from(new Set([...(lP.giftsClaimed || []), ...(rP.giftsClaimed || [])])),
     silverClaimed: Boolean(baseP.silverClaimed),
     goldClaimed: Boolean(baseP.goldClaimed),
@@ -558,6 +566,7 @@ function configNow() {
     deletedTaskIds: state.deletedTaskIds || [],
     releasedThemes: state.releasedThemes || [],
     ufoChanges: state.ufoChanges || [],
+    pixelLock: state.pixelLock || null,
     keeper: state.keeper || null,
     zones: state.zones || (state.profile && state.profile.zones) || null,
     redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
@@ -600,6 +609,7 @@ function applyConfig(c) {
   state.releasedThemes = themes;
   if (canon(themes) !== before) refreshThemes();
   state.ufoChanges = Object.values(c.ufoChanges || []);
+  state.pixelLock = Number(c.pixelLock) || null;
   state.keeper = c.keeper || null;
 }
 const familyKey = () => { const p = getCloudBaseParts(); return p ? `${p.base}|${p.code}` : ''; };
@@ -1467,7 +1477,8 @@ function taskMatchesZone(q, zFilter) {
 
 function renderChildThemes(container) {
   const lang = activeLang(), pts = Number(state.profile.currentPoints) || 0;
-  const themeList = Object.values(THEMES);
+  // Only what the kid has, and what a parent released for sale. What is still to be won stays a surprise.
+  const themeList = Object.values(THEMES).filter(th => state.profile.unlockedThemes.includes(th.id) || !th.gift && !th.free);
 
   container.innerHTML = `
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -1477,13 +1488,11 @@ function renderChildThemes(container) {
           <div class="${equipped ? 'pop-card-gold' : 'pop-card'} p-2.5 flex flex-col items-center text-center gap-2">
             <div class="w-full h-32 rounded-2xl relative overflow-hidden border-2 flex items-end justify-center pb-1" style="background-image:url('${th.campImg}');background-size:cover;background-position:center;border-color:${th.swatches[1]};">
               <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
-              ${owned || th.gift ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}
-              <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:${owned || th.gift ? '' : 'grayscale(1) brightness(0.55) '}drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
+              ${owned ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}
+              <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:${owned ? '' : 'grayscale(1) brightness(0.55) '}drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
             </div>
             <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${lang === 'en' ? th.name : th.shortZh}</h4>
-            ${th.gift && !owned
-              ? `<button type="button" data-open-gift="${th.id}" class="btn-3d btn-gold w-full py-2 font-bold text-xs">🎁 ${lang === 'en' ? 'OPEN GIFT' : '打开礼物'}</button>`
-              : owned
+            ${owned
               ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? (lang === 'en' ? 'ON' : '用着呢') : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
               : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-bold text-xs">${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
             }

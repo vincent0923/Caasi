@@ -102,15 +102,33 @@
   // The saucer comes every 2 to 5 days. The days follow from the family and the kid, so all devices know the
   // same plan without saving it. Parents see it in a calendar and can switch single days: only those are saved
   // (state.ufoChanges). It comes once on such a day (profile.ufoSeen).
-  // Chasing it away is an Easter egg: coins at once, no review. The entry id holds the day, so it is paid once.
-  const EGG = 150, UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
+  // Chasing it away is an Easter egg: it leaves an outfit for Chad, never coins. The kid does not know what there is to win.
+  // The prize follows from family, kid and day, so two devices find the same one. The ledger entry (no points) keeps it.
+  const OUTFITS = [
+    { id: 'robot', icon: '🤖', zh: '高达', en: 'Gundam' }, { id: 'titan', icon: '🦾', zh: '巨型机甲', en: 'Giant mech' },
+    { id: 'diamond', icon: '💎', zh: '钻石甲', en: 'Diamond armour', grown: true }, { id: 'hunter', icon: '🚀', zh: '太空猎人', en: 'Space hunter' },
+    { id: 'kaiju', icon: '🦖', zh: '小怪兽', en: 'Little monster' }, { id: 'street', icon: '🎤', zh: '爆炸头歌手', en: 'Disco singer' },
+    { id: 'rock', icon: '🎸', zh: '摇滚歌手', en: 'Rock star' }, { id: 'star', icon: '⭐', zh: '星星帽英雄', en: 'Star hero' }
+  ];
+  const outfitPic = (id) => ((THEMES[state.profile.activeTheme] || {}).outfits || THEMES.chad?.outfits || THEMES.chad_poly?.outfits || {})[id] || '';
+  /** Diamond armour waits until Chad has grown up */
+  const isGrown = () => { const f = (THEMES.chad_poly || THEMES.chad)?.forms; return Boolean(f) && getDisplayTier() >= f.length - 1; };
+  function prizesLeft() {
+    const p = state.profile, left = OUTFITS.filter((o) => !p.outfits.includes(o.id) && (!o.grown || isGrown())).map((o) => o.id);
+    return pixelLocked(p) ? [...left, `chad/${state.pixelLock}`] : left;
+  }
+  const UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
+  /** A number that looks random and is the same on every device */
+  function dice(text) {
+    let h = 2166136261;
+    for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13;
+    return h >>> 0;
+  }
   function ufoDays(kidId, from, count) {
     const seed = `${getCloudBaseParts()?.code || ''}/${kidId}`, days = [];
     for (let d = UFO_START, i = 0; d < from + count; i++) {
-      let h = 2166136261;
-      for (const c of `${seed}/${i}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-      h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13;
-      d += 2 + ((h >>> 0) % 4);
+      d += 2 + (dice(`${seed}/${i}`) % 4);
       if (d >= from && d < from + count) days.push(d);
     }
     const other = new Set(state.ufoChanges || []), res = [];
@@ -137,14 +155,18 @@
   function ufoBeaten() {
     const id = `L-UFO-${visitDay}`;
     if (visitDay === null || state.ledger.some((l) => l && l.id === id)) return;
+    const [icon, zh, eng] = pick(EGG_LINES), left = prizesLeft(), prize = left[dice(`${getCloudBaseParts()?.code || ''}/${state.activeKidId}/prize/${visitDay}`) % left.length], o = OUTFITS.find((x) => x.id === prize);
     visitDay = null;
-    const prevLevel = getLevelInfo().level, [icon, zh, eng] = pick(EGG_LINES);
-    state.profile.currentPoints += EGG; state.profile.totalXP += EGG;
-    state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: EGG, note: 'A surprise for chasing the UFO away', time: stamp() });
-    saveState(true);
-    AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]); Juice.coinFountain(14);
-    Juice.celebrate(icon, L(zh, eng), `🥚 ${L('彩蛋奖励', 'Easter egg')} +${EGG} C`);
-    renderShell(); checkEvolutionUnlock(prevLevel);
+    if (prize) {
+      state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: 0, prize, note: 'A surprise for chasing the UFO away', time: stamp() });
+      state.profile.outfits.push(prize); if (o) state.profile.outfit = prize; // he puts it on at once
+      saveState(true);
+    }
+    AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]);
+    if (!prize) Juice.celebrate(icon, L(zh, eng), ' '); // everything found: just the cheer
+    else if (o) Juice.celebrate(o.icon, L(zh, eng), `🎁 ${L('新装扮', 'New outfit')}: ${L(o.zh, o.en)}!`, outfitPic(prize));
+    else Juice.celebrate(THEMES.chad?.emoji || '🐣', L(zh, eng), `🎁 ${L('新主题：像素 Chad！在「换装」里', 'New look: pixel Chad! Find it in Looks')}`, THEMES.chad ? getActiveHeroForm('chad').img : '');
+    renderShell();
   }
   // Who was woken by a tap this morning, so nobody is back in bed when the app is opened again
   const AWAKE = 'caasi_awake', morning = () => familyDate().toDateString();
@@ -154,7 +176,7 @@
   const mood = () => ({
     hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
-    ufo: ufoDue(), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
+    outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
   });
   function stopLive() {
@@ -387,16 +409,48 @@
     };
     return `<div class="pop-card p-4 space-y-3" id="ufo-card">
       <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
-      <p class="text-xs text-muted">${L(`有 🛸 的那天，孩子打开 Chad 农场就会遇到一次。点它就能赶走，马上得 ${EGG} C。点日期可以加上或去掉 🛸，孩子看不到这个日历。`, `On a 🛸 day it comes once while the kid has the Chad farm open. A tap chases it away and pays ${EGG} C at once. Tap a date to add or remove the 🛸. The kid cannot see this calendar.`)}</p>
+      <p class="text-xs text-muted">${L(`有 🛸 的那天，孩子打开 Chad 农场就会遇到一次。点它就能赶走，并掉下一套惊喜装扮（不给金币）。点日期可以加上或去掉 🛸，孩子看不到这个日历。`, `On a 🛸 day it comes once while the kid has the Chad farm open. A tap chases it away and it drops a surprise outfit (no coins). Tap a date to add or remove the 🛸. The kid cannot see this calendar.`)}</p>
       ${state.kids.map(calendar).join('')}
     </div>`;
   }
+  const safe = (t) => String(t || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  /** Only for parents: every prize, found or not */
+  function prizeCard() {
+    const cell = (name, src, got) => `<div class="prize ${got ? '' : 'is-locked'}" data-prize="${got ? 'got' : 'locked'}"><img src="${src}" alt="" loading="lazy">${got ? '' : '<i aria-hidden="true">🔒</i>'}<small>${name}</small></div>`;
+    const kid = (k) => {
+      const b = state.kidData[k.id] || {}, p = b.profile || {}, got = new Set([...(p.outfits || []), ...(b.ledger || []).map((l) => l && l.prize).filter(Boolean)]);
+      return `<div>${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${safe(k.name)}</p>` : ''}<div class="prizes">${OUTFITS.map((o) => cell(L(o.zh, o.en), outfitPic(o.id), got.has(o.id))).join('')}${state.pixelLock && THEMES.chad ? cell(L('像素主题', 'Pixel theme'), THEMES.chad.heroImg, got.has(`chad/${state.pixelLock}`)) : ''}</div></div>`;
+    };
+    return `<div class="pop-card p-4 space-y-3" id="prize-card">
+      <h3 class="text-sm sm:text-base font-semibold">🎁 ${L('UFO 会掉什么', 'What the UFO drops')}</h3>
+      <p class="text-xs text-muted">${L('每次随机一件，不重复。带 🔒 的孩子还没得到，孩子那边完全看不到。钻石甲要等 Chad 长大（30 级）才会掉。', 'One at random each time, never the same twice. 🔒 is not found yet and the kid cannot see it. Diamond armour waits until Chad has grown up (level 30).')}</p>
+      ${state.kids.map(kid).join('')}</div>`;
+  }
+  window.pixelCard = () => {
+    const th = THEMES.chad; if (!th) return '';
+    const on = Boolean(state.pixelLock), back = on && state.kids.filter((k) => { const b = state.kidData[k.id] || {}; return [...(b.profile?.outfits || []), ...(b.ledger || []).map((l) => l && l.prize)].includes(`chad/${state.pixelLock}`); }).map((k) => k.name);
+    return `<div id="pixel-card" class="pop-card p-4 sm:p-5 space-y-3">
+      <h3 class="text-base font-semibold">${L('像素主题', 'Pixel theme')}</h3>
+      <div class="flex items-center gap-3"><div class="prize ${on && !back.length ? 'is-locked' : ''}" style="width:84px;flex:none"><img src="${th.heroImg}" alt="">${on && !back.length ? '<i aria-hidden="true">🔒</i>' : ''}</div>
+      <p class="text-xs text-muted">${!on ? L('现在孩子可以直接用。锁上后，它从孩子那边消失，孩子改用 3D 主题，要赶走 UFO 才有机会得到它。', 'The kid can use it now. Once locked it disappears, the kid gets the 3D theme, and the UFO may drop the pixel theme.')
+        : back.length ? L(`${safe(back.join('、'))} 已经从 UFO 那里赢回来了。`, `${safe(back.join(', '))} won it back from the UFO.`) : L('已锁上。孩子看不到它，赶走 UFO 时有机会得到。', 'Locked. The kid cannot see it; the UFO may drop it.')}</p></div>
+      <button type="button" data-pixel-lock class="btn-3d ${on ? 'btn-white' : 'btn-blue'} w-full py-3 text-sm">${on ? L('🔓 直接解锁', '🔓 Unlock it') : L('🔒 锁住，靠打 UFO 解锁', '🔒 Lock it, to be won from the UFO')}</button></div>`;
+  };
+  // The kid sees only what was found, and nothing at all before the first one
+  const baseThemes = window.renderChildThemes;
+  window.renderChildThemes = function (container) {
+    baseThemes.apply(this, arguments);
+    const p = state.profile, mine = OUTFITS.filter((o) => p.outfits.includes(o.id));
+    if (!mine.length || !(THEMES[p.activeTheme] || {}).outfits) return;
+    const card = (id, name, src) => { const on = (mine.some((o) => o.id === p.outfit) ? p.outfit : '') === id; return `<button type="button" data-wear="${id}" aria-pressed="${on}" class="wardrobe ${on ? 'is-on' : ''}"><img src="${src}" alt=""><b>${name}</b>${on ? '<i aria-hidden="true">✓</i>' : ''}</button>`; };
+    container.insertAdjacentHTML('afterbegin', `<div id="wardrobe" class="pop-card p-3 mb-3"><h3 class="text-base font-bold mb-2.5">👕 ${L('Chad 的装扮', "Chad's outfits")}</h3><div class="wardrobe-grid">${card('', L('不穿', 'Just Chad'), getActiveHeroForm(p.activeTheme).img)}${mine.map((o) => card(o.id, L(o.zh, o.en), outfitPic(o.id))).join('')}</div></div>`);
+  };
   const baseTasks = window.renderParentTasks;
   if (typeof baseTasks === 'function') {
     window.renderParentTasks = function (container) {
       baseTasks.apply(this, arguments);
       if (window.CAASI_APP_EDITION !== 'parent') return;
-      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard() + ufoCard());
+      if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard() + ufoCard() + prizeCard());
       if (parentSub('tasks') === 'tools') container.querySelectorAll('[data-toggle-task]').forEach((b) => {
         const q = state.tasks.find((x) => x.id === b.dataset.toggleTask);
         const label = L('标成重点', 'Mark as important');
@@ -405,6 +459,14 @@
     };
   }
   document.addEventListener('click', (e) => {
+    const wear = e.target.closest('[data-wear]');
+    if (wear) {
+      const id = wear.dataset.wear; if (id && !state.profile.outfits.includes(id)) return;
+      state.profile.outfit = id; AudioEngine.tap(); Juice.vibrate(20); saveState(true); renderShell();
+      if (OUTFITS.find((o) => o.id === id)?.grown && !isGrown()) showToast(L('Chad 长大了才穿得上钻石甲', 'Diamond armour fits only the grown-up Chad'), 'info');
+      return;
+    }
+    if (e.target.closest('[data-pixel-lock]')) { state.pixelLock = state.pixelLock ? null : familyNow(); AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
     const day = e.target.closest('[data-ufo-day]');
     if (day) { switchUfoDay(day.closest('[data-ufo-days]').dataset.ufoDays, Number(day.dataset.ufoDay)); return; }
     const b = e.target.closest('[data-toggle-critical],[data-keeper-cat],[data-keeper-pace],[data-keeper-fine],[data-keeper-pause]');

@@ -731,7 +731,7 @@ const pushes = [];
     await kid.evaluate(() => { state.childTab = 'themes'; state.shopSubTab = 'themes'; renderShell(); });
     const look = () => kid.evaluate(() => [document.documentElement.dataset.theme, document.querySelector('#stage-hero-avatar img').getAttribute('src').split('?')[0], state.profile.currentPoints]);
     const banner = () => kid.locator('#stage-chest-dot').evaluate((b) => !b.classList.contains('hidden'));
-    eq('3D Chad waits in the chest, pixel Chad is free, a theme that was taken out gives way to pixel Chad', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container [data-open-gift="chad_poly"]').count()], ['chad', '7,chad,minecraft', true, 1]);
+    eq('3D Chad waits in the chest, pixel Chad is free, a theme that was taken out gives way to pixel Chad', [(await look())[0], await kid.evaluate(() => [getDisplayTier(), ...state.profile.unlockedThemes].join()), await banner(), await kid.locator('#view-container img[alt="Chad the Chicken 3D"]').count()], ['chad', '7,chad,minecraft', true, 0]);
     await kid.locator('#stage-chest-btn').evaluate((b) => b.click()); await kid.waitForFunction(() => document.getElementById('loot-dialog').open);
     if (process.env.SHOT_DIR) { await shot(kid, 'gift'); }
     await kid.locator('#claim-loot-confirm-btn').evaluate((b) => b.click());
@@ -1094,6 +1094,11 @@ const pushes = [];
     if (LOOK === 'chad_poly') eq('sunset in the low-poly theme: the sun goes down on the left, light and shade part into warm and cool, the golden edge is there only then', await Promise.all([[5, -110, 0], [5, -110, 1], [40, -110, 0], [5, 100, 0], [-12, -110, 0]].map(([alt, az, cloud]) => stage3d({ hour: 18, sky: sky({ alt, az, cloud }) }, ({ st, go, s }) => { go(3); s.draw(); const x = st(); return [x.golden, x.sunAt.x < -0.1, x.warm.r > x.warm.b * 2.5 && x.shade.b > x.shade.r * 1.25]; }))), [[true, true, true], [false, true, false], [false, false, false], [false, false, false], [false, true, false]]);
     eq('after sunset the sky and the ground go from orange to purple, blue-violet and deep blue before it is dark', await Promise.all([-1, -4.5, -7, -10, -18].map((alt) => stage3d({ hour: 19, sky: sky({ alt, az: -110 }) }, ({ st, go }) => { go(3); const x = st(), k = x.mid, tone = (c) => (c.r > c.b ? 'orange' : c.r > c.b * 0.6 ? 'purple' : c.r > c.b * 0.18 ? 'violet' : 'blue'); return [k.r + k.g + k.b < 0.08 ? 'dark' : tone(k), x.shade.r / x.shade.b]; }))).then((l) => [l.map((x) => x[0]), l.slice(1, 4).every((x, i, a) => !i || x[1] < a[i - 1][1] * 0.8)]), [['orange', 'purple', 'violet', 'blue', 'dark'], true]);
     eq('the fire burns in the evening only, and a tap brings a song or marshmallows', [await stage3d({ hour: 13, sky: sky({}) }, ({ st, go }) => { go(3); return st().fire > 0.1; }), await stage3d({ hour: 20.5, sky: sky({ alt: -20 }) }, ({ st, go, tap }) => { go(3); st().hens.forEach((h) => { h.away = true; }); const f = st().farm.pieces.find((o) => o.kind === 'fire'), hit = tap(f.g), d = new Set(); go(8, (x) => d.add(x.doing)); return [st().fire > 0.5, hit, d.has('guitar') || d.has('roast')]; })], [false, [true, 'fire', true]]);
+    eq('an outfit changes his whole picture, not just his feet; diamond armour only on the grown-up', await stage3d({ hour: 12, form: 8 }, ({ s, st, set, go }) => {
+      go(2); const c = document.createElement('canvas'), shot = () => { s.draw(); c.width = 390; c.height = 232; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(s.canvas, 0, 0, 390, 232); return x.getImageData(0, 0, 390, 232).data; };
+      const changed = (outfit, form) => { set({ outfit: '', form }); const a = shot(); set({ outfit, form }); const b = shot(); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
+      return [changed('titan', 8) > 250, changed('robot', 2) > 60, changed('diamond', 8) > 250, changed('diamond', 2) > 20];
+    }), [true, true, true, false]);
     eq('flags on the two national days only', await p.evaluate(() => [[9, 1], [0, 26], [9, 2], [11, 25]].map(([m, d]) => caasiSky.flagDay(new Date(2027, m, d, 12).getTime()))), ['cn', 'au', '', '']);
     eq('tapping Joe opens a talk: what to do, what went well, what more, what he does', await p.evaluate(() => {
       document.getElementById('stage-keeper-btn').click(); const d = document.getElementById('keeper-dialog'), say = () => document.getElementById('keeper-say').textContent, open = d.open, said = new Set([say()]);
@@ -1184,12 +1189,36 @@ const pushes = [];
     const words = await kid.evaluate(() => document.querySelector('.kid-extra')?.textContent);
     for (const p of [kid, tablet, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); }
     const cloud = () => dbGet(['starquest_families', 'EGG_kids', 'kid_1']);
-    eq('the Easter egg pays 150 once, also with two devices', [both, words, cloud().profile.currentPoints, cloud().ledger.filter((l) => l.id.startsWith('L-UFO-')).length, await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], '🥚 Easter egg +150 C', 250, 1, [250, 0, 0]]);
+    const prizes = () => cloud().ledger.filter((l) => l.id.startsWith('L-UFO-')).map((l) => l.prize), first = prizes()[0];
+    eq('the UFO leaves one outfit and no coins, also with two devices', [both, /^🎁 New outfit: .+!$/.test(words), cloud().profile.currentPoints, prizes().length, cloud().profile.outfits, cloud().profile.outfit, await kid.evaluate(() => [state.profile.currentPoints, state.profile.weeklyPoints, state.submissions.length])], [[true, true], true, 100, 1, [first], first, [100, 0, 0]]);
+    eq('Chad wears it on both devices', [await kid.evaluate(() => { renderShell(); return window.testScene.mood.outfit; }), await tablet.evaluate(() => { renderShell(); return window.testScene.mood.outfit; })], [first, first]);
+    const wardrobe = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [...document.querySelectorAll('#view-container [data-wear]')].map((b) => b.dataset.wear); });
+    eq('the kid sees only what was found, and no locked theme', [await wardrobe(), await kid.evaluate(() => document.querySelectorAll('#view-container .theme-lock, #prize-card, #pixel-card').length)], [['', first], 0]);
+    eq('it can be taken off and on', await kid.evaluate((id) => ['', id].map((x) => { document.querySelector(`[data-wear="${x}"]`).click(); return window.testScene.mood.outfit; }), first), ['', first]);
+    await settle(kid); await dad.evaluate(() => pullFromCloud(true)); await settle(dad);
+    eq('parents see every prize, found or not', await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return ['got', 'locked'].map((x) => document.querySelectorAll(`#prize-card [data-prize="${x}"]`).length); }), [1, 7]);
+    // A parent locks the pixel theme: the kid gets 3D and has to win it back
+    const lock = () => dad.evaluate(() => { state.parentTab = 'settings'; openParentSub('settings', 'themes'); renderShell(); document.querySelector('[data-pixel-lock]').click(); });
+    const theme = () => kid.evaluate(() => { state.childTab = 'themes'; renderShell(); return [state.profile.activeTheme, state.profile.unlockedThemes.includes('chad'), document.querySelectorAll('#view-container [data-equip-theme]').length]; });
+    const fetchAll = async () => { for (const p of [kid, dad, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } };
+    await lock(); await settle(dad); await fetchAll();
+    const locked = await theme();
+    await lock(); await settle(dad); await fetchAll(); const reopened = await theme(); await lock(); await settle(dad); await fetchAll();
+    eq('a parent can lock the pixel theme and open it again', [locked, reopened.slice(1)], [['chad_poly', false, 1], [true, 2]]);
     const came = [];
     for (let d = plan[0] + 1; d < one + 40; d++) { await kid.clock.setFixedTime(new Date(d * D + D / 24)); if (await visit(kid, false)) came.push(d); if (await visit(kid, false)) came.push('twice'); }
     eq('it comes on the planned days, once', came, plan.slice(1));
     eq('nothing in the kid app gives the plan away', await kid.evaluate(() => document.querySelectorAll('#ufo-card, [data-ufo-days]').length), 0);
-    eq('who does nothing gets nothing', cloud().profile.currentPoints, 250);
+    eq('who does nothing gets nothing', [cloud().profile.currentPoints, prizes().length], [100, 1]);
+    const found = [first];
+    for (const d of (await kid.evaluate((x) => ufoDays('kid_1', x, 60), one + 40)).slice(0, 9)) {
+      await kid.clock.setFixedTime(new Date(d * D + D / 24));
+      if (await visit(kid, true)) { const p = prizes().find((x) => !found.includes(x)); if (p) found.push(p); }
+    }
+    eq('never the same twice, the pixel theme is among them, diamond only for the grown-up', [found.length, new Set(found).size, found.some((x) => x.startsWith('chad/')), found.includes('diamond'), cloud().profile.currentPoints], [8, 8, true, false, 100]);
+    eq('the pixel theme is back', (await theme())[1], true);
+    eq('with everything found the UFO brings just the cheer', await kid.evaluate(() => document.querySelector('.kid-party p')?.textContent.length > 0), true);
+    await lock(); await settle(dad); await fetchAll();
     const at = async (iso) => { await kid.clock.setFixedTime(new Date(iso)); };
     const hide = (v) => kid.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, v);
     const show = () => kid.evaluate(() => { renderShell(); const n = window.testScene.mood.show; if (n) window.testScene.api.shown(); return n; });
