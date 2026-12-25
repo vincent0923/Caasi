@@ -14,6 +14,7 @@ Read `docs/SYNC_GUIDE.md` before touching anything that saves, loads, merges or 
 ## Before editing
 - Many functions in `caasi-core.js` and `caasi-ui.js` are replaced by later files. Check the table in `ARCHITECTURE.md` section 2 to find the live version.
 - `parent.html` reuses the DOM of `index.html`, so markup changes affect both editions.
+- Kid Edition: no words where a picture, an animation or a sound already says it. Words stay for task names, parents' notes, praise and what no picture can explain; give wordless buttons an `aria-label`.
 - UI text needs English and Chinese. Kids default to English, parents to Chinese.
 - Praise says what the kid did ("you put everything back"), never what the kid is ("good boy", "clever").
 - The family's tasks and points live in Firebase. `DEFAULT_TASKS` is only a seed, so changing it is not how to change their prices.

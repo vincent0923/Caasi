@@ -30,8 +30,7 @@
   function questTile(q, i) {
     const st = questStatus(q), usage = getTaskClaimUsage(q.id), repeat = getRepeatInfo(q).mult;
     const small = [];
-    if (st === 'wait') small.push(L('爸妈在看', 'Mum & Dad are looking'));
-    else if (st === 'done') small.push(usage.daysUntilReset > 0 ? L(`${usage.daysUntilReset} 天后再来`, `Back in ${usage.daysUntilReset} day${usage.daysUntilReset > 1 ? 's' : ''}`) : usage.cap.period === 'day' ? L('今天做完了', 'Done for today') : L('这周做完了', 'Done this week'));
+    if (st === 'done' && (usage.daysUntilReset > 0 || usage.cap.period !== 'day')) small.push(usage.daysUntilReset > 0 ? L(`${usage.daysUntilReset} 天后再来`, `Back in ${usage.daysUntilReset} day${usage.daysUntilReset > 1 ? 's' : ''}`) : usage.cap.period === 'day' ? L('今天做完了', 'Done for today') : L('这周做完了', 'Done this week'));
     else if (st === 'late') small.push(L('今天关门了', 'Closed'));
     else {
       if (getDeadlineWindow(q.deadlineType)) small.push(`⏰ ${getCountdownText(q.deadlineType).replace(/([1-9]\d*[dh]) \d+[hm] left/, '$1 left').replace(/([1-9]\d* (天|小时)) \d+ (小时|分)$/, '$1').replace(/ 0 小时|\b0h /, '')}`);
@@ -56,12 +55,13 @@
     const list = all.filter((q) => (type === 'all' || q.domain === type) && taskMatchesZone(q, zone))
       .map((q) => [q, order[questStatus(q)]]).sort((a, b) => a[1] - b[1]).map(([q]) => q);
     const pic = (attr, on, icon, label) => `<button type="button" ${attr} aria-pressed="${on}" class="kid-chip ${on ? 'on' : ''}"><span>${icon}</span><small>${label}</small></button>`;
+    const icon = (attr, on, sign, label) => `<button type="button" ${attr} aria-pressed="${on}" aria-label="${label}" class="kid-chip only-icon ${on ? 'on' : ''}"><span>${sign}</span></button>`;
     const z = QUEST_ZONES.find((x) => x.id === zone);
     container.innerHTML = `
       ${renderChildUnboundNotice()}
       <div class="grid grid-cols-5 gap-2 mb-2.5">
-        ${pic('data-domain-filter="all"', type === 'all', '🌟', L('全部', 'All'))}
-        ${QUEST_DOMAINS.map((d) => pic(`data-domain-filter="${d.id}"`, type === d.id, d.icon, { study: L('学习', 'Learn'), housekeeping: L('家务', 'Home'), health: L('吃饭', 'Eat'), active: L('动一动', 'Move') }[d.id] || (en ? d.labelEn : d.labelZh))).join('')}
+        ${icon('data-domain-filter="all"', type === 'all', '🌟', L('全部', 'All'))}
+        ${QUEST_DOMAINS.map((d) => icon(`data-domain-filter="${d.id}"`, type === d.id, d.icon, { study: L('学习', 'Learn'), housekeeping: L('家务', 'Home'), health: L('吃饭', 'Eat'), active: L('动一动', 'Move') }[d.id] || (en ? d.labelEn : d.labelZh))).join('')}
       </div>
       <div class="flex gap-2 mb-3">
         <button type="button" data-toggle-filter-menu="zone" aria-expanded="${zonesOpen}" class="btn-3d ${z ? 'btn-blue' : 'btn-white'} flex-1 py-2.5 text-sm font-bold">${z ? `${z.icon} ${en ? z.labelEn : z.labelZh}` : `📍 ${L('哪个房间？', 'Which room?')}`}</button>
@@ -97,7 +97,7 @@
   }
   function sendBar() {
     const sel = state.tasks.filter((q) => picked().has(q.id)), sum = sel.reduce((n, q) => n + (Number(getLiveTaskPoints(q)) || 0), 0);
-    return `<button type="button" data-submit-today-review ${sel.length ? '' : 'disabled'} class="btn-3d ${sel.length ? 'btn-green' : 'btn-white'} w-full py-3.5 text-base font-bold">${sel.length ? `💌 ${L(`送给爸妈（${sel.length} 个）`, `Send ${sel.length} to Mum & Dad`)} · ${cCoinImg('w-5 h-5')} ${sum}` : `☑️ ${L('打勾，再一起送给爸妈', 'Tick, then send to Mum & Dad')}`}</button>`;
+    return `<button type="button" data-submit-today-review ${sel.length ? '' : 'disabled'} class="btn-3d ${sel.length ? 'btn-green' : 'btn-white'} w-full py-3.5 text-base font-bold">${sel.length ? `💌 ${'➜ 👩‍🦰👨'} &nbsp;${cCoinImg('w-5 h-5')} ${sum}` : '☑️ ➜ 💌'}</button>`;
   }
   window.renderChildTodayReview = function (container) {
     const rank = (q) => (canPick(q) ? 0 : 1);
@@ -105,8 +105,7 @@
     const list = checkInTasks().sort((a, b) => rank(a) - rank(b));
     container.innerHTML = `
       ${renderChildUnboundNotice()}
-      <div class="flex items-center justify-between gap-2 mb-3 px-1">
-        <h2 class="text-xl font-bold">🙋 ${L('今天做了哪些？', 'What did you do today?')}</h2>
+      <div class="flex justify-end mb-3 px-1">
         ${picked().size ? `<button type="button" data-review-clear class="btn-3d btn-white px-3 py-2 text-xs font-bold">${L('重选', 'Clear')}</button>` : `<button type="button" data-review-select-all class="btn-3d btn-white px-3 py-2 text-xs font-bold">${L('全选', 'All')}</button>`}
       </div>
       ${list.length ? `<div class="kid-picks">${list.map(pickTile).join('')}</div><div class="kid-sendbar ${picked().size ? '' : 'is-empty'}">${sendBar()}</div>` : `<div class="pop-card">${note('🌈', L('今天没有任务', 'Nothing today'))}</div>`}
@@ -141,11 +140,11 @@
   // ===== 3. My wins: one sticker per finished task =====
   window.renderChildHistory = function (container) {
     const en = activeLang() === 'en', coins = window.__childHistoryTab === 'ledger', limit = window.__childHistoryLimit || 30;
-    const tab = (id, on, text) => `<button type="button" data-child-history-tab="${id}" aria-pressed="${on}" class="btn-3d py-3 text-sm font-bold ${on ? 'btn-blue' : 'btn-white'}">${text}</button>`;
+    const tab = (id, on, text, label) => `<button type="button" data-child-history-tab="${id}" aria-pressed="${on}" aria-label="${label}" class="btn-3d py-2 text-2xl font-bold ${on ? 'btn-blue' : 'btn-white'}">${text}</button>`;
     const more = (n) => (n > limit ? `<button type="button" data-child-history-more class="btn-3d btn-white w-full py-3 text-sm font-bold">${L('再看一些', 'Show more')}</button>` : '');
     container.innerHTML = `
       <div class="space-y-3.5">
-        <div class="grid grid-cols-2 gap-2">${tab('tasks', !coins, `🏆 ${L('我做到的', 'My wins')}`)}${tab('ledger', coins, `🪙 ${L('我的金币', 'My coins')}`)}</div>
+        <div class="grid grid-cols-2 gap-2">${tab('tasks', !coins, '🏆', L('我做到的', 'My wins'))}${tab('ledger', coins, '🪙', L('我的金币', 'My coins'))}</div>
         ${coins ? coinPage(limit, more) : winsPage(en, limit, more)}
       </div>`;
   };
@@ -173,10 +172,10 @@
     }
     const badges = state.profile.badges;
     return `
-      ${box(`⏳ ${L('爸妈在看', 'Mum & Dad are looking')}`, waiting)}
+      ${box('<span class="text-2xl leading-none">⏳ 👩‍🦰👨</span>', waiting)}
       ${days.join('') || `<div class="pop-card">${note('🌱', L('做完一个任务，这里就多一张贴纸', 'Finish a quest to get your first sticker'))}</div>`}
       ${more(wins.length)}
-      ${badges.length ? `<div class="pop-card p-4"><h3 class="text-base font-bold mb-2.5">🏅 ${L('我的奖章', 'My badges')}</h3><div class="flex flex-wrap gap-2">${badges.map((b) => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${esc(badgeText(b))}</span>`).join('')}</div></div>` : ''}`;
+      ${badges.length ? `<div class="pop-card p-4"><h3 class="text-base font-bold mb-2.5">🏅</h3><div class="flex flex-wrap gap-2">${badges.map((b) => `<span class="px-3 py-1.5 rounded-full surface-alt border-2 text-xs font-bold" style="border-color:var(--gold-border);">${esc(badgeText(b))}</span>`).join('')}</div></div>` : ''}`;
   }
   function coinPage(limit, more) {
     const moves = state.ledger.filter((r) => r && Number(r.points ?? r.delta)); // an outfit moves no coins
@@ -204,7 +203,7 @@
     if (!s) return;
     AudioEngine.tap();
     if (s.status === 'approved_unclaimed') { openNextLootModal(); return; }
-    const say = s.status === 'pending' ? L('爸妈还在看', 'Mum & Dad are still looking') : s.parentNote;
+    const say = s.status === 'pending' ? '⏳ 👩‍🦰👨' : s.parentNote;
     dialog('sticker-dialog', `<div class="text-center space-y-2">
       <div class="kid-pic-big">${subIcon(s)}</div>
       <h3 class="text-xl font-bold">${esc(subTitle(s))}</h3>
@@ -230,7 +229,7 @@
     AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
     if (calm()) { showToast(L('已经送给爸爸妈妈', 'Sent to Mum & Dad'), 'success'); return; }
     const some = icons.slice(0, 8);
-    layer('kid-letter', `${some.map((x, i) => { const a = (i / some.length) * 6.283 - 1.57; return `<span style="--x:${Math.round(Math.cos(a) * 130)}px;--y:${Math.round(Math.sin(a) * 130)}px;--i:${i}">${x}</span>`; }).join('')}<b>💌</b><p>${L('送给爸爸妈妈啦！', 'Off to Mum & Dad!')}</p>`, 1900);
+    layer('kid-letter', `${some.map((x, i) => { const a = (i / some.length) * 6.283 - 1.57; return `<span style="--x:${Math.round(Math.cos(a) * 130)}px;--y:${Math.round(Math.sin(a) * 130)}px;--i:${i}">${x}</span>`; }).join('')}<b>💌</b><p>👩‍🦰👨</p>`, 1900);
   };
   /** A big picture of what was done, with a different party every time */
   Juice.celebrate = function (icon, title, extra, picture) {
@@ -285,7 +284,7 @@
   const eveningShow = (waiting) => `
       <div class="text-center space-y-3">
         <div class="kid-handover"><span>📱</span><b>👩‍🦰👨</b></div>
-        <h3 class="text-xl font-bold">${L('把 iPad 拿给爸爸或妈妈看', 'Show this to Mum or Dad')}</h3>
+        <h3 class="sr-only">${L('把 iPad 拿给爸爸或妈妈看', 'Show this to Mum or Dad')}</h3>
         <div class="kid-stickers justify-center">${waiting.slice(0, 12).map(sticker).join('')}</div>
         <p class="text-sm font-bold text-muted">${L(`${waiting.length} 个任务等他们点头`, `${waiting.length} waiting for a yes`)}</p>
         <button type="button" data-evening="close" class="btn-3d btn-blue w-full py-3.5 text-base font-bold">${L('好的！', 'OK!')}</button>

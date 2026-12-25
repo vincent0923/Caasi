@@ -1119,10 +1119,9 @@ function checkEvolutionUnlock(prevLevel) {
     const lang = activeLang();
     document.getElementById('evo-reveal-kicker').textContent = lang === 'en' ? (th.growEn || `STAGE ${FORM_ROMANS[newTier - 1]}${newTier === th.forms.length ? ' MAX' : ''} EVOLUTION!`) : (th.growZh || `第 ${newTier} 阶段形态进化觉醒`);
     document.getElementById('evo-reveal-name').textContent = lang === 'en' ? newForm.nameEn : newForm.nameZh;
-    document.getElementById('evo-reveal-gear').textContent = lang === 'en' ? newForm.gearEn : newForm.gearZh;
     document.getElementById('evo-reveal-old-img').src = oldForm.img;
     document.getElementById('evo-reveal-new-img').src = newForm.img;
-    document.getElementById('close-evo-reveal-btn').textContent = lang === 'en' ? 'Continue' : '继续';
+    document.getElementById('close-evo-reveal-btn').textContent = '✓';
     setTimeout(() => {
       AudioEngine.evolve();
       Juice.vibrate([40, 50, 40, 50, 120]);
@@ -1140,42 +1139,30 @@ function openEvoArmoryModal() {
   const evo = getEvolutionInfo(lv.level);
   const activeTier = getDisplayTier();
   document.getElementById('evo-armory-emoji').textContent = th.emoji;
-  document.getElementById('evo-armory-title').textContent = lang === 'en' ? `${th.shortEn} · LV.${lv.level}` : `${th.shortZh} · LV.${lv.level}`;
-  document.getElementById('evo-armory-sub').textContent = lang === 'en'
-    ? `Quests Done: ${lv.completedQuests} · Level grows by quest quality!`
-    : `已完成 ${lv.completedQuests} 个任务 · 等级由任务数量与品质决定`;
-  const nextRoman = FORM_ROMANS[evo.tier];
-  document.getElementById('evo-prog-label').textContent = evo.tier >= evo.maxTier
-    ? (lang === 'en' ? 'Max Evolution Unlocked' : '已解锁终极形态')
-    : (lang === 'en' ? `Stage ${evo.roman} ➔ ${nextRoman} (LV.${evo.nextLv})` : `形态 ${evo.roman} ➔ ${nextRoman} (LV.${evo.nextLv})`);
-  document.getElementById('evo-prog-xp').textContent = evo.tier >= evo.maxTier ? `LV.${lv.level} (${lv.currentInLevel}/100 XP)` : `LV.${lv.level} / LV.${evo.nextLv}`;
+  document.getElementById('evo-armory-title').textContent = `LV.${lv.level}`;
+  document.getElementById('evo-prog-label').textContent = evo.tier >= evo.maxTier ? '👑' : '';
+  document.getElementById('evo-prog-xp').textContent = evo.tier >= evo.maxTier ? `${lv.currentInLevel} / 100` : `LV.${evo.nextLv}`;
   document.getElementById('evo-prog-bar').style.width = `${evo.pct}%`;
 
   const levels = getFormLevels();
   document.getElementById('evo-forms-grid').innerHTML = (th.forms || []).map((f, idx) => {
     const unlocked = evo.tier >= f.tier;
     const isEquipped = activeTier === f.tier;
-    const roman = FORM_ROMANS[idx];
     return `
-      <div class="rounded-2xl p-2 border-2 flex flex-col items-center text-center gap-1.5 ${isEquipped ? 'pop-card-gold' : 'surface-alt'}" style="border-color:${isEquipped ? 'var(--accent-gold)' : 'var(--border)'};">
-        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${unlocked ? 'bg-[#FFC800] text-[#3B2000]' : 'bg-black/20 text-muted'}">${f.tier === evo.maxTier ? '👑' : '⚡'} ${roman}</span>
+      <${unlocked ? `button type="button" data-select-evo="${f.tier}" aria-pressed="${isEquipped}" aria-label="${lang === 'en' ? f.nameEn : f.nameZh}"` : 'div'} class="theme-pick rounded-2xl p-2 border-2 flex flex-col items-center text-center gap-1.5 ${isEquipped ? 'pop-card-gold' : 'surface-alt'}" style="border-color:${isEquipped ? 'var(--accent-gold)' : 'var(--border)'};">
         <div class="h-24 w-full flex items-end justify-center relative">
           <img src="${f.img}" alt="${unlocked ? f.nameEn : 'Locked'}" class="h-24 w-auto object-contain ${isEquipped ? 'float-bob' : ''}" style="${unlocked ? 'filter:drop-shadow(0 6px 8px rgba(0,0,0,0.4));' : 'filter:brightness(0) opacity(0.55) drop-shadow(0 0 8px rgba(255,200,0,0.45));'}">
         </div>
-        <div class="text-xs font-bold leading-tight min-h-[28px] flex items-center">${unlocked ? (lang === 'en' ? f.nameEn : f.nameZh) : '???'}</div>
-        <div class="text-xs font-bold text-muted leading-tight min-h-[22px]">${unlocked ? (lang === 'en' ? f.gearEn : f.gearZh) : `LV.${levels[idx]}`}</div>
-        ${unlocked
-          ? `<button type="button" data-select-evo="${f.tier}" ${isEquipped ? 'disabled' : ''} class="btn-3d ${isEquipped ? 'btn-white' : 'btn-blue'} w-full py-1 text-xs font-bold">${isEquipped ? (lang === 'en' ? 'ON' : '用着呢') : (lang === 'en' ? 'USE' : '换上')}</button>`
-          : `<div class="w-full py-1 text-xs font-bold text-muted opacity-70">🔒</div>`
-        }
-      </div>
+        ${unlocked ? (isEquipped ? '<i class="on-tick" aria-hidden="true">✓</i>' : '') : `<div class="text-xs font-bold text-muted">🔒 LV.${levels[idx]}</div>`}
+      </${unlocked ? 'button' : 'div'}>
     `;
   }).join('');
 
   const badges = state.profile.badges || [];
   document.getElementById('evo-badges-row').innerHTML = badges.length
     ? badges.map(b => `<span class="px-2 py-1 rounded-full text-xs font-bold surface-alt border">${badgeText(b)}</span>`).join('')
-    : `<span class="text-xs font-bold text-muted">${lang === 'en' ? '🏆 Common +10 · Rare +25 · Epic +60 · Legendary +100 Mastery XP' : '🏆 补救 +10 · 日常 +25 · 史诗 +60 · 传说 +100 升级经验（100升1级）'}</span>`;
+    : '';
+  document.getElementById('evo-badges-row').classList.toggle('hidden', !badges.length);
 
   const dlg = document.getElementById('evo-armory-dialog');
   if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
@@ -1363,7 +1350,7 @@ function renderShell() {
     if (window.coinWorth) document.getElementById('hud-worth').innerHTML = coinWorth();
 
     document.getElementById('weekly-panel').classList.toggle('hidden', state.childTab !== 'quests');
-    document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''} left` : `还有 ${d} 天`))(7 - (familyDate().getDay() + 6) % 7)}`;
+    document.getElementById('weekly-countdown').textContent = `⏳ ${((d) => (lang === 'en' ? `${d} day${d > 1 ? 's' : ''}` : `${d} 天`))(7 - (familyDate().getDay() + 6) % 7)}`;
     document.getElementById('weekly-pts-label').textContent = `${state.profile.weeklyPoints.toLocaleString()} / 2,400`;
     document.getElementById('weekly-bar').style.width = `${Math.min(100, (state.profile.weeklyPoints / 2400) * 100)}%`;
     document.getElementById('silver-chest-label').textContent = '🥈 1,500';
@@ -1418,8 +1405,8 @@ function renderShell() {
     const active = tab.id === currentTab;
     return `
       <button type="button" data-nav-tab="${tab.id}" title="${tab.label}" aria-label="${tab.label}" ${active ? 'aria-current="page"' : ''} class="relative py-2 rounded-2xl flex flex-col items-center justify-center gap-1 font-bold transition-transform active:scale-95 ${active ? '' : 'opacity-60'}" style="${active ? `color:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'}` : 'color:var(--ink-muted)'}">
-        ${tab.emoji ? `<span class="text-2xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
-        <span class="text-xs leading-tight truncate max-w-full">${tab.label}</span>
+        ${tab.emoji ? `<span class="text-3xl leading-none ${active ? 'scale-110' : ''} transition-transform">${tab.emoji}</span>` : `<i data-lucide="${tab.icon}" class="w-5 h-5"></i>`}
+        ${isParent ? `<span class="text-xs leading-tight truncate max-w-full">${tab.label}</span>` : ''}
         ${active ? `<span class="w-5 h-1 rounded-full" style="background:${isParent ? 'var(--accent-purple)' : 'var(--accent-2)'};"></span>` : ''}
         ${tab.badge ? `<span class="absolute top-0.5 right-2 min-w-4 h-4 px-1 rounded-full bg-[#FF4B4B] text-white text-xs font-bold flex items-center justify-center">${tab.badge}</span>` : ''}
       </button>
@@ -1485,18 +1472,17 @@ function renderChildThemes(container) {
       ${themeList.map(th => {
         const owned = state.profile.unlockedThemes.includes(th.id), equipped = state.profile.activeTheme === th.id, canBuy = pts >= th.cost;
         return `
-          <div class="${equipped ? 'pop-card-gold' : 'pop-card'} p-2.5 flex flex-col items-center text-center gap-2">
+          <${owned ? `button type="button" data-equip-theme="${th.id}" aria-pressed="${equipped}" aria-label="${lang === 'en' ? th.name : th.shortZh}"` : 'div'} class="${equipped ? 'pop-card-gold' : 'pop-card'} theme-pick p-2.5 flex flex-col items-center text-center gap-2">
             <div class="w-full h-32 rounded-2xl relative overflow-hidden border-2 flex items-end justify-center pb-1" style="background-image:url('${th.campImg}');background-size:cover;background-position:center;border-color:${th.swatches[1]};">
               <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"></div>
               ${owned ? '' : '<span class="theme-lock" aria-hidden="true">🔒</span>'}
               <img src="${getActiveHeroForm(th.id).img}" alt="${th.name}" class="relative h-28 w-auto object-contain ${equipped ? 'float-bob' : ''}" style="filter:${owned ? '' : 'grayscale(1) brightness(0.55) '}drop-shadow(0 6px 8px rgba(0,0,0,0.55));">
             </div>
-            <h4 class="font-bold text-xs sm:text-sm leading-tight truncate w-full">${lang === 'en' ? th.name : th.shortZh}</h4>
             ${owned
-              ? `<button type="button" data-equip-theme="${th.id}" ${equipped ? 'disabled' : ''} class="btn-3d ${equipped ? 'btn-white' : 'btn-blue'} w-full py-2 font-bold text-xs">${equipped ? (lang === 'en' ? 'ON' : '用着呢') : (lang === 'en' ? '▶ USE' : '▶ 换上')}</button>`
+              ? (equipped ? '<i class="on-tick" aria-hidden="true">✓</i>' : '')
               : `<button type="button" data-buy-theme="${th.id}" ${canBuy ? '' : 'disabled'} class="btn-3d ${canBuy ? 'btn-gold' : 'btn-white'} w-full py-2 font-bold text-xs">${cCoinImg('w-3.5 h-3.5')} ${th.cost}</button>`
             }
-          </div>
+          </${owned ? 'button' : 'div'}>
         `;
       }).join('')}
     </div>

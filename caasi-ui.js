@@ -16,25 +16,25 @@ function openSubmitModal(taskId, adhoc = false) {
   document.getElementById('submit-adhoc-wrap').classList.toggle('hidden', !adhoc);
   document.getElementById('submit-adhoc-title').value = '';
   document.getElementById('submit-child-note').value = '';
-  document.getElementById('submit-adhoc-label').textContent = lang === 'en' ? 'What extra help did you do?' : '你帮忙做了什么临时任务？';
+  document.getElementById('submit-adhoc-label').textContent = '';
   document.getElementById('submit-adhoc-title').placeholder = lang === 'en' ? 'e.g. Swept the garden for Mum' : '例如：帮妈妈扫了花园...';
-  document.getElementById('submit-subitems-label').textContent = lang === 'en' ? 'Check off what you completed:' : '请勾选已完成的项目：';
-  document.getElementById('submit-photos-label').textContent = lang === 'en' ? '📷 Photos' : '📷 照片';
-  document.getElementById('submit-note-label').textContent = lang === 'en' ? '💬 Tell Mum & Dad' : '💬 想对爸妈说的话';
+  document.getElementById('submit-subitems-label').textContent = '☑️';
+  document.getElementById('submit-photos-label').textContent = '📷';
+  document.getElementById('submit-note-label').textContent = '💬 👩‍🦰👨';
   document.getElementById('submit-child-note').placeholder = lang === 'en' ? 'e.g. Everything is super clean!' : '例如：全部扫得干干净净啦';
-  document.getElementById('submit-base-label').textContent = lang === 'en' ? 'You get:' : '可以拿到：';
-  document.getElementById('submit-parent-hint').textContent = lang === 'en' ? 'Mum or Dad will have a look' : '爸爸妈妈会来看一看';
+  document.getElementById('submit-base-label').textContent = '🎁';
+  document.getElementById('submit-parent-hint').textContent = '';
   document.getElementById('confirm-submit-text').textContent = t.sendToParents;
 
   const chips = lang === 'en' ? ['Swept the garden for Mum', 'Brought in parcels', 'Set the dinner table'] : ['帮妈妈打扫花园', '帮忙拿快递', '帮忙摆碗筷'];
   document.getElementById('submit-adhoc-chips').innerHTML = chips.map(c => `<button type="button" data-adhoc-fill="${c}" class="text-xs font-bold px-2.5 py-1 rounded-full surface-alt border">${c}</button>`).join('');
 
   if (adhoc) {
-    document.getElementById('submit-task-badge').textContent = t.domains.adhoc;
+    document.getElementById('submit-task-badge').textContent = '';
     document.getElementById('submit-dialog-title').textContent = lang === 'en' ? '✋ I helped too!' : '✋ 我还帮了忙';
     const descElA = document.getElementById('submit-task-desc');
     if (descElA) { descElA.classList.add('hidden'); descElA.textContent = ''; }
-    document.getElementById('submit-base-pts').textContent = lang === 'en' ? 'Mum or Dad decides' : '爸爸妈妈来定';
+    document.getElementById('submit-base-pts').textContent = '👩‍🦰👨 ❓';
     document.getElementById('submit-anti-gaming-tip').classList.add('hidden');
     document.getElementById('submit-hw-wrap').classList.add('hidden');
     document.getElementById('submit-subitems-wrap').classList.add('hidden');
@@ -44,7 +44,7 @@ function openSubmitModal(taskId, adhoc = false) {
     const q = state.tasks.find(x => x.id === taskId); if (!q) return;
     const zMeta = getZoneMeta(q.zone);
     const dlText = getDeadlineWindow(q.deadlineType) ? ` · ⏰ ${getCountdownText(q.deadlineType)}` : '';
-    document.getElementById('submit-task-badge').textContent = `${getDomainMeta(q.domain).label}${q.zone === '' ? '' : ` · ${zMeta.label}`}${dlText}`;
+    document.getElementById('submit-task-badge').textContent = `${q.zone === '' ? '' : zMeta.label}${dlText}`.replace(/^ · /, '');
     document.getElementById('submit-dialog-title').textContent = `${q.icon ? q.icon + ' ' : ''}${taskTitle(q)}`;
     const descEl = document.getElementById('submit-task-desc');
     const descText = (lang === 'en' ? (q.descEn || q.desc) : (q.desc || q.descEn)) || '';
@@ -70,10 +70,10 @@ function openSubmitModal(taskId, adhoc = false) {
           <span class="text-sm font-bold">+${tr.pts} ★</span>
         </button>
       `).join('');
-      document.getElementById('submit-base-pts').textContent = `${getHomeworkTier(selectedHwDay).pts} ${t.ptsUnit}`;
+      document.getElementById('submit-base-pts').innerHTML = `${getHomeworkTier(selectedHwDay).pts} ${cCoinImg('w-5 h-5')}`;
     } else {
       hwWrap.classList.add('hidden');
-      document.getElementById('submit-base-pts').textContent = `${getLiveTaskPoints(q)} ${t.ptsUnit}`;
+      document.getElementById('submit-base-pts').innerHTML = `${getLiveTaskPoints(q)} ${cCoinImg('w-5 h-5')}`;
     }
     const tipEl = document.getElementById('submit-anti-gaming-tip');
     const repeatNote = getRepeatNote(q);
@@ -100,7 +100,7 @@ function openSubmitModal(taskId, adhoc = false) {
   // Photos and words are extra, unless this quest needs a photo
   const more = document.getElementById('submit-more');
   more.open = !adhoc && state.tasks.find((x) => x.id === taskId)?.photoPolicy === 'required';
-  document.getElementById('submit-more-label').textContent = lang === 'en' ? '📷 Add a photo or a few words' : '📷 加照片或说句话';
+  document.getElementById('submit-more-label').textContent = '📷 💬';
   document.getElementById('submit-dialog').showModal();
 }
 
@@ -150,9 +150,9 @@ function openGift(th) {
   const en = activeLang() === 'en';
   setLootDialogMode(th.id);
   document.getElementById('loot-emoji').textContent = '🎁';
-  document.getElementById('loot-source-tag').textContent = en ? 'FREE GIFT' : '免费礼物';
-  document.getElementById('loot-dialog-title').textContent = th.name;
-  document.getElementById('loot-parent-note').textContent = en ? th.gift.noteEn : th.gift.noteZh;
+  document.getElementById('loot-source-tag').textContent = '';
+  document.getElementById('loot-dialog-title').textContent = '';
+  document.getElementById('loot-parent-note').classList.add('hidden');
   document.getElementById('claim-loot-confirm-btn').textContent = en ? th.gift.claimEn : th.gift.claimZh;
   document.getElementById('loot-dialog').showModal();
 }
@@ -185,15 +185,15 @@ function openNextLootModal() {
   activeLootId = loot.id;
   setLootDialogMode(null);
   document.getElementById('loot-emoji').textContent = (state.tasks.find((q) => q.id === loot.taskId) || {}).icon || '🎁';
-  document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? (lang === 'en' ? 'A SURPRISE FOR YOU!' : '爸爸妈妈送你的惊喜') : (lang === 'en' ? 'MUM & DAD SAID YES!' : '爸爸妈妈点头了');
-  document.getElementById('loot-dialog-title').textContent = loot.taskTitle;
+  document.getElementById('loot-source-tag').textContent = loot.initiatedBy === 'parent' ? '👩‍🦰👨 🎁' : '👩‍🦰👨 ✅';
+  document.getElementById('loot-dialog-title').textContent = loot.parentNote ? loot.taskTitle : ''; // our own praise names the task already
+  document.getElementById('loot-parent-note').classList.remove('hidden');
   document.getElementById('loot-parent-note').textContent = loot.parentNote ? `“${loot.parentNote}”` : whatWentWell(loot);
-  document.getElementById('loot-reward-label').textContent = lang === 'en' ? 'Reward Earned' : '得到的奖励';
   const shown = document.getElementById('loot-pts-value');
   shown.textContent = `+${loot.finalPoints}`;
   document.getElementById('claim-loot-confirm-btn').textContent = T().claimCoins;
   const adj = loot.parentAdjustment || 0;
-  document.getElementById('loot-adj-text').textContent = adj > 0 ? (lang === 'en' ? `+${adj} extra from Mum & Dad` : `爸妈多给了 +${adj}`) : (adj < 0 ? `Adjusted ${adj}` : '');
+  document.getElementById('loot-adj-text').textContent = adj > 0 ? `👩‍🦰👨 +${adj}` : (adj < 0 ? `👩‍🦰👨 ${adj}` : '');
   document.getElementById('loot-dialog').showModal();
 }
 document.getElementById('claim-loot-confirm-btn').addEventListener('click', () => {
@@ -421,7 +421,7 @@ document.addEventListener('click', (e) => {
     selectedHwDay = parseInt(hwDayAttr, 10);
     AudioEngine.tap();
     const tr = getHomeworkTier(selectedHwDay);
-    document.getElementById('submit-base-pts').textContent = `${tr.pts} ${T().ptsUnit}`;
+    document.getElementById('submit-base-pts').innerHTML = `${tr.pts} ${cCoinImg('w-5 h-5')}`;
     document.querySelectorAll('[data-hw-day]').forEach(b => {
       const active = parseInt(b.getAttribute('data-hw-day'), 10) === selectedHwDay;
       b.className = `btn-3d p-2.5 text-left text-xs font-bold ${active ? 'btn-gold' : 'btn-white'}`;
@@ -461,7 +461,7 @@ document.addEventListener('click', (e) => {
   const equipTheme = e.target.closest('[data-equip-theme]')?.getAttribute('data-equip-theme');
   if (equipTheme && state.profile.unlockedThemes.includes(equipTheme)) {
     state.profile.activeTheme = equipTheme; saveState(); applyTheme(equipTheme); AudioEngine.coin(); Juice.vibrate(20);
-    showToast(`${THEMES[equipTheme].emoji} ${THEMES[equipTheme].name}!`, 'gold'); renderShell(); return;
+    renderShell(); return;
   }
   const buyTheme = e.target.closest('[data-buy-theme]')?.getAttribute('data-buy-theme');
   if (buyTheme && THEMES[buyTheme]) { askBuyTheme(buyTheme); return; }

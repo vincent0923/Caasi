@@ -2,6 +2,10 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v70 (2026-12-25)
+- Kid Edition: fewer words. Where a picture, an animation or a sound already says it, the text is gone: bottom bar, task types, Looks, Chad's album, reward chest, the Today page, handing in, and the evening check. Task names, dates, praise and notes from Mum and Dad stay.
+- Looks and Chad's album: tap the picture to put it on, a tick shows what is on.
+
 ## v69 (2026-12-25)
 - The reward screen after the UFO shows the picture and "You got something new!", without the name of the outfit.
 

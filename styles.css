@@ -525,8 +525,11 @@ body {
 .wardrobe:active { transform: scale(.94); }
 .wardrobe.is-on { border-color: var(--accent-3); }
 .wardrobe img { height: 92px; width: 100%; object-fit: contain; }
-.wardrobe b { font-size: 13px; line-height: 1.2; }
-.wardrobe i { position: absolute; top: -6px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-3); color: #fff; font: 800 15px/26px sans-serif; text-align: center; }
+.theme-pick { position: relative; color: inherit; }
+button.theme-pick { transition: transform .12s; }
+button.theme-pick:active { transform: scale(.95); }
+.kid-chip.only-icon span { font-size: 30px; }
+.on-tick { position: absolute; top: -6px; right: -4px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-3); color: #fff; font: 800 15px/26px sans-serif; text-align: center; }
 .prizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .prize { position: relative; text-align: center; padding: 6px 2px; border-radius: 14px; background: var(--surface-alt); }
 .prize img { height: 64px; width: 100%; object-fit: contain; }
@@ -545,3 +548,5 @@ button.ufo-day:not(:disabled):active { transform: scale(.92); }
 .theme-shelf { position: relative; height: 104px; background: center / cover; display: flex; align-items: flex-end; justify-content: center; }
 .theme-shelf img { height: 92px; object-fit: contain; }
 .theme-shelf img.is-locked { filter: brightness(.55) grayscale(1); }
+
+:is(#loot-source-tag, #submit-task-badge, #submit-adhoc-label, #submit-parent-hint, #loot-dialog-title):empty { display: none; }

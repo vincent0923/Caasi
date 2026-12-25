@@ -155,7 +155,7 @@ const pushes = [];
       const shown = document.getElementById('submit-base-pts').textContent;
       document.getElementById('confirm-submit-btn').click();
       return [shown, state.submissions[0].basePoints];
-    }), ['275 coins', 275]);
+    }), ['275 ', 275]);
     eq('check-in records the adaptive price', await kid.evaluate(() => {
       state.childTab = 'review'; renderShell();
       document.querySelector('[data-review-toggle="HLT-BRUSH-AM"]').click();
@@ -745,7 +745,7 @@ const pushes = [];
     eq('Chad grows with the level', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'chad_poly').tier), levels), [1, 2, 2, 4, 5, 6, 7, 9, 9, 10, 10]);
     eq('a theme without levels has three forms', await kid.evaluate((ls) => ls.map((l) => getEvolutionInfo(l, 'nintendo').tier), levels), [1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3]);
     await kid.evaluate(() => openEvoArmoryModal());
-    eq('album shows ten forms, seven unlocked', [await kid.locator('#evo-forms-grid > div').count(), await kid.locator('[data-select-evo]').count()], [10, 7]);
+    eq('album shows ten forms, seven unlocked', [await kid.locator('#evo-forms-grid > *').count(), await kid.locator('[data-select-evo]').count()], [10, 7]);
     await kid.locator('[data-select-evo="2"]').evaluate((b) => b.click());
     eq('an earlier Chad can be worn', (await look())[1], './themes/chad_poly/form-chick.webp');
     await kid.evaluate(() => { document.getElementById('evo-armory-dialog').close(); state.profile.baseLevel = 30; checkEvolutionUnlock(22); renderShell(); });

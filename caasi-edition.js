@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v69';
+  const APP_VER = 'v70';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -670,7 +670,7 @@
         kidBar.insertBefore(pairBtn, document.getElementById('kid-lang-btn'));
       }
       if (pairBtn) {
-        pairBtn.textContent = activeLang() === 'en' ? '☁️ Connect' : '☁️ 连接';
+        pairBtn.textContent = '☁️ 🔗'; pairBtn.setAttribute('aria-label', activeLang() === 'en' ? 'Connect' : '连接');
         pairBtn.classList.toggle('hidden', Boolean(getCloudEndpoint()));
       }
       mobIconBtn.title = refreshTip;

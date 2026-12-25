@@ -12,12 +12,12 @@
   <meta name="apple-mobile-web-app-title" content="Caasi">
   <link rel="icon" type="image/png" href="./chad/icon-192.png">
   <script>window.CAASI_APP_EDITION = 'kid';</script>
-  <script src="./caasi-boot.js?v=69"></script>
+  <script src="./caasi-boot.js?v=70"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet" crossorigin media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="./styles.css?v=69">
-  <link rel="stylesheet" href="./vendor.css?v=69">
+  <link rel="stylesheet" href="./styles.css?v=70">
+  <link rel="stylesheet" href="./vendor.css?v=70">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="192x192" href="./chad/icon-192.png">
 </head>
@@ -145,7 +145,7 @@
           <span id="submit-task-badge" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full mb-1.5 surface-alt border">Quest</span>
           <h3 id="submit-dialog-title" class="text-xl font-bold">Quest Title</h3>
         </div>
-        <button type="button" data-close-dialog="submit-dialog" class="w-9 h-9 rounded-xl surface-alt font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <button type="button" data-close-dialog="submit-dialog" class="w-9 h-9 rounded-xl surface-alt flex items-center justify-center font-bold"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
       <div id="submit-task-desc" class="hidden mb-3.5 p-3 rounded-2xl surface-alt border text-xs sm:text-sm font-bold leading-relaxed"></div>
@@ -213,12 +213,11 @@
         <img data-asset="prop_chest" src="" alt="Treasure" class="relative w-24 h-24 object-contain chest-wobble" style="filter:drop-shadow(0 8px 12px rgba(0,0,0,0.35));">
         <span id="loot-emoji" class="absolute -bottom-1 -right-1 text-2xl bg-white rounded-full w-9 h-9 flex items-center justify-center shadow border">🏆</span>
       </div>
-      <span id="loot-source-tag" class="inline-block px-3 py-1 rounded-full text-white text-xs font-bold mb-2" style="background:var(--accent-1);">APPROVED!</span>
+      <span id="loot-source-tag" class="inline-block text-2xl leading-none mb-2"></span>
       <h3 id="loot-dialog-title" class="text-2xl font-bold mb-1">Quest</h3>
       <p id="loot-parent-note" class="text-sm font-bold surface-alt rounded-xl p-3 my-3 border"></p>
 
       <div class="my-4 py-3 px-5 rounded-2xl surface-alt border-2 inline-flex flex-col items-center" style="border-color:var(--gold-border);">
-        <span id="loot-reward-label" class="text-xs font-bold text-muted">Reward Earned</span>
         <div class="flex items-baseline gap-1 mt-0.5">
           <span class="text-4xl font-bold" style="color:var(--accent-gold-dark);" id="loot-pts-value">+400</span>
           <span class="text-sm font-bold text-muted">🪙</span>
@@ -396,7 +395,6 @@
           <span id="evo-armory-emoji" class="w-9 h-9 rounded-lg surface-alt flex items-center justify-center"><i data-lucide="zap" class="w-5 h-5"></i></span>
           <div class="min-w-0">
             <h3 id="evo-armory-title" class="font-bold text-base sm:text-lg leading-tight truncate">Hero Evolution</h3>
-            <p id="evo-armory-sub" class="text-xs font-bold text-muted truncate">XP never drops</p>
           </div>
         </div>
         <button id="close-evo-armory-btn" type="button" class="btn-3d btn-white w-9 h-9 flex items-center justify-center font-bold text-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -421,9 +419,8 @@
   <!-- CINEMATIC EVOLUTION UNLOCKED CELEBRATION MODAL -->
   <dialog id="evo-reveal-dialog" class="rounded-3xl p-0 w-[92vw] max-w-md border-4 shadow-2xl overflow-hidden" style="background:radial-gradient(circle at 50% 35%, #1E293B 0%, #090D16 100%);border-color:#FFC800;color:#FFFFFF;">
     <div class="p-5 text-center relative">
-      <div class="inline-block px-3 py-1 rounded-full bg-[#FFC800] text-[#1F1200] font-bold text-xs tracking-wider uppercase mb-2 shadow-lg">⚡ <span id="evo-reveal-kicker">EVOLUTION UNLOCKED!</span></div>
-      <h3 id="evo-reveal-name" class="text-2xl font-bold text-[#FFE066] mb-1">Diamond Knight</h3>
-      <p id="evo-reveal-gear" class="text-xs font-semibold text-sky-300 mb-4">Diamond Armor + Shield</p>
+      <div class="sr-only"><span id="evo-reveal-kicker">EVOLUTION UNLOCKED!</span></div>
+      <h3 id="evo-reveal-name" class="sr-only">Diamond Knight</h3>
       <div class="flex items-center justify-center gap-3 my-3">
         <div class="flex flex-col items-center opacity-55 scale-90">
           <img id="evo-reveal-old-img" src="" alt="Old" class="h-24 w-auto object-contain">
@@ -437,19 +434,19 @@
     </div>
   </dialog>
 
-  <script src="./caasi-vendor.js?v=69"></script>
-  <script src="./caasi-assets.js?v=69"></script>
-  <script src="./caasi-data.js?v=69"></script>
-  <script src="./caasi-sound.js?v=69"></script>
-  <script src="./caasi-themes.js?v=69"></script>
-  <script src="./caasi-core.js?v=69"></script>
-  <script src="./caasi-ui.js?v=69"></script>
-  <script src="./caasi-edition.js?v=69"></script>
-  <script src="./caasi-redeem.js?v=69"></script>
-  <script src="./caasi-adaptive.js?v=69"></script>
-  <script src="./caasi-keeper.js?v=69"></script>
-  <script src="./caasi-weather.js?v=69"></script>
-  <script src="./caasi-kid.js?v=69"></script>
+  <script src="./caasi-vendor.js?v=70"></script>
+  <script src="./caasi-assets.js?v=70"></script>
+  <script src="./caasi-data.js?v=70"></script>
+  <script src="./caasi-sound.js?v=70"></script>
+  <script src="./caasi-themes.js?v=70"></script>
+  <script src="./caasi-core.js?v=70"></script>
+  <script src="./caasi-ui.js?v=70"></script>
+  <script src="./caasi-edition.js?v=70"></script>
+  <script src="./caasi-redeem.js?v=70"></script>
+  <script src="./caasi-adaptive.js?v=70"></script>
+  <script src="./caasi-keeper.js?v=70"></script>
+  <script src="./caasi-weather.js?v=70"></script>
+  <script src="./caasi-kid.js?v=70"></script>
   <script>caasiBooted();</script>
 
 </body>

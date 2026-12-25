@@ -442,8 +442,8 @@
     baseThemes.apply(this, arguments);
     const p = state.profile, mine = OUTFITS.filter((o) => p.outfits.includes(o.id));
     if (!mine.length || !(THEMES[p.activeTheme] || {}).outfits) return;
-    const card = (id, name, src) => { const on = (mine.some((o) => o.id === p.outfit) ? p.outfit : '') === id; return `<button type="button" data-wear="${id}" aria-pressed="${on}" class="wardrobe ${on ? 'is-on' : ''}"><img src="${src}" alt=""><b>${name}</b>${on ? '<i aria-hidden="true">✓</i>' : ''}</button>`; };
-    container.insertAdjacentHTML('afterbegin', `<div id="wardrobe" class="pop-card p-3 mb-3"><h3 class="text-base font-bold mb-2.5">👕 ${L('Chad 的装扮', "Chad's outfits")}</h3><div class="wardrobe-grid">${card('', L('不穿', 'Just Chad'), getActiveHeroForm(p.activeTheme).img)}${mine.map((o) => card(o.id, L(o.zh, o.en), outfitPic(o.id))).join('')}</div></div>`);
+    const card = (id, name, src) => { const on = (mine.some((o) => o.id === p.outfit) ? p.outfit : '') === id; return `<button type="button" data-wear="${id}" aria-pressed="${on}" aria-label="${name}" class="wardrobe ${on ? 'is-on' : ''}"><img src="${src}" alt="">${on ? '<i class="on-tick" aria-hidden="true">✓</i>' : ''}</button>`; };
+    container.insertAdjacentHTML('afterbegin', `<div id="wardrobe" class="pop-card p-3 mb-3"><div class="wardrobe-grid">${card('', L('不穿', 'Just Chad'), getActiveHeroForm(p.activeTheme).img)}${mine.map((o) => card(o.id, L(o.zh, o.en), outfitPic(o.id))).join('')}</div></div>`);
   };
   const baseTasks = window.renderParentTasks;
   if (typeof baseTasks === 'function') {
