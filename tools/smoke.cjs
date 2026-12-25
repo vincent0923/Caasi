@@ -1166,6 +1166,18 @@ const pushes = [];
     eq('the plan: 2 to 5 days apart', plan.slice(1).every((d, i) => d - plan[i] >= 2 && d - plan[i] <= 5), true);
     eq('parents see the next 30 days', await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return document.querySelectorAll('.ufo-day[data-ufo]').length; }), plan.filter((d) => d < one + 30).length);
     eq('today is marked in the calendar', await dad.evaluate(() => [...document.querySelectorAll('.ufo-day.today b')].map((x) => x.textContent)), ['28']);
+    // Two parents switch days at the same time; the kid's device follows
+    {
+      const mum = await device('egg mum', 'parent.html', 'EGG', one * D + D / 24), k = await open('egg planner', one * D + D / 24);
+      const free = plan.find((d, i) => plan[i + 1] - d > 2) + 1, tap = (p, d) => p.evaluate((x) => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); document.querySelector(`[data-ufo-day="${x}"]`).click(); return Boolean(document.querySelector(`[data-ufo-day="${x}"][data-ufo]`)); }, d);
+      const sees = async (p) => { for (let i = 0; i < 3; i++) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } return p.evaluate((d) => ufoDays('kid_1', d, 40), one); };
+      const now = await Promise.all([tap(dad, free), tap(mum, plan[1])]); await settle(dad); await settle(mum);
+      const want = [...plan.filter((d) => d !== plan[1]), free].sort((a, b) => a - b);
+      eq('a tap on a date adds or removes the UFO, on all devices', [now, await sees(dad), await sees(mum), await sees(k)], [[true, false], want, want, want]);
+      eq('days that are over cannot be tapped', await dad.evaluate((d) => [...document.querySelectorAll('.ufo-day.off')].every((x) => x.disabled) && !document.querySelector(`[data-ufo-day="${d - 1}"]`), one), true);
+      await tap(dad, free); await tap(dad, plan[1]); await settle(dad);
+      eq('a second tap brings the plan back', [await sees(k), await sees(mum)], [plan, plan]);
+    }
     const noon = plan[0] * D + D / 24, kid = await open('egg kid', noon), tablet = await open('egg tablet', noon); // 12:00 in Melbourne
     const visit = async (p, win) => { const due = await p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return false; api.visit(); if (w) { api.won(); api.won(); } return true; }, win); await settle(p); return due; };
     const both = [await visit(kid, true), await visit(tablet, true)];

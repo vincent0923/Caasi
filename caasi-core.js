@@ -34,6 +34,7 @@ function getDefaultState() {
     zones: null,
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
     releasedThemes: [], // archived themes a parent put into the kid's shop
+    ufoChanges: [], // days a parent switched in the UFO calendar: "<kid id>/<day number>", see caasi-keeper.js
     deletedTaskIds: [], // built-in tasks a parent deleted; without this list they would be added again
     categoriesVersion: 0, // 1: v58 categories, 2: no weekly tidy tasks (v63)
     keeper: null, // which tasks are important: { cats, pace, fine, paused, since }, see caasi-keeper.js
@@ -556,6 +557,7 @@ function configNow() {
     categoriesVersion: state.categoriesVersion || 0,
     deletedTaskIds: state.deletedTaskIds || [],
     releasedThemes: state.releasedThemes || [],
+    ufoChanges: state.ufoChanges || [],
     keeper: state.keeper || null,
     zones: state.zones || (state.profile && state.profile.zones) || null,
     redeemAssets: state.redeemAssets || (state.profile && state.profile.redeemAssets) || null
@@ -597,6 +599,7 @@ function applyConfig(c) {
   const themes = Object.values(c.releasedThemes || []), before = canon(state.releasedThemes);
   state.releasedThemes = themes;
   if (canon(themes) !== before) refreshThemes();
+  state.ufoChanges = Object.values(c.ufoChanges || []);
   state.keeper = c.keeper || null;
 }
 const familyKey = () => { const p = getCloudBaseParts(); return p ? `${p.base}|${p.code}` : ''; };

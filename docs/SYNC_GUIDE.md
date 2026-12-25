@@ -36,7 +36,7 @@ How the code is built is in `ARCHITECTURE.md` section 4. This file says **why**,
 - **A new field in a kid's profile**: decide how two copies merge in `mergeKidBuckets()`. Without a rule, the field of the base copy wins. Marks that only grow use `Math.max`, sets use a union.
 - **A new reward or cost**: a fixed ledger id made from *what* is paid, `stamp()` as time, `saveState(true)`. The button needs a long press (`HOLD` in `caasi-kid.js`).
 - **A one-time upgrade of families**: raise a version such as `CATEGORIES_VERSION`, run it only on a parent device and only on top of a config just pulled. It must be safe to run twice.
-- **A plan all devices must share** (like the UFO days): compute it from the family and the kid instead of saving it.
+- **A plan all devices must share** (like the UFO days): compute it from the family and the kid instead of saving it. Save only what somebody changed (`ufoChanges`).
 
 ## Testing
 Never use the production database. `tools/smoke.cjs` has a mock that behaves like Firebase, including tags and 412.

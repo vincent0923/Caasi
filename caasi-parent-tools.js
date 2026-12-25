@@ -426,7 +426,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   document.getElementById('edit-task-delete').addEventListener('click', () => { AudioEngine.tap(); askDelete(document.getElementById('edit-task-id').value); });
 
   // --- Backup & restore ---
-  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'releasedThemes', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
+  const BACKUP_FIELDS = ['kids', 'deviceBindings', 'tasks', 'zoneTasksVersion', 'categoriesVersion', 'deletedTaskIds', 'releasedThemes', 'ufoChanges', 'keeper', 'zones', 'redeemAssets', 'adaptiveEngine', 'kidData'];
 
   async function exportBackup() {
     commitActiveKidState(false);

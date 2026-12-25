@@ -110,7 +110,7 @@ A task, cap, zone or kid-list change **must** use `config`, or it never leaves t
 - **Kid merge** (`mergeKidBuckets`): submissions and redemptions by ID, furthest status wins; ledger is a union by ID. The balance starts from the newer side and adds ledger entries found only on the other, so every balance change needs a ledger entry with a unique `id`.
 - `calibratedAt` makes the merge ignore ledger entries older than a manual calibration.
 - **Buttons that move coins** (`HOLD` in `caasi-kid.js`) need a long press; a tap shows `data-hint`. Scripts and tests may still use `.click()`.
-- **UFO**: `ufoDays(kidId, from, count)` computes the days from family and kid, nothing is saved but `profile.ufoSeen`. Parents see them in `ufoCard()`; never show them in the Kid Edition.
+- **UFO**: `ufoDays(kidId, from, count)` computes the days from family and kid, saved are only `profile.ufoSeen` and the days a parent switched (`ufoChanges` in the family config). Parents see and tap them in `ufoCard()`; never show them in the Kid Edition.
 - A kid device not bound to a kid does not push when the family has several kids.
 
 ## 5. Adaptive Engine

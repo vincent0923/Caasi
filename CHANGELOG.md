@@ -2,6 +2,10 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v67 (2026-12-25)
+- UFO calendar: parents tap a date to add or remove the UFO of that day, for every kid on its own. Two parents can change different days at the same time.
+- The pause button of the farmer says when to use it, and the card tells what a pause does.
+
 ## v66 (2026-12-25)
 - The whole Kid Edition looks like the theme that is on. Pixel Chad: pixel frames, a wooden menu, grass behind the page, pixel letters (also Chinese) and pixel icons. Chad 3D: facets on buttons, a folded meadow, round letters (also Chinese) and folded-paper icons. The coin is drawn in both styles.
 - The icons are a font of the theme (`icons.woff2`), so every emoji in the app changes with it, also the ones of a parent's own tasks. An emoji the font does not have shows as before. Made by `tools/theme-art/icons/`.

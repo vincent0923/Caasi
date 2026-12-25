@@ -100,7 +100,8 @@
     if (at.ufo) { const h = Math.max(72, at.ufo.h * 1.4); follow(ufoBtn, { x: at.ufo.x, y: at.ufo.y + (h - at.ufo.h) / 2, h }, 1.6); } // it moves and small fingers miss, so the target is bigger than the saucer
   }
   // The saucer comes every 2 to 5 days. The days follow from the family and the kid, so all devices know the
-  // same plan without saving it, and parents can look it up. It comes once on such a day (profile.ufoSeen).
+  // same plan without saving it. Parents see it in a calendar and can switch single days: only those are saved
+  // (state.ufoChanges). It comes once on such a day (profile.ufoSeen).
   // Chasing it away is an Easter egg: coins at once, no review. The entry id holds the day, so it is paid once.
   const EGG = 150, UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
   function ufoDays(kidId, from, count) {
@@ -112,7 +113,9 @@
       d += 2 + ((h >>> 0) % 4);
       if (d >= from && d < from + count) days.push(d);
     }
-    return days;
+    const other = new Set(state.ufoChanges || []), res = [];
+    for (let d = from; d < from + count; d++) if (days.includes(d) !== other.has(`${kidId}/${d}`)) res.push(d);
+    return res;
   }
   let visitDay = null;
   const ufoDue = () => {
@@ -347,14 +350,24 @@
         <h3 class="text-sm sm:text-base font-semibold">🧑‍🌾 ${L('重点任务', 'Important tasks')}</h3>
         <span class="text-xs font-semibold px-2 py-1 rounded-full surface-alt border">${face}${c.paused ? '' : ` · ${Math.round(k.mood)}%`}</span>
       </div>
-      <p class="text-xs text-muted">${L(`少做重点任务，农场主会慢慢变成厨师，约 ${DAYS_TO_CATCH} 天后抓住 Chad。`, `Skip these and the farmer slowly turns into a cook who catches Chad after about ${DAYS_TO_CATCH} days.`)}</p>
+      <p class="text-xs text-muted">${c.paused ? L('已暂停：农场主不会变坏，也不扣分。重新开始时从 100% 算起。', 'Paused: the farmer stays kind and nothing is taken off. Starting again begins at 100%.') : L(`少做重点任务，农场主会慢慢变成厨师，约 ${DAYS_TO_CATCH} 天后抓住 Chad。`, `Skip these and the farmer slowly turns into a cook who catches Chad after about ${DAYS_TO_CATCH} days.`)}</p>
       <div class="flex flex-wrap gap-1.5">${QUEST_DOMAINS.map((d) => seg('cat', d.id, `${d.icon} ${L(d.labelZh, d.labelEn)}`, c.cats.includes(d.id))).join('')}</div>
       <p class="text-xs text-muted">${L(`在「工具」里点任务旁的 ⚠️，可以单独标成重点。已标 ${marked} 个。`, `Tap ⚠️ next to a task under Tools to mark it on its own. ${marked} marked.`)}</p>
       <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-semibold">${L('要求', 'Pace')}</span>${[['easy', L('轻松', 'Easy')], ['normal', L('普通', 'Normal')], ['hard', L('严格', 'Hard')]].map(([v, l]) => seg('pace', v, l, c.pace === v)).join('')}
         <span class="text-muted">${c.paused ? '' : L(`每天约 ${k.target.toFixed(1)}★，今天 ${k.today}★`, `about ${k.target.toFixed(1)}★ a day, ${k.today}★ today`)}</span></div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-semibold">${L('抓住后每天扣', 'Daily cost once caught')}</span>${[0, 50, 100].map((v) => seg('fine', v, v ? `${v} C` : L('不扣', 'None'), Number(c.fine) === v)).join('')}
-        <button type="button" data-keeper-pause class="caasi-cap-btn ml-auto">${c.paused ? L('▶ 重新开始', '▶ Start again') : L('⏸ 放假暂停', '⏸ Pause')}</button></div>
+        <button type="button" data-keeper-pause class="caasi-cap-btn ml-auto">${c.paused ? L('▶ 重新开始', '▶ Start again') : L('⏸ 暂停（旅行、生病时）', '⏸ Pause (trips, sick days)')}</button></div>
     </div>`;
+  }
+  function switchUfoDay(kidId, day) {
+    const today = dayNo(familyNow()), key = `${kidId}/${day}`, list = state.ufoChanges || [];
+    if (day < today) return;
+    if (day === today && state.kidData?.[kidId]?.profile?.ufoSeen === today) { showToast(L('今天的 UFO 已经来过了', 'The UFO has already been here today'), 'info'); return; }
+    // Days that are over are not needed any more
+    state.ufoChanges = (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]).filter((x) => Number(x.split('/').pop()) >= today - 1);
+    AudioEngine.tap();
+    saveState(true, false, 'config');
+    renderShell();
   }
   /** Only for parents: a calendar of the next 30 days with a saucer on every day it comes */
   function ufoCard() {
@@ -366,7 +379,7 @@
       const days = ufoDays(kid.id, today, 30), cells = [];
       for (let d = monday; d < today + 30 || (d - monday) % 7; d++) {
         const n = new Date(d * 86400000).getUTCDate(), on = days.includes(d);
-        cells.push(`<div class="ufo-day ${d === today ? 'today' : ''} ${d < today || d >= today + 30 ? 'off' : ''}" ${on ? 'data-ufo' : ''} ${d === today ? 'aria-current="date"' : ''} aria-label="${long(d)}${on ? ' UFO' : ''}"><small>${d === monday || n === 1 ? fmt(d, { month: 'short' }) : ''}</small><b>${n}</b>${on ? '<i>🛸</i>' : ''}</div>`);
+        cells.push(`<button type="button" ${d < today || d >= today + 30 ? 'disabled' : `data-ufo-day="${d}" aria-pressed="${on}"`} class="ufo-day ${d === today ? 'today' : ''} ${d < today || d >= today + 30 ? 'off' : ''}" ${on ? 'data-ufo' : ''} ${d === today ? 'aria-current="date"' : ''} aria-label="${long(d)}${on ? ' UFO' : ''}"><small>${d === monday || n === 1 ? fmt(d, { month: 'short' }) : ''}</small><b>${n}</b>${on ? '<i>🛸</i>' : ''}</button>`);
       }
       const joke = days[0] === today ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mt-2">🤫 ${L('UFO 今天会来！可以逗逗孩子："今天小心 UFO！要赶走它，不然它会抓走你的鸡！"', 'The UFO comes today! You could say: "Watch out for the UFO today. Chase it away, or it will take your chicken!"')}</p>` : '';
       return `<div data-ufo-days="${clean(kid.id)}">${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${clean(kid.name)}</p>` : ''}
@@ -374,7 +387,7 @@
     };
     return `<div class="pop-card p-4 space-y-3" id="ufo-card">
       <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
-      <p class="text-xs text-muted">${L(`有 🛸 的那天，孩子打开 Chad 农场就会遇到一次。点它就能赶走，马上得 ${EGG} C。孩子看不到这个日历。`, `On a 🛸 day it comes once while the kid has the Chad farm open. A tap chases it away and pays ${EGG} C at once. The kid cannot see this calendar.`)}</p>
+      <p class="text-xs text-muted">${L(`有 🛸 的那天，孩子打开 Chad 农场就会遇到一次。点它就能赶走，马上得 ${EGG} C。点日期可以加上或去掉 🛸，孩子看不到这个日历。`, `On a 🛸 day it comes once while the kid has the Chad farm open. A tap chases it away and pays ${EGG} C at once. Tap a date to add or remove the 🛸. The kid cannot see this calendar.`)}</p>
       ${state.kids.map(calendar).join('')}
     </div>`;
   }
@@ -392,6 +405,8 @@
     };
   }
   document.addEventListener('click', (e) => {
+    const day = e.target.closest('[data-ufo-day]');
+    if (day) { switchUfoDay(day.closest('[data-ufo-days]').dataset.ufoDays, Number(day.dataset.ufoDay)); return; }
     const b = e.target.closest('[data-toggle-critical],[data-keeper-cat],[data-keeper-pace],[data-keeper-fine],[data-keeper-pause]');
     if (!b) return;
     const c = conf() || DEFAULT_KEEPER, d = b.dataset;

@@ -524,6 +524,7 @@ body {
 .ufo-day small { position: absolute; top: 4px; left: 5px; font-size: 10px; line-height: 1; color: var(--ink-muted); }
 .ufo-day b { font-size: 15px; }
 .ufo-day.off { opacity: .35; }
+button.ufo-day:not(:disabled):active { transform: scale(.92); }
 .ufo-day.today { box-shadow: inset 0 0 0 3px var(--accent-2, #1CB0F6); }
 .ufo-day i { position: absolute; top: -7px; right: -3px; font-size: 24px; line-height: 1; font-style: normal; transform: rotate(12deg); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
 .theme-shelf { position: relative; height: 104px; background: center / cover; display: flex; align-items: flex-end; justify-content: center; }
