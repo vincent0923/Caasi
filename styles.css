@@ -410,6 +410,27 @@ body {
 .finch-stage-bg:not(.is-flat) .keeper-actor { background-image: none !important; }
 .finch-stage-bg.is-flat .keeper-actor { top: auto; bottom: 0.7rem; left: 26%; width: 3.4rem; height: 5.1rem; }
 .finch-stage-bg.is-live :is(#stage-hero-btn, #stage-chest-btn) > :not(#stage-chest-dot) { visibility: hidden; }
+/* Energy gem in three pieces */
+.gem { position: relative; display: inline-block; width: 2rem; height: 2rem; flex: none; }
+.gem img { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; filter: none !important; image-rendering: pixelated; }
+.gem.is-full { filter: drop-shadow(0 0 6px #8df3ff); }
+.kid-party .gem { width: min(46vw, 220px); height: min(46vw, 220px); filter: drop-shadow(0 0 22px rgba(141, 243, 255, 0.75)); }
+.gem-new { animation: gem-snap 0.62s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+.gem.is-fresh.is-full { animation: gem-whole 1.1s 0.62s ease-out both; }
+.gem-slot { position: absolute; left: -1rem; top: -2rem; width: 2rem; height: 2rem; z-index: 3; pointer-events: none; animation: gem-hang 2.6s ease-in-out infinite; }
+.gem-slot.is-whole { animation: gem-drop 1.5s ease-in both; }
+@keyframes gem-snap { 0% { transform: translateY(-140%) rotate(-160deg) scale(1.5); opacity: 0; } 30% { opacity: 1; } 88% { transform: none; filter: brightness(3); } 100% { transform: none; } }
+@keyframes gem-whole { 0% { transform: scale(1); filter: brightness(4); } 25% { transform: scale(1.35) rotate(8deg); filter: brightness(2) drop-shadow(0 0 40px #fff); } 100% { transform: scale(1); filter: drop-shadow(0 0 26px #8df3ff); } }
+@keyframes gem-hang { 50% { transform: translateY(-4px); } }
+@keyframes gem-drop { 0% { transform: scale(1); } 35% { transform: translateY(-18px) scale(1.6) rotate(180deg); } 60% { transform: translateY(-18px) scale(1.6) rotate(360deg); } 100% { transform: translateY(46px) scale(0.2) rotate(400deg); opacity: 0.4; } }
+/* A hit on the saucer: a cross under the finger and a ring that bursts */
+.hit-mark { position: absolute; width: 0; height: 0; z-index: 30; pointer-events: none; }
+.hit-mark::before { content: ''; position: absolute; inset: -24px; --c: #fff; background: linear-gradient(45deg, transparent 45%, var(--c) 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, var(--c) 45% 55%, transparent 55%); -webkit-mask: radial-gradient(circle, transparent 22%, #000 23%); mask: radial-gradient(circle, transparent 22%, #000 23%); filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7)); animation: hit-cross 0.26s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hit-mark::after { content: ''; position: absolute; inset: -34px; border-radius: 50%; border: 6px solid #ffe066; animation: hit-ring 0.38s ease-out both; }
+.hit-mark.is-last::before { inset: -38px; --c: #ff5a3c; }
+.hit-mark.is-last::after { inset: -56px; border-width: 9px; }
+@keyframes hit-cross { 0% { transform: scale(1.7); opacity: 0; } 25%, 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.9); opacity: 0; } }
+@keyframes hit-ring { 0% { transform: scale(0.3); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; border-width: 0; } }
 .stage-tapped { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.85); pointer-events: none; z-index: 2; animation: stageTap 0.4s ease-out forwards; }
 @keyframes stageTap { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 .keeper-meter { display: flex; align-items: center; gap: 0.5rem; }

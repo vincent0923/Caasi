@@ -97,17 +97,21 @@
   function layout(at) {
     keeperBtn.style.visibility = at.man ? '' : 'hidden'; // asleep in the house
     if (at.man) follow(keeperBtn, at.man, 0.6); follow(heroBtn, at.hero, 0.9); follow(chestBtn, at.chest, 1.1);
+    if (at.chest) gemSlot.style.translate = `${Math.round(at.chest.x)}px ${Math.round(at.chest.y - at.chest.h - 6)}px`;
     ufoBtn.classList.toggle('hidden', !at.ufo);
-    if (at.ufo) { const h = Math.max(72, at.ufo.h * 1.4); follow(ufoBtn, { x: at.ufo.x, y: at.ufo.y + (h - at.ufo.h) / 2, h }, 1.6); } // it moves and small fingers miss, so the target is bigger than the saucer
+    if (at.ufo) Object.assign(ufoBtn.style, { width: `${Math.round(at.ufo.w)}px`, height: `${Math.round(at.ufo.h)}px`, transform: `translate(${Math.round(at.ufo.x - at.ufo.w / 2)}px, ${Math.round(at.ufo.y - at.ufo.h)}px)` });
   }
   // The saucer comes every 2 to 5 days. The days follow from the family and the kid, so all devices know the
   // same plan without saving it. Parents see it in a calendar and can switch single days: only those are saved
   // (state.ufoChanges). It comes once on such a day (profile.ufoSeen), from 7 pm on, to make the evening worth a look.
   // A parent who switches today off and on again lets it come once more: state.ufoRuns counts that. ufoSeen is then
   // the day plus a hundredth for every extra run, so the highest number is always the latest visit.
-  // Chasing it away is an Easter egg: it leaves an outfit for Chad, never coins. It falls into the chest, where the kid opens it without
+  // Chasing it away is an Easter egg: it leaves a third of an energy gem, never coins. Three make an outfit for Chad. It falls into the chest, where the kid opens it without
   // knowing what is inside (pendingPrizes() in caasi-core.js). Until then a parent can take it back.
-  // The prize follows from family, kid and day, so two devices find the same one. The ledger entry (no points) keeps it.
+  // It looks around for 45 seconds, pulls something up for 15 and needs 20 to get away. Three hits in these 80 seconds and Joe
+  // shoots it down. What it gets away with is missing on the farm (missingThings() in caasi-core.js) and costs coins until it is
+  // chased away on another evening: every time it returns one thing and the coins.
+  // The prize follows from family, kid and number of the gem, so two devices find the same one. The ledger entry (no points) keeps it.
   const OUTFITS = [
     { id: 'robot', icon: '🤖', zh: '高达', en: 'Gundam' }, { id: 'titan', icon: '🦾', zh: '巨型机甲', en: 'Giant mech' },
     { id: 'diamond', icon: '💎', zh: '钻石甲', en: 'Diamond armour', grown: true }, { id: 'hunter', icon: '🚀', zh: '太空猎人', en: 'Space hunter' },
@@ -139,12 +143,14 @@
     for (let d = from; d < from + count; d++) if (days.includes(d) !== other.has(`${kidId}/${d}`)) res.push(d);
     return res;
   }
+  const UFO_COSTS = 50; // coins for each thing it gets away with
   const UFO_FROM = 19; // o'clock
   const extraRuns = (kidId, day) => (state.ufoRuns || []).reduce((n, x) => (x.startsWith(`${kidId}/${day}/`) ? Math.max(n, Number(x.split('/').pop()) || 0) : n), 0);
   const visitNo = () => { const today = dayNo(familyNow()); return today + extraRuns(state.activeKidId, today) / 100; };
   let visitId = null;
   const ufoDue = () => window.CAASI_APP_EDITION === 'kid' && state.mode === 'child' && hourNow() >= UFO_FROM && !(state.profile.ufoSeen >= visitNo()) && ufoDays(state.activeKidId, dayNo(familyNow()), 1).length > 0;
   function ufoCame() {
+    AudioEngine.prepare(['hit/1', 'hit/2', 'hit/3', 'blast', 'shard', 'gem']);
     if (!ufoDue()) return;
     const today = dayNo(familyNow()), again = extraRuns(state.activeKidId, today);
     visitId = again ? `${today}-${again}` : `${today}`; state.profile.ufoSeen = visitNo();
@@ -157,16 +163,72 @@
     ['🚀', '你把外星人吓得尿裤子啦！', 'You made the aliens pee their space pants!'],
     ['👾', '外星人给你打了一星差评：太凶啦！', 'Alien review of your farm: 1 star, too scary!']
   ];
+  /** It got away with something. Coins only if there are any, and the entry remembers how many. */
+  function ufoTook(thing) {
+    const id = `L-UFO-${visitId}-TAKE`;
+    if (visitId === null || state.ledger.some((l) => l && l.id === id)) return;
+    visitId = null;
+    const points = Math.min(UFO_COSTS, Math.max(0, Number(state.profile.currentPoints) || 0));
+    state.profile.currentPoints -= points;
+    state.ledger.unshift({ id, type: 'spend', title: '🛸 The UFO took something', points: -points, took: thing, note: '', time: stamp() });
+    saveState(true); renderShell();
+  }
   function ufoBeaten() {
     const id = `L-UFO-${visitId}`;
     if (visitId === null || state.ledger.some((l) => l && l.id === id)) return;
-    const [icon, zh, eng] = pick(EGG_LINES), left = prizesLeft(), box = left[dice(`${getCloudBaseParts()?.code || ''}/${state.activeKidId}/prize/${visitId}`) % left.length];
+    const home = missingThings()[0];
+    if (home) { // it lets go of one thing, with exactly the coins that it cost
+      const points = Math.max(0, -Number(home.points) || 0);
+      state.profile.currentPoints = (Number(state.profile.currentPoints) || 0) + points;
+      state.ledger.unshift({ id: `${home.id}-HOME`, type: 'earn', title: '🛸 The UFO gave it back', points, took: home.took, note: '', time: stamp() });
+    }
+    const [icon, zh, eng] = pick(EGG_LINES), shard = prizesLeft().length > 0;
     visitId = null;
-    if (box) { state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: 0, box, note: 'A surprise for chasing the UFO away', time: stamp() }); saveState(true); }
+    if (shard) state.ledger.unshift({ id, type: 'earn', title: '🛸 Easter egg: aliens sent home!', points: 0, gem: 1, note: 'A piece of an energy gem', time: stamp() });
+    if (shard) joinGems();
+    if (shard || home) saveState(true);
     AudioEngine.fanfare(); Juice.vibrate([30, 40, 30, 40, 90]);
     Juice.celebrate(icon, L(zh, eng), ' ');
+    const big = document.querySelector('.kid-party.is-long:last-of-type b'), n = shard ? (shards() - 1) % 3 + 1 : 0;
+    if (big && n) { // the new piece flies in and snaps into its place
+      big.innerHTML = gemPic(n, true); setTimeout(() => AudioEngine.ambient('shard'), 520);
+      if (n === 3) { setTimeout(() => AudioEngine.ambient('gem'), 760); setTimeout(() => { gemSlot.innerHTML = gemPic(3); gemSlot.className = 'gem-slot is-whole'; setTimeout(showGem, 1500); }, 3900); }
+    }
     renderShell(); // the chest begins to glow
   }
+
+  // ----- Energy gems: every victory brings a third of one, a whole one becomes a prize in the chest -----
+  // Pieces are ledger entries with `gem`. The prize of gem k has the id L-UFO-GEM<k>, so two devices never make two of it, and
+  // pieces that were won on different devices are joined after the next pull.
+  const shards = (b = state) => (b.ledger || []).filter((l) => l && l.gem).length;
+  function joinGems() {
+    let made = 0;
+    for (let k = 1; k <= Math.floor(shards() / 3); k++) {
+      const id = `L-UFO-GEM${k}`; if (state.ledger.some((l) => l && l.id === id)) continue;
+      const left = prizesLeft(); if (!left.length) break;
+      state.ledger.unshift({ id, type: 'earn', title: '💎 Energy gem complete', points: 0, box: left[dice(`${getCloudBaseParts()?.code || ''}/${state.activeKidId}/gem/${k}`) % left.length], note: 'A surprise for chasing the UFO away', time: stamp() }); made++;
+    }
+    return made;
+  }
+  // The three pieces, each with a light facet, in a field of 100 x 100
+  const PIECES = [
+    ['50,4 14,28 14,66 47,53 53,40 46,23', '46,14 22,31 22,46', '#8df3ff', '#e6fdff'], ['50,4 86,28 86,66 47,53 53,40 46,23', '78,33 78,52 66,44', '#38bdf5', '#a9ecff'], ['14,66 50,96 86,66 47,53', '30,68 50,84 48,64', '#2f7fe6', '#8cc4ff']
+  ].map(([edge, shine, c, light]) => ({ edge, shine, c, light }));
+  const inside = (x, y, pts) => { let r = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [c, d] = pts[j]; if ((b > y) !== (d > y) && x < ((c - a) * (y - b)) / (d - b) + a) r = !r; } return r; };
+  const drawn = {};
+  /** One piece as a picture: facets for the 3D look, 26 dots across for the pixel look */
+  function piecePic(i, have) {
+    const pixel = THEMES[document.documentElement.dataset.theme]?.scene?.style === 'pixel', key = `${pixel}${i}${have}`, q = PIECES[i];
+    if (drawn[key]) return drawn[key];
+    if (!pixel) return (drawn[key] = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${have ? `<polygon points="${q.edge}" fill="${q.c}" stroke="#123a6b" stroke-width="3" stroke-linejoin="round"/><polygon points="${q.shine}" fill="${q.light}"/>` : `<polygon points="${q.edge}" fill="#1c1440" fill-opacity=".45" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="5 5"/>`}</svg>`)}`);
+    const N = 26, c = Object.assign(document.createElement('canvas'), { width: N, height: N }), x = c.getContext('2d'), pts = (t) => t.split(' ').map((v) => v.split(',').map(Number)), edge = pts(q.edge), shine = pts(q.shine), at = (u, v) => inside(((u + 0.5) * 100) / N, ((v + 0.5) * 100) / N, edge);
+    for (let u = 0; u < N; u++) for (let v = 0; v < N; v++) { if (!at(u, v)) continue; const rim = !at(u - 1, v) || !at(u + 1, v) || !at(u, v - 1) || !at(u, v + 1); x.fillStyle = have ? (rim ? '#123a6b' : inside(((u + 0.5) * 100) / N, ((v + 0.5) * 100) / N, shine) ? q.light : q.c) : rim && (u + v) % 3 ? 'rgba(255,255,255,.7)' : 'rgba(28,20,64,.5)'; x.fillRect(u, v, 1, 1); }
+    return (drawn[key] = c.toDataURL());
+  }
+  const gemPic = (n, fresh) => `<span class="gem ${fresh ? 'is-fresh' : ''} ${n === 3 ? 'is-full' : ''}" role="img" aria-label="${n}/3">${PIECES.map((q, i) => `<img src="${piecePic(i, false)}" alt="">${i < n ? `<img class="${fresh && i === n - 1 ? 'gem-new' : ''}" src="${piecePic(i, true)}" alt="">` : ''}`).join('')}</span>`;
+  // It hangs over the chest while it is not complete
+  const gemSlot = add('i', 'gem-slot hidden', stageEl);
+  function showGem() { const n = shards() % 3; gemSlot.className = `gem-slot ${n && state.mode === 'child' ? '' : 'hidden'}`; const pic = n ? gemPic(n) : ''; if (gemSlot.innerHTML !== pic) gemSlot.innerHTML = pic; }
   /** The kid opens the chest: now Chad puts it on. No name, just the picture. */
   window.claimPrize = function (id) {
     const won = pendingPrizes().find((l) => l.id === id);
@@ -199,7 +261,7 @@
   const mood = () => ({
     hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
-    outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
+    outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), gone: missingThings().map((l) => l.took), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
     loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: matchMedia('(prefers-reduced-motion: reduce)').matches
   });
   function stopLive() {
@@ -218,7 +280,7 @@
       // The page comes first and its cover fades out: building the farm keeps a phone busy for a moment
       const html = document.documentElement.classList;
       if (html.contains('booting')) { while (html.contains('booting')) await new Promise((r) => setTimeout(r, 40)); await new Promise((r) => setTimeout(r, 260)); }
-      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, visit: ufoCame, won: ufoBeaten, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => AudioEngine.ambient(name, volume), layout, paused: resting });
+      const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, visit: ufoCame, won: ufoBeaten, took: ufoTook, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => { if (name === 'blast') Juice.vibrate([90, 40, 160]); AudioEngine.ambient(name, volume); }, layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
       mine.play = play;
       play.set(mood()); play.start();
@@ -231,7 +293,22 @@
       if (live === mine) { if (old) live = old; else { stageEl.classList.remove('is-loading'); stageEl.classList.add('is-flat'); } }
     }
   }
-  ufoBtn.addEventListener('click', () => { if (live && live.play && live.play.ufoTap && live.play.ufoTap()) { Juice.vibrate([20, 30, 40]); ufoBtn.classList.add('hidden'); } });
+  // The saucer gets faster with every hit and would be gone before the finger is lifted, so touching counts, not the click.
+  // The scene decides whether it was hit: the ship, a ring around it, and where it was a blink ago.
+  let hitAt = 0;
+  function hitUfo(x, y) {
+    const n = live && live.play && live.play.ufoTap ? live.play.ufoTap(x, y) : 0;
+    if (!n) return false;
+    hitAt = performance.now();
+    if (n < 0) return true; // still reeling from the last one
+    Juice.vibrate([[40], [45, 25, 45], [80, 30, 50, 30, 120]][n - 1]);
+    const box = stageEl.getBoundingClientRect(), b = ufoBtn.getBoundingClientRect(), mark = add('i', `hit-mark ${n === 3 ? 'is-last' : ''}`, stageEl);
+    mark.style.left = `${x ?? b.x + b.width / 2 - box.x}px`; mark.style.top = `${y ?? b.y + b.height / 2 - box.y}px`; setTimeout(() => mark.remove(), 420);
+    return true;
+  }
+  stageEl.addEventListener('pointerdown', (e) => { const r = stageEl.getBoundingClientRect(); if (hitUfo(e.clientX - r.left, e.clientY - r.top)) e.stopPropagation(); }, true);
+  stageEl.addEventListener('click', (e) => { if (e.detail && performance.now() - hitAt < 600) { e.stopPropagation(); e.preventDefault(); } }, true); // the same finger, already counted
+  ufoBtn.addEventListener('click', (e) => { if (!e.detail) hitUfo(); }); // keyboard
   heroBtn.addEventListener('click', () => { if (live && live.play) live.play.heroTap(); });
   heroBtn.addEventListener('pointerdown', () => { if (live && live.play && live.play.poke) live.play.poke(); }); // every tap counts, also the quick ones
   // Everything else in the picture answers a tap too (see tap() in the scene)
@@ -257,6 +334,7 @@
     keeperBtn.setAttribute('aria-label', en() ? s.nameEn : s.nameZh);
     keeperBtn.style.backgroundImage = `url("${s.portrait}")`; // only visible without 3D
     stageEl.dataset.keeper = k.caught ? 'caught' : k.stage;
+    if (!gemSlot.classList.contains('is-whole')) showGem();
     ufoBtn.setAttribute('aria-label', L('飞碟', 'Flying saucer'));
     if (!live || live.src !== th.scene.live) { const old = before && before.th.id === th.id && live && live.play ? live : null; if (!old) stopLive(); startLive(old); } else if (live.play) live.play.set(mood());
     if (before && before.th.id === th.id && k.mood > 0 && (before.caught && !k.caught || before.stage > k.stage)) {
@@ -373,6 +451,7 @@
   const basePull = window.pullFromCloud;
   window.pullFromCloud = async function (...args) {
     const ok = await basePull.apply(this, args);
+    if (ok && window.CAASI_APP_EDITION === 'kid' && state.mode === 'child' && joinGems()) { saveState(true); renderShell(); }
     if (ok && chargeKeeperDays()) renderShell();
     return ok;
   };
@@ -421,6 +500,11 @@
     const clean = (t) => String(t || '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
     const fmt = (d, o) => new Date(d * 86400000).toLocaleDateString(L('zh-CN', 'en-AU'), { timeZone: 'UTC', ...o });
     const long = (d) => fmt(d, { month: 'long', day: 'numeric', weekday: 'long' });
+    const PIC = { hen: '🐔', tree: '🌳', pine: '🌲', pumpkin: '🎃', can: '🥛', trough: '🪣' };
+    const away = (kid) => {
+      const list = missingThings(kid.id === state.activeKidId ? state : state.kidData[kid.id] || {});
+      return list.length ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mb-2" data-ufo-missing="${list.length}">🛸 ${L('还没还回来', 'Still up there')}：${list.map((l) => `${l.took === 'hen1' ? '🐓' : /hen[34]/.test(l.took) ? '🐤' : PIC[l.took.replace(/\d+$/, '')] || '❔'} <span class="tabular-nums text-muted">${Number(l.points) || 0}</span>`).join(' · ')}</p>` : '';
+    };
     const calendar = (kid) => {
       const days = ufoDays(kid.id, today, 30), cells = [];
       for (let d = monday; d < today + 30 || (d - monday) % 7; d++) {
@@ -429,11 +513,11 @@
       }
       const joke = days[0] === today ? `<p class="text-sm font-semibold p-3 rounded-2xl surface-alt mt-2">🤫 ${L('UFO 今晚 7 点后会来！可以逗逗孩子："今晚小心 UFO！要赶走它，不然它会抓走你的鸡！"', 'The UFO comes tonight after 7! You could say: "Watch out for the UFO tonight. Chase it away, or it will take your chicken!"')}</p>` : '';
       return `<div data-ufo-days="${clean(kid.id)}">${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${clean(kid.name)}</p>` : ''}
-        <div class="ufo-month">${[...L('一二三四五六日', 'MTWTFSS')].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div>${joke}</div>`;
+        ${away(kid)}<div class="ufo-month">${[...L('一二三四五六日', 'MTWTFSS')].map((x) => `<small>${x}</small>`).join('')}${cells.join('')}</div>${joke}</div>`;
     };
     return `<div class="pop-card p-4 space-y-3" id="ufo-card">
       <h3 class="text-sm sm:text-base font-semibold">🛸 ${L('UFO 日历', 'UFO calendar')}</h3>
-      <p class="text-xs text-muted">${L('有 🛸 的日子，晚上 7 点到 10 点，孩子打开农场就会遇到一次。点日期加上或去掉。今天来过了还想再来：去掉再加回去。', 'On a 🛸 day it comes once between 7 and 10 pm, when the kid has the farm open. Tap a date to add or remove it. To see it again today, remove it and add it back.')}</p>
+      <p class="text-xs text-muted">${L('晚上 7–10 点，孩子打开农场时来一次。点日期加上或去掉（今天去掉再加，会再来一次）。80 秒内点中 3 次就打跑，不然少一样东西、扣 50 分；以后每打跑一次还一样。', 'Comes once between 7 and 10 pm when the farm is open. Tap a date to add or remove it (today off and on: it comes again). Three hits in 80 seconds chase it away, or one thing is gone and costs 50 coins. Every later win returns one.')}</p>
       ${state.kids.map(calendar).join('')}
     </div>`;
   }
@@ -443,11 +527,11 @@
     const kid = (k) => {
       const b = k.id === state.activeKidId ? state : state.kidData[k.id] || {}, got = new Set([...(b.profile?.outfits || []), ...(b.ledger || []).map((l) => l && l.prize).filter(Boolean)]), boxes = new Map(pendingPrizes(b).map((l) => [l.box, l.id]));
       const cell = (name, src, id) => { const at = got.has(id) ? 'got' : boxes.has(id) ? 'chest' : 'locked'; return `<div class="prize ${at === 'got' ? '' : 'is-locked'}" data-prize="${at}"><img src="${src}" alt="" loading="lazy">${at === 'got' ? '' : `<i aria-hidden="true">${at === 'chest' ? '🎁' : '🔒'}</i>`}<small>${name}</small>${at === 'chest' ? `<button type="button" data-take-back="${safe(boxes.get(id))}" data-kid="${safe(k.id)}" class="btn-3d btn-white w-full py-1.5 text-xs">${L('收回', 'Take back')}</button>` : ''}</div>`; };
-      return `<div>${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${safe(k.name)}</p>` : ''}<div class="prizes">${OUTFITS.map((o) => cell(L(o.zh, o.en), outfitPic(o.id), o.id)).join('')}${state.pixelLock && THEMES.chad ? cell(L('像素主题', 'Pixel theme'), THEMES.chad.heroImg, `chad/${state.pixelLock}`) : ''}</div></div>`;
+      return `<div>${state.kids.length > 1 ? `<p class="text-xs font-semibold mb-1.5">${safe(k.name)}</p>` : ''}<p class="flex items-center gap-2 mb-2 text-sm font-semibold" data-gem="${shards(b) % 3}">${gemPic(shards(b) % 3)}<span>${shards(b) % 3}/3</span></p><div class="prizes">${OUTFITS.map((o) => cell(L(o.zh, o.en), outfitPic(o.id), o.id)).join('')}${state.pixelLock && THEMES.chad ? cell(L('像素主题', 'Pixel theme'), THEMES.chad.heroImg, `chad/${state.pixelLock}`) : ''}</div></div>`;
     };
     return `<div class="pop-card p-4 space-y-3" id="prize-card">
       <h3 class="text-sm sm:text-base font-semibold">🎁 ${L('UFO 会掉什么', 'What the UFO drops')}</h3>
-      <p class="text-xs text-muted">${L('🔒 还没掉过，孩子看不到。🎁 在宝箱里等孩子打开，这时还能收回。钻石甲要等 Chad 长大（30 级）。', '🔒 not dropped yet, the kid cannot see it. 🎁 waits in the chest, you can still take it back. Diamond armour waits until Chad has grown up (level 30).')}</p>
+      <p class="text-xs text-muted">${L('打跑一次 UFO 掉 1/3 颗宝石，集齐 3 片换一件。🔒 还没得到，孩子看不到。🎁 在宝箱里等孩子打开，这时还能收回。钻石甲要等 Chad 长大（30 级）。', 'Each victory brings a third of a gem, three make one prize. 🔒 not won yet, the kid cannot see it. 🎁 waits in the chest, you can still take it back. Diamond armour waits until Chad has grown up (level 30).')}</p>
       ${state.kids.map(kid).join('')}</div>`;
   }
   window.pixelCard = () => {

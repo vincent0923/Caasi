@@ -74,7 +74,7 @@ const pushes = [];
       return reply(JSON.parse(answer), more);
     });
     // The farm is slow without a graphics card: only the suites about it load it, the others see the still pictures
-    if (family === 'EGG') await ctx.route('**/scene3d.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export async function mount(host, api) { window.testScene = { api, mood: null }; return { lost: new Promise(() => {}), set(m) { window.testScene.mood = m; }, start() {}, destroy() {}, heroTap() {}, ufoTap() {} }; }' }));
+    if (['EGG', 'TAKEN'].includes(family)) await ctx.route('**/scene3d.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export async function mount(host, api) { window.testScene = { api, mood: null }; return { lost: new Promise(() => {}), set(m) { window.testScene.mood = m; }, start() {}, destroy() {}, heroTap() {}, ufoTap() {} }; }' }));
     else if (!/^(CHAD|V57|THEME|KEEP|CATCH|MOVE|VISIT|SKY)/.test(family)) await ctx.route('**/scene3d.js*', (r) => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', (e) => eq(`${name}: no page error`, e.message, null));
@@ -1124,7 +1124,7 @@ const pushes = [];
     // Drives the scene without a clock: fn gets { s, heard, go(seconds, each), at(position), tap(position) }
     const stage3d = (mood, fn, arg) => p.evaluate(async ([mood, src, arg]) => {
       const heard = [], host = document.createElement('div'); host.style.cssText = 'width:390px;height:232px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(`say ${l}`), sound: (n) => heard.push(n), woke: (n) => heard.push(`woke ${n}`), layout() {}, paused: () => true, debug: { visit: 999 } });
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: (l) => heard.push(`say ${l}`), sound: (n) => heard.push(n), woke: (n) => heard.push(`woke ${n}`), layout() {}, paused: () => true, debug: { visit: mood.visit ?? 999 } });
       const base = { form: 4, stage: 1, caught: false, chase: 0, loot: false, still: false, hour: 12, awake: [], sky: null };
       const set = (m) => s.set({ ...base, ...m }), go = (secs, each) => { for (let t = 0; t < secs; t += 1 / 40) { s.advance(1 / 40); if (each) each(s.state); } };
       set(mood); s.start(); s.draw(); go(0.1);
@@ -1182,28 +1182,48 @@ const pushes = [];
     }, String(abed)), [[true, true, true], [true, false, true], [true, false, false], false, 'woke chad,woke joe']);
     eq('who was woken stays awake when the app opens again', await stage3d({ hour: 7, awake: ['chad'] }, ({ st }, abed) => new Function('x', `return (${abed})(x)`)(st()), String(abed)), [true, false, true]);
     eq('snow lies in a cold winter, never on a December farm in Melbourne', await p.evaluate(() => { const dec = Date.UTC(2026, 11, 25), jul = Date.UTC(2026, 6, 10), c = (ms, lat, w, f) => caasiSky.snowCover(ms, { lat }, w, f) > 0; return [c(dec, -37.8, null), c(dec, 60, null), c(dec, 45, { snow: 0.2, temp: -1 }), c(dec, 45, { snow: 0, temp: 8 }), c(jul, 60, null), c(jul, -37.8, { snow: 0, temp: 9 }), c(jul, -36, null, true)]; }), [false, true, true, false, false, false, true]);
-    const play = (stage, caught, loot, tap) => p.evaluate(async ([stage, caught, loot, tap]) => {
-      const heard = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
-      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: () => heard.push('said'), won: () => heard.push('won'), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
-      s.set({ form: 4, stage, caught, chase: 0.5, loot: false, still: false, sky: null }); s.start();
-      let came = false, tapped = false, held = false, away = false, back = 0, high = true;
-      for (let t = 0; t < 80 && !(came && !s.state.u && back++ > 5); t += 0.05) { s.advance(0.05); const { u, hens } = s.state; came = came || Boolean(u); if (u && (u.pos.y < 3.8 || u.pos.z > -7)) high = false; held = held || hens.some((h) => h.held); away = away || hens.some((h) => h.away); if (tap && !tapped && u && (tap === 'far' ? u.aboard && u.age > 28 : u.beam > 0.9)) tapped = s.ufoTap(); }
-      const st = s.state, out = { came, left: !st.u, hits: heard.includes('boom'), shot: heard.includes('missile'), high, won: heard.includes('won'), fled: heard.includes('panic'), away, all: st.hens.every((h) => !h.held && Number.isFinite(h.pos.x)), spoke: heard.includes('said') };
+    // when: the moment from which it is tapped (a condition on u), or '' for never
+    const play = (stage, caught, loot, when, more = {}) => p.evaluate(async ([stage, caught, loot, when, more]) => {
+      const heard = [], lost = [], marks = [], speeds = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
+      const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say: () => heard.push('said'), won: () => heard.push('won'), took: (id) => lost.push([id, Math.round(s.state.u.age - seen)]), sound: (n) => heard.push(n), layout() {}, paused: () => true, debug: { visit: 1, loot } });
+      s.set({ form: 4, stage, caught, chase: 0.5, loot: false, still: false, sky: null, gone: [], ...more }); s.start();
+      let came = false, seen = 0, taps = 0, held = false, high = true, back = 0, away = 0, marksInFight = 0, low = 9; const ready = new Function('u', `return ${when || 'false'}`), thing = () => (loot.startsWith('hen') ? s.state.hens[Number(loot.slice(3))] : s.state.farm.pieces.find((o) => o.id === loot));
+      for (let t = 0; t < 130 && back < 100; t += 0.05) {
+        s.advance(0.05); const { u, alarm, man } = s.state, o = thing(); if (came && !u && !back) { s.set({ form: 4, stage, caught, chase: 0.5, still: true, sky: null, ...more }); back = 1; } else if (back) back++; came = came || Boolean(u); if (u && u.seen && !seen) seen = u.age; if (u && u.seen && !u.gone && u.age > seen + 1) { const [x, y] = s.state.where(u.pos); if (x < 20 || x > 300 || y < 8 || y > 126 || u.pos.z > -7) high = false; } /* in the sky, and in the picture */ held = held || o.held; if (o.gone || o.stolen) away += 0.05;
+        if (u && !u.alert && ready(u) && s.ufoTap() > 0) { taps++; marks.push(alarm.n); speeds.push(u.fast); } if (man.act === 'aim') marksInFight = Math.max(marksInFight, alarm.n);
+      }
+      const st = s.state, o = thing(), at = o.g ? o.g.position.distanceTo(o.home) < 0.01 : o.root.visible, out = { came, left: back > 0, taps, marks: marks.join(''), marksInFight, faster: speeds.map((x) => x.toFixed(2)).join(' '), shot: heard.includes('missile'), high, won: heard.filter((n) => n === 'won').length, held, lost, home: at && !o.held && !(o.gone || o.stolen), ok: st.hens.every((h) => Number.isFinite(h.pos.x)), spoke: heard.includes('said') };
       s.destroy(); host.remove(); return out;
-    }, [stage, caught, loot, tap]);
-    const alone = { came: true, left: true, hits: false, shot: false, high: true, won: false, fled: false, away: true, all: true, spoke: false }, fight = { ...alone, hits: true, shot: true, won: true, fled: true, away: false };
-    eq('nobody helps: the saucer takes a hen', await play(1, false, 'hen', false), alone);
-    eq('nobody helps: the saucer takes an egg', await play(2, false, 'egg', false), { ...alone, away: false });
-    eq('the kind farmer fires a homing rocket and the saucer flees without the hen', await play(1, false, 'hen', true), fight);
-    eq('far away with the hen on board it can still be hit', await play(1, false, 'hen', 'far'), { ...fight, away: true });
-    eq('the hungry man hits it too', await play(2, false, 'hen', true), fight);
-    eq('the evil cook hits it too', await play(3, false, 'hen', true), fight);
-    eq('also while Chad sits in the cage', await play(3, true, 'egg', true), fight);
+    }, [stage, caught, loot, when, more]);
+    const alone = (id) => ({ came: true, left: true, taps: 0, marks: '', marksInFight: 0, faster: '', shot: false, high: true, won: 0, held: true, lost: [[id, 80]], home: false, ok: true, spoke: false }), fight = { ...alone(''), taps: 3, marks: '123', marksInFight: 0, faster: '1.04 1.35 1.76', shot: true, won: 1, lost: [], home: true };
+    eq('nobody helps: after 45 + 15 + 20 seconds a hen is gone', await play(1, false, 'hen0', ''), alone('hen0'));
+    eq('a tree can be taken as well', await play(2, false, 'tree1', ''), alone('tree1'));
+    eq('three taps while it looks around: three marks, faster each time, the rocket, and nothing is lost', await play(1, false, 'hen0', 'u.seen'), { ...fight, held: false });
+    eq('three taps while it pulls: the hen sinks back', await play(1, false, 'hen0', 'u.lift > 0.5'), fight);
+    eq('the pumpkin too, back in its place', await play(2, false, 'pumpkin0', 'u.lift > 0.5'), fight);
+    eq('three taps while it flees with the tree: it comes back', await play(1, false, 'tree0', 'u.aboard'), fight);
+    eq('the third tap in the last moment: it stays until the rocket has hit', await play(1, false, 'can0', 'u.hits < 2 ? u.seen : u.aboard && u.age > u.until - 0.12'), fight);
+    eq('the evil cook hits it too, also while Chad sits in the cage', [await play(3, false, 'hen2', 'u.lift > 0.5'), await play(3, true, 'hen2', 'u.lift > 0.5')], [fight, fight]);
+    eq('two taps are not enough', await play(1, false, 'trough0', 'u.seen && u.hits < 2'), { ...alone('trough0'), taps: 2, marks: '12', faster: '1.04 1.35' });
+    eq('at its fastest it can still be hit where it was 0.4 seconds ago, a hit stops the picture for a moment, a touch beside it misses', await stage3d({ hour: 20, ufo: true, visit: 1 }, ({ s, st, go }) => {
+      const step = () => s.advance(1 / 40), was = [], res = []; while (!st().u?.seen) step(); for (let i = 0; i < 2; i++) { s.ufoTap(); go(0.8); }
+      let ok = 0, n = 0; while (st().u.age < 38) { step(); const p = st().where(st().u.pos); was.push(p); if (was.length > 16) { n++; ok += st().touches(...was[was.length - 17]); } }
+      const [x, y] = st().where(st().u.pos), miss = s.ufoTap(x + (x > 195 ? -190 : 190), y), hits = st().u.hits, at = () => st().u.pos.x; const hit = s.ufoTap(x, y), a = at(); step(); step(); const b = at(); go(0.5);
+      return [n > 500, ok / n > 0.97, miss, hits, hit, a === b, at() !== b];
+    }), [true, true, 0, 2, 3, true, true]);
+    eq('what is gone cannot be tapped or taken again, Joe does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'tree0', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
+      const f = st().farm, can = f.pieces.find((o) => o.id === 'can0'), tree = f.pieces.find((o) => o.id === 'tree0'), before = [can.gone, tree.gone, st().hens.every((h) => h.stolen && !h.root.visible), tap(can.g, 0.3) === 'can']; go(60);
+      set({ gone: ['hen0', 'hen1', 'hen2', 'hen3'] }); go(1); const air = [can.held && can.g.position.y > 1, st().hens[4].held]; go(8);
+      return [...before, ...air, !can.gone && !can.held && can.g.position.distanceTo(can.home) < 0.01, !tree.gone, st().hens.map((h) => h.root.visible)];
+    }), [true, true, true, false, true, true, true, true, [false, false, false, false, true]]);
+    eq('ten o\'clock strikes in the middle of a fight: Joe goes to bed after it', await stage3d({ hour: 21.95, ufo: true, visit: 4 }, ({ s, st, go, set, heard }) => {
+      let t = 0; while (!st().u?.seen && t++ < 60) go(1); for (let i = 0; i < 3; i++) { s.ufoTap(); if (i < 2) go(0.6); } set({ hour: 22, ufo: false }); let shot = false; for (let i = 0; i < 20; i++) go(1, (x) => { shot ||= Boolean(x.rocket); }); go(30); return [shot, heard.includes('panic'), st().man.home];
+    }), [true, true, true]);
     const quiet = await p.evaluate(async () => {
       const calls = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);
       const s = await (await import(new URL(THEMES[window.LOOK].scene.live, document.baseURI).href)).mount(host, { say() {}, sound: (n) => { if (n === 'boom' && !s.state.u) calls.push(n); }, layout() {}, paused: () => true, visit: () => calls.push('visit'), won: () => calls.push('won'), shown: () => calls.push('shown') });
       const mood = { form: 4, stage: 1, caught: false, chase: 0, loot: false, still: false, sky: { alt: -30, cloud: 0, rain: 0, snow: 0, fog: 0, storm: false } };
-      const go = (secs, tap) => { calls.length = 0; for (let t = 0; t < secs; t += 0.05) { s.advance(0.05); if (tap && s.state.u?.beam > 0.9) s.ufoTap(); } return calls.join(' ').replace(/boom( boom)+/, 'booms'); };
+      const go = (secs, tap) => { calls.length = 0; for (let t = 0; t < secs; t += 0.05) { s.advance(0.05); if (tap && s.state.u?.seen) s.ufoTap(); } return calls.join(' ').replace(/boom( boom)+/, 'booms'); };
       s.set(mood); s.start(); const none = go(90);
       s.set({ ...mood, ufo: true }); const ufo = go(75, true);
       s.set({ ...mood, show: 2 }); const show = go(75);
@@ -1225,7 +1245,7 @@ const pushes = [];
 
   // Easter egg and fireworks, with a scene that does nothing by itself
   async function eggTests() {
-    dbSet(['starquest_families', 'EGG'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }] });
+    dbSet(['starquest_families', 'EGG'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 3, kids: [{ id: 'kid_1', name: 'Kid' }] });
     dbSet(['starquest_families', 'EGG_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 100, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: [] });
     const open = async (name, at) => { const p = await device(name, '', 'EGG', at); await p.waitForFunction(() => window.testScene); return p; };
     const D = 86400000, one = Date.UTC(2026, 11, 28) / D;
@@ -1247,7 +1267,7 @@ const pushes = [];
       eq('a second tap brings the plan back', [await sees(k), await sees(mum)], [plan, plan]);
     }
     const evening = plan[0] * D + (9 * D) / 24, kid = await open('egg kid', evening - D / 12), tablet = await open('egg tablet', evening); // 20:00 in Melbourne
-    const visit = async (p, win) => { const due = await p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return false; api.visit(); if (w) { api.won(); api.won(); } return true; }, win); await settle(p); return due; };
+    const visit = async (p, win) => { const due = await p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return false; api.visit(); if (w) { for (const i of [1, 2]) { const id = `L-UFO-${state.profile.ufoSeen}-x${i}`; if (!state.ledger.some((l) => l.id === id)) state.ledger.unshift({ id, type: 'earn', title: 'x', points: 0, gem: 1, time: stamp() }); } api.won(); api.won(); } return true; }, win); /* two pieces are there already, so every victory makes a whole gem */ await settle(p); return due; };
     const early = await visit(kid, false); await kid.clock.setFixedTime(new Date(evening));
     eq('it never comes before 7 in the evening', early, false);
     const both = [await visit(kid, true), await visit(tablet, true)];
@@ -1313,6 +1333,32 @@ const pushes = [];
       await reopen('2027-01-26T11:31:00Z', '2027-01-26T13:40:00Z'), // more than two hours later, past midnight
       await reopen('2027-01-26T13:41:00Z', '2027-01-27T10:30:00Z') // the day after
     ], [0, 2, 0, 0, 2, 0]);
+  }
+
+  // What it takes: 50 coins or what is there, and every time it is chased away one thing comes back with the same coins
+  async function takenTests() {
+    dbSet(['starquest_families', 'TAKEN'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 3, kids: [{ id: 'kid_1', name: 'Kid' }] });
+    dbSet(['starquest_families', 'TAKEN_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 80, totalXP: 500, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: [] });
+    const D = 86400000, one = Date.UTC(2026, 11, 28) / D, open = async (name) => { const p = await device(name, '', 'TAKEN', one * D); await p.waitForFunction(() => window.testScene); return p; };
+    const [kid, tablet, dad] = await Promise.all([open('taken kid'), open('taken tablet'), device('taken dad', 'parent.html', 'TAKEN', one * D)]);
+    const fetchAll = async () => { for (const p of [kid, tablet, dad, kid]) { await p.evaluate(() => pullFromCloud(true)); await settle(p); } }, cloud = () => dbGet(['starquest_families', 'TAKEN_kids', 'kid_1']);
+    const days = await kid.evaluate((x) => ufoDays('kid_1', x, 60), one), coins = (p) => p.evaluate(() => [state.profile.currentPoints, missingThings().map((l) => l.took), window.testScene.mood.gone, state.profile.weeklyPoints, state.profile.totalXP]);
+    const night = async (d, what, on = [kid]) => { for (const p of on) await p.clock.setFixedTime(new Date(d * D + (9 * D) / 24)); await Promise.all(on.map((p) => p.evaluate((w) => { renderShell(); const { api, mood } = window.testScene; if (!mood.ufo) return; api.visit(); if (w) { api.took(w); api.took('tree5'); api.won(); } else { api.won(); api.won(); } }, what))); for (const p of on) await settle(p); };
+    const start = (await coins(kid))[0], xp = (await coins(kid)).slice(3), seen = [];
+    await night(days[0], 'hen0'); seen.push(await coins(kid)); await night(days[1], 'tree2'); seen.push(await coins(kid)); await night(days[2], 'can0'); seen.push(await coins(kid));
+    await fetchAll(); const mum = await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return document.querySelector('[data-ufo-missing]')?.dataset.ufoMissing; });
+    await tablet.evaluate(() => pullFromCloud(true)); await settle(tablet);
+    eq('what it takes costs 50, or what is there, or nothing', [seen.map((x) => x.slice(0, 3)), mum], [[[30, ['hen0'], ['hen0']], [0, ['hen0', 'tree2'], ['hen0', 'tree2']], [0, ['hen0', 'tree2', 'can0'], ['hen0', 'tree2', 'can0']]], '3']);
+    // Both devices chase it away on the same evening, at the same time: one thing comes back, once
+    await night(days[3], '', [kid, tablet]); await fetchAll(); await fetchAll(); const one1 = [await coins(kid), await coins(tablet)];
+    await night(days[4], ''); const two = await coins(kid); await night(days[5], ''); const three = await coins(kid); await night(days[6], ''); const four = await coins(kid); await fetchAll();
+    eq('each time it is chased away one thing comes back with its coins, also with two devices', [...one1, two, three, four, cloud().profile.currentPoints].map((x) => (Array.isArray(x) ? x.slice(0, 2) : x)), [[50, ['tree2', 'can0']], [50, ['tree2', 'can0']], [80, ['can0']], [start, []], [start, []], start]);
+    const pieces = (p) => p.evaluate(() => [state.ledger.filter((l) => l.gem).length, state.ledger.filter((l) => l.box).length, pendingPrizes().length, document.querySelector('.gem-slot [role]')?.getAttribute('aria-label') || '']);
+    eq('three victories make one gem and one prize, the fourth begins a new gem', [cloud().ledger.filter((l) => l.gem).length, cloud().ledger.filter((l) => l.box).map((l) => l.id), await pieces(kid), await pieces(tablet)], [4, ['L-UFO-GEM1'], [4, 1, 1, '1/3'], [4, 1, 1, '1/3']]);
+    // Pieces five and six are won on two devices that do not know of each other: together they make the second gem, once
+    await Promise.all([night(days[7], '', [kid]), night(days[8], '', [tablet])]); await fetchAll(); await fetchAll();
+    eq('pieces from two devices are joined, once', [cloud().ledger.filter((l) => l.box).map((l) => l.id).sort(), await pieces(kid), await pieces(tablet), await dad.evaluate(() => { state.parentTab = 'tasks'; openParentSub('tasks', 'farm'); renderShell(); return document.querySelector('[data-gem]').dataset.gem; })], [['L-UFO-GEM1', 'L-UFO-GEM2'], [6, 2, 2, ''], [6, 2, 2, ''], '0']);
+    eq('coins that come back are not earned again', (await coins(kid)).slice(3)[1], xp[1]);
   }
 
   // Place and weather: found by any parent device, only read by the kid
@@ -1504,7 +1550,7 @@ const pushes = [];
     eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
-  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, taken: takenTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   // These steer the mock database, so they take turns
   let turn = Promise.resolve();
   ['clock', 'plain', 'blip', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { return run(); })); });

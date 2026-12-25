@@ -400,7 +400,7 @@ function mergeKidBuckets(localB, remoteB) {
     }
     const pts = Number(item.points ?? item.delta ?? 0) || 0;
     ptsDelta += pts;
-    const isRefund = String(item.id || '').startsWith('L-CXL-') || String(item.id || '').startsWith('L-REJ-');
+    const isRefund = ['L-CXL-', 'L-REJ-', 'L-UFO-'].some((x) => String(item.id || '').startsWith(x));
     if (item.type === 'earn' && pts > 0 && !isRefund) {
       earnXpDelta += pts;
     }
@@ -1073,6 +1073,14 @@ function setChosenTier(tier, themeId = state.profile.activeTheme) {
 function pendingPrizes(bucket = state) {
   const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id)), own = bucket.profile?.outfits || [];
   return list.filter((l) => l.box && !ids.has(`${l.id}-GOT`) && !ids.has(`${l.id}-BACK`) && !own.includes(l.box) && (!l.box.includes('/') || l.box === `${DEFAULT_THEME}/${state.pixelLock}`));
+}
+/**
+ * What the UFO took from the farm and has not brought back, oldest first. Again two entries that are only ever added:
+ * `L-UFO-<visit>-TAKE` with `took` (hen0, tree2, ...) and the coins it cost, `...-TAKE-HOME` when it is returned with the same coins.
+ */
+function missingThings(bucket = state) {
+  const list = (bucket.ledger || []).filter(Boolean), ids = new Set(list.map((l) => l.id));
+  return list.filter((l) => l.took && String(l.id).endsWith('-TAKE') && !ids.has(`${l.id}-HOME`)).sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : a.id < b.id ? -1 : 1));
 }
 function getPendingGift() { return Object.values(THEMES).find(th => th.gift && !state.profile.giftsClaimed.includes(th.id)) || null; }
 

@@ -188,7 +188,7 @@ function buildFarm() {
     env.add(rod([x, 0, z], [x, y, z], 0.012, 0x4c9a3e, 3)); for (let k = 0; k < 5; k++) env.add(at(ball(0.05, 0.028, 0.05, c2, { detail: 0, jitter: 0 }), x + sin(k * 1.257) * 0.065, y, z + cos(k * 1.257) * 0.065)); env.add(at(ball(0.04, 0.035, 0.04, 0xf5a623, { detail: 0, jitter: 0 }), x, y + 0.02, z));
   }
   bake(env, { mat: OUT }); if (land) env.add(land); wears(env);
-  pieces.forEach((o) => { bake(o.g, { mat: OUT }); wears(o.g, o); }); wears(sails);
+  const counted = {}; pieces.forEach((o) => { bake(o.g, { mat: OUT }); wears(o.g, o); o.home = o.g.position.clone(); o.id = `${o.kind}${(counted[o.kind] = (counted[o.kind] ?? -1) + 1)}`; }); wears(sails);
   const red = new THREE.InstancedMesh(FLAT ? undefined : baked([ball(0.095, 0.1, 0.095, 0xf2473b, { detail: 1 })], new THREE.Matrix4()), MAT.front, apples.length); red.castShadow = true; red.frustumCulled = false; apples.forEach((a, i) => { a.tr.g.updateWorldMatrix(true, false); const p = a.tr.g.localToWorld(a.pos.copy(a.on)); red.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p.x, p.y, p.z)); });
 
   // Grass that moves in the wind
@@ -631,7 +631,7 @@ class Bits {
   constructor(scene, kinds) {
     this.k = {};
     const heart = new THREE.Shape(); heart.moveTo(0, -0.5); heart.bezierCurveTo(-0.9, 0.05, -0.5, 0.65, 0, 0.25); heart.bezierCurveTo(0.5, 0.65, 0.9, 0.05, 0, -0.5);
-    const geo = { grain: new THREE.IcosahedronGeometry(0.028, 0), drop: new THREE.IcosahedronGeometry(0.024, 0).scale(1, 1.7, 1), dust: new THREE.IcosahedronGeometry(0.1, 1), feather: new THREE.IcosahedronGeometry(0.06, 0).scale(0.45, 1.3, 0.14), heart: new THREE.ExtrudeGeometry(heart, { depth: 0.18, bevelEnabled: false }).scale(0.13, 0.13, 0.13), star: star(0.075, 0xffffff).geometry, fly: new THREE.IcosahedronGeometry(0.022, 0), snow: new THREE.IcosahedronGeometry(0.07, 0), leaf: new THREE.IcosahedronGeometry(0.06, 0).scale(1, 0.25, 0.6), spark: new THREE.IcosahedronGeometry(0.018, 0), marsh: new THREE.IcosahedronGeometry(0.05, 1), note: mergeGeometries([new THREE.SphereGeometry(0.05, 8, 6).scale(1.2, 0.85, 0.6).toNonIndexed(), new THREE.BoxGeometry(0.018, 0.2, 0.018).translate(0.05, 0.1, 0).toNonIndexed(), new THREE.BoxGeometry(0.08, 0.04, 0.018).rotateZ(-0.5).translate(0.085, 0.18, 0).toNonIndexed()]), zed: mergeGeometries([[0, 0.5, 0.9, 0], [0, 0, 1.15, 0.86], [0, -0.5, 0.9, 0]].map(([x, y, w, a]) => new THREE.BoxGeometry(w, 0.2, 0.12).rotateZ(a).translate(x, y, 0))).scale(0.13, 0.13, 0.13) };
+    const geo = { chip: new THREE.BoxGeometry(0.11, 0.11, 0.11), grain: new THREE.IcosahedronGeometry(0.028, 0), drop: new THREE.IcosahedronGeometry(0.024, 0).scale(1, 1.7, 1), dust: new THREE.IcosahedronGeometry(0.1, 1), feather: new THREE.IcosahedronGeometry(0.06, 0).scale(0.45, 1.3, 0.14), heart: new THREE.ExtrudeGeometry(heart, { depth: 0.18, bevelEnabled: false }).scale(0.13, 0.13, 0.13), star: star(0.075, 0xffffff).geometry, fly: new THREE.IcosahedronGeometry(0.022, 0), snow: new THREE.IcosahedronGeometry(0.07, 0), leaf: new THREE.IcosahedronGeometry(0.06, 0).scale(1, 0.25, 0.6), spark: new THREE.IcosahedronGeometry(0.018, 0), marsh: new THREE.IcosahedronGeometry(0.05, 1), note: mergeGeometries([new THREE.SphereGeometry(0.05, 8, 6).scale(1.2, 0.85, 0.6).toNonIndexed(), new THREE.BoxGeometry(0.018, 0.2, 0.018).translate(0.05, 0.1, 0).toNonIndexed(), new THREE.BoxGeometry(0.08, 0.04, 0.018).rotateZ(-0.5).translate(0.085, 0.18, 0).toNonIndexed()]), zed: mergeGeometries([[0, 0.5, 0.9, 0], [0, 0, 1.15, 0.86], [0, -0.5, 0.9, 0]].map(([x, y, w, a]) => new THREE.BoxGeometry(w, 0.2, 0.12).rotateZ(a).translate(x, y, 0))).scale(0.13, 0.13, 0.13) };
     for (const [name, n, color, basic] of kinds) {
       const m = new THREE.InstancedMesh(geo[name], new (basic ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ color, transparent: name === 'dust', opacity: name === 'dust' ? 0.55 : 1, depthWrite: name !== 'dust' }), n);
       if (name === 'dust') soft(m.material); m.frustumCulled = false; m.count = 0; m.castShadow = name === 'grain'; scene.add(m); this.k[name] = { m, n, list: [] };
@@ -746,7 +746,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   scene.add(lamp, bulb, hood, pane, near);
   at(glow, -3.9, 1.6, -2.2); scene.add(hemi, sun, glow);
   const farm = buildFarm(); scene.add(farm.root);
-  const bits = new Bits(scene, [['grain', 150, 0xffcf45], ['drop', 60, 0x8fd9f8], ['dust', 40, 0xf3dfb8], ['feather', 60, 0xffffff], ['heart', 24, 0xff4d6d, true], ['star', 30, 0xffd84d, true], ['fly', 40, 0xe8ff8a, true], ['snow', 60, 0xffffff], ['leaf', 40, 0x7cc25a], ['zed', 14, 0xffffff, true], ['spark', 50, 0xffa03c, true], ['marsh', 8, 0xfff1dc], ['note', 12, 0xffe08a, true]]);
+  const bits = new Bits(scene, [['grain', 150, 0xffcf45], ['drop', 60, 0x8fd9f8], ['dust', 40, 0xf3dfb8], ['feather', 60, 0xffffff], ['heart', 24, 0xff4d6d, true], ['star', 30, 0xffd84d, true], ['fly', 40, 0xe8ff8a, true], ['snow', 60, 0xffffff], ['leaf', 40, 0x7cc25a], ['zed', 14, 0xffffff, true], ['spark', 50, 0xffa03c, true], ['marsh', 8, 0xfff1dc], ['chip', 60, 0xc9d2e6, true], ['note', 12, 0xffe08a, true]]);
   // Golden egg
   const egg = part('egg', 0, 0, 0), nestG = nest(); nestG.children.slice(0, 2).forEach((m) => egg.add(m)); nestG.add(egg); bake(nestG, { ink: 0.02 }); nestG.scale.setScalar(0.52); at(nestG, 2.75, 0, 1.2); scene.add(nestG);
   // Cage: the front from the model, turned to all four sides
@@ -772,7 +772,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
 
   const st = { hour: 12, awake: [], sky: null, hat: '', outfit: '', form: -1, stage: 0, caught: false, chase: 0, loot: false, still: false };
-  let chad = null, man = null, time = 0, script = null, waitFor = 0, zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0;
+  let chad = null, man = null, time = 0, script = null, waitFor = 0, zoom = 0, zoomTo = 0, lookX = 0, cageY = 0, shakeT = 0, stop = 0, slow2 = 0, jolt = 0, clock = 0;
   const sprite = (name, height) => (FLAT ? { flat: { name, height } } : {}), hens = [new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.47), sprite('hen', 0.95)), new Bird(roosterModel(), sprite('roo', 1.05)), new Bird(henModel(0xfffaf0, 0xf1e4d0, 0.44), sprite('hen', 0.95)), new Bird(chickModel(), sprite('chk', 0.5)), new Bird(chickModel(), sprite('chk', 0.5))];
   hens.forEach((b, i) => { b.pos.set([-2.6, 1.7, 0.5, 2.2, 2.0][i], 0, [1.1, -0.6, -0.9, -0.2, 0.1][i]); b.h = rnd(-1, 1); b.home = b.pos.clone(); scene.add(b.root); });
   const birds = () => [chad, ...hens], EGG = V(0.45, 0, 0.45); // the egg stays where the cage comes down
@@ -820,7 +820,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const gather = () => { if (!chad.seated) chad.go(-1.25, 1.05, 0.7); hens.forEach((b, i) => { b.eat = null; b.think = time + 14; if (!b.busy && i !== 1) b.go([-1.55, 0, -0.95, -1.65, -1.05][i], [0.35, 0, 0.6, 1.35, 1.45][i], 0.6); }); };
   function* guitar() {
     yield* toLog(0.3); man.hold('guitar'); man.do('strum', 'smile'); gather(); yield 0.8; 
-    for (let r = 0; r < 3; r++) { sound('strum', 0.8); if (r === 1) { man.face = 'love'; chad.joy = 1; if (!chad.seated) toCamera(chad, 0); } for (let i = 0; i < 8; i++) { const p = man.world(0.1, 0.5, 0.4); bits.add('note', p.x + rnd(-0.1, 0.4), p.y, p.z, rnd(0.05, 0.3), rnd(0.3, 0.5), 0, 2.2, { g: 0, sway: 0.4, flat: true, size: rnd(0.8, 1.2) }); if (r) { const b = pick(hens); if (random() < 0.4 && !b.busy) b.jump(1.3); } yield 0.6; } }
+    for (let r = 0; r < 3; r++) { sound('strum', 0.8); if (r === 1) { man.face = 'love'; chad.joy = 1; if (!chad.seated) toCamera(chad, 0); } for (let i = 0; i < 8; i++) { const p = man.world(0.1, 0.5, 0.4); bits.add('note', p.x + rnd(-0.1, 0.4), p.y, p.z, rnd(0.05, 0.3), rnd(0.3, 0.5), 0, 2.2, { g: 0, sway: 0.4, flat: true, size: rnd(0.8, 1.2) }); if (r) { const b = pick(hens); if (random() < 0.4 && !b.busy && !b.away) b.jump(1.3); } yield 0.6; } }
     chad.joy = 0; man.face = 'laugh'; yield 0.8; yield* offLog();
   }
   function* roast(share = true) {
@@ -830,7 +830,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     man.hold(); man.look = null; man.faceH = 0.35; man.do('munch', 'laugh'); man.talk = 1.8; yield 2.2;
     if (!share) { man.do('munch', 'drool'); man.talk = 2; yield 2.4; yield* offLog(); return; }
     for (let i = 0; i < 2; i++) { // a piece for Chad, then one for the others
-      const b = i ? hens[2] : chad, x = b.pos.x + (b.seated ? -0.3 : -0.28), z = b.pos.z + 0.3; faceTo(man, b.pos.x, b.pos.z); man.look = V(b.pos.x, 0.4, b.pos.z); man.do('toss', 'smile'); yield 0.6;
+      const b = i ? hens.find((q) => !q.away && !q.asleep) : chad; if (!b) break; const x = b.pos.x + (b.seated ? -0.3 : -0.28), z = b.pos.z + 0.3; faceTo(man, b.pos.x, b.pos.z); man.look = V(b.pos.x, 0.4, b.pos.z); man.do('toss', 'smile'); yield 0.6;
       const h = man.world(0.3, 0.5, 0.48), T = 0.75, m = { landed: false }; bits.add('marsh', h.x, h.y, h.z, (x - h.x) / T, (4.5 * T * T - h.y) / T, (z - h.z) / T, 5, m); const bit = bits.k.marsh.list.at(-1); yield T;
       sound('plop', 0.2); if (i) hens.forEach((q) => { q.eat = { x: x + rnd(-0.2, 0.2), z: z + rnd(-0.1, 0.2), until: time + 2.6 }; }); else b.eat = { x, z, until: time + 1.9 };
       man.do('roast', 'laugh'); yield 1.7; bit.gone = true; puff(V(x, 0.05, z), 4, 'star', 0.7); if (!i) { chad.joy = 1; chad.jump(1.9); voiceOf(chad); hearts(chad.pos, chad.height + 0.2); } yield 1.3; chad.joy = 0;
@@ -851,6 +851,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       man.do('bowl', 'care'); yield 3; zoomTo = 0.25; yield 2.2; zoomTo = 0;
     },
     *water() { // fetches water at the milk can, fills the trough, and they come to drink
+      if (farm.pieces.some((o) => (o.kind === 'can' || o.kind === 'trough') && (o.gone || o.held))) { yield* this.amble(); return; }
       man.hold(); man.do('idle', 'smile'); man.go(-2.35, -1.05, 0.95); yield arrived(man); faceTo(man, -2.9, -1.35); man.do('stoop', 'smile'); sound('plop', 0.4); yield 0.8;
       man.hold('can'); man.do('idle', 'smile'); man.go(0.45, -1.0, 0.85); yield arrived(man); man.faceH = 1.75; man.look = V(1.45, 0.2, -1.35); man.do('pour', 'care');
       hens.slice(0, 3).forEach((b, i) => { b.eat = { x: 1.05 + i * 0.4, z: -0.85, until: time + 7 }; });
@@ -872,7 +873,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     /** What he does most of the day: nothing. He stands there, looks around, and Chad and the hens do as they like. */
     *stand() {
       man.hold(); man.do('idle', 'smile'); free = true;
-      for (let i = 0, n = 2 + floor3(random() * 3); i < n; i++) { man.faceH = rnd(-0.5, 0.7); man.look = pick([null, null, chad.root.position, hens[0].root.position, V(rnd(-3, 4), 3.4, -4)]); if (random() < 0.12) { man.do('yawn', 'yawn'); yield 2.4; man.do('idle', 'smile'); } yield rnd(3.5, 6.5); }
+      for (let i = 0, n = 2 + floor3(random() * 3); i < n; i++) { man.faceH = rnd(-0.5, 0.7); man.look = pick([null, null, chad.root.position, (hens.find((b) => !b.away) || chad).root.position, V(rnd(-3, 4), 3.4, -4)]); if (random() < 0.12) { man.do('yawn', 'yawn'); yield 2.4; man.do('idle', 'smile'); } yield rnd(3.5, 6.5); }
       free = false;
     },
     *amble() { man.hold(); man.do('idle', 'smile'); free = true; man.go(rnd(-1.7, 0.4), rnd(-0.7, 0.5), 0.55); yield arrived(man); man.faceH = rnd(-0.3, 0.6); yield rnd(2, 4); free = false; },
@@ -995,37 +996,70 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.62, 1, 18, 1, true).translate(0, -0.5, 0), soft(new THREE.MeshBasicMaterial({ color: 0xa8ffcf, opacity: 0.4, side: THREE.DoubleSide, fog: false })));
   const pool = new THREE.Mesh(new THREE.CircleGeometry(0.64, 20).rotateX(-PI / 2), soft(new THREE.MeshBasicMaterial({ color: 0xd4ffe4, opacity: 0.5, fog: false })));
   saucer.add(hull, pilot, dome, ...lights); saucer.scale.setScalar(SHIP); [saucer, beam, pool].forEach((o) => { o.visible = false; scene.add(o); }); saucer.traverse((o) => { o.frustumCulled = false; });
-  const plainEgg = facet(new THREE.IcosahedronGeometry(0.13, 2).scale(0.82, 1.08, 0.82), 0xf6e3c8, { jitter: 0.004 }), layed = bake(group(plainEgg), { ink: 0.014 }); layed.visible = false; scene.add(layed);
-  let u = null, eggVy = null; const guest = { s: null, w: 0 }, show = { s: null, w: 0 }; let nextVisit = api.debug?.visit ?? rnd(12, 30); // counts only while the app says a visit is due
+  let u = null; const guest = { s: null, w: 0 }, show = { s: null, w: 0 }; let nextVisit = api.debug?.visit ?? rnd(12, 30); // counts only while the app says a visit is due
   function run(r, dt) { let guard = 0; if (typeof r.w === 'number') r.w -= dt; while (r.s && guard++ < 4 && (typeof r.w === 'function' ? r.w() : r.w <= 0)) { const n = r.s.next(); if (n.done) { r.s = null; break; } r.w = n.value ?? 0; if (r.w === 0) break; } }
   const shipOut = () => { [saucer, beam, pool, aura, under].forEach((o) => { o.visible = false; }); };
   /** Steers to a place: it has weight, so it leans into every turn. Stops early when the kid taps it (unless free). */
-  function* fly(x, y, z, secs, free, pull = 1.5) { u.to.set(x, y, z); u.pull = pull; for (let k = 0; k < secs; k += step) { if (u.alert && !free) return; yield 0; } }
+  function* fly(x, y, z, secs, free, pull = 1.5) { u.to.set(x, y, z); u.pull = pull; for (let k = 0; k < secs; k += step * (free ? 1 : u.fast)) { if (!free && (u.alert || u.age > u.until)) return; yield 0; } }
   /** Long curves over the hills, from one side to the other, with all lights on */
-  function* cruise(turns) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3.4, 5.2), rnd(5.6, 7.4), rnd(-25, -17), rnd(2.6, 3.6)); } }
-  function* visit() {
-    const side = random() < 0.65 ? 1 : -1, here = hens.filter((b) => !b.away), what = api.debug?.loot || (random() < 0.6 ? 'hen' : 'egg');
-    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, won: false, wob: 0, beam: 0, lift: 0, cargo: null, egg: false, aboard: null, gone: false, age: 0 }; saucer.visible = aura.visible = under.visible = true; sound('ufo', 0.8);
-    const mine = u; yield* fly(side * 5, 7, -24, 3.2, false, 0.9); u.seen = true; st.ufo = false; api.visit?.(); script = watch(); waitFor = 0; yield* cruise(3);
-    if (!u.alert) { // down to the farm, and up with somebody
-      const b = what === 'hen' ? pick(here) : null; if (b) { u.cargo = b; b.goal = null; b.eat = null; b.want = 0; b.pos.x = clamp(b.pos.x, -2.6, 2); } else { layed.position.set(rnd(-0.3, 1.5), 0.13, rnd(1, 1.35)); layed.visible = true; u.egg = true; puff(layed.position, 5, 'star'); sound('cluck', 0.5); }
-      const spot = u.spot = (b ? b.pos : layed.position).clone(); spot.y = b ? 0 : 0.13; sound('ufo', 0.9); yield* fly(spot.x * 0.5 + side * 0.4, 4.7, -7.5, 3.4, false, 1.7); gust = max(gust, 4);
-      if (!u.alert) {
-        sound('beam', 0.8); for (let k = 0; k < 1 && !u.alert; k += step / 0.5) { u.beam = k; yield 0; }
-        if (b && !u.alert) { b.held = true; b.startled = 1; b.flap = 1; feathers(b, 4); sound('squawk', 0.5); }
-        for (let k = 0; k < 1 && !u.alert; k += step / 3.4) { u.lift = ease(k); if (b && random() < step * 3) feathers(b, 1); yield 0; }
-      }
-      if (!u.alert) { // on board. It shows off for a while, still to be caught
-        if (b) { b.held = false; b.away = time + 999; b.root.visible = false; b.root.scale.setScalar(b.scale); b.pos.set(-6, 0, 0.4); b.y = 0; b.flap = 0; b.h = 1.5; } else layed.visible = false;
-        u.aboard = b || layed; u.cargo = null; u.egg = false; u.lift = 0; puff(V(u.pos.x, u.pos.y - 1, u.pos.z), 8, 'star'); while (u.beam > 0) { u.beam = max(0, u.beam - step * 3); yield 0; }
-        u.happy = 1; yield 0.6; u.happy = 0; yield* cruise(9);
-      }
+  function* cruise(turns, pull) { for (let i = 0; i < turns && !u.alert; i++) { u.side *= -1; yield* fly(u.side * rnd(3.4, 5.2), rnd(5.6, 7.4), rnd(-25, -17), rnd(2.6, 3.6), false, pull); } }
+  // What it can take: hens and everything loose on the farm. Not Joe, not Chad, and not what Joe lives in or sits at.
+  const LOOSE = ['tree', 'pine', 'pumpkin', 'can', 'trough'], falling = []; let gone = null;
+  const things = [...hens.map((b, i) => ({ id: `hen${i}`, b })), ...farm.pieces.filter((o) => LOOSE.includes(o.kind)).map((o) => ({ id: o.id, o }))];
+  const isGone = (t) => (t.b ? t.b.stolen : t.o.gone);
+  const homeOf = (t) => (t.o ? t.o.home : V(t.b.home.x, 0, t.b.home.z));
+  /** Holds something in the air: up is how much of the way it went, for the size and the turning */
+  function hang(t, x, y, z, small, turn) {
+    if (t.b) { const b = t.b; b.held = true; b.root.position.set(x, y, z); b.root.rotation.set(sin(turn * 1.7) * 0.2, b.h + turn, sin(turn * 2) * 0.2); b.root.scale.setScalar(b.scale * small); return; }
+    const o = t.o; o.held = true; o.small = small; o.g.position.set(x, y, z); o.g.rotation.z = o.turn + sin(turn * 2) * 0.16; o.g.scale.setScalar(o.size * small);
+  }
+  /** Back on the ground, as if nothing had happened */
+  function put(t, x, z) {
+    if (t.b) { const b = t.b; b.held = b.stolen = false; b.away = 0; b.flap = 0; b.y = 0; b.root.visible = true; b.root.scale.setScalar(b.scale); b.root.rotation.set(0, b.h, 0); b.pos.set(x, 0, z); b.think = time + 3; return; }
+    const o = t.o; o.held = o.gone = false; o.small = 1; o.g.visible = true; o.g.position.copy(o.home); o.g.rotation.z = o.turn; o.g.scale.setScalar(o.size);
+  }
+  function remove(t) {
+    if (t.b) { const b = t.b; b.held = false; b.stolen = true; b.away = 1e9; b.flap = 0; b.y = 0; b.asleep = false; b.eat = b.goal = null; b.root.visible = false; b.root.scale.setScalar(b.scale); b.pos.set(-6, 0, 0.4); return; }
+    const o = t.o; o.held = false; o.gone = true; o.small = 1; o.g.visible = false; o.g.position.copy(o.home); o.g.scale.setScalar(o.size);
+  }
+  /** Sinks slowly to its place, like a feather */
+  function sink(t, from, secs) { const h = u && u.thing === t && t.b ? u.spot : homeOf(t); falling.push({ t, from: from.clone(), to: V(h.x, t.o ? t.o.home.y : 0, h.z), small: t.small || 1, k: 0, secs }); if (t.b) { t.b.stolen = false; t.b.away = 0; t.b.held = true; t.b.flap = 1; t.b.root.visible = true; } else { t.o.gone = false; t.o.held = true; t.o.g.visible = true; } }
+  function sinking(dt) {
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const f = falling[i]; f.k = min(1, f.k + dt / f.secs); const k = f.k, e = k * k * (3 - 2 * k), sway = sin(k * 14) * 0.35 * (1 - k);
+      if (random() < dt * 14) lit1({ x: mix(f.from.x, f.to.x, e) + rnd(-0.4, 0.4), y: mix(f.from.y, f.to.y, k) + rnd(0, 0.8), z: mix(f.from.z, f.to.z, e) + 0.3, vx: rnd(-0.2, 0.2), vy: rnd(0, 0.4), vz: 0, life: rnd(0.5, 0.9), size: 0.8, c: pick([0xffe066, 0xfff6d0, 0x9fe8ff]), g: 0.2, near: true });
+      hang(f.t, mix(f.from.x, f.to.x, e) + sway, mix(f.from.y, f.to.y, k), mix(f.from.z, f.to.z, e), mix(f.small, 1, e), sin(k * 9) * (1 - k) * 0.8);
+      if (k === 1) { falling.splice(i, 1); put(f.t, f.to.x, f.to.z); puff(V(f.to.x, f.to.y + 0.15, f.to.z + 0.2), 9, 'dust', 0.9); sound('plop', 0.5); if (f.t.b) { voiceOf(f.t.b); f.t.b.jump(1.6); feathers(f.t.b, 3); } else { f.t.o.busy = 1.2; f.t.o.puff.kick(-1.6); f.t.o.swing.kick(0.5); } }
     }
-    if (!u.alert) { // got away with it
-      u.gone = true; u.happy = 1; yield 0.7; sound('zip', 0.8); yield* fly(side * -26, 13, -34, 2.2, true, 1.8); if (u.aboard && u.aboard !== layed) u.aboard.away = time + rnd(18, 32);
+  }
+  /** The app tells what is up there. What is missing in the list comes down again. */
+  function setGone(list, atOnce) {
+    if (!list) return; const first = gone === null; gone = list;
+    for (const t of things) { const want = list.includes(t.id); if (falling.some((f) => f.t === t) || (u && (u.thing === t || u.aboard === t))) continue; if (want && !isGone(t)) remove(t); else if (!want && isGone(t)) { if (first || atOnce) { const h = homeOf(t); put(t, h.x, h.z); } else { t.small = 0.5; sink(t, homeOf(t).setY ? V(homeOf(t).x + rnd(-1, 1), 6.5, homeOf(t).z) : homeOf(t), 4); sound('sparkle', 0.6); } } }
+  }
+  const ROAM = api.debug?.roam ?? 45, TAKE = 15, FLEE = 20, HITS = 3; // looking for something, pulling it up, getting away; and how many taps drive it off
+  const seenOn = (t) => { cam.updateMatrixWorld(); const p = (t.b ? t.b.root.position : t.o.home), [x] = where(p); return x > W * 0.06 && x < W * 0.94 && p.z > -6; };
+  function* visit() {
+    const side = random() < 0.65 ? 1 : -1;
+    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, hits: 0, safe: 0, won: false, wob: 0, beam: 0, lift: 0, thing: null, aboard: null, fast: 0.8, trail: [], until: 1e9, spot: null, gone: false, age: 0 }; saucer.visible = aura.visible = under.visible = true; sound('ufo', 0.8);
+    const mine = u; yield* fly(side * 5, 7, -24, 3.2, false, 0.9); u.seen = true; st.ufo = false; api.visit?.(); script = watch(); waitFor = 0;
+    u.until = u.age + ROAM; while (!u.alert && u.age < u.until) yield* cruise(1); u.until = 1e9;
+    const free = things.filter((t) => !isGone(t) && !falling.some((f) => f.t === t) && !(t.b && (t.b.asleep || t.b.held))), here = free.filter(seenOn), t = free.find((x) => x.id === api.debug?.loot) || (here.length ? pick(here) : free.length ? pick(free) : null);
+    if (!u.alert && t) { // comes down: fifteen seconds to pull something up
+      const start = u.age, b = t.b; u.thing = t; if (b) { b.goal = null; b.eat = null; b.want = 0; b.pos.x = clamp(b.pos.x, -2.6, 2); }
+      const spot = u.spot = (b ? b.pos : t.o.home).clone(); if (b) spot.y = 0; sound('ufo', 0.9); yield* fly(spot.x * 0.5 + side * 0.4, 4.7, -7.5, 3.4, false, 1.7); gust = max(gust, 4);
+      if (!u.alert) {
+        sound('beam', 0.8); for (let k = 0; k < 1 && !u.alert; k += step / 0.5) { u.beam = k; yield 0; } u.beam = 1;
+        if (!u.alert) { u.lifting = true; if (b) { b.held = true; b.startled = 1; b.flap = 1; feathers(b, 4); sound('squawk', 0.5); } else { sound('rustle', 0.5); farm.apples.forEach((a) => { if (a.tr === t.o && a.state === 'on') { a.state = 'wait'; a.t = rnd(0, 2); } }); } }
+        const secs = TAKE - (u.age - start); for (let k = 0, hum = 0; k < 1 && !u.alert; k += step / secs) { u.lift = ease(k); if (b && random() < step * 3) feathers(b, 1); if ((hum += step) > 3) { hum = 0; sound('beam', 0.5); } yield 0; }
+      }
+      if (!u.alert) { u.thing = null; u.lifting = false; u.lift = 0; remove(t); u.aboard = t; puff(V(u.pos.x, u.pos.y - 1, u.pos.z), 8, 'star'); sound('sparkle', 0.4); while (u.beam > 0) { u.beam = max(0, u.beam - step * 3); yield 0; } u.spot = null; }
+    }
+    if (!u.alert) { u.until = u.age + FLEE; if (u.aboard) u.happy = 1; while (!u.alert && u.age < u.until) yield* cruise(1, 1.25); } // away over the hills with it, and it can still be hit
+    if (!u.alert) { // got away: only now it is lost
+      u.gone = true; const id = u.aboard?.id; u.aboard = null; if (id) api.took?.(id); yield 0.6; sound('zip', 0.8); yield* fly(side * -26, 13, -34, 2.2, true, 1.8);
     } else {
-      const drop = u.lift, b = u.cargo; u.beam = 0; u.wob = 0.6; if (b) { b.held = false; b.flap = 0; b.root.scale.setScalar(b.scale); b.root.rotation.set(0, b.h, 0); if (drop > 0.02) { b.y = b.root.position.y; b.vy = 0.01; feathers(b, 6); } u.cargo = null; } else if (u.egg && drop > 0) eggVy = 0;
-      if (u.egg && u.spot) layed.position.set(u.spot.x, layed.position.y, u.spot.z); layed.scale.setScalar(1);
+      u.beam = 0; u.wob = 0.6; u.happy = 0; if (u.aboard) { t.small = 0.45; u.aboard = null; sink(t, u.pos, 4.5); } else if (u.lifting) { const p = t.b ? t.b.root.position : t.o.g.position; t.small = mix(1, 0.45, u.lift); sink(t, p, max(0.7, 3.4 * u.lift)); if (t.b) feathers(t.b, 6); } u.lifting = false; u.thing = null;
       sound('zip', 0.6); u.side = u.pos.x > man.pos.x ? 1 : -1; yield* fly(u.side * 4.6, 7.2, -25, 1.6, true, 2.4); // far away, where it feels safe
       for (let w = 0; !u.hit && w < 16; w += step) { const t = u.age; u.to.set(u.side * (stinger ? 3 + sin(t * 3.4) * 2.6 : 3.6 + sin(t * 0.9) * 1.2), stinger ? 6 + sin(t * 5) * 1.7 : 6.8, -24); u.pull = stinger ? 3 : 1.7; yield 0; }
       if (!u.hit) struck(); u.gone = true; u.smoke = 1; sound('panic', 0.8); const x = u.pos.x, d = x > 0 ? 1 : -1;
@@ -1033,21 +1067,24 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     }
     if (u === mine) endVisit();
   }
-  function endVisit() { const fought = u && u.alert; shipOut(); if (u && u.cargo) { u.cargo.held = false; u.cargo.flap = 0; } if (u && u.aboard && u.aboard !== layed) u.aboard.away = min(u.aboard.away, time + 30); if (!u || !fought) layed.visible = false; u = null; nextVisit = api.debug?.visit ?? rnd(12, 30); birds().forEach((b) => { b.gaze = 0; b.startled = 0; }); if (!fought) restart(); }
+  function endVisit() { const fought = u && u.alert; shipOut(); u = null; nextVisit = api.debug?.visit ?? rnd(12, 30); birds().forEach((b) => { b.gaze = 0; b.startled = 0; }); if (!fought) restart(); }
   // Nobody asked him to do anything: everyone just stares
   function* watch() {
-    calm(); man.hold(); man.do('gaze', 'wow'); man.look = u.pos; let moved = false;
-    while (u && !u.gone) { if (u.spot && !moved && abs(man.pos.x - u.spot.x) < 1.2) { moved = true; man.do('idle', 'wow'); man.go(u.spot.x + (u.spot.x > -0.9 ? -1.6 : 1.6), 0.35, 1.2); yield arrived(man); man.do('gaze', 'wow'); } if (u) faceTo(man, u.pos.x, u.pos.z); yield 0; } man.do('idle', 'wow'); man.look = null; yield 6;
+    calm(); man.hold(); man.do('gaze', 'wow'); man.look = u.pos; let moved = false, next = time + 6;
+    while (u && !u.gone) {
+      if (u.spot && !moved && abs(man.pos.x - u.spot.x) < 1.2) { moved = true; man.do('idle', 'wow'); man.go(u.spot.x + (u.spot.x > -0.9 ? -1.6 : 1.6), 0.35, 1.2); yield arrived(man); man.do('gaze', 'wow'); }
+      else if (time > next && !u.spot) { next = time + rnd(5, 9); const r = random(); if (r < 0.45) { man.do('idle', 'wow'); man.go(rnd(-1.6, 0.8), rnd(-0.4, 0.5), 1); yield arrived(man); } else if (r < 0.75) { man.do('wave', 'rage'); for (let k = 0; k < 1.6 && u && !u.spot; k += step) { faceTo(man, u.pos.x, u.pos.z); yield 0; } } if (!u) break; man.do('gaze', 'wow'); }
+      if (u) faceTo(man, u.pos.x, u.pos.z); yield 0;
+    } man.do('idle', 'wow'); man.look = null; yield 6;
   }
   function calm() { letGo(); panic = false; zoomTo = 0; chad.held = chad.lower = false; chad.doze = 0; chad.joy = 0; chad.want = 0; chad.goal = null; man.down = 0; man.goal = null; man.shiver = 0; }
   // The rocket climbs out of the tube, turns after the ship and does not let go. What it brings home falls into the chest.
   let stinger = null, gift = null; const rocket = bake(group(rod([0, 0, -0.3], [0, 0, 0.26], 0.075, 0xf2f2f6), rodTaper([0, 0, 0.26], [0, 0, 0.5], 0.075, 0.005, 0xf0483c), at(box(0.34, 0.02, 0.14, 0xf0483c), 0, 0, -0.26), at(box(0.02, 0.34, 0.14, 0xf0483c), 0, 0, -0.26)), { ink: 0.014 }), burn = halo(0, 0, 0, 1, 1, 0xffa040); rocket.visible = burn.visible = false; scene.add(rocket);
   function fire(from) { stinger = { pos: from.clone(), vel: V(u.side * 4, 4.4, -1.5), t: 0 }; }
   function struck() {
-    if (!u || u.hit) return; u.hit = true; u.wob = 1.6; stinger = null; rocket.visible = burn.visible = false; shakeT = 0.3; spark = 1; sound('boom', 0.8); const { x, y, z } = u.pos;
+    if (!u || u.hit) return; u.hit = true; u.wob = 1.6; stinger = null; rocket.visible = burn.visible = false; shakeT = 0.3; spark = 1; impact(3); slow2 = 0.35; sound('blast', 1); const { x, y, z } = u.pos;
     for (let i = 0; i < 150; i++) { const w = 1 - (2 * (i + 0.5)) / 150, q = sqrt(1 - w * w), f = i * 2.39996, v = rnd(3, 11); lit1({ x, y, z: z + 1.5, vx: q * cos(f) * v, vy: w * v, vz: q * sin(f) * v * 0.4, life: rnd(0.8, 1.8), size: rnd(1.3, 2.8), c: pick([0xffe066, 0xff9a3c, 0xfff6d0, 0xff6a4a]), g: 0.8, twinkle: i % 3 === 0, near: true }); }
     for (let i = 0; i < 12; i++) bits.add('dust', x + rnd(-1.4, 1.4), y + rnd(-0.7, 0.7), z + 1.6, rnd(-1.4, 1.4), rnd(-0.5, 1), 0, rnd(1, 1.8), { g: -0.2, size: 3.4, grow: 1.4 });
-    const b = u.aboard; if (b === layed) { layed.visible = true; layed.scale.setScalar(1); layed.position.set(u.spot.x, 5.4, u.spot.z); eggVy = 0; u.egg = true; } else if (b) { b.away = 0; b.root.visible = true; b.pos.copy(u.spot).setY(0); b.y = 5.4; b.vy = 0; b.startled = 1; b.think = time + 4; } u.aboard = null;
     gift = { from: V(x, y - 0.6, z + 1), k: 0 };
   }
   function won() { if (!u || !u.won) { if (u) u.won = true; api.won?.(); } }
@@ -1058,18 +1095,17 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       bits.add('dust', tB.x, tB.y, tB.z, rnd(-0.2, 0.2), rnd(-0.1, 0.2), 0, rnd(1.2, 2), { g: -0.05, size: 0.8 * size, grow: 1 }); for (let i = 0; i < 2; i++) lit1({ x: tB.x, y: tB.y, z: tB.z, vx: rnd(-0.5, 0.5), vy: rnd(-0.5, 0.5), vz: rnd(0, 1), life: 0.3, size: 0.7, c: 0xffc060, near: true });
       if (far < speed * dt + 1.4 || r.t > 4.5) struck();
     } else if (stinger) { stinger = null; rocket.visible = burn.visible = false; }
-    if (gift) { // a falling star, straight into the chest
-      const g = gift; g.k = min(1, g.k + dt / 1.9); const e = g.k * g.k * (1.6 - 0.6 * g.k), x = mix(g.from.x, 2.75, e), y = mix(g.from.y, 0.5, e) + sin(g.k * PI) * 1.3, z = mix(g.from.z, 1.3, e);
-      for (let i = 0; i < 3; i++) lit1({ x: x + rnd(-0.06, 0.06), y: y + rnd(-0.06, 0.06), z, vx: rnd(-0.4, 0.4), vy: rnd(-0.1, 0.6), vz: 0, life: rnd(0.4, 0.8), size: mix(1.7, 0.8, e), c: pick([0xffe066, 0xfff6d0, 0x9fe8ff]), g: 0.4, near: true });
-      if (g.k === 1) { gift = null; puff(V(2.75, 0.5, 1.4), 14, 'star'); sound('sparkle', 0.8); won(); }
+    if (gift) { // a piece of a gem, it stops over the chest
+      const g = gift; g.k = min(1, g.k + dt / 1.9); const e = g.k * g.k * (1.6 - 0.6 * g.k), x = mix(g.from.x, 2.75, e), y = mix(g.from.y, 1.15, e) + sin(g.k * PI) * 1.3, z = mix(g.from.z, 1.3, e);
+      for (let i = 0; i < 3; i++) lit1({ x: x + rnd(-0.06, 0.06), y: y + rnd(-0.06, 0.06), z, vx: rnd(-0.4, 0.4), vy: rnd(-0.1, 0.6), vz: 0, life: rnd(0.4, 0.8), size: mix(2, 1, e), c: pick([0x38bdf5, 0xe6fdff, 0x8df3ff]), g: 0.4, near: true });
+      if (g.k === 1) { gift = null; puff(V(2.75, 1.15, 1.4), 14, 'star'); sound('sparkle', 0.8); won(); }
     }
-    if (eggVy !== null) { eggVy -= 9 * dt; layed.position.y += eggVy * dt; layed.rotation.z += dt * 2; if (layed.position.y < 0.13) { layed.position.y = 0.13; if (eggVy < -1.2) { eggVy *= -0.35; } else { eggVy = null; layed.rotation.z = 0; } } }
   }
   const aimAt = () => { man.faceH = u.side * 1.85; man.look = u.pos; man.aimUp = damp(man.aimUp, 0.72 + sin(time * 2.3) * 0.05, 9, step); }; // from the side, so everybody sees what is on his shoulder. The rocket finds its way anyway
   const DOWN = V(0, -1, 0);
   function* aiming(secs, until) { for (let k = 0; k < secs && u && !(until && until()); k += step) { aimAt(); yield 0; } }
   function* fight() {
-    calm(); birds().forEach((b) => { b.goal = null; }); man.hold(); man.do('idle', 'rage'); man.look = u.pos; sound('pump', 0.7);
+    calm(); birds().forEach((b) => { b.goal = null; }); man.hold(); man.do('idle', 'rage'); man.look = u.pos; faceTo(man, u.pos.x, u.pos.z); yield 0.9; alarm.n = 0; sound('pump', 0.7); // three marks are up: enough!
     man.go(clamp(man.pos.x, -1.5, 0.7), 0.2, 2.8); yield arrived(man); man.hold('tube'); man.do('aim', 'rage'); sound('thock', 0.5);
     yield* aiming(6, () => u.hit || u.pos.z < -19); for (let i = 0; i < 4 && u && !u.hit; i++) { sound('lock', i === 3 ? 0.9 : 0.6); u.lock = i + 1; yield* aiming(i === 3 ? 0.55 : 0.32); }
     if (u && !u.hit) {
@@ -1079,25 +1115,55 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     }
     man.hold('tube'); man.faceH = 0.2; man.look = null; man.do('cheer', man.stage === 3 ? 'evilgrin' : 'laugh'); if (!caged) chad.jump(2.4); hens.forEach((b) => { if (!b.away && !b.y) { b.jump(rnd(1.6, 2.4)); b.joy = 1; } }); chad.joy = 1; sound('cluck'); yield 2.1;
     man.hold(); man.do(man.stage === 3 ? 'rub' : 'dance', man.stage === 3 ? 'evilgrin' : 'laugh'); yield 2.2; while (u) yield 0;
-    birds().forEach((b) => { b.joy = 0; }); layed.visible = false; restart();
+    birds().forEach((b) => { b.joy = 0; }); restart();
   }
-  function ufoTap() { if (!u || !u.seen || u.alert || u.gone) return false; u.alert = true; script = fight(); waitFor = 0; return true; }
+  // ----- What a hit feels like: the picture stands still for a moment, the ship flashes white, then red, gets dented and is
+  // knocked away from the finger, the camera jolts, blocks fly off. Then everything goes on, after the last hit in slow motion.
+  const skins = []; saucer.traverse((o) => { if (o.isMesh) skins.push([o, o.material]); });
+  const [WHITE, RED] = [0xffffff, 0xff4838].map((color) => new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false })), dent = new Spring(260, 9), hurt = { t: 0, c: '' };
+  function impact(force) { stop = [0.09, 0.11, 0.17][force - 1]; jolt = [0.6, 0.72, 1][force - 1]; hurt.t = stop + 0.18; dent.kick(5 + force * 2); if (force === 3) slow2 = 0.5; }
+  function hurting(dt) {
+    hurt.t = max(0, hurt.t - dt); const c = !hurt.t ? '' : hurt.t > 0.13 ? 'white' : 'red'; if (c !== hurt.c && !FLAT) skins.forEach(([o, m]) => { o.material = c ? (c === 'white' ? WHITE : RED) : m; }); hurt.c = c;
+    const d = clamp(dent.step(dt), -0.3, 0.3); saucer.scale.set(SHIP * (1 + d), SHIP * (1 - d), SHIP * (1 + d));
+  }
+  /** Where a finger may touch: the ship and a good ring around it, and where it was a moment ago, because fingers are slower than eyes */
+  function reach(p) { const [x, y] = where(p), k = scaleOf(p) * SHIP; return [x, y - k * 0.12, max(44, k * (FLAT ? 1.1 : 0.92) + 16), max(40, k * (FLAT ? 0.75 : 0.5) + 16)]; }
+  const touches = (x, y) => [u.pos, ...u.trail.map((q) => q.p)].some((p) => { const [a, b, w, h] = reach(p); return hypot((x - a) / w, (y - b) / h) < 1; });
+  /** x, y in css pixels, or nothing for a sure hit. Every one costs it a third of its lights and makes it 30 % faster. The third is too much for it. */
+  function ufoTap(x, y) {
+    if (!u || !u.seen || u.alert || u.gone) return 0; if (x !== undefined) cam.updateMatrixWorld(); if (x !== undefined && !touches(x, y)) return 0; if (u.age < u.safe) return -1;
+    u.hits++; u.fast *= 1.3; u.safe = u.age + 0.35; u.wob = 1.5; const n = u.hits, [cx] = where(u.pos), away = x === undefined || abs(x - cx) < 4 ? (random() < 0.5 ? -1 : 1) : Math.sign(cx - x); impact(n); sound(`hit/${n}`, 1);
+    u.vel.x += away * rnd(4, 5.5); u.vel.y += rnd(1.5, 3); if (!u.thing) u.to.x = (u.pos.x > 0 ? -1 : 1) * rnd(2.5, 5); const at1 = V(u.pos.x - away * 0.5, u.pos.y, u.pos.z + 1.5);
+    for (let i = 0; i < 26 + n * 10; i++) { const a = rnd(0, PI * 2), v = rnd(2, 6 + n); lit1({ x: at1.x, y: at1.y, z: at1.z, vx: cos(a) * v, vy: sin(a) * v, vz: 0, life: rnd(0.3, 0.8), size: rnd(0.8, 1.7), c: pick([0xffe066, 0xff9a3c, 0xfff6d0]), g: 1.6, near: true }); }
+    for (let i = 0; i < 6 + n * 4; i++) bits.add('chip', at1.x, at1.y, at1.z, away * rnd(-3, 1) + rnd(-1.5, 1.5), rnd(1, 5), rnd(0, 1.5), rnd(0.8, 1.4), { g: 8, size: rnd(1.2, 2.8) });
+    alarm.n = n; alarm.pop.kick(9); if (n >= HITS) { u.alert = true; script = fight(); waitFor = 0; } return n;
+  }
+  // One exclamation mark over Joe's head for every hit
+  const alarm = { n: 0, pop: new Spring(170, 9), at: V() }, marks = [0, 1, 2].map(() => { const m = group(rodTaper([0, 0.1, 0], [0, 0.34, 0], 0.03, 0.062, 0xff4a3a), at(ball(0.042, 0.042, 0.042, 0xff4a3a, { detail: 1 }), 0, 0, 0)); bake(m, { ink: 0.02 }); m.traverse((o) => { if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.set(0xff3020); o.material.emissiveIntensity = 0.7; } }); m.visible = false; scene.add(m); return m; });
+  function alarms(dt) {
+    if (!u || u.gone) alarm.n = 0; const y = alarm.pop.step(dt); alarm.at.set(man.root.position.x, man.root.position.y + 2.4 + max(0, y) * 0.5, man.root.position.z + 0.1);
+    marks.forEach((m, i) => { m.visible = i < alarm.n && !FLAT; if (m.visible) { m.position.copy(alarm.at); m.position.x += (i - (alarm.n - 1) / 2) * 0.27; m.rotation.z = -(i - (alarm.n - 1) / 2) * 0.16; m.scale.setScalar(1.5 * (1 + y)); } });
+  }
   function visitor(dt) {
     if (u) {
-      u.age += dt; const t = u.age, w = u.wob, v = u.vel, h = min(dt, 0.05), k = u.pull; u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt);
+      u.age += dt; const t = u.age, w = u.wob, v = u.vel, h = min(dt, 0.05), k = u.pull * (u.alert || u.gone ? 1 : u.fast); u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt);
       v.x += ((u.to.x - u.pos.x) * k * k - 2 * k * v.x) * h; v.y += ((u.to.y - u.pos.y) * k * k - 2 * k * v.y) * h; v.z += ((u.to.z - u.pos.z) * k * k - 2 * k * v.z) * h; u.pos.addScaledVector(v, h);
-      const S = saucer.scale.x; saucer.position.set(u.pos.x + sin(t * 27) * 0.14 * w, u.pos.y + sin(t * 1.3) * 0.16 + (u.happy ? abs(sin(t * 11)) * 0.4 : 0), u.pos.z);
-      saucer.rotation.set(0.2 + sin(t * 0.9) * 0.05 + clamp(v.z * 0.03, -0.25, 0.25) + sin(t * 17) * 0.16 * w, sin(t * 0.5) * 0.3, clamp(-v.x * 0.075, -0.6, 0.6) + sin(t * 1.1) * 0.04 + sin(t * 13) * 0.24 * w); pilot.rotation.y = sin(t * 1.7) * 0.7; pilot.position.y = u.alert ? abs(sin(t * 14)) * 0.05 : 0;
-      const on = u.alert ? [0xff4a4a, 0xff8a5a] : [0xffe066, 0x66f0ff, 0xff7ad0]; lights.forEach((m, i) => m.material.color.set(u.alert ? (floor(t * 7 + i) % 2 ? on[0] : 0x5a1a22) : on[(i + floor(t * 5)) % 3])); // seen from far away: a soft glow around it and a beating light below
-      const beat = 0.55 + 0.45 * sin(t * (u.alert ? 15 : 5)); aura.material.color.set(u.alert ? 0xff7a66 : 0x9fe8ff); under.material.color.set(on[u.alert ? 0 : floor(t * 1.6) % 3]); for (const [o, size, a, y] of [[aura, 3.5, 0.34, 0.05], [under, 1.7, 0.5 + 0.45 * beat, -0.2]]) { o.position.set(saucer.position.x, saucer.position.y + y * S, saucer.position.z + (y < 0 ? S * 0.5 : -S)); o.quaternion.copy(cam.quaternion); o.scale.setScalar(size * S); o.material.opacity = a; }
-      if (u.smoke && random() < dt * 40) bits.add('dust', saucer.position.x + rnd(-0.6, 0.6), saucer.position.y, saucer.position.z + 1, rnd(-0.3, 0.3), rnd(0, 0.7), 0, 1.7, { g: -0.3, size: 2.6, grow: 1.4 });
-      beam.visible = pool.visible = u.beam > 0.02 && Boolean(u.spot); if (beam.visible) { tA.copy(saucer.position); tA.y -= 0.16 * S; tB.copy(u.spot).sub(tA); const len = tB.length(); beam.position.copy(tA); beam.quaternion.setFromUnitVectors(DOWN, tB.multiplyScalar(1 / len)); beam.scale.set(u.beam * 1.5, len * u.beam, u.beam * 1.5); beam.material.opacity = (0.36 + sin(t * 19) * 0.06) * u.beam; pool.position.set(u.spot.x, 0.03, u.spot.z); pool.scale.setScalar(u.beam * 1.5 * (1 + sin(t * 9) * 0.05)); pool.material.opacity = 0.5 * u.beam; }
-      if (u.spot && (u.cargo?.held || (u.egg && u.beam))) { // up the beam, smaller and smaller
-        const l = u.lift, e = l * l, small = mix(1, 0.45, l), x = mix(u.spot.x, u.pos.x, e) + sin(t * 3) * 0.05, y = l * (u.pos.y - 0.4), z = mix(u.spot.z, u.pos.z, e);
-        if (u.cargo) { const b = u.cargo; b.root.position.set(x, y, z); b.root.rotation.set(sin(t * 5) * 0.2, b.h + l * 6, sin(t * 6) * 0.2); b.root.scale.setScalar(b.scale * small); } else { layed.position.set(x, 0.13 + y, z); layed.rotation.set(t * 2, 0, t * 1.4); layed.scale.setScalar(small); }
+      u.trail = [{ p: u.pos.clone(), t: clock }, ...u.trail.filter((q) => clock - q.t < 0.2)];
+      if (u.seen && !u.gone) { // the whole ship stays in the picture, however flat the screen is
+        const [x, y] = where(u.pos), k = scaleOf(u.pos), high = SHIP * (FLAT ? 1.05 : 0.7) * k + 5 - y, wide = SHIP * (FLAT ? 0.9 : 0.8) * k, soft2 = min(1, dt * 9);
+        if (high > 0) { u.pos.y -= (high / k) * soft2; v.y = min(v.y, 0); } const side = max(0, wide - x) - max(0, x + wide - W); if (side) { u.pos.x += (side / k) * soft2; if (v.x * side < 0) v.x = 0; }
       }
-    } else if ((st.ufo || api.debug?.visit != null) && !st.still && !man.home && !chad.asleep && !leaving && !guest.s && !(st.stage === 3 && panic && random() < 0.98) && (nextVisit -= dt) < 0) { layed.scale.setScalar(1); layed.rotation.set(0, 0, 0); eggVy = null; guest.s = visit(); guest.w = 0; }
-    if (guest.s) run(guest, dt); flyThings(dt);
+      const S = SHIP; saucer.position.set(u.pos.x + sin(t * 27) * 0.14 * w, u.pos.y + sin(t * 1.3) * 0.16 + (u.happy ? abs(sin(t * 11)) * 0.4 : 0), u.pos.z);
+      saucer.rotation.set(0.2 + sin(t * 0.9) * 0.05 + clamp(v.z * 0.03, -0.25, 0.25) + sin(t * 17) * 0.16 * w, sin(t * 0.5) * 0.3, clamp(-v.x * 0.075, -0.6, 0.6) + sin(t * 1.1) * 0.04 + sin(t * 13) * 0.24 * w); pilot.rotation.y = sin(t * 1.7) * 0.7; pilot.position.y = u.alert ? abs(sin(t * 14)) * 0.05 : 0;
+      const on = u.alert ? [0xff4a4a, 0xff8a5a] : [0xffe066, 0x66f0ff, 0xff7ad0]; lights.forEach((m, i) => m.material.color.set(u.alert ? (floor(t * 7 + i) % 2 ? on[0] : 0x5a1a22) : i < u.hits * 3 ? (random() < 0.12 ? 0xffb060 : 0x2a1a22) : on[(i + floor(t * 5)) % 3])); // seen from far away: a soft glow around it and a beating light below
+      const beat = 0.55 + 0.45 * sin(t * (u.alert ? 15 : 5)); aura.material.color.set(u.alert ? 0xff7a66 : 0x9fe8ff); under.material.color.set(on[u.alert ? 0 : floor(t * 1.6) % 3]); for (const [o, size, a, y] of [[aura, 3.5, 0.34, 0.05], [under, 1.7, 0.5 + 0.45 * beat, -0.2]]) { o.position.set(saucer.position.x, saucer.position.y + y * S, saucer.position.z + (y < 0 ? S * 0.5 : -S)); o.quaternion.copy(cam.quaternion); o.scale.setScalar(size * S); o.material.opacity = a; }
+      if (random() < dt * (u.smoke ? 40 : u.hits * 5)) bits.add('dust', saucer.position.x + rnd(-0.6, 0.6), saucer.position.y, saucer.position.z + 1, rnd(-0.3, 0.3), rnd(0, 0.7), 0, 1.7, { g: -0.3, size: 2.6, grow: 1.4 });
+      beam.visible = pool.visible = u.beam > 0.02 && Boolean(u.spot); if (beam.visible) { tA.copy(saucer.position); tA.y -= 0.16 * S; tB.copy(u.spot).sub(tA); const len = tB.length(); beam.position.copy(tA); beam.quaternion.setFromUnitVectors(DOWN, tB.multiplyScalar(1 / len)); beam.scale.set(u.beam * 1.5, len * u.beam, u.beam * 1.5); beam.material.opacity = (0.36 + sin(t * 19) * 0.06) * u.beam; pool.position.set(u.spot.x, 0.03, u.spot.z); pool.scale.setScalar(u.beam * 1.5 * (1 + sin(t * 9) * 0.05)); pool.material.opacity = 0.5 * u.beam; }
+      if (u.lifting && u.thing) { // up the beam, smaller and smaller
+        const l = u.lift, e = l * l, y0 = u.thing.o ? u.thing.o.home.y : 0; hang(u.thing, mix(u.spot.x, u.pos.x, e) + sin(t * 3) * 0.05, y0 + l * (u.pos.y - 0.4 - y0), mix(u.spot.z, u.pos.z, e), mix(1, 0.45, l), l * 9);
+      }
+    } else if ((st.ufo || api.debug?.visit != null) && !st.still && !man.home && !chad.asleep && !leaving && !guest.s && !(st.stage === 3 && panic && random() < 0.98) && (nextVisit -= dt) < 0) { guest.s = visit(); guest.w = 0; }
+    if (guest.s) run(guest, dt); flyThings(dt); sinking(dt); alarms(dt);
   }
 
   // ----- Fireworks over the hill: one show whenever the app asks for it (n.show: 1 small, 2 big) -----
@@ -1128,7 +1194,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   function henLife(b, i, dt) {
     if (b.asleep) return;
     if (b.away) { if (time > b.away) { b.away = 0; b.root.visible = true; b.pos.set(-4.6, 0, 0.5); b.go(-2.2, 0.7, 1.1); b.think = time + 4; puff(b.pos, 6); } return; }
-    if (u && u.seen && !u.gone) { if (b !== u.cargo) { b.want = 0; b.eat = null; const dx = b.pos.x - u.pos.x, near2 = u.beam > 0.02 && hypot(dx, b.pos.z - u.pos.z) < 0.95 && !(b.chad && caged); if (near2 && !b.busy) b.go(b.pos.x + (dx < 0 ? -0.5 : 0.5), clamp(b.pos.z, -0.6, 1.5), 1.3); else if (!near2) b.goal = null; b.gaze = 1; b.startled = 1; faceTo(b, u.pos.x + 0.01, u.pos.z + 0.4); } return; }
+    if (u && u.seen && !u.gone) { if (b !== u.thing?.b) { b.want = 0; b.eat = null; const dx = b.pos.x - u.pos.x, near2 = u.beam > 0.02 && hypot(dx, b.pos.z - u.pos.z) < 0.95 && !(b.chad && caged); if (near2 && !b.busy) b.go(b.pos.x + (dx < 0 ? -0.5 : 0.5), clamp(b.pos.z, -0.6, 1.5), 1.3); else if (!near2) b.goal = null; b.gaze = 1; b.startled = 1; faceTo(b, u.pos.x + 0.01, u.pos.z + 0.4); } return; }
     b.gaze = 0;
     if (panic || (st.stage === 3 && !st.caught && man && hypot(b.pos.x - man.pos.x, b.pos.z - man.pos.z) < 0.95)) {
       const dx = b.pos.x - man.pos.x, dz = b.pos.z - man.pos.z, d = hypot(dx, dz) || 1;
@@ -1150,7 +1216,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       return;
     }
     if (b.held || (b.chad && ((!man.home && !free) || caged))) return;
-    if (time > b.think) { b.think = time + rnd(1.4, 4.5); const r = random(); if (r < 0.5) { const c = b.chad ? EGG : i > 3 ? hens[0].pos : b.home; b.go(clamp(c.x + rnd(-1.1, 1.1), -3.5, 2.5), clamp(c.z + rnd(-0.6, 0.6), -1.4, 1.5), rnd(0.35, 0.7)); } else b.pecks = time + rnd(0.6, 1.6); }
+    if (time > b.think) { b.think = time + rnd(1.4, 4.5); const r = random(); if (r < 0.5) { const c = b.chad ? EGG : i > 3 && !hens[0].stolen ? hens[0].pos : b.home; b.go(clamp(c.x + rnd(-1.1, 1.1), -3.5, 2.5), clamp(c.z + rnd(-0.6, 0.6), -1.4, 1.5), rnd(0.35, 0.7)); } else b.pecks = time + rnd(0.6, 1.6); }
     b.want = !b.busy && b.pecks > time && sin(time * 8 + i) > 0 ? 1 : 0;
   }
   function separate() { const l = birds().filter((b) => !b.held && !b.away); for (let i = 0; i < l.length; i++) { for (let j = i + 1; j < l.length; j++) push(l[i], l[j], l[i].seated ? 0.62 : 0.42); if (l[0].seated && i > 0) { const e = l[i].pos, dx = e.x - EGG.x; if (e.z > EGG.z && abs(dx) < 0.5) e.x += (dx < 0 ? -1 : 1) * 0.012; } if (tub.visible && l[i].tub !== 'in' && l[i].tub !== 'hop') aside(l[i].pos, TUB, 0.56); if (!caged || !l[i].chad) { const m = man.pos; const dx = l[i].pos.x - m.x, dz = l[i].pos.z - m.z, d = hypot(dx, dz) || 1; const r = l[i].chad ? 0.45 : 0.42; if (d < r && man.act !== 'lift') { l[i].pos.x += (dx / d) * (r - d) * 0.3; l[i].pos.z += (dz / d) * (r - d) * 0.3; } const nx = l[i].pos.x - 2.75, nz = l[i].pos.z - 1.2, nd = hypot(nx, nz) || 1; if (nd < 0.62) { l[i].pos.x += (nx / nd) * (0.62 - nd) * 0.4; l[i].pos.z += (nz / nd) * (0.62 - nd) * 0.4; } if (caged) { const cx = l[i].pos.x - 0.45, cz = l[i].pos.z - 0.45, cd = hypot(cx, cz) || 1; if (cd < 1.05) { l[i].pos.x += (cx / cd) * (1.05 - cd) * 0.4; l[i].pos.z += (cz / cd) * (1.05 - cd) * 0.4; } } } } }
@@ -1199,10 +1265,10 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (quiet) {
       birds().forEach((b, i) => {
         const id = idOf(b), want = sleeps(id);
-        if (want && !b.asleep) { if (b.chad ? !man.home || b.held || b.tub : b.away) return; b.bedAt ||= time + (b.chad ? 1.5 : rnd(1, 9)); if (time > b.bedAt) { if (i && !b.bedGo) { b.bedGo = time + 6; b.eat = null; b.go(...BEDS[i - 1], 0.5); } if (!i || !b.busy || time > b.bedGo) { b.bedGo = 0; lieDown(b); if (b.chad) restart(); } } }
+        if (want && !b.asleep) { if (b.chad ? !man.home || b.held || b.tub : b.away || b.held) return; b.bedAt ||= time + (b.chad ? 1.5 : rnd(1, 9)); if (time > b.bedAt) { if (i && !b.bedGo) { b.bedGo = time + 6; b.eat = null; b.go(...BEDS[i - 1], 0.5); } if (!i || !b.busy || time > b.bedGo) { b.bedGo = 0; lieDown(b); if (b.chad) restart(); } } }
         if (!want && b.asleep) { b.upAt ||= time + (b === hens[1] ? 0.6 : rnd(1.5, 7)); if (time > b.upAt) { wake(b); if (b === hens[1]) sound('crow', 0.45); } }
       });
-      if (sleeps('joe') && !man.home && !leaving && !chad.held) { leaving = true; restart(); }
+      if (sleeps('joe') && !man.home && !leaving && !chad.held && !u) { leaving = true; restart(); }
       if (!sleeps('joe') && man.home && !man.up) { man.up = true; script = comeOut(); waitFor = chad.asleep ? 0.2 : rnd(1, 3); } if (!man.home) man.up = false;
     }
     farm.door.rotation.y = damp(farm.door.rotation.y, -1.9 * doorTo, 6, dt);
@@ -1239,7 +1305,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
   const crumbs = (kindOf, c, n, spread, o) => { for (let i = 0; i < n; i++) bits.add(kindOf, c.x + rnd(-spread, spread), c.y + rnd(-spread, spread) * 0.6, c.z + rnd(0, spread), rnd(-0.4, 0.4), rnd(-0.2, 0.8), rnd(0, 0.5), rnd(1.2, 2.4), { g: 3, drag: 1.5, sway: 0.4, ...o }); };
   const TOUCH = {
-    tree(o, c) { o.busy = 1.6; o.swing.kick(0.62); sound('rustle', 0.5); if (snowOn * o.snow > 0.3) { shed(o, c, 1); return; } crumbs('leaf', c, 7, 0.8 * o.size, { g: 1.6 }); const mine = farm.apples.filter((a) => a.tr === o && a.state === 'on'); for (let i = 0; i < 2 && mine.length; i++) { const a = mine.splice(Math.floor(random() * mine.length), 1)[0]; a.state = 'wait'; a.t = 0.2 + i * 0.3; } if (!tweet.s && !hens[0].asleep && random() < 0.6) { sparrow.position.copy(c); tweet.s = flyOff(c); tweet.w = 0.15; } },
+    tree(o, c) { o.busy = 1.6; o.swing.kick(0.62); sound('rustle', 0.5); if (snowOn * o.snow > 0.3) { shed(o, c, 1); return; } crumbs('leaf', c, 7, 0.8 * o.size, { g: 1.6 }); const mine = farm.apples.filter((a) => a.tr === o && a.state === 'on'); for (let i = 0; i < 2 && mine.length; i++) { const a = mine.splice(Math.floor(random() * mine.length), 1)[0]; a.state = 'wait'; a.t = 0.2 + i * 0.3; } if (!tweet.s && !sleeps('hen0') && random() < 0.6) { sparrow.position.copy(c); tweet.s = flyOff(c); tweet.w = 0.15; } },
     pine(o, c) { o.busy = 1.4; o.swing.kick(0.5); sound('rustle', 0.35); if (snowOn * o.snow > 0.3) shed(o, c, 0.8); else crumbs('leaf', c, 5, 0.6, { g: 1.6 }); },
     pumpkin(o) { o.busy = 1.1; o.swing.kick(3.4); o.puff.kick(-1.6); sound('thock', 0.5); },
     can(o) { o.busy = 1.3; o.swing.kick(2.6); sound('tink', 0.35); ask('water'); },
@@ -1255,16 +1321,16 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   /** Every tap on a bird counts: one makes him feed them, three in a row make him pick that one up */
   function poke(b) { if (b.asleep || b.held) return; b.pokes = (b.pokes || []).filter((t) => time - t < 2.6); b.pokes.push(time); if (b.pokes.length >= 3) { b.pokes = []; ask('cuddle', b); } else if (b.pokes.length === 1 && doing !== 'cuddle' && !(wishes && wishes.name === 'cuddle')) ask('feed'); }
   function henTap(b) {
-    if (b !== u?.cargo) poke(b); if (b.lock > time || b.held) return; b.lock = time + 1.1;
+    if (b !== u?.thing?.b) poke(b); if (b.lock > time || b.held) return; b.lock = time + 1.1;
     if (b.asleep) { if (mayWake()) { wake(b); voiceOf(b); if (b === hens[1]) hens.forEach((h) => { if (h.asleep) h.upAt = time + rnd(0.8, 2.5), awake.add(idOf(h)), api.woke?.(idOf(h)); }); } else { b.nudge(); zeds(b.pos, b.height + 0.05); sound('snore', 0.3); } return; } // the rooster wakes the others
-    voiceOf(b); if (b === u?.cargo) return; if (!b.busy) toCamera(b, 0); if (b === hens[1]) { b.gaze = 1; b.lock = time + 1.8; b.crowTo = time + 1.1; b.sq.kick(1.6); } else { b.jump(1.9); feathers(b, 2); }
+    voiceOf(b); if (b === u?.thing?.b) return; if (!b.busy) toCamera(b, 0); if (b === hens[1]) { b.gaze = 1; b.lock = time + 1.8; b.crowTo = time + 1.1; b.sq.kick(1.6); } else { b.jump(1.9); feathers(b, 2); }
   }
   /** x, y in css pixels of the picture. Tells what was hit. */
   function tap(x, y) {
     if (!W || !man) return ''; cam.updateMatrixWorld();
     const near2 = (p, r0, least = 20) => { const [a, b] = where(p); return hypot(a - x, b - y) / max(least, r0 * scaleOf(p)); };
     let best = null, score = 1; for (const b of hens) { if (b.away || b.held) continue; const d = near2(V(b.root.position.x, b.root.position.y + b.height * 0.5, b.root.position.z), b.height * 0.7, 22); if (d < score) { score = d; best = b; } }
-    let got = null; for (const o of farm.pieces) { const c = V(o.g.position.x, o.g.position.y + o.h, o.g.position.z), d = near2(c, o.r, 14); const small = o.r < 0.6; if (d < 1 && (!got || (small && got.o.r >= 0.6) || (small === (got.o.r < 0.6) && d < got.d))) got = { o, c, d }; }
+    let got = null; for (const o of farm.pieces) { if (o.gone || o.held) continue; const c = V(o.g.position.x, o.g.position.y + o.h, o.g.position.z), d = near2(c, o.r, 14); const small = o.r < 0.6; if (d < 1 && (!got || (small && got.o.r >= 0.6) || (small === (got.o.r < 0.6) && d < got.d))) got = { o, c, d }; }
     if (best && !(got && got.o.r < 0.6 && got.d < score)) { henTap(best); return idOf(best) === 'hen1' ? 'rooster' : hens.indexOf(best) > 2 ? 'chick' : 'hen'; }
     if (got) { if (got.o.busy <= 0) TOUCH[got.o.kind](got.o, got.c); return got.o.kind; }
     if (tub.visible && near2(V(TUB.x, 0.3, TUB.z), 0.42, 18) < 1) { if (!chad.tub) { sound('thock', 0.35); if (plays()) ask('nap'); } return 'bucket'; }
@@ -1274,9 +1340,10 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     if (land && land[1] > -7) {
       const [gx, gz] = land;
       if (yard(gx, gz) < 1.1) { puff(V(gx, 0, gz), 4, 'dust', 0.8); { const b = hens.filter((h) => !h.asleep && !h.away && !h.held && !h.eat && !u && !panic).sort((p, q) => hypot(p.pos.x - gx, p.pos.z - gz) - hypot(q.pos.x - gx, q.pos.z - gz))[0]; if (b) { b.go(clamp(gx, -3.4, 2.4), clamp(gz, -1.3, 1.6), 1.1); b.think = time + 3; b.pecks = time + 3; } } return 'yard'; }
-      if (ruffle < 0.15) { farm.poke.value.set(gx, gz, 0, 0); ruffle = 1; sound('rustle', 0.35); if (hens[0].asleep || now.alt < -7) for (let i = 0; i < 6; i++) bits.add('fly', gx + rnd(-0.4, 0.4), 0.2, gz + rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0.2, 0.6), rnd(-0.2, 0.2), rnd(2, 4), { g: 0, sway: 0.4, flat: true }); if (!hens[0].asleep && !critter.s && snowOn < 0.3) { critter.s = visitGrass(pick(air.rain > 0.1 ? ['frog'] : ['rabbit', 'rabbit', 'frog', 'hedgehog']), clamp(gx, -4.4, 4.4), clamp(gz, -2, 2.3)); critter.w = 0.12; } else if (snowOn >= 0.3) crumbs('snow', V(gx, 0.2, gz), 8, 0.3, { size: 0.8, sway: 0 }); }
+      if (ruffle < 0.15) { farm.poke.value.set(gx, gz, 0, 0); ruffle = 1; sound('rustle', 0.35); if (sleeps('hen0') || now.alt < -7) for (let i = 0; i < 6; i++) bits.add('fly', gx + rnd(-0.4, 0.4), 0.2, gz + rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0.2, 0.6), rnd(-0.2, 0.2), rnd(2, 4), { g: 0, sway: 0.4, flat: true }); if (!sleeps('hen0') && !critter.s && snowOn < 0.3) { critter.s = visitGrass(pick(air.rain > 0.1 ? ['frog'] : ['rabbit', 'rabbit', 'frog', 'hedgehog']), clamp(gx, -4.4, 4.4), clamp(gz, -2, 2.3)); critter.w = 0.12; } else if (snowOn >= 0.3) crumbs('snow', V(gx, 0.2, gz), 8, 0.3, { size: 0.8, sway: 0 }); }
       return 'grass';
     }
+    if (u && u.seen && !u.alert && !u.gone) { sound('whoosh', 0.4); return 'miss'; } // so close!
     let sky1 = null, best2 = 1; for (const c of farm.clouds) if (c.visible) { const q = near2(c.position, 1.9 * c.scale.x, 16); if (q < best2) { best2 = q; sky1 = c; } }
     if (sky1) { const c = sky1.userData; if (!(c.rush > 0.3)) { c.rush = 2.6; (c.sq ??= new Spring(90, 5)).kick(-1.6); sound('whoosh', 0.2); if (air.rain > 0.1) for (let i = 0; i < 12; i++) bits.add('drop', sky1.position.x + rnd(-1.5, 1.5), sky1.position.y - 0.8, sky1.position.z, 0, -1, 0, 1.5, { size: 4 }); } return 'cloud'; }
     const disc = discAt();
@@ -1287,7 +1354,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   let lampOn = 0;
   function playground(dt) {
     gust = damp(gust, 0, 0.9, dt); lampOn = damp(lampOn, 0, 1.4, dt); ruffle = damp(ruffle, 0, 1.7, dt); farm.poke.value.z = ruffle * 1.4; farm.poke.value.w += dt; moonSp.step(dt);
-    for (const o of farm.pieces) { o.busy -= dt; o.snow = min(1, o.snow + dt / 45); if (!o.busy && !o.swing.v) continue; o.g.rotation.z = o.turn + o.swing.step(dt) * (o.kind === 'tree' || o.kind === 'pine' ? 1 : 0.8); const y = o.puff.step(dt) + (o.kind === 'barn' && man.home ? sin(time * 1.3) * 0.008 : 0); o.g.scale.set(o.size * (1 - y * 0.4), o.size * (1 + y), o.size * (1 - y * 0.4)); }
+    for (const o of farm.pieces) { if (o.gone || o.held) continue; o.busy -= dt; o.snow = min(1, o.snow + dt / 45); if (!o.busy && !o.swing.v) continue; o.g.rotation.z = o.turn + o.swing.step(dt) * (o.kind === 'tree' || o.kind === 'pine' ? 1 : 0.8); const y = o.puff.step(dt) + (o.kind === 'barn' && man.home ? sin(time * 1.3) * 0.008 : 0); o.g.scale.set(o.size * (1 - y * 0.4), o.size * (1 + y), o.size * (1 - y * 0.4)); }
     { const k = snowOn * farm.house.snow; farm.cap.visible = k > 0.12; farm.cap.scale.set(1, mix(0.95, 1, clamp(k)), 1); }
     for (const c of farm.clouds) if (c.userData.rush) { c.userData.rush = damp(c.userData.rush, 0, 0.7, dt); c.userData.sq.step(dt); }
     for (const w of [critter, tweet, meteor]) if (w.s) run(w, dt);
@@ -1296,7 +1363,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       a.t -= dt; const s1 = a.size; let k = 1;
       if (a.state === 'on' || a.state === 'wait' || a.state === 'grow') { a.tr.g.updateWorldMatrix(false, false); a.pos.copy(a.on); a.tr.g.localToWorld(a.pos); if (a.state === 'wait' && a.t < 0) { a.state = 'fall'; a.t = rnd(12, 18); a.v.set(rnd(-0.5, 0.5), 0.3, rnd(0.5, 1.1)); } if (a.state === 'grow') { k = clamp(1 + a.t / 4); if (a.t < -4 || k >= 1 && a.t > 0) a.state = 'on'; k = clamp(-a.t / 4); if (k >= 1) a.state = 'on'; } }
       else { a.v.y -= 9 * dt; a.pos.addScaledVector(a.v, dt); const floorY = hillAt(a.pos.x, a.pos.z) + 0.09 * s1; if (a.pos.y < floorY) { a.pos.y = floorY; if (a.v.y < -1.2) sound('thock', 0.12); a.v.y = a.v.y < -0.8 ? a.v.y * -0.38 : 0; a.v.x *= 1 - min(1, dt * 1.4); a.v.z *= 1 - min(1, dt * 1.4); } k = clamp(a.t); if (a.t < 0) { a.state = 'grow'; a.t = 0; } }
-      a.show = k * (snowOn > 0.4 && a.state !== 'fall' ? 0 : 1); if (FLAT) return; o3.position.copy(a.pos); o3.rotation.set(a.pos.z * 8, 0, -a.pos.x * 8); o3.scale.setScalar(max(0.001, s1 * a.show)); o3.updateMatrix(); farm.red.setMatrixAt(i, o3.matrix); o3.scale.setScalar(1); o3.rotation.set(0, 0, 0);
+      a.show = k * (a.tr.gone && a.state !== 'fall' ? 0 : 1) * (snowOn > 0.4 && a.state !== 'fall' ? 0 : 1); if (FLAT) return; o3.position.copy(a.pos); o3.rotation.set(a.pos.z * 8, 0, -a.pos.x * 8); o3.scale.setScalar(max(0.001, s1 * a.show)); o3.updateMatrix(); farm.red.setMatrixAt(i, o3.matrix); o3.scale.setScalar(1); o3.rotation.set(0, 0, 0);
     });
     farm.red.instanceMatrix.needsUpdate = true;
   }
@@ -1383,7 +1450,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     tB.copy(skyU.sunAt.value).normalize().multiplyScalar(40).add(cam.position).project(cam); rim.u.sunP.value.set((tB.x + 1) / 2, (tB.y + 1) / 2); rim.u.k.value = 0.75 * lowSun; rim.u.haze.value = 0.16 * lowSun; rim.render(scene, cam);
   };
   // Everything pixel/paint.js needs to know
-  const all = () => ({ man, chad, hens, farm, now, air, sky: skyU, time, st, u, bits, snowOn, flash, wet, puddles, glowing, rocket: stinger, flag, flagPicture, POLE, CAMP, SEAT, tub, cage, critter, animals: zoo, sparrow, saucer, pilot, rain, snow, dream, blaze, rising: now.rising, fire: fireOn, hungry: st.stage === 2, nest: nestG, egg, egg0: layed, pet, lamp: min(1, bulb.material.color.r - 0.45 + lampOn), pane: pane.material.opacity, shake: shakeT ? sin(time * 70) * shakeT * 8 : 0, empty });
+  const all = () => ({ man, chad, hens, farm, now, air, sky: skyU, time, st, u, bits, snowOn, flash, wet, puddles, glowing, rocket: stinger, alarm, flag, flagPicture, POLE, CAMP, SEAT, tub, cage, critter, animals: zoo, sparrow, saucer, pilot, rain, snow, dream, blaze, rising: now.rising, fire: fireOn, hungry: st.stage === 2, nest: nestG, egg, pet, lamp: min(1, bulb.material.color.r - 0.45 + lampOn), pane: pane.material.opacity, shake: (shakeT ? sin(time * 70) * shakeT * 8 : 0) + cos(clock * 53) * jolt * jolt * 5, sway: sin(clock * 61) * jolt * jolt * 6, hurt: hurt.c, empty });
   // Between the farm and the picture: where = [x, y] in css pixels, scaleOf = css pixels of one unit there
   const scr = V(), ray = new THREE.Raycaster(), cast = (x, y) => ray.setFromCamera(new THREE.Vector2((x / W) * 2 - 1, 1 - (y / H) * 2), cam); let empty = false;
   const where = (p) => { if (FLAT) { const v = art.at(p); return [v.x * dot, v.y * dot]; } scr.copy(p).project(cam); return [(scr.x + 1) * 0.5 * W, (1 - scr.y) * 0.5 * H]; };
@@ -1396,7 +1463,9 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   };
   const boxOf = (x, y0, z, y1) => { const [bx, by] = where(V(x, y0, z)); return { x: bx, y: by, h: by - where(V(x, y1, z))[1] }; };
   function advance(dt) {
-    step = dt; time += dt; size();
+    size(); clock += dt; jolt = max(0, jolt - dt * 2.4); hurting(dt);
+    if (stop > 0) { stop -= dt; return; } if (slow2 > 0) { slow2 -= dt; dt *= 0.35; }
+    step = dt; time += dt;
     if (script && !st.still) {
       let guard = 0;
       if (typeof waitFor === 'number') waitFor -= dt;
@@ -1415,7 +1484,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     } if (pet !== chad) chad.root.scale.setScalar(damp(chad.root.scale.x, chad.scale, 6, dt));
     cage.position.y = cageY; bits.update(dt); farm.wind.value += dt * (0.7 + air.wind * 2.4); farm.sails.rotation.z = farm.sails.rotation.z - dt * (0.35 + air.wind * 3.2 + gust); farm.clouds.forEach((c, i) => { c.position.x += dt * (0.05 + air.wind * 0.35 + i * 0.01 + (c.userData.rush || 0)); if (c.position.x > 24) c.position.x = -24; });
     const e2 = egg; e2.rotation.z = st.loot ? sin(time * 13) * 0.13 * max(0, sin(time * 2.2)) : 0; e2.position.y = st.loot ? abs(sin(time * 3)) * 0.1 : 0; if (random() < dt * (st.loot ? 5 : 0.7)) bits.add('star', 2.75 + rnd(-0.35, 0.35), rnd(0.35, 0.85), 1.4, 0, rnd(0.1, 0.35), 0, 0.8, { g: 0, size: rnd(0.35, 0.8), flat: true });
-    flags(dt); visitor(dt); weather(dt); fireworks(dt); light(dt); if (random() < dt * 0.07 && !panic && !hens[0].asleep) sound('cluck', 0.22);
+    flags(dt); visitor(dt); weather(dt); fireworks(dt); light(dt); if (random() < dt * 0.07 && !panic && !sleeps('hen0')) sound('cluck', 0.22);
     if (now.alt < -7 && air.rain < 0.05 && air.snow < 0.05 && random() < dt * 3) bits.add('fly', rnd(-5, 5), rnd(0.15, 0.9), rnd(-2.5, 2.4), rnd(-0.15, 0.15), rnd(-0.03, 0.12), rnd(-0.1, 0.1), rnd(2.5, 5), { g: 0, sway: 0.35, flat: true, spin: 1 });
     // Camera: calm, a little closer for tender moments
     zoom = damp(zoom, zoomTo, 1.8, dt); lookX = damp(lookX, clamp(((man.home ? 0 : man.pos.x) + chad.pos.x) / 2, -1.2, 1.2), 1.2, dt); shakeT = max(0, shakeT - dt);
@@ -1424,7 +1493,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
     sky.position.copy(cam.position);
   }
   let frame = 0, last = 0, raf = 0, slow = 0, count = 0, dead = false;
-  function draw() { render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: man.home ? null : boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05 * man.root.scale.x), ufo: u && u.seen && !u.alert && !u.gone ? boxOf(u.pos.x, u.pos.y - 0.3, u.pos.z, u.pos.y + 0.6) : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }
+  function draw() { if (jolt && !FLAT) { const k = jolt * jolt; cam.rotateZ(sin(clock * 47) * k * 0.02); cam.translateX(sin(clock * 61) * k * 0.16); cam.translateY(cos(clock * 53) * k * 0.13); } render(); if (frame++ % 2 === 0) api.layout({ hero: boxOf(chad.root.position.x, chad.root.position.y, chad.root.position.z, chad.root.position.y + chad.height), man: man.home ? null : boxOf(man.pos.x, 0, man.pos.z, man.down > 0.5 ? 0.7 : 2.05 * man.root.scale.x), ufo: u && u.seen && !u.alert && !u.gone ? ((r) => ({ x: r[0], y: r[1] + r[3], w: r[2] * 2, h: r[3] * 2 }))(reach(u.pos)) : null, chest: boxOf(2.75, 0, 1.2, 0.85) }); }
   function loop(ts) {
     if (dead) return; raf = requestAnimationFrame(loop);
     if (api.paused()) { last = 0; return; }
@@ -1444,6 +1513,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       if (stage !== wasStage || n.caught !== wasCaught) { st.stage = stage; const fresh = !man; if (!man || man.stage !== stage) setMan(stage); if (fresh) man.pos.set(-1.6, 0, 0.4);
         if (n.caught && (fresh || n.still)) { caged = true; cage.visible = true; cage.position.set(0.45, 0, 0.45); cageY = 0; chad.h = 0.2; } else if (n.still) { caged = false; cage.visible = false; }
         if (fresh) settle(); restart(); }
+      setGone(n.gone, n.still);
       if (st.still) { man.h = 0.45; man.hold(...(st.caught ? ['key'] : [['bowl'], ['spoon'], ['pan', 'knife']][stage - 1])); man.do(['bowl', 'rub', 'idle'][stage - 1], ['laugh', 'hungry', 'evilgrin'][stage - 1]); if (raf) { for (let k = 0; k < 30; k++) advance(0.05); draw(); } }
     },
     ufoTap, tap, poke: () => poke(chad), asleep: () => Boolean(chad && chad.asleep),
@@ -1466,7 +1536,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       renderer.setClearColor(0, 0); renderer.render(scene, c2);
       const url = canvas.toDataURL(type, 0.9); seen.forEach(([c, v]) => { c.visible = v; }); W = 0; return url;
     },
-    advance, draw, get state() { return { doing, pet, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, get rocket() { return stinger; }, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
+    advance, draw, get state() { return { alarm, doing, pet, fire: fireOn, sun: sun.position, sunAt: skyU.sunAt.value, farm, critter, awake, touches: (x, y) => { cam.updateMatrixWorld(); return touches(x, y); }, snowOn, apples: farm.apples, line, where: (p) => { cam.updateMatrixWorld(); return where(p); }, man, chad, hens, st, u, get rocket() { return stinger; }, glowing, golden: !!rim, warm: sun.color, shade: hemi.color, mid: skyU.mid.value, info: renderer ? renderer.info.render : null }; }
   };
   return scenePlay;
 }

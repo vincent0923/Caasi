@@ -230,7 +230,6 @@ def props():
         s = Sp(46, 20); s.ell(23, 11, 20, 8 if hi else 7, BRN, clip=(s.Y < 11) if hi else (s.Y >= 9))
         for i in range(46): x = 23 + rs.uniform(-19, 18); y = 11 + rs.uniform(-6, 6) * math.sqrt(max(0, 1 - ((x - 23) / 20) ** 2)); d = rs.uniform(-3, 3); (y < 11 if hi else y > 9) and s.line(x - 4, y, x + 4, y + d, STR[rs.randint(0, 4)])
         put(name, s.outline())
-    s = Sp(11, 13); s.ell(5, 6, 4.4, 5.6, R('D0A888 ECD0B0 FCF0D8 FFFFFF')); put('egg0', s.outline())
     # the bucket: back rim, front
     s = Sp(42, 42); f = lambda i: RED if i % 2 == 0 else WHT; q = lambda x, y: 21 + (x - 21) * (1 - .26 * (y - 9) / 30)
     s.ell(21, 8, 18, 5, RED, lo=-1); s.ell(21, 8, 15.4, 3.4, R('582038')); put('tubb', s.outline(), .5, 41)
@@ -288,6 +287,7 @@ ART = {
     'heart1': ('.o.o.;orhro;orrro;.oro.;..o..', dict(o='8C1838', r='F04868', h='FFC8D0')),
     'star': ('...w...;...y...;..wyw..;wyyyyyw;..yyy..;.yy.yy.;.y...y.', dict(w='FFFCE0', y='FCD040')), 'star1': ('..w..;.wyw.;wyyyw;.wyw.;..w..', dict(w='FFF4B0', y='FCD040')),
     'note': ('...oooo;...o..o;...o..o;...o..o;.ooo.oo;oyo.oyo;.oo..oo', dict(o='583068', y='F8D870')), 'note1': ('..oo.;..o.o;..o..;.oo..;ooo..;.o...', dict(o='583068')),
+    'bang': ('.oooo.;owyyro;oyyrro;oyyrro;oyrrro;.oyro.;.oyro.;.oyro.;..oo..;.oyro.;.orro.;..oo..', dict(o='601018', w='FFFFFF', y='FF8050', r='F03028')),
     'zed': ('wwwwww;ooowwo;..owwo;.owwo.;owwooo;wwwwww;oooooo', dict(w='FFFFFF', o='5868B8')), 'zed1': ('wwww;.owo;owo.;wwww', dict(w='FFFFFF', o='5868B8')),
     'feather': ('...ww;..www;.wwd.;wwd..;.d...', dict(w='FFFFFF', d='A8B0D0')), 'leaf': ('.gg.;gggd;.dd.', dict(g='70C850', d='3C8C40')),
     'dust': ('..ww..;.wwwww;wwwwdd;.wwdd.', dict(w='FCF0D0', d='E0C898')), 'dust1': ('.ww.;wwwd;.wd.', dict(w='FCF0D0', d='E0C898')),

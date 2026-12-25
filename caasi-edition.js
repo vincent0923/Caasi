@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v74';
+  const APP_VER = 'v75';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -435,6 +435,10 @@
         [/^🎨\s*Unlocked Theme[：:]\s*(.+)$/i, '解锁主题：$1'],
         [/^🛸 Easter egg: aliens sent home!$/, '🛸 彩蛋：赶走外星人！'],
         [/^A surprise for chasing the UFO away$/, '及时赶走飞碟的惊喜奖励'],
+        [/^🛸 The UFO took something$/, '🛸 被 UFO 抓走了'],
+        [/^🛸 The UFO gave it back$/, '🛸 UFO 还回来了'],
+        [/^💎 Energy gem complete$/, '💎 能量宝石拼好了'],
+        [/^A piece of an energy gem$/, '1/3 块能量宝石'],
         [/^🎁 Surprise opened$/, '🎁 打开了惊喜宝箱'],
         [/^🔒 Surprise taken back$/, '🔒 收回了一件惊喜'],
         [/^Chad was caught!$/, 'Chad 被抓住了！'],

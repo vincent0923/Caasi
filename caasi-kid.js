@@ -183,7 +183,7 @@
     const rows = moves.slice(0, limit).map((r) => {
       const n = Number(r.points ?? r.delta) || 0;
       return `<div class="flex items-center gap-3 py-3">
-        <span class="text-2xl shrink-0">${n >= 0 ? '⬆️' : '🎁'}</span>
+        <span class="text-2xl shrink-0">${r.took ? '🛸' : n >= 0 ? '⬆️' : '🎁'}</span>
         <div class="min-w-0 flex-1"><p class="font-bold text-sm">${esc((activeLang() === 'en' ? r.titleEn : r.titleZh) || r.title)}</p><p class="text-xs font-bold text-muted mt-0.5">${formatDateGroupLabel(getLocalDateKey(r.time), activeLang())}</p></div>
         <span class="font-bold text-lg shrink-0 tabular-nums" style="color:${n >= 0 ? 'var(--accent-3)' : 'var(--accent-1)'};">${n >= 0 ? '+' : ''}${n.toLocaleString()}</span>
       </div>`;

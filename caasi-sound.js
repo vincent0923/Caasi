@@ -135,6 +135,29 @@
     },
     rocket() { const o = make(1.25); whistle(o, 0, 1.1, (t) => 900 + 1500 * (t / 1.1) ** 0.7 + 40 * sin(t * 60), (t) => hump(1.1, 0.1, 0.4)(t) * 0.16, 0.5); return room(o, 0.4, 1.9); },
     boom() { const o = make(2); thump(o, 0, 48, 0.7, 1); air(o, 0, 1, line([0, 900], [1, 140]), 0.8, (t) => exp(-t * 6) * 0.9); for (let i = 0; i < 46; i++) { const at = 0.25 + rand() * 1.2; air(o, at, 0.02, flat(rnd(2500, 6000)), 1.5, (t) => exp(-t * 260) * 0.3 * (1.5 - at)); } return room(o, 0.45, 2); },
+    /** The saucer is hit, n = 1..3: a dry tick, a heavy thump, crunching metal, a bell that climbs, and the pilot says ouch. */
+    hit(n) {
+      n = Number(n) || 1; const last = n === 3, o = make(last ? 2 : 0.95), k = 1 + (n - 1) * 0.16;
+      strike(o, 0, [[3300, 0.016, 1], [5400, 0.01, 0.7]], 0.55, 1); thump(o, 0.002, last ? 58 : 80, last ? 0.5 : 0.24, 1.25); thump(o, 0.002, 165, 0.07, 0.6);
+      air(o, 0.002, 0.16, line([0, 2800], [0.16, 420]), 0.8, (t) => exp(-t * 30) * 0.95); strike(o, 0.003, [[236 * k, 0.24, 1], [571 * k, 0.18, 0.8], [893 * k, 0.12, 0.5], [1620 * k, 0.07, 0.4]], 0.32, 0.5);
+      const f = [1319, 1661, 2093][n - 1]; strike(o, 0.035, [[f, 0.6, 1], [f * 2.76, 0.18, 0.22], [f * 5.4, 0.05, 0.1]], 0.42, 0.02); if (last) [2637, 3136].forEach((g, i) => strike(o, 0.09 + i * 0.055, [[g, 0.6, 1], [g * 2.76, 0.15, 0.2]], 0.32, 0.02));
+      const l = 0.15; voice(o, 0.075, l, line([0, 520 * k], [0.05, 980 * k], [l, 430 * k]), [[line([0, 600], [0.05, 1400], [l, 800]), 130, 1], [flat(2500), 200, 0.7]], (t) => hump(l, 0.01, 0.05)(t) * 0.42, { rough: 0.04 });
+      if (last) { // the engine dies, bolts fall off
+        thump(o, 0, 38, 0.8, 0.9); whistle(o, 0.22, 1.3, (t) => 90 + 980 * exp(-t * 2.1) + 34 * sin(t * (40 - t * 18)), (t) => hump(1.3, 0.05, 0.5)(t) * 0.2, 0.08); for (let i = 0; i < 7; i++) strike(o, 0.3 + i * rnd(0.09, 0.15), metal(rnd(1500, 3400), 0.16), 0.13, 0.4);
+      }
+      return room(o, 0.12, 1.2);
+    },
+    shard() { const o = make(1.1); strike(o, 0, wood(420), 0.5, 0.6); [2489, 3322, 4699].forEach((f, i) => strike(o, i * 0.022, [[f, 0.5 - i * 0.1, 1], [f * 1.48, 0.2, 0.4], [f * 2.3, 0.08, 0.3]], 0.42, 0.3)); return room(o, 0.22); }, // glass that snaps into its place
+    gem() { // the whole gem lights up
+      const o = make(2.6); whistle(o, 0, 0.7, (t) => 220 + 700 * (t / 0.7) ** 2, (t) => hump(0.7, 0.5, 0.05)(t) * 0.16, 0.1); thump(o, 0.68, 65, 0.5, 0.8); [784, 988, 1175, 1568, 1976, 2349, 3136].forEach((f, i) => strike(o, 0.68 + i * 0.05, [[f, 1.4 - i * 0.1, 1], [f * 2.76, 0.4, 0.22], [f * 5.4, 0.1, 0.1]], 0.36, 0.03));
+      for (let i = 0; i < 12; i++) strike(o, 1 + rand() * 0.9, [[rnd(3200, 6200), 0.25, 1]], 0.07, 0); return room(o, 0.28, 1.5);
+    },
+    /** The rocket has found it: crack, a deep punch, a rolling cloud and a rain of tin. */
+    blast() {
+      const o = make(3); strike(o, 0, [[2600, 0.02, 1], [4700, 0.012, 0.8]], 0.7, 1.4); thump(o, 0, 44, 1.2, 1.5); thump(o, 0, 92, 0.22, 0.9); air(o, 0, 0.3, line([0, 5200], [0.3, 700]), 0.7, (t) => exp(-t * 17) * 1.2);
+      air(o, 0.02, 2.2, line([0, 800], [0.4, 330], [2.2, 90]), 0.7, (t) => min(1, t * 40) * exp(-t * 2.8) * 1.1 * (0.8 + 0.2 * sin(t * 23))); for (let i = 0; i < 14; i++) { const at = 0.35 + rand() * 1.3; strike(o, at, metal(rnd(1100, 3600), rnd(0.1, 0.3)), 0.16 * (1.8 - at), 0.5); }
+      return room(o, 0.42, 2);
+    },
     thunder() { const o = make(3); for (let i = 0; i < 5; i++) { const at = i * rnd(0.12, 0.35), g = rnd(0.4, 1); air(o, at, 2.2, line([0, 420], [0.3, 160], [2.2, 70]), 0.7, (t) => min(1, t * 30) * exp(-t * 2.4) * g); } return room(o, 0.5, 2); }
   };
   /** Notes of a theme: [frequency, start, duration, wave, volume, slideTo]. The wave chooses the instrument. */
@@ -152,7 +175,7 @@
   }
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
-  const LOUD = { tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  const LOUD = { hit: 0.85, blast: 0.9, tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
     make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || 0.55); },

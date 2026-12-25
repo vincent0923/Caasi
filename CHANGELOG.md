@@ -2,6 +2,15 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v75 (2026-12-25)
+- The UFO takes things: a hen, a tree, a pumpkin, the milk can, the trough. It looks around for 45 seconds, pulls for 15 and flees for 20, and can be hit all the time.
+- It takes three hits. Each one makes it 30 % faster and puts an exclamation mark over Joe's head; with three he gets the rocket launcher. It stays until the rocket has hit, also when the third hit came in the last moment.
+- Chased away in time, the thing sinks slowly back and costs nothing. If the UFO gets away it costs 50 coins, or what is there. Every time it is chased away on a later evening it returns one thing with exactly those coins.
+- Parents see in the UFO calendar what is still missing.
+- Hits can be felt: the picture stops for a moment, the ship flashes and is knocked away, blocks fly, a cross marks the spot, and every hit sounds heavier with a higher bell. The last one ends in slow motion. New sounds for hits, the explosion and the gem.
+- It starts slower, stays whole inside the picture on flat screens, and a ring around it counts as a hit, also where it was a blink ago. Touching is enough, no need to lift the finger in time.
+- Each victory brings a third of an energy gem, which hangs over the chest. Three pieces make a gem and the gem makes a prize. Prizes that are in the chest already stay.
+
 ## v74 (2026-12-25)
 - Parents: the Tools page is gone. Everything on it was there twice: tasks are edited by a tap, saving to the cloud happens by itself, and ⚠️ and the limit are in the editor (any other limit too).
 - A sort button next to "New task": eight ways to sort, filters for state, type, limit and more.

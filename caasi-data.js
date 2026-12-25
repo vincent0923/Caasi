@@ -178,7 +178,10 @@ const AudioEngine = {
     try {
       const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
       src.buffer = this.buffer(name, notes); gain.gain.value = volume;
-      src.connect(gain); gain.connect(this.ctx.destination); src.start();
+      const { ctx } = this, now = ctx.currentTime; if (!this.bus) { this.bus = ctx.createGain(); this.bus.connect(ctx.destination); }
+      // A hit gets the stage for itself: everything else steps back for half a second
+      const big = /^(hit|blast)/.test(name); if (big) { const g = this.bus.gain; g.cancelScheduledValues(now); g.setValueAtTime(0.3, now); g.linearRampToValueAtTime(1, now + 0.5); }
+      src.connect(gain); gain.connect(big ? ctx.destination : this.bus); src.start();
     } catch (e) { console.warn('sound', e); }
   },
   play(name) {
@@ -187,6 +190,8 @@ const AudioEngine = {
     this.start(name, th && th.sounds && th.sounds[name]); // a theme can bring its own notes in theme.json
     if (!this.warm) { this.warm = true; ['coin', 'submit', 'cluck', 'error', 'fanfare'].forEach((n, i) => setTimeout(() => this.buffer(n, THEMES[state?.profile?.activeTheme]?.sounds?.[n]), 400 + i * 150)); }
   },
+  /** Makes sounds before they are needed, so that they are heard in the very moment. Names as in ambient(), long ones one at a time. */
+  prepare(names) { if (window.caasiSound && this.ctx) names.forEach((n, i) => setTimeout(() => { try { this.buffer(n); } catch (e) { console.warn('sound', e); } }, 300 * (i + 1))); },
   /** Taps on the farm: a soft music box that wanders over a scale, so even wild tapping sounds nice. */
   plink() {
     const now = performance.now(), gap = now - (this.lastPlink || -1e9);
