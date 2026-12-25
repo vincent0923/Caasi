@@ -5,7 +5,6 @@
   const L = (zh, en) => (activeLang() === 'en' ? en : zh);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isToday = (iso) => new Date(iso).toDateString() === familyDate().toDateString();
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const picked = () => window.__todayReviewSelected || (window.__todayReviewSelected = new Set());
   const note = (icon, text) => `<div class="text-center py-10"><div class="text-5xl mb-2">${icon}</div><p class="text-base font-bold">${text}</p></div>`;
 
@@ -227,13 +226,11 @@
   /** What was done drops into a letter and flies to the parents */
   Juice.sendOff = function (icons) {
     AudioEngine.submit(); Juice.vibrate([20, 30, 20]);
-    if (calm()) { showToast(L('已经送给爸爸妈妈', 'Sent to Mum & Dad'), 'success'); return; }
     const some = icons.slice(0, 8);
     layer('kid-letter', `${some.map((x, i) => { const a = (i / some.length) * 6.283 - 1.57; return `<span style="--x:${Math.round(Math.cos(a) * 130)}px;--y:${Math.round(Math.sin(a) * 130)}px;--i:${i}">${x}</span>`; }).join('')}<b>💌</b><p>👩‍🦰👨</p>`, 1900);
   };
   /** A big picture of what was done, with a different party every time */
   Juice.celebrate = function (icon, title, extra, picture) {
-    if (calm()) { if (extra) showToast(`${title} ${extra}`, 'success'); return; }
     layer('kid-party', `<div class="kid-rays"></div><b>${picture ? `<img src="${esc(picture)}" alt="">` : icon}</b><p>${esc(title)}</p>${extra ? `<p class="kid-extra">${esc(extra)}</p>` : ''}`, extra ? 4200 : 2100).classList.toggle('is-long', Boolean(extra));
     const colors = (THEMES[state.profile.activeTheme] || THEMES.nintendo).confetti;
     const parties = [
@@ -353,7 +350,7 @@
   window.openChestSlowly = async function (from) {
     if (opening || document.querySelector('dialog[open]')) return;
     const r = from.getBoundingClientRect(), box = document.getElementById('loot-dialog');
-    if (calm() || !r.width || !document.body.animate) { openNextLootModal(); return; }
+    if (!r.width || !document.body.animate) { openNextLootModal(); return; }
     opening = true;
     const size = Math.min(230, innerWidth * 0.56), start = Math.max(48, Math.min(r.width, r.height)) / size;
     const x = r.left + r.width / 2 - innerWidth / 2, y = r.top + r.height / 2 - innerHeight / 2;
@@ -416,7 +413,7 @@
       const was = evening();
       if (!sendPicked().length) { redraw(); return; }
       renderShell();
-      if (was) setTimeout(() => showEvening('show'), calm() ? 0 : 1500);
+      if (was) setTimeout(() => showEvening('show'), 1500);
       return;
     }
     const buy = at('#buy-theme-confirm')?.dataset.themeId;

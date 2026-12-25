@@ -29,8 +29,7 @@
     @keyframes eggRock { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
     @keyframes eggPeep { 0%, 100% { transform: translateY(24px); } 30%, 72% { transform: translateY(0); } }
     @keyframes eggBlink { 0%, 44%, 52%, 100% { transform: scaleY(1); } 48% { transform: scaleY(0.1); } }
-    @keyframes eggDot { 0%, 100% { transform: none; } 45% { transform: translateY(-9px); } }
-    @media (prefers-reduced-motion: reduce) { .egg-boot * { animation: none !important; } }`;
+    @keyframes eggDot { 0%, 100% { transform: none; } 45% { transform: translateY(-9px); } }`;
   document.head.appendChild(style);
   const box = document.createElement('div');
   box.id = 'boot'; box.innerHTML = `${window.caasiEgg()}<p id="boot-text" role="status" style="min-height:1.4em;margin:0"></p>`;

@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v77';
+  const APP_VER = 'v78';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -528,11 +528,11 @@
           <div class="space-y-3">
             <div>
               <label for="kid-cloud-db-url" class="block text-xs font-bold text-muted mb-1">Firebase Database URL</label>
-              <input id="kid-cloud-db-url" type="url" class="w-full px-3 py-2.5 rounded-xl border-2 text-xs font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="https://...firebasedatabase.app">
+              <input id="kid-cloud-db-url" type="password" autocomplete="new-password" class="w-full px-3 py-2.5 rounded-xl border-2 text-xs font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="https://...firebasedatabase.app">
             </div>
             <div>
               <label for="kid-cloud-family-code" class="block text-xs font-bold text-muted mb-1">Family Code / 家庭代码</label>
-              <input id="kid-cloud-family-code" type="text" autocomplete="off" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="Enter Family Code">
+              <input id="kid-cloud-family-code" type="password" autocomplete="new-password" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);" placeholder="Enter Family Code">
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -544,8 +544,12 @@
       dlg.addEventListener('click', (e) => {
         if (e.target.closest('[data-close-dialog="kid-sync-dialog"]') || e.target === dlg) { dlg.close(); return; }
         if (e.target.closest('#kid-save-cloud-btn')) {
-          state.cloudSync.dbUrl = document.getElementById('kid-cloud-db-url').value.trim();
-          state.cloudSync.familyCode = document.getElementById('kid-cloud-family-code').value.trim();
+          // An empty field keeps what is saved. The whole pairing link can be pasted too: a page on the home screen of an iPhone cannot open it.
+          const typed = (id) => document.getElementById(id).value.trim(), link = typed('kid-cloud-family-code').match(/[#?&]pair=([\w-]+)/), pair = link && readPairToken(link[1]);
+          if (link && !pair) { showToast(activeLang() === 'en' ? 'This link is not complete' : '链接不完整，请重新复制', 'warn'); return; }
+          state.cloudSync.dbUrl = pair ? pair.d.trim() : typed('kid-cloud-db-url') || state.cloudSync.dbUrl || DEFAULT_FIREBASE_URL;
+          state.cloudSync.familyCode = pair ? pair.c.trim() : typed('kid-cloud-family-code') || state.cloudSync.familyCode;
+          if (pair && typeof pair.n === 'string' && pair.n.trim()) state.notifications.ntfyTopic = pair.n.trim();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           AudioEngine.submit();
           connectAndSyncCloud();
@@ -565,8 +569,9 @@
     document.getElementById('kid-sync-status-badge').textContent = connected
       ? (lang === 'en' ? '🟢 Connected — syncing every 5s' : '🟢 已联机 — 每 5 秒自动同步')
       : (lang === 'en' ? '⚪ Not connected — enter Family Code to sync' : '⚪ 尚未联机 — 填入家庭代码即可同步');
-    document.getElementById('kid-cloud-db-url').value = state.cloudSync.dbUrl || DEFAULT_FIREBASE_URL;
-    document.getElementById('kid-cloud-family-code').value = state.cloudSync.familyCode || '';
+    // What is saved never goes back into the page: stars only, nothing to read or to copy
+    const url = document.getElementById('kid-cloud-db-url'), code = document.getElementById('kid-cloud-family-code');
+    url.value = code.value = ''; url.placeholder = '********'; code.placeholder = state.cloudSync.familyCode ? '********' : lang === 'en' ? 'Family code or pairing link' : '家庭代码，或粘贴配对链接';
     document.getElementById('kid-save-cloud-btn').textContent = lang === 'en' ? 'Save & Sync' : '保存并同步';
     document.getElementById('kid-pull-cloud-btn').textContent = lang === 'en' ? 'Pull Now' : '立即拉取';
     dlg.showModal();
@@ -580,11 +585,12 @@
       saveState(false);
     }
     const isParent = state.mode === 'parent';
-    const coinSrc = IS_PARENT_APP ? './icon-c-coin-parent.svg' : './c-coin.svg';
+    const coinSrc = `./chad/icon-${IS_PARENT_APP ? 'parent-' : ''}192.png`;
     const refreshTip = activeLang() === 'en' ? `${APP_VER} · Tap to refresh PWA & Firebase` : `${APP_VER} · 点一下强制刷新 PWA 与云端数据`;
 
     const sbIcon = document.getElementById('sidebar-theme-icon');
     if (sbIcon) {
+      if (IS_KID_APP && !sbIcon.classList.contains('caasi-icon-ver-wrap')) longPressForPairing(sbIcon);
       sbIcon.classList.add('caasi-icon-ver-wrap');
       sbIcon.setAttribute('data-caasi-refresh-trigger', '1');
       sbIcon.title = refreshTip;
@@ -603,18 +609,18 @@
         kidBar.prepend(mobIconBtn);
         if (IS_KID_APP) longPressForPairing(mobIconBtn);
       }
-      // Only a device that is not paired yet shows this; later a long press on the icon opens the same dialog
+      // Only a device that is not paired yet shows this, above the farm; later a long press on the icon opens the same dialog
       let pairBtn = document.getElementById('kid-pair-btn');
       if (IS_KID_APP && !pairBtn) {
         pairBtn = document.createElement('button');
         pairBtn.id = 'kid-pair-btn';
         pairBtn.type = 'button';
-        pairBtn.className = 'lg:hidden stage-pill rounded-2xl px-2.5 h-10 font-bold text-xs active:scale-95 transition-transform';
+        pairBtn.className = 'btn-3d btn-blue w-full py-3 mb-2.5 text-base font-bold';
         pairBtn.addEventListener('click', () => { AudioEngine.tap(); openKidSyncModal(); });
-        kidBar.insertBefore(pairBtn, document.getElementById('kid-lang-btn'));
+        kidBar.after(pairBtn);
       }
       if (pairBtn) {
-        pairBtn.textContent = '☁️ 🔗'; pairBtn.setAttribute('aria-label', activeLang() === 'en' ? 'Connect' : '连接');
+        pairBtn.textContent = '🔗 Connect to family · 连接家庭';
         pairBtn.classList.toggle('hidden', Boolean(getCloudEndpoint()));
       }
       mobIconBtn.title = refreshTip;

@@ -429,14 +429,6 @@
       body.caasi-parent-oura dialog[open] {
         animation: ouraFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      @media (prefers-reduced-motion: reduce) {
-        body.caasi-parent-oura .oura-collapse,
-        body.caasi-parent-oura #view-container > *,
-        body.caasi-parent-oura dialog[open] {
-          animation: none !important;
-          transition: none !important;
-        }
-      }
       body.caasi-parent-oura dialog .pop-card {
         background: var(--surface) !important;
         border: 1px solid var(--border) !important;

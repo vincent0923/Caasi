@@ -1326,7 +1326,7 @@ function renderShell() {
   // Sidebar Icon Rail & Mobile Header
   const sbIcon = document.getElementById('sidebar-theme-icon');
   if (sbIcon) {
-    sbIcon.innerHTML = `<img src="./c-coin.svg" alt="Caasi" class="w-8 h-8">`;
+    sbIcon.innerHTML = `<img src="./chad/icon-${window.CAASI_APP_EDITION === 'parent' ? 'parent-' : ''}192.png" alt="Caasi" class="w-8 h-8 rounded-lg">`;
     sbIcon.title = `Caasi · ${activeThemeObj.name}`;
   }
   document.getElementById('mobile-theme-icon').textContent = activeThemeObj.emoji;

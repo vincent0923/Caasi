@@ -186,6 +186,6 @@ Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Set
 
 `caasi-kid.js` shows tasks as picture tiles. `questStatus(q)` answers `open`, `wait`, `done` or `late`. Tasks that need a photo or a choice (`needsForm`) open the form; all others can be ticked in Check-in and sent together by `sendPicked()`.
 
-`Juice.sendOff(icons)` and `Juice.celebrate(icon, title)` draw above everything without catching taps. All movement stops with `prefers-reduced-motion`.
+`Juice.sendOff(icons)` and `Juice.celebrate(icon, title)` draw above everything without catching taps. The app ignores `prefers-reduced-motion` on purpose (the family wants the same app on every device); `release.mjs check` refuses it.
 
 The reminder (`caasiEvening`) runs on kid devices from 20:30 local time: at most three times an evening, ten minutes apart, never over another dialog or while typing, and only if something can still be claimed or waits for approval. It stops for the day once an adult approved three or more of today's claims within ten minutes. The count is in `caasi_evening_v1` on the device and is not synced.

@@ -359,11 +359,6 @@ body {
   body { padding-top: 0; padding-bottom: 32px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .arcade-shake, .float-score { animation: none !important; }
-  dialog, dialog::backdrop, .btn-3d { transition: none !important; }
-}
-
 /* Unslop v50: CJK weight & hierarchy restraint */
 .font-black { font-weight: 700; }
 
@@ -524,10 +519,6 @@ body {
 #loot-dialog[open] .sunburst-bg { animation: spinSlow 14s linear infinite; }
 @keyframes chestDrop { 0% { transform: translateY(-190px) rotate(-14deg); } 55% { transform: translateY(0) scale(1.14, 0.82); } 75% { transform: translateY(-14px) scale(0.97, 1.06); } 100% { transform: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .page-in, .page-in *, .nav-pop, .kid-drop, .kid-pic-big, .kid-pick, .kid-mark, .stage-tapped, .kid-handover span, #loot-dialog * { animation: none !important; }
-}
-
 .theme-lock { position: absolute; top: 6px; right: 6px; z-index: 1; font-size: 1.25rem; }
 
 /* Buttons that move coins: hold to confirm (caasi-kid.js) */
@@ -575,3 +566,5 @@ button.ufo-day:not(:disabled):active { transform: scale(.92); }
 .theme-shelf img.is-locked { filter: brightness(.55) grayscale(1); }
 
 :is(#loot-source-tag, #submit-task-badge, #submit-adhoc-label, #submit-parent-hint, #loot-dialog-title):empty { display: none; }
+
+@media (min-width: 1024px) { #mobile-app-icon-refresh-btn { display: none; } } /* the rail on the left has the icon */

@@ -2,6 +2,13 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v78 (2026-12-25)
+- A kid device that is not connected yet shows a wide button above the farm, on phones too. The field takes the family code or the whole pairing link (for iPhones, where a link opens in Safari and not in the app on the home screen).
+- The Kid Edition never shows the saved address and family code again: only stars, nothing to copy. Leave a field empty to keep it.
+- When the moving farm cannot start (a tablet short of memory), it tries again by itself instead of staying a still picture until the app is opened again.
+- The old coin icon of the app is replaced by the chicken everywhere. The coin stays the sign for points.
+- Reduce Motion on a device no longer changes anything in the app: parties, the gem, the letter, flying coins, the chest, page changes, shaking and lightning are the same everywhere.
+
 ## v77 (2026-12-25)
 - The farm stood completely still on devices with Reduce Motion switched on (iPad: Settings > Accessibility > Motion). Now everybody moves there too and the UFO comes; only the camera does not shake and lightning is dim.
 

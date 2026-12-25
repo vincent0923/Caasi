@@ -229,7 +229,6 @@ const Juice = {
     setTimeout(() => el.remove(), 1000);
   },
   coinFountain(count = 14) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const t = THEMES[state.profile.activeTheme] || THEMES.nintendo;
     const anchor = document.getElementById('coin-target-anchor');
     const r = anchor ? anchor.getBoundingClientRect() : { left: window.innerWidth * 0.75, top: 40, width: 60, height: 40 };

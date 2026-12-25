@@ -713,15 +713,21 @@ try {
 }
 
 // One-Tap Family Pairing Link (?role=kid|parent#pair=<base64url>)
+/** { d: database, c: family code, n: ntfy topic } from the token of a pairing link, or null */
+function readPairToken(token) {
+  try {
+    const padded = token.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((token.length + 3) % 4), x = JSON.parse(decodeURIComponent(escape(atob(padded))));
+    return x && typeof x.d === 'string' && x.d.startsWith('https://') && typeof x.c === 'string' && x.c.trim() ? x : null;
+  } catch (e) { return null; }
+}
 try {
   const hashStr = (window.location.hash || '').replace(/^#/, '');
   const hashParams = new URLSearchParams(hashStr);
   const queryParams = new URLSearchParams(window.location.search);
   const pairToken = hashParams.get('pair') || queryParams.get('pair');
   if (pairToken) {
-    const padded = pairToken.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((pairToken.length + 3) % 4);
-    const decoded = JSON.parse(decodeURIComponent(escape(atob(padded))));
-    if (decoded && typeof decoded.d === 'string' && decoded.d.startsWith('https://') && typeof decoded.c === 'string' && decoded.c.trim()) {
+    const decoded = readPairToken(pairToken);
+    if (decoded) {
       state.cloudSync.dbUrl = decoded.d.trim();
       state.cloudSync.familyCode = decoded.c.trim();
       if (typeof decoded.n === 'string' && decoded.n.trim()) state.notifications.ntfyTopic = decoded.n.trim();

@@ -923,6 +923,7 @@ const pushes = [];
     await page.reload();
     await page.waitForFunction(() => window.__caasiKeeperLoaded && !document.documentElement.classList.contains('booting'));
     eq('the installed app opens from the device, without waiting for the server', [asked.length > 10, (await Promise.all(asked.map(async (r) => (await r.response())?.fromServiceWorker() ? '' : r.url()))).filter(Boolean).join(), await page.waitForFunction(() => getComputedStyle(document.getElementById('boot')).visibility === 'hidden', null, { timeout: 5000 }).then(() => 'hidden')], [true, '', 'hidden']);
+    page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('keeper')) console.log(`  (the farm did not start: ${m.text().slice(0, 200)})`); });
     await ctx.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => window.__caasiKeeperLoaded);
@@ -938,8 +939,13 @@ const pushes = [];
       for (let i = 0; i < 60 && seen.size < 6; i++) { await new Promise((r) => setTimeout(r, 200)); await new Promise((r) => requestAnimationFrame(() => { o.drawImage(document.querySelector('.scene-live canvas'), 0, 0, 160, 90); seen.add(o.getImageData(0, 0, 160, 90).data.join()); r(); })); }
       return [matchMedia('(prefers-reduced-motion: reduce)').matches, seen.size];
     });
+    // The graphics fail twice, as on a tablet that is short of memory: the farm comes to life by itself
+    await page.addInitScript(() => { let n = 0; const get = HTMLCanvasElement.prototype.getContext; window.refused = () => n; HTMLCanvasElement.prototype.getContext = function (type, ...a) { return String(type).startsWith('webgl') && ++n <= 4 ? null : get.call(this, type, ...a); }; });
+    await page.reload(); await page.waitForFunction(() => window.__caasiKeeperLoaded);
+    eq('a farm that cannot start tries again', await page.waitForFunction(() => window.refused() > 4 && document.querySelector('.finch-stage-bg').classList.contains('is-live'), null, { timeout: 40000 }).then(() => true, () => false), true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     eq('with Reduce Motion the farm still moves', await moves(), [true, 6]);
+    eq('and everything else too', await page.evaluate(() => { Juice.celebrate('⭐', 'x', ' '); Juice.sendOff(['⭐']); Juice.coinFountain(3); document.querySelector('.finch-stage-bg').classList.add('stage-tapped'); return [document.querySelectorAll('.kid-party').length, document.querySelectorAll('.kid-letter').length, document.querySelectorAll('.flying-coin').length, getComputedStyle(document.querySelector('.kid-party b')).animationName, getComputedStyle(document.querySelector('#stage-hero-avatar img')).animationName !== 'none']; }), [1, 1, 3, 'kidBig', true]);
   }
 
   // The keeper's mood, the four categories and the daily coins
@@ -1085,8 +1091,16 @@ const pushes = [];
     eq('the start cover goes away in both apps', await parent.evaluate(() => getComputedStyle(document.body).opacity), '1');
     eq('nothing covers the sky, and one button changes the language', await p.evaluate(() => {
       const before = activeLang(); document.getElementById('kid-lang-btn').click(); const after = activeLang(); document.getElementById('kid-lang-btn').click();
-      return [document.querySelectorAll('.finch-stage .stage-pill').length, document.querySelectorAll('#kid-top-bar .stage-pill').length >= 4, before !== after, activeLang() === before, document.getElementById('kid-pair-btn').classList.contains('hidden')];
+      return [document.querySelectorAll('.finch-stage .stage-pill').length, document.querySelectorAll('#kid-top-bar .stage-pill').length >= 3, before !== after, activeLang() === before, document.getElementById('kid-pair-btn').classList.contains('hidden')];
     }), [0, true, true, true, true]);
+    eq('a new kid device shows how to connect, takes a pairing link, and never shows the code again', await p.evaluate(async () => {
+      const { dbUrl, familyCode } = state.cloudSync, $ = (id) => document.getElementById(id), link = `https://x.y/?role=kid#pair=${btoa(JSON.stringify({ d: dbUrl, c: familyCode })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+      state.cloudSync.familyCode = ''; renderShell(); const b = $('kid-pair-btn'), shown = b.offsetWidth > 200 && !document.querySelector('#kid-sync-dialog[open]'); b.click();
+      $('kid-cloud-family-code').value = link; $('kid-save-cloud-btn').click(); const joined = state.cloudSync.familyCode === familyCode && state.cloudSync.dbUrl === dbUrl; renderShell();
+      const gone = b.classList.contains('hidden'); $('mobile-app-icon-refresh-btn').dispatchEvent(new PointerEvent('pointerdown')); await new Promise((r) => setTimeout(r, 1700));
+      const open = $('kid-sync-dialog').open, fields = ['kid-cloud-db-url', 'kid-cloud-family-code'].map((id) => [$(id).type, $(id).value, $(id).placeholder].join()); $('kid-save-cloud-btn').click(); // nothing typed: nothing changes
+      return [shown, joined, gone, open, fields, document.body.innerHTML.includes(familyCode), state.cloudSync.familyCode === familyCode, document.querySelectorAll('img[src*="icon-c-coin"]').length];
+    }), [true, true, true, true, ['password,,********', 'password,,********'], false, true, 0]);
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
     eq('wild tapping: Chad jumps once, the chest opens once, and nothing below can be tapped meanwhile', await p.evaluate(async () => {
       const saved = state.submissions, tap = (id, n) => { for (let i = 0; i < n; i++) document.getElementById(id).click(); };
@@ -1100,7 +1114,7 @@ const pushes = [];
       const open = document.querySelectorAll('dialog[open]').length; document.getElementById('loot-dialog').close(); state.submissions = saved;
       return [jumps, clucks <= 1, layers, over, open, document.querySelectorAll('.keeper-bubble, #hero-speech-bubble').length];
     }), [1, true, 1, true, 1, 0]);
-    await p.locator('#mobile-app-icon-refresh-btn').click({ delay: 2600 });
+    await p.locator('[data-caasi-refresh-trigger]:visible').first().click({ delay: 2600 });
     eq('a long press on the icon opens pairing and does not reload', await p.evaluate(() => { const d = document.getElementById('kid-sync-dialog'), open = Boolean(d && d.open); if (open) d.close(); return open; }), true);
     eq('the parent looking at the kid view can go back', await parent.evaluate(() => {
       state.mode = 'child'; renderShell(); const b = document.querySelector('#kid-top-bar #parent-quick-return-btn'); b.click(); return state.mode;

@@ -86,7 +86,7 @@
   ufoBtn.type = 'button';
   let scene = null; // { th, stage, caught, chase }
   let live = null; // { src, play }: play is empty while loading and after a failure
-  let losses = 0;
+  let losses = 0, fails = 0;
   const keeperSheet = () => scene.th.scene.keeper.stages[scene.stage - 1];
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const resting = () => document.hidden || Boolean(document.querySelector('dialog[open]')) || !stageEl.offsetParent || stageEl.getBoundingClientRect().bottom < 0;
@@ -271,8 +271,7 @@
     hour: hourNow(), awake: woken(),
     form: Math.max(0, scene.th.forms.findIndex((f) => f.tier === getActiveHeroForm(scene.th.id).tier)), stage: scene.stage, caught: scene.caught, chase: scene.chase,
     outfit: state.profile.outfits.includes(state.profile.outfit) ? state.profile.outfit : '', ufo: ufoDue(), gone: missingThings().map((l) => l.took), show: window.caasiSky ? window.caasiSky.fireworks() : 0,
-    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: false,
-    calm: matchMedia('(prefers-reduced-motion: reduce)').matches // an iPad with Reduce Motion: everybody still moves, only the camera stays quiet
+    loot: !document.getElementById('stage-chest-dot').classList.contains('hidden'), sky: window.caasiSky ? window.caasiSky.current() : null, still: false
   });
   function stopLive() {
     if (live) [live, live.old].forEach((l) => { if (l && l.play) l.play.destroy(); });
@@ -292,7 +291,7 @@
       if (html.contains('booting')) { while (html.contains('booting')) await new Promise((r) => setTimeout(r, 40)); await new Promise((r) => setTimeout(r, 260)); }
       const play = await (await import(new URL(mine.src, document.baseURI).href)).mount(host, { style: scene.th.scene.style, visit: ufoCame, won: ufoBeaten, took: ufoTook, woke, shown: () => window.caasiSky.fired(), sound: (name, volume) => { if (name === 'blast') Juice.vibrate([90, 40, 160]); AudioEngine.ambient(name, volume); }, layout, paused: resting });
       if (live !== mine) { play.destroy(); return; }
-      mine.play = play;
+      mine.play = play; fails = 0;
       play.set(mood()); play.start();
       if (old) { old.play.destroy(); mine.old = null; }
       stageEl.classList.remove('is-loading'); stageEl.classList.add('is-live');
@@ -301,6 +300,8 @@
     } catch (e) { // no 3D on this device, or offline before the first download: the still pictures stay
       console.warn('keeper', e);
       if (live === mine) { if (old) live = old; else { stageEl.classList.remove('is-loading'); stageEl.classList.add('is-flat'); } }
+      // Often only a busy moment (graphics memory, a slow start): try again after 2, 4, 8, 16, 32 seconds
+      if (live === mine && fails < 5) setTimeout(() => { if (live === mine && !mine.play) { live = null; renderKeeper(); } }, 2000 * 2 ** fails++);
     }
   }
   // The saucer gets faster with every hit and would be gone before the finger is lifted, so touching counts, not the click.

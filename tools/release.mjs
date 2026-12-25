@@ -61,6 +61,9 @@ function check() {
   for (const f of readdirSync(root).filter((x) => x.endsWith('.webmanifest'))) {
     try { JSON.parse(read(f)); } catch (e) { errors.push(`${f}: ${e.message}`); }
   }
+  // The family wants the same app on every device, whatever its Reduce Motion setting says
+  const styles = readdirSync(join(root, 'themes'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `themes/${d.name}/theme.css`);
+  for (const f of [...modules.filter((x) => x !== 'caasi-vendor.js'), 'styles.css', 'index.html', 'parent.html', ...styles]) if (read(f).includes('prefers-reduced-motion')) errors.push(`${f}: prefers-reduced-motion must not change the app`);
   errors.push(...checkVendor());
   errors.push(...checkThemes().map((e) => `themes/${e}`));
   if (!read('CHANGELOG.md').includes(`## v${version} `)) errors.push(`CHANGELOG.md: no entry for v${version}`);
