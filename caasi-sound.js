@@ -71,7 +71,7 @@
 
   // ----- What the app plays -----
   const R = {
-    tap() { const o = make(0.16); strike(o, 0, wood(rnd(720, 940)), 0.8, 0.5); return room(o, 0.08); },
+    tap() { const o = make(0.16); strike(o, 0, wood(rnd(805, 835)), 0.8, 0.5); return room(o, 0.08); },
     submit() { const o = make(0.5); air(o, 0, 0.13, line([0, 900], [0.13, 4200]), 1.2, (t) => hump(0.13, 0.06, 0.05)(t) * 0.35); pop(o, 0.12, rnd(290, 360), 0.8); bok(o, 0.2, rnd(430, 520), 0.09, 0.8); return room(o); },
     coin() { const o = make(0.85); const f = rnd(1900, 2250); coinDrop(o, 0, f, 0.6); coinDrop(o, 0.07, f * 1.19, 0.45); if (rand() < 0.6) coinDrop(o, 0.16, f * 1.34, 0.35); return room(o, 0.12); },
     fanfare() { // the barnyard band: ukulele, kazoo, washboard, one proud hen
@@ -96,7 +96,7 @@
     },
     // The farm
     /** One key of a music box, n = 1..8 on a scale where any two notes fit together. */
-    plink(n) { const o = make(0.9), f = [1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637][(n - 1) % 8]; strike(o, 0, [[f, 0.7, 1], [f * 2.01, 0.35, 0.18], [f * 5.4, 0.06, 0.14]], 0.6, 0.03); return room(o, 0.14); },
+    tick() { const o = make(0.1); strike(o, 0, [[rnd(395, 405), 0.06, 1], [1080, 0.03, 0.35], [1960, 0.015, 0.15]], 0.6, 0.12); return room(o, 0.05); },
     cluck() { const o = make(0.6), f = rnd(380, 500), n = 1 + floor(rand() * 3); let t = 0; for (let i = 0; i < n; i++) { bok(o, t, f * rnd(0.94, 1.06), rnd(0.07, 0.1), 0.8); t += rnd(0.11, 0.17); } return room(o, 0.12); },
     crow() { const o = make(1.5); crow(o, 0, 0.8, 0.85); return room(o, 0.16); },
     peep() { const o = make(0.42); const n = 1 + floor(rand() * 2); for (let i = 0; i < n; i++) { const f = rnd(2500, 3100); whistle(o, i * 0.13, 0.1, line([0, f * 0.8], [0.04, f * 1.15], [0.1, f * 0.85]), (t) => hump(0.1, 0.012, 0.05)(t) * 0.5, 0.04); } return room(o, 0.12); },
@@ -187,7 +187,7 @@
   }
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
-  const LOUD = { hit: 0.85, blast: 0.9, tap: 0.3, plink: 0.13, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  const LOUD = { hit: 0.85, blast: 0.9, tap: 0.3, tick: 0.16, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
     make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || (name.startsWith('hum-') ? 0.5 : 0.55)); },

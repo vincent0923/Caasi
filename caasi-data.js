@@ -165,7 +165,7 @@ const AudioEngine = {
   /** The samples come from caasi-sound.js. Short sounds have a few versions, so they never repeat exactly. */
   buffer(name, notes) {
     const versions = notes || ['fanfare', 'evolve'].includes(name) ? 1 : 3, n = 1 + Math.floor(Math.random() * versions);
-    const key = notes ? JSON.stringify(notes) : name.includes('/') ? name : `${name}/${n}`; // a name like plink/3 asks for one version
+    const key = notes ? JSON.stringify(notes) : name.includes('/') ? name : `${name}/${n}`; // a name like hit/3 asks for one version
     if (!this.buffers.has(key)) {
       const data = notes ? caasiSound.notes(notes) : caasiSound.make(...key.split('/'));
       const buf = this.ctx.createBuffer(1, data.length, caasiSound.rate);
@@ -192,15 +192,11 @@ const AudioEngine = {
   },
   /** Makes sounds before they are needed, so that they are heard in the very moment. Names as in ambient(), long ones one at a time. */
   prepare(names) { if (window.caasiSound && this.ctx) names.forEach((n, i) => setTimeout(() => { try { this.buffer(n); } catch (e) { console.warn('sound', e); } }, 300 * (i + 1))); },
-  /** Taps on the farm: a soft music box that wanders over a scale, so even wild tapping sounds nice. */
-  plink() {
-    const now = performance.now(), gap = now - (this.lastPlink || -1e9);
-    if (gap < 70 || !window.caasiSound || !this.ensure()) return;
-    this.lastPlink = now;
-    this.note = this.note ?? 3;
-    const step = [-2, -1, 1, 1, 2][Math.floor(Math.random() * 5)], at = this.note + step;
-    this.note = at < 0 || at > 7 ? this.note - step : at;
-    this.start(`plink/${this.note + 1}`, null, gap < 400 ? 0.7 : 1);
+  /** A tap on the farm: one soft wooden tick, always the same. No scale and no tune, there is music already. */
+  tick() {
+    const now = performance.now();
+    if (now - (this.lastTick || -1e9) < 70 || !window.caasiSound || !this.ensure()) return;
+    this.lastTick = now; this.start('tick');
   },
   /** Sounds the farm makes by itself: only once the user has touched the app. */
   ambient(name, volume = 1) {

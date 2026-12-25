@@ -1261,6 +1261,11 @@ const pushes = [];
       s.destroy(); host.remove(); return [none, ufo, show];
     });
     eq('saucer and fireworks come only when the app asks, and once', quiet, ['', 'visit won', 'shown booms']);
+    eq('taps make one and the same short sound, never a tune', await p.evaluate(() => {
+      const seen = new Set(), start = AudioEngine.start; AudioEngine.start = (n) => seen.add(n); for (let i = 0; i < 12; i++) { AudioEngine.lastTick = 0; AudioEngine.tick(); } AudioEngine.start = start;
+      const pitch = (name, v) => { const d = caasiSound.make(name, v); let n = 0; for (let i = 65; i < 1600; i++) if (d[i - 1] < 0 && d[i] >= 0) n++; return n; }, spread = (name) => { const l = [1, 2, 3].map((v) => pitch(name, v)); return Math.max(...l) - Math.min(...l) <= 2; };
+      return [[...seen], spread('tick'), spread('tap'), caasiSound.make('tick', 1).length / caasiSound.rate < 0.2];
+    }), [['tick'], true, true, true]);
     eq('every sound can be made', await p.evaluate(() => { const bad = caasiSound.names.filter((n) => { const d = caasiSound.make(n, 2); return d.length < 2000 || d.some((v) => !(Math.abs(v) <= 1)) || !d.some((v) => Math.abs(v) > 0.1); }); Object.values(THEMES).forEach((t) => Object.entries(t.sounds || {}).forEach(([k, l]) => { if (caasiSound.notes(l).some((v) => !(Math.abs(v) <= 1))) bad.push(`${t.id} ${k}`); })); return bad; }), []);
     const day = (list) => p.evaluate((l) => l.map(([y, m, d]) => (caasiSky.holiday(+new Date(y, m - 1, d, 21)) || [0])[0]), list);
     const hats = (list) => p.evaluate((l) => l.map(([y, m, d]) => caasiSky.hat(+new Date(y, m - 1, d, 12))), list);

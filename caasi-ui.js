@@ -643,7 +643,7 @@ document.getElementById('kid-lang-btn').addEventListener('click', toggleRoleLang
 // Kids tap like a machine gun: every tap rings softly, but a new move starts only when the last one is over
 const stageBusy = {};
 function stageOnce(what, ms) { const now = performance.now(); if (now < (stageBusy[what] || 0)) return false; stageBusy[what] = now + ms; return true; }
-document.querySelector('.finch-stage-bg').addEventListener('click', (e) => { if (!e.target.closest('.ufo-actor')) AudioEngine.plink(); }, true);
+document.querySelector('.finch-stage-bg').addEventListener('click', (e) => { if (!e.target.closest('.ufo-actor')) AudioEngine.tick(); }, true);
 document.getElementById('stage-hero-btn').addEventListener('click', (e) => {
   if (!stageOnce('hero', 1500)) { e.stopImmediatePropagation(); return; } // also keeps the live scene quiet (caasi-keeper.js)
   const av = document.getElementById('stage-hero-avatar');

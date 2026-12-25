@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v80 (2026-12-25)
+- A tap no longer plays notes of a scale: one soft wooden tick on the farm, always the same, so it does not clash with the music. The tap of the buttons keeps one pitch too.
+
 ## v79 (2026-12-25)
 - Tapping the farmer opens no window any more. The farmer hums instead, in four moods: calm, fond (while cuddling or tapped again), angry (at the UFO, or as the cook) and sad (when the UFO has a hen).
 - The farmer has no name. Parents can choose an uncle or an aunt in Settings > Themes and prizes: the same clothes, but long hair, another build and another voice, in both styles and all moods.
