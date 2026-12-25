@@ -1077,10 +1077,10 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const kindOf = (id) => ({ hen1: 'roo', hen3: 'chick', hen4: 'chick' })[id] || id.replace(/\d+$/, '');
   /** The saucer appears behind the hills */
   function ship(side, more) {
-    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, hits: 0, safe: 0, won: false, wob: 0, beam: 0, lift: 0, thing: null, aboard: null, fast: 0.8, trail: [], until: 1e9, spot: null, gone: false, age: 0, ...more };
+    u = { pos: V(side * 17, 9, -36), vel: V(), to: V(side * 5, 7, -24), pull: 0.9, side, alert: false, seen: false, hit: false, hits: 0, safe: 0, won: false, wob: 0, beam: 0, lift: 0, thing: null, aboard: null, fast: 1.15, shield: false, zig: V(), turn: 0, trail: [], until: 1e9, spot: null, gone: false, age: 0, ...more };
     saucer.visible = aura.visible = under.visible = true; sound('ufo', 0.8); return u;
   }
-  const ROAM = api.debug?.roam ?? 45, TAKE = 15, FLEE = 20, HITS = 3; // looking for something, pulling it up, getting away; and how many taps drive it off
+  const ROAM = api.debug?.roam ?? 45, TAKE = 15, FLEE = 20, HITS = 3, SHIELD = 3; // looking for something, pulling it up, getting away; how many taps drive it off, and how long nothing can hurt it after a hit
   const seenOn = (t) => { cam.updateMatrixWorld(); const p = (t.b ? t.b.root.position : t.o.home), [x] = where(p); return x > W * 0.06 && x < W * 0.94 && p.z > -6; };
   function* visit() {
     const side = random() < 0.65 ? 1 : -1;
@@ -1188,8 +1188,8 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   const touches = (x, y) => [u.pos, ...u.trail.map((q) => q.p)].some((p) => { const [a, b, w, h] = reach(p); return hypot((x - a) / w, (y - b) / h) < 1; });
   /** x, y in css pixels, or nothing for a sure hit. Every one costs it a third of its lights and makes it 30 % faster. The third is too much for it. */
   function ufoTap(x, y) {
-    if (!u || u.friend || !u.seen || u.alert || u.gone) return 0; if (x !== undefined) cam.updateMatrixWorld(); if (x !== undefined && !touches(x, y)) return 0; if (u.age < u.safe) return -1;
-    u.hits++; u.fast *= 1.3; u.safe = u.age + 0.35; u.wob = 1.5; const n = u.hits, [cx] = where(u.pos), away = x === undefined || abs(x - cx) < 4 ? (random() < 0.5 ? -1 : 1) : Math.sign(cx - x); impact(n); sound(`hit/${n}`, 1);
+    if (!u || u.friend || !u.seen || u.alert || u.gone) return 0; if (x !== undefined) cam.updateMatrixWorld(); if (x !== undefined && !touches(x, y)) return 0; if (u.age < u.safe) { if (clock - (u.ping ?? -9) > 0.15) { u.ping = clock; sound('tink', 0.3); } return -1; }
+    u.hits++; u.fast *= 1.3; u.safe = u.age + SHIELD; u.turn = 0.35; u.wob = 1.5; const n = u.hits, [cx] = where(u.pos), away = x === undefined || abs(x - cx) < 4 ? (random() < 0.5 ? -1 : 1) : Math.sign(cx - x); impact(n); sound(`hit/${n}`, 1);
     u.vel.x += away * rnd(4, 5.5); u.vel.y += rnd(1.5, 3); if (!u.thing) u.to.x = (u.pos.x > 0 ? -1 : 1) * rnd(2.5, 5); const at1 = V(u.pos.x - away * 0.5, u.pos.y, u.pos.z + 1.5);
     for (let i = 0; i < 26 + n * 10; i++) { const a = rnd(0, PI * 2), v = rnd(2, 6 + n); lit1({ x: at1.x, y: at1.y, z: at1.z, vx: cos(a) * v, vy: sin(a) * v, vz: 0, life: rnd(0.3, 0.8), size: rnd(0.8, 1.7), c: pick([0xffe066, 0xff9a3c, 0xfff6d0]), g: 1.6, near: true }); }
     for (let i = 0; i < 6 + n * 4; i++) bits.add('chip', at1.x, at1.y, at1.z, away * rnd(-3, 1) + rnd(-1.5, 1.5), rnd(1, 5), rnd(0, 1.5), rnd(0.8, 1.4), { g: 8, size: rnd(1.2, 2.8) });
@@ -1203,8 +1203,12 @@ void main(){ vec3 n = normalize(d); float h = n.y;
   }
   function visitor(dt) {
     if (u) {
-      u.age += dt; const t = u.age, w = u.wob, v = u.vel, h = min(dt, 0.05), k = u.pull * (u.alert || u.gone ? 1 : u.fast); u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt);
-      v.x += ((u.to.x - u.pos.x) * k * k - 2 * k * v.x) * h; v.y += ((u.to.y - u.pos.y) * k * k - 2 * k * v.y) * h; v.z += ((u.to.z - u.pos.z) * k * k - 2 * k * v.z) * h; u.pos.addScaledVector(v, h);
+      u.age += dt; const t = u.age, w = u.wob, v = u.vel, h = min(dt, 0.05); let k = u.pull * (u.alert || u.gone ? 1 : u.fast); u.wob = damp(u.wob, u.gone && u.smoke ? 1 : 0, 2.2, dt);
+      u.shield = t < u.safe && !u.alert && !u.gone; if (u.shield) { // hit, and now it darts about; with something on the beam it stays near it
+        if ((u.turn -= dt) < 0) { u.turn = rnd(0.32, 0.6); if (u.spot) u.zig.set(u.to.x + (u.pos.x > u.to.x ? -1 : 1) * rnd(1.4, 2.6), u.to.y + rnd(-0.4, 1.4), u.to.z); else u.zig.set((u.pos.x > 0 ? -1 : 1) * rnd(1.5, 5.5), rnd(4.8, 7.8), rnd(-24, -16)); }
+      }
+      const to = u.shield && u.turn < 0.6 && u.zig.lengthSq() ? u.zig : u.to; if (u.shield) k = 4;
+      v.x += ((to.x - u.pos.x) * k * k - 2 * k * v.x) * h; v.y += ((to.y - u.pos.y) * k * k - 2 * k * v.y) * h; v.z += ((to.z - u.pos.z) * k * k - 2 * k * v.z) * h; u.pos.addScaledVector(v, h);
       u.trail = [{ p: u.pos.clone(), t: clock }, ...u.trail.filter((q) => clock - q.t < 0.2)];
       if (u.seen && !u.gone) { // the whole ship stays in the picture, however flat the screen is
         const [x, y] = where(u.pos), k = scaleOf(u.pos), high = SHIP * (FLAT ? 1.05 : 0.7) * k + 5 - y, wide = SHIP * (FLAT ? 0.9 : 0.8) * k, soft2 = min(1, dt * 9);
@@ -1213,7 +1217,7 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       const S = SHIP; saucer.position.set(u.pos.x + sin(t * 27) * 0.14 * w, u.pos.y + sin(t * 1.3) * 0.16 + (u.happy ? abs(sin(t * 11)) * 0.4 : 0), u.pos.z);
       saucer.rotation.set(0.2 + sin(t * 0.9) * 0.05 + clamp(v.z * 0.03, -0.25, 0.25) + sin(t * 17) * 0.16 * w, sin(t * 0.5) * 0.3, clamp(-v.x * 0.075, -0.6, 0.6) + sin(t * 1.1) * 0.04 + sin(t * 13) * 0.24 * w); pilot.rotation.y = sin(t * 1.7) * 0.7; pilot.position.y = u.alert ? abs(sin(t * 14)) * 0.05 : 0;
       const on = u.alert ? [0xff4a4a, 0xff8a5a] : [0xffe066, 0x66f0ff, 0xff7ad0]; lights.forEach((m, i) => m.material.color.set(u.alert ? (floor(t * 7 + i) % 2 ? on[0] : 0x5a1a22) : i < u.hits * 3 ? (random() < 0.12 ? 0xffb060 : 0x2a1a22) : on[(i + floor(t * 5)) % 3])); // seen from far away: a soft glow around it and a beating light below
-      const beat = 0.55 + 0.45 * sin(t * (u.alert ? 15 : 5)); aura.material.color.set(u.alert ? 0xff7a66 : 0x9fe8ff); under.material.color.set(on[u.alert ? 0 : floor(t * 1.6) % 3]); for (const [o, size, a, y] of [[aura, 3.5, 0.34, 0.05], [under, 1.7, 0.5 + 0.45 * beat, -0.2]]) { o.position.set(saucer.position.x, saucer.position.y + y * S, saucer.position.z + (y < 0 ? S * 0.5 : -S)); o.quaternion.copy(cam.quaternion); o.scale.setScalar(size * S); o.material.opacity = a; }
+      const beat = 0.55 + 0.45 * sin(t * (u.alert ? 15 : 5)); aura.material.color.set(u.alert ? 0xff7a66 : 0x9fe8ff); under.material.color.set(on[u.alert ? 0 : floor(t * 1.6) % 3]); for (const [o, size, a, y] of [[aura, u.shield ? 4.4 + sin(t * 16) * 0.4 : 3.5, u.shield ? 0.95 : 0.34, 0.05], [under, 1.7, 0.5 + 0.45 * beat, -0.2]]) { o.position.set(saucer.position.x, saucer.position.y + y * S, saucer.position.z + (y < 0 ? S * 0.5 : -S)); o.quaternion.copy(cam.quaternion); o.scale.setScalar(size * S); o.material.opacity = a; }
       if (random() < dt * (u.smoke ? 40 : u.hits * 5)) bits.add('dust', saucer.position.x + rnd(-0.6, 0.6), saucer.position.y, saucer.position.z + 1, rnd(-0.3, 0.3), rnd(0, 0.7), 0, 1.7, { g: -0.3, size: 2.6, grow: 1.4 });
       beam.visible = pool.visible = u.beam > 0.02 && Boolean(u.spot); if (beam.visible) { tA.copy(saucer.position); tA.y -= 0.16 * S; tB.copy(u.spot).sub(tA); const len = tB.length(); beam.position.copy(tA); beam.quaternion.setFromUnitVectors(DOWN, tB.multiplyScalar(1 / len)); beam.scale.set(u.beam * 1.5, len * u.beam, u.beam * 1.5); beam.material.opacity = (0.36 + sin(t * 19) * 0.06) * u.beam; pool.position.set(u.spot.x, 0.03, u.spot.z); pool.scale.setScalar(u.beam * 1.5 * (1 + sin(t * 9) * 0.05)); pool.material.opacity = 0.5 * u.beam; }
       if (u.lifting && u.thing) { // up the beam, smaller and smaller

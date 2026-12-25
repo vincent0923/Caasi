@@ -1226,22 +1226,26 @@ const pushes = [];
       const st = s.state, o = thing(), at = o.g ? o.g.position.distanceTo(o.home) < 0.01 : o.root.visible, out = { came, left: back > 0, taps, marks: marks.join(''), marksInFight, faster: speeds.map((x) => x.toFixed(2)).join(' '), shot: heard.includes('missile'), high, won: heard.filter((n) => n === 'won').length, held, lost, home: at && !o.held && !(o.gone || o.stolen), ok: st.hens.every((h) => Number.isFinite(h.pos.x)), spoke: heard.includes('said') };
       s.destroy(); host.remove(); return out;
     }, [stage, caught, loot, when, more]);
-    const alone = (id) => ({ came: true, left: true, taps: 0, marks: '', marksInFight: 0, faster: '', shot: false, high: true, won: 0, held: true, lost: [[id, 80]], home: false, ok: true, spoke: false }), fight = { ...alone(''), taps: 3, marks: '123', marksInFight: 0, faster: '1.04 1.35 1.76', shot: true, won: 1, lost: [], home: true };
+    const alone = (id) => ({ came: true, left: true, taps: 0, marks: '', marksInFight: 0, faster: '', shot: false, high: true, won: 0, held: true, lost: [[id, 80]], home: false, ok: true, spoke: false }), fight = { ...alone(''), taps: 3, marks: '123', marksInFight: 0, faster: '1.49 1.94 2.53', shot: true, won: 1, lost: [], home: true };
     eq('nobody helps: after 45 + 15 + 20 seconds a hen is gone', await play(1, false, 'hen0', ''), alone('hen0'));
     eq('a tree can be taken as well', await play(2, false, 'tree1', ''), alone('tree1'));
     eq('three taps while it looks around: three marks, faster each time, the rocket, and nothing is lost', await play(1, false, 'hen0', 'u.seen'), { ...fight, held: false });
-    eq('three taps while it pulls: the hen sinks back', await play(1, false, 'hen0', 'u.lift > 0.5'), fight);
-    eq('the pumpkin too, back in its place', await play(2, false, 'pumpkin0', 'u.lift > 0.5'), fight);
+    eq('three taps while it pulls: the hen sinks back', await play(1, false, 'hen0', 'u.lift > 0.2'), fight);
+    eq('the pumpkin too, back in its place', await play(2, false, 'pumpkin0', 'u.lift > 0.2'), fight);
     eq('three taps while it flees with the tree: it comes back', await play(1, false, 'tree0', 'u.aboard'), fight);
     eq('the third tap in the last moment: it stays until the rocket has hit', await play(1, false, 'can0', 'u.hits < 2 ? u.seen : u.aboard && u.age > u.until - 0.12'), fight);
-    eq('the evil cook hits it too, also while Chad sits in the cage', [await play(3, false, 'hen2', 'u.lift > 0.5'), await play(3, true, 'hen2', 'u.lift > 0.5')], [fight, fight]);
-    eq('two taps are not enough', await play(1, false, 'trough0', 'u.seen && u.hits < 2'), { ...alone('trough0'), taps: 2, marks: '12', faster: '1.04 1.35' });
+    eq('the evil cook hits it too, also while Chad sits in the cage', [await play(3, false, 'hen2', 'u.lift > 0.2'), await play(3, true, 'hen2', 'u.lift > 0.2')], [fight, fight]);
+    eq('two taps are not enough', await play(1, false, 'trough0', 'u.seen && u.hits < 2'), { ...alone('trough0'), taps: 2, marks: '12', faster: '1.49 1.94' });
     eq('at its fastest it can still be hit where it was 0.4 seconds ago, a hit stops the picture for a moment, a touch beside it misses', await stage3d({ hour: 20, ufo: true, visit: 1 }, ({ s, st, go }) => {
-      const step = () => s.advance(1 / 40), was = [], res = []; while (!st().u?.seen) step(); for (let i = 0; i < 2; i++) { s.ufoTap(); go(0.8); }
+      const step = () => s.advance(1 / 40), was = [], res = []; while (!st().u?.seen) step(); for (let i = 0; i < 2; i++) { s.ufoTap(); go(3.1); }
       let ok = 0, n = 0; while (st().u.age < 38) { step(); const p = st().where(st().u.pos); was.push(p); if (was.length > 16) { n++; ok += st().touches(...was[was.length - 17]); } }
       const [x, y] = st().where(st().u.pos), miss = s.ufoTap(x + (x > 195 ? -190 : 190), y), hits = st().u.hits, at = () => st().u.pos.x; const hit = s.ufoTap(x, y), a = at(); step(); step(); const b = at(); go(0.5);
       return [n > 500, ok / n > 0.97, miss, hits, hit, a === b, at() !== b];
     }), [true, true, 0, 2, 3, true, true]);
+    eq('after a hit nothing hurts it for three seconds, and it darts about', await stage3d({ hour: 20, ufo: true, visit: 1 }, ({ s, st, heard }) => {
+      const step = () => s.advance(1 / 40); while (!st().u?.seen) step(); const path = (secs) => { let sum = 0, turns = 0, dir = 0; for (let i = 0; i < secs * 40; i++) { const x = st().u.pos.x, y = st().u.pos.y; step(); const d = Math.sign(st().u.pos.x - x); sum += Math.hypot(st().u.pos.x - x, st().u.pos.y - y); if (d && dir && d !== dir) turns++; if (d) dir = d; } return [sum, turns]; };
+      const calm = path(14); const first = s.ufoTap(); const wild = [0, 0], again = []; for (let i = 0; i < 4; i++) { const w = path(0.7); wild[0] += w[0]; wild[1] += w[1]; again.push(s.ufoTap()); } path(0.3); return [first, again, wild[0] / 2.8 > (calm[0] / 14) * 1.3, wild[1] >= 2, heard.includes('tink'), s.ufoTap(), st().u.hits];
+    }), [1, [-1, -1, -1, -1], true, true, true, 2, 2]);
     eq('what is gone cannot be tapped or taken again, the farmer does without, and it sinks back when it is returned', await stage3d({ gone: ['can0', 'tree0', 'hen0', 'hen1', 'hen2', 'hen3', 'hen4'] }, ({ s, st, go, set, tap }) => {
       const f = st().farm, can = f.pieces.find((o) => o.id === 'can0'), tree = f.pieces.find((o) => o.id === 'tree0'), before = [can.gone, tree.gone, st().hens.every((h) => h.stolen && !h.root.visible), tap(can.g, 0.3) === 'can']; go(60);
       set({ gone: ['hen0', 'hen1', 'hen2', 'hen3'] }); go(1); const air = [can.held && can.g.position.y > 1, st().hens[4].held]; go(8);
@@ -1252,7 +1256,7 @@ const pushes = [];
       for (let i = 0; i < 40; i++) { go(1); hits += s.ufoTap(); held ||= p.held; } return [came, hits, held, hum, !p.gone && !p.held && p.g.position.distanceTo(p.home) < 0.01, st().hens[0].stolen, can.gone, st().u];
     }), [true, 0, true, 'sad', true, false, true, null]);
     eq('ten o\'clock strikes in the middle of a fight: the farmer goes to bed after it', await stage3d({ hour: 21.95, ufo: true, visit: 4 }, ({ s, st, go, set, heard }) => {
-      let t = 0; while (!st().u?.seen && t++ < 60) go(1); for (let i = 0; i < 3; i++) { s.ufoTap(); if (i < 2) go(0.6); } set({ hour: 22, ufo: false }); let shot = false; for (let i = 0; i < 20; i++) go(1, (x) => { shot ||= Boolean(x.rocket); }); go(30); return [shot, heard.includes('panic'), st().man.home];
+      let t = 0; while (!st().u?.seen && t++ < 60) go(1); for (let i = 0; i < 3; i++) { s.ufoTap(); if (i < 2) go(3.1); } set({ hour: 22, ufo: false }); let shot = false; for (let i = 0; i < 20; i++) go(1, (x) => { shot ||= Boolean(x.rocket); }); go(30); return [shot, heard.includes('panic'), st().man.home];
     }), [true, true, true]);
     const quiet = await p.evaluate(async () => {
       const calls = [], host = document.createElement('div'); host.style.cssText = 'width:320px;height:210px'; document.body.append(host);

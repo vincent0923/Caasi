@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v82 (2026-12-25)
+- The UFO is harder to hit: it flies faster, and after a hit it has a shield for three seconds and darts about.
+
 ## v81 (2026-12-25)
 - A jail on the kid's farm shows what the UFO took. The kid picks a thing and an important task for it; once a parent approves, the UFO brings it back with its coins the next time the app is opened. It cannot be shot at then.
 - Chasing the UFO away no longer brings anything back: it only saves what it was after and leaves a piece of the gem.
