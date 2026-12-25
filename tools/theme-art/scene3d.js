@@ -1220,9 +1220,9 @@ void main(){ vec3 n = normalize(d); float h = n.y;
       const to = u.shield || u.jink > 0 ? u.zig : u.to; if (u.shield || u.jink > 0) k = 18; if (u.seen && !u.alert && !u.gone) { const q = scaleOf(u.pos), mid = u.pos.x + (W / 2 - where(u.pos)[0]) / q, wide = max(1, W / 2 / q - SHIP * 1.1); to.x = clamp(to.x, mid - wide, mid + wide); }
       for (let i = 0; i < 4; i++) { const q = h / 4; v.x += ((to.x - u.pos.x) * k * k - 2 * k * v.x) * q; v.y += ((to.y - u.pos.y) * k * k - 2 * k * v.y) * q; v.z += ((to.z - u.pos.z) * k * k - 2 * k * v.z) * q; u.pos.addScaledVector(v, q); } // small steps, or a slow phone throws it out of the sky
       u.trail = [{ p: u.pos.clone(), t: clock }, ...u.trail.filter((q) => clock - q.t < 0.1)];
-      if (u.seen && !u.gone) { // the whole ship stays in the picture, however flat the screen is
+      if (u.seen && !u.gone) { if (u.pos.z > -7) { u.pos.z = -7; v.z = min(0, v.z); } // the whole ship stays in the picture, however flat the screen is
         const [x, y] = where(u.pos), k = scaleOf(u.pos), high = SHIP * (FLAT ? 1.05 : 0.7) * k + 5 - y, wide = max(24, SHIP * (FLAT ? 0.9 : 0.8) * k), soft2 = min(1, dt * 18);
-        if (high > 0) { u.pos.y -= (high / k) * soft2; v.y = min(v.y, 0); } const side = max(0, wide - x) - max(0, x + wide - W); if (side) { u.pos.x += (side / k) * soft2; if (v.x * side < 0) v.x = 0; }
+        if (high > 0) { u.pos.y -= max(high * soft2, high - 6) / k; v.y = min(v.y, 0); } const side = max(0, wide - x) - max(0, x + wide - W); if (side) { u.pos.x += (Math.sign(side) * max(abs(side) * soft2, abs(side) - 6)) / k; if (v.x * side < 0) v.x = 0; }
       }
       const S = SHIP; bubble.visible = u.shield && !FLAT; saucer.position.set(u.pos.x + sin(t * 27) * 0.14 * w, u.pos.y + sin(t * 1.3) * 0.16 + (u.happy ? abs(sin(t * 11)) * 0.4 : 0), u.pos.z);
       saucer.rotation.set(0.2 + sin(t * 0.9) * 0.05 + clamp(v.z * 0.03, -0.25, 0.25) + sin(t * 17) * 0.16 * w, sin(t * 0.5) * 0.3, clamp(-v.x * 0.075, -0.6, 0.6) + sin(t * 1.1) * 0.04 + sin(t * 13) * 0.24 * w); pilot.rotation.y = sin(t * 1.7) * 0.7; pilot.position.y = u.alert ? abs(sin(t * 14)) * 0.05 : 0;
