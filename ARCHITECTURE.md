@@ -39,7 +39,7 @@ Where the live version of a function comes from:
 | `renderShell` | core | wrapped by edition, redeem, parent-oura, keeper, kid |
 | `renderChildQuests`, `renderChildTodayReview`, `renderChildHistory` | kid | – |
 | `renderParentApprovals`, `renderParentAdhocAndAward`, `renderParentSettings` | parent-oura | – |
-| `renderParentTasks` | parent-oura | wrapped by adaptive, keeper, weather, parent-tools (each fills its own sub page) |
+| `renderParentTasks` | parent-oura | the list (zones, `openSortDialog()`), wrapped by adaptive, keeper and weather, which fill the economy and farm pages. Zones, AI import and long presses are in parent-tools |
 | `renderParentRedemptions` | redeem | – |
 | `pushToCloud`, `pullFromCloud`, `getLiveTaskPoints` | core | wrapped by adaptive |
 
@@ -64,7 +64,7 @@ Lifecycles:
 - Submission: `pending` → `approved_unclaimed` → `claimed`, or `pending` → `rejected`. Points are added when the kid **claims**, not on approval. Until then a parent can change or take back the reward (`changeAward()` in parent-tools); `editedAt` decides which copy wins a merge.
 - Redemption: parent redeem writes `fulfilled` directly. The other statuses exist only for pre-v40 requests.
 
-Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest: common 10, rare 25, epic 60, legendary 100. Spending never lowers the level.
+Levels use `baseLevel + floor(masteryXP / 100)`, capped at 99. Mastery per quest follows its coins (`getMasteryGain`: coins / 8, from 10 to 100). Submissions from before v74 carry `rarity` and keep the value of that time. Spending never lowers the level.
 
 Eating tasks (`domain: 'health'`) use a diminishing price: `getRepeatInfo()` and `applyRepeat()` in core, applied last in `getLiveTaskPoints()`, on top of any adaptive price. It is derived from the kid's submissions and never applies while `state.mode === 'parent'`.
 
@@ -152,8 +152,8 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 
 `getKeeperState()` derives everything from `state.keeper` (family config) and the submissions; the mood is never stored.
 
-- Important = enabled and (`task.critical` or its category is in `keeper.cats`). Weight = stars, doubled for `critical`.
-- Daily target = pace share (20 / 33 / 50 %) of all important stars possible per day.
+- Important = enabled and (`task.critical` or its category is in `keeper.cats`). Each counts 1, `critical` ones 2. Tasks have no stars since v74 (`upgradeCategories()` removes them).
+- Daily target = pace share (20 / 33 / 50 %) of all important tasks possible per day.
 - Per day with r = done / target: +20·r² (at most +40), and at the end of a day under target −100/21 · min(1, 2·(1−r)). Three weeks below half means caught; mood 20 frees.
 - Mood 75+ kind, 50+ hungry, below evil. `keeper.since` restarts the count; changing categories or ending a pause sets it.
 - `chargeKeeperDays()` runs only in the Kid Edition after a successful pull. Ledger id `L-KEEPER-<day number>` makes each day chargeable once across devices; at most 7 days back, never below zero.

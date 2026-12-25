@@ -62,7 +62,6 @@ const I18N = {
     chestsReady: (n) => `${n} treasure chest${n > 1 ? 's' : ''} for you!`,
     tabsParent: { approvals: 'Stamp Desk', adhoc: 'Surprise Drop', tasks: 'Quest Board', redeem: 'Loot Claims', settings: 'Gear Room' },
     domains: { all: 'All Domains', housekeeping: '🏠 Housekeeping', study: '📚 Study', health: '💤 Health', adhoc: '⚡ Ad-hoc' },
-    rarities: { all: 'All Rarities', legendary: '👑 Legendary · Prosocial', epic: '🟪 Epic · Upkeep/Helper', rare: '🟦 Rare · Self-Care', common: '⬜ Common · Fix-it' },
     titles: ['First Steps', 'Keeping Tidy', 'Helping at Home', 'Steady Every Week', 'Starting Unasked', 'In It for the Long Run'],
     noDl: 'Anytime · No DL',
     photoOpt: 'Optional Photo',
@@ -84,7 +83,6 @@ const I18N = {
     chestsReady: (n) => `有 ${n} 个宝箱等你打开！`,
     tabsParent: { approvals: '批奏折', adhoc: '随手发奖', tasks: '悬赏池', redeem: '发福利', settings: '机关房' },
     domains: { all: '全部', housekeeping: '🏠 整理家务', study: '📚 学习修炼', health: '💤 健康活力', adhoc: '⚡ 奇遇加餐' },
-    rarities: { all: '全部稀有度', legendary: '👑 传说 · 帮家人做事', epic: '🟪 史诗 · 黄金坚持', rare: '🟦 稀有 · 自己的事自己做', common: '⬜ 普通 · 亡羊补牢' },
     titles: ['刚刚起步', '天天收一点', '动手帮家里', '每周都坚持', '不用催就做', '长期坚持'],
     noDl: '随时开刷',
     photoOpt: '可晒图',
@@ -270,7 +268,6 @@ const QUEST_DOMAINS = [
   { id: 'health', icon: '🍽️', labelZh: '吃饭', labelEn: 'Eating', color: '#059669' },
   { id: 'active', icon: '🏃', labelZh: '作息运动', labelEn: 'Sleep & Sport', color: '#EA580C' }
 ];
-const RARITY_TO_STARS = { common: 1, rare: 2, epic: 3, legendary: 4 };
 // Until v57 there was 'extra' (activities), and 'health' also held sleep and tooth brushing
 const ACTIVE_WORDS = /睡|刷牙|牙|洗澡|运动|网球|跑步|游泳|球|锻炼|散步|骑车|sleep|\bbed|teeth|brush|shower|sport|tennis|\brun|swim|\bball|exercise|walk|bike/i;
 function upgradeTaskDomain(q) {
@@ -279,32 +276,31 @@ function upgradeTaskDomain(q) {
   if (active) q.domain = 'active';
   else if (q.domain === 'extra') q.domain = 'study';
 }
-function getTaskStars(q) { return Number(q.stars) || RARITY_TO_STARS[q.rarity] || 2; }
 function getZoneMeta(zId) {
   const z = QUEST_ZONES.find(x => x.id === zId) || QUEST_ZONES[3];
   return { id: z.id, icon: z.icon, label: activeLang() === 'en' ? `${z.icon} ${z.labelEn}` : `${z.icon} ${z.labelZh}` };
 }
 
 const DEFAULT_TASKS = [
-  { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣挂进衣橱', domain: 'housekeeping', rarity: 'legendary', stars: 4, zone: 'hallway', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每周作业（每早1天 +300分）', domain: 'study', rarity: 'legendary', stars: 4, zone: 'office', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
-  { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一周不乱丢零食包装', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'tv_room', zones: ['tv_room', 'dining_kitchen', 'kid_room'], basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: false },
-  { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一周不乱丢袜子衣服', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'hallway', zones: ['hallway', 'kid_room', 'tv_room'], basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: false },
-  { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一周保持房间整洁', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'kid_room', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: false },
-  { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遗留衣服/玩具/餐盒袋', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'car', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: false },
-  { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一周学校不弄丢餐盒/水壶/衣物/帽子', domain: 'study', rarity: 'epic', stars: 3, zone: 'school', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壶 Water Bottle', '🧥 学校衣服外套', '🧢 学校帽子'] },
-  { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '帮忙晾全家衣服', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'garden', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'HLP-GARDEN', icon: '🌿', titleEn: 'Help Sweep the Garden', title: '帮忙打扫花园落叶', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'garden', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丢回收垃圾', domain: 'housekeeping', rarity: 'epic', stars: 3, zone: 'garden', zones: ['garden', 'dining_kitchen'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服挂衣橱', domain: 'housekeeping', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', rarity: 'rare', stars: 2, zone: 'dining_kitchen', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
-  { id: 'HLT-MILK', icon: '🥛', titleEn: 'Finish Daily Bottle of Milk', title: '每天喝完一瓶奶', domain: 'health', rarity: 'rare', stars: 2, zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true },
-  { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时上床睡觉', domain: 'active', rarity: 'rare', stars: 2, zone: 'kid_room', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
-  { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '悟空课', domain: 'study', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'EXT-WUKONG-HW', icon: '📝', titleEn: 'WuKong After-Class Homework', title: '悟空课后作业', domain: 'study', rarity: 'rare', stars: 2, zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Piano Lesson & Practice', title: '钢琴课 & 课后练习', domain: 'study', rarity: 'rare', stars: 2, zone: 'tv_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Focused Tennis Practice', title: '认真打网球', domain: 'active', rarity: 'rare', stars: 2, zone: 'school', zones: ['school', 'garden'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
-  { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: false, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
-  { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
-  { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '彻底整理小孩房', domain: 'housekeeping', rarity: 'common', stars: 1, zone: 'kid_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
+  { id: 'LEG-01', icon: '👔', titleEn: "Hang Dad/Mum's Clothes", title: '帮爸妈收衣挂进衣橱', domain: 'housekeeping', zone: 'hallway', basePoints: 500, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'DDL-HW', icon: '🚀', titleEn: 'Weekly Homework (Early +300/day)', title: '每周作业（每早1天 +300分）', domain: 'study', zone: 'office', basePoints: 200, deadlineType: 'weekly_thu', photoPolicy: 'optional', enabled: true, isHomeworkLadder: true },
+  { id: 'UPK-01', icon: '🍿', titleEn: 'No Floor Snacks (Week)', title: '一周不乱丢零食包装', domain: 'housekeeping', zone: 'tv_room', zones: ['tv_room', 'dining_kitchen', 'kid_room'], basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: false },
+  { id: 'UPK-02', icon: '🧦', titleEn: 'No Floor Socks (Week)', title: '一周不乱丢袜子衣服', domain: 'housekeeping', zone: 'hallway', zones: ['hallway', 'kid_room', 'tv_room'], basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: false },
+  { id: 'UPK-03', icon: '🧸', titleEn: 'Tidy Room All Week', title: '一周保持房间整洁', domain: 'housekeeping', zone: 'kid_room', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'optional', enabled: false },
+  { id: 'UPK-04', icon: '🚗', titleEn: 'Clean Cars All Week (Mini & Toyota)', title: '一周两台车不遗留衣服/玩具/餐盒袋', domain: 'housekeeping', zone: 'car', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: false },
+  { id: 'UPK-05', icon: '🎒', titleEn: 'Zero Lost School Gear (Week)', title: '一周学校不弄丢餐盒/水壶/衣物/帽子', domain: 'study', zone: 'school', basePoints: 400, deadlineType: 'weekly_sun', photoPolicy: 'none', enabled: true, subItemsEn: ['🍱 Lunch Containers', '🎒 Lunch Box', '💧 Water Bottle', '🧥 School Clothes', '🧢 Hat'], subItems: ['🍱 餐盒容器', '🎒 午餐袋 Lunch Box', '💧 水壶 Water Bottle', '🧥 学校衣服外套', '🧢 学校帽子'] },
+  { id: 'HLP-01', icon: '🧺', titleEn: 'Hang Family Laundry', title: '帮忙晾全家衣服', domain: 'housekeeping', zone: 'garden', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'HLP-GARDEN', icon: '🌿', titleEn: 'Help Sweep the Garden', title: '帮忙打扫花园落叶', domain: 'housekeeping', zone: 'garden', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'HLP-03', icon: '♻️', titleEn: 'Take Out Recycling', title: '丢回收垃圾', domain: 'housekeeping', zone: 'garden', zones: ['garden', 'dining_kitchen'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'RAR-01', icon: '👕', titleEn: 'Hang My Own Clothes', title: '自己收衣服挂衣橱', domain: 'housekeeping', zone: 'kid_room', basePoints: 300, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'RAR-02', icon: '🍽️', titleEn: 'After-Meal Cleanup', title: '饭后收碗擦桌捡碎渣', domain: 'housekeeping', zone: 'dining_kitchen', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['Bowl to sink', 'Wipe table', 'Pick up crumbs'], subItems: ['脏碗放水槽', '擦干净桌面', '捡地上碎渣'] },
+  { id: 'HLT-MILK', icon: '🥛', titleEn: 'Finish Daily Bottle of Milk', title: '每天喝完一瓶奶', domain: 'health', zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true },
+  { id: 'DDL-03', icon: '🌙', titleEn: 'In Bed by 9:30 PM', title: '9:30 准时上床睡觉', domain: 'active', zone: 'kid_room', basePoints: 100, deadlineType: 'daily_2130', photoPolicy: 'none', enabled: true },
+  { id: 'RAR-WUKONG', icon: '🐵', titleEn: 'WuKong Online Class', title: '悟空课', domain: 'study', zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'EXT-WUKONG-HW', icon: '📝', titleEn: 'WuKong After-Class Homework', title: '悟空课后作业', domain: 'study', zone: 'office', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'RAR-PIANO', icon: '🎹', titleEn: 'Piano Lesson & Practice', title: '钢琴课 & 课后练习', domain: 'study', zone: 'tv_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'RAR-TENNIS', icon: '🎾', titleEn: 'Focused Tennis Practice', title: '认真打网球', domain: 'active', zone: 'school', zones: ['school', 'garden'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true },
+  { id: 'FIX-01', icon: '🧹', titleEn: 'Clear 1 Zone (Rooms & Cars)', title: '清空 1 个区域（含车内与房间）', domain: 'housekeeping', zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 100, deadlineType: 'none', photoPolicy: 'optional', enabled: false, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car (Clothes/Toys/Lunch Bag)', '🚙 Toyota Car (Clothes/Toys/Lunch Bag)'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车（衣服/玩具/餐盒袋）', '🚙 Toyota 车（衣服/玩具/餐盒袋）'], subSingleHint: true },
+  { id: 'FIX-02', icon: '🏠', titleEn: 'All 9 Zones Sweep (House + Cars)', title: '全家 9 区域总清空（7 房间 + 2 车）', domain: 'housekeeping', zone: 'tv_room', zones: ['tv_room', 'office', 'kid_room', 'hallway', 'dining_kitchen', 'car'], basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true, subItemsEn: ['📺 TV Room', '💻 Office', "🛏️ Kid's Room", '🚪 Upstairs Hallway', '🍽️ Dining Room', "🛁 Mum's Bathroom", "🚿 Dad's Bathroom", '🚗 Mini Car', '🚙 Toyota Car'], subItems: ['📺 TV Room 电视房', '💻 Office 书房', "🛏️ Kid's Room 小孩房", '🚪 Upstairs Hallway 走廊', '🍽️ Dining Room 饭厅', "🛁 Mum's Bathroom 妈妈浴室", "🚿 Dad's Bathroom 爸爸浴室", '🚗 Mini 车', '🚙 Toyota 车'] },
+  { id: 'FIX-03', icon: '🛏️', titleEn: "Full Tidy Kid's Room", title: '彻底整理小孩房', domain: 'housekeeping', zone: 'kid_room', basePoints: 200, deadlineType: 'none', photoPolicy: 'optional', enabled: true }
 ];

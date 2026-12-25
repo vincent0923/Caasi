@@ -17,7 +17,8 @@
   // state.keeper is family config. Firebase drops empty arrays, so a missing cats means none.
   const conf = () => (state.keeper ? Object.assign({}, DEFAULT_KEEPER, { cats: [] }, state.keeper) : null);
   const isImportant = (q, c) => q.enabled !== false && (q.critical === true || c.cats.includes(q.domain));
-  const weight = (q) => getTaskStars(q) * (q.critical ? 2 : 1);
+  // Families not upgraded yet still have stars, and until then they count as before
+  const weight = (q) => (Number(q.stars) || 1) * (q.critical ? 2 : 1);
   function perDay(q) {
     const cap = getTaskCap(q);
     if (cap.period === 'day') return Math.min(3, cap.max) * (q.deadlineType === 'weekdays_2130' ? 5 / 7 : 1);
@@ -25,7 +26,7 @@
     if (cap.period === 'week') return cap.max / 7;
     return { daily_2130: 1, weekdays_2130: 5 / 7 }[q.deadlineType] || 1 / 7;
   }
-  /* Each day compares the stars done in important tasks with a target.
+  /* Each day compares the important tasks done (marked ones count twice) with a target.
      Reaching it gives +20 (more for extra work). Doing less than half costs 1/21 of the full mood, so it takes
      three weeks of not keeping up until the hero is caught. One full day of tasks sets him free. */
   function getKeeperState(nowMs = familyNow()) {
@@ -36,24 +37,24 @@
     out.target = Math.max(0.3, PACES[c.pace] * state.tasks.filter((q) => isImportant(q, c)).reduce((n, q) => n + weight(q) * perDay(q), 0));
     if (!state.tasks.some((q) => isImportant(q, c))) return out;
     const today = dayNo(nowMs), first = Math.max(dayNo(c.since || nowMs), today - 120);
-    const stars = {};
+    const done = {};
     state.submissions.forEach((s) => {
       if (!s || !DONE.includes(s.status)) return;
       const q = byId.get(s.taskId);
       if (q ? !(q.critical || c.cats.includes(q.domain)) : !c.cats.includes(s.domain)) return;
       const d = dayNo(s.createdAt);
-      stars[d] = (stars[d] || 0) + weight(q || s);
+      done[d] = (done[d] || 0) + weight(q || s);
     });
     for (let d = first; d <= today; d++) {
       if (out.caught) out.fineDays.push(d);
-      const r = (stars[d] || 0) / out.target;
+      const r = (done[d] || 0) / out.target;
       out.mood = Math.min(100, out.mood + Math.min(40, 20 * r * r));
       if (out.caught && out.mood >= 19.9) out.caught = false;
       if (d === today || d === first) continue; // these days are not over or were not complete
       out.mood = Math.max(0, out.mood - (100 / DAYS_TO_CATCH) * Math.min(1, 2 * Math.max(0, 1 - r)));
       if (out.mood < 0.01) { out.mood = 0; out.caught = true; }
     }
-    out.today = stars[today] || 0;
+    out.today = done[today] || 0;
     out.stage = out.mood >= 75 ? 1 : out.mood >= 50 ? 2 : 3;
     out.chase = out.stage === 3 ? 1 - out.mood / 50 : 0;
     return out;
@@ -396,9 +397,9 @@
       </div>
       <p class="text-xs text-muted">${c.paused ? L('已暂停：农场主不会变坏，也不扣分。重新开始时从 100% 算起。', 'Paused: the farmer stays kind and nothing is taken off. Starting again begins at 100%.') : L(`少做重点任务，农场主会慢慢变成厨师，约 ${DAYS_TO_CATCH} 天后抓住 Chad。`, `Skip these and the farmer slowly turns into a cook who catches Chad after about ${DAYS_TO_CATCH} days.`)}</p>
       <div class="flex flex-wrap gap-1.5">${QUEST_DOMAINS.map((d) => seg('cat', d.id, `${d.icon} ${L(d.labelZh, d.labelEn)}`, c.cats.includes(d.id))).join('')}</div>
-      <p class="text-xs text-muted">${L(`在「工具」里点任务旁的 ⚠️，可以单独标成重点。已标 ${marked} 个。`, `Tap ⚠️ next to a task under Tools to mark it on its own. ${marked} marked.`)}</p>
+      <p class="text-xs text-muted">${L(`修改任务时勾选 ⚠️，可以单独标成重点，1 个算 2 个。已标 ${marked} 个。`, `Tick ⚠️ when editing a task to mark it on its own; it counts twice. ${marked} marked.`)}</p>
       <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-semibold">${L('要求', 'Pace')}</span>${[['easy', L('轻松', 'Easy')], ['normal', L('普通', 'Normal')], ['hard', L('严格', 'Hard')]].map(([v, l]) => seg('pace', v, l, c.pace === v)).join('')}
-        <span class="text-muted">${c.paused ? '' : L(`每天约 ${k.target.toFixed(1)}★，今天 ${k.today}★`, `about ${k.target.toFixed(1)}★ a day, ${k.today}★ today`)}</span></div>
+        <span class="text-muted">${c.paused ? '' : L(`每天约 ${k.target.toFixed(1)} 个，今天 ${k.today} 个`, `about ${k.target.toFixed(1)} a day, ${k.today} today`)}</span></div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-semibold">${L('抓住后每天扣', 'Daily cost once caught')}</span>${[0, 50, 100].map((v) => seg('fine', v, v ? `${v} C` : L('不扣', 'None'), Number(c.fine) === v)).join('')}
         <button type="button" data-keeper-pause class="caasi-cap-btn ml-auto">${c.paused ? L('▶ 重新开始', '▶ Start again') : L('⏸ 暂停（旅行、生病时）', '⏸ Pause (trips, sick days)')}</button></div>
     </div>`;
@@ -474,11 +475,6 @@
       baseTasks.apply(this, arguments);
       if (window.CAASI_APP_EDITION !== 'parent') return;
       if (parentSub('tasks') === 'farm') container.firstElementChild.insertAdjacentHTML('beforeend', parentCard() + ufoCard() + prizeCard());
-      if (parentSub('tasks') === 'tools') container.querySelectorAll('[data-toggle-task]').forEach((b) => {
-        const q = state.tasks.find((x) => x.id === b.dataset.toggleTask);
-        const label = L('标成重点', 'Mark as important');
-        if (q) b.insertAdjacentHTML('beforebegin', `<button type="button" data-toggle-critical="${b.dataset.toggleTask}" title="${label}" aria-label="${label}" aria-pressed="${q.critical === true}" class="btn-3d ${q.critical ? 'btn-gold' : 'btn-white'} w-8 h-8 text-xs flex items-center justify-center" ${q.critical ? '' : 'style="opacity:.55"'}>⚠️</button>`);
-      });
     };
   }
   document.addEventListener('click', (e) => {
@@ -494,15 +490,10 @@
     if (back) { takeBack(back.dataset.kid, back.dataset.takeBack); return; }
     const day = e.target.closest('[data-ufo-day]');
     if (day) { switchUfoDay(day.closest('[data-ufo-days]').dataset.ufoDays, Number(day.dataset.ufoDay)); return; }
-    const b = e.target.closest('[data-toggle-critical],[data-keeper-cat],[data-keeper-pace],[data-keeper-fine],[data-keeper-pause]');
+    const b = e.target.closest('[data-keeper-cat],[data-keeper-pace],[data-keeper-fine],[data-keeper-pause]');
     if (!b) return;
     const c = conf() || DEFAULT_KEEPER, d = b.dataset;
-    if (d.toggleCritical) {
-      const q = state.tasks.find((x) => x.id === d.toggleCritical);
-      if (!q) return;
-      q.critical = !q.critical;
-      AudioEngine.tap(); saveState(true, false, 'config'); renderShell();
-    } else if (d.keeperCat) saveKeeper({ cats: c.cats.includes(d.keeperCat) ? c.cats.filter((x) => x !== d.keeperCat) : [...c.cats, d.keeperCat] }, true); // other goals, fresh start
+    if (d.keeperCat) saveKeeper({ cats: c.cats.includes(d.keeperCat) ? c.cats.filter((x) => x !== d.keeperCat) : [...c.cats, d.keeperCat] }, true); // other goals, fresh start
     else if (d.keeperPace) saveKeeper({ pace: d.keeperPace });
     else if (d.keeperFine) saveKeeper({ fine: Number(d.keeperFine) });
     else saveKeeper({ paused: !c.paused }, c.paused);

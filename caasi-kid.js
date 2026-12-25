@@ -122,7 +122,7 @@
       if (getTaskClaimUsage(q.id).reached) return;
       const pts = getLiveTaskPoints(q);
       state.submissions.unshift({
-        id: `SUB-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`, taskId: q.id, taskTitle: taskTitle(q), domain: q.domain, rarity: q.rarity,
+        id: `SUB-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`, taskId: q.id, taskTitle: taskTitle(q), domain: q.domain,
         initiatedBy: 'child', status: 'pending', basePoints: pts, parentAdjustment: 0, finalPoints: pts,
         childNote: '', checkedSubItems: [], beforePhoto: null, afterPhoto: null, parentNote: '', createdAt: nowIso
       });

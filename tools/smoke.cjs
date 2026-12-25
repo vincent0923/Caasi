@@ -115,7 +115,7 @@ const pushes = [];
       const milk = state.tasks.find((t) => t.id === 'HLT-MILK');
       milk.basePoints = 175;
       const bed = state.tasks.find((t) => t.id === 'DDL-03');
-      Object.assign(bed, { title: '改名', titleEn: 'Renamed', stars: 4 });
+      Object.assign(bed, { title: '改名', titleEn: 'Renamed', basePoints: 125 });
       state.redeemAssets = ensureRates();
       function ensureRates() { return state.profile.redeemAssets.map((a, i) => ({ ...a, coinsPerUnit: i === 0 ? 7 : a.coinsPerUnit })); }
       saveState(true, false, 'config');
@@ -139,7 +139,7 @@ const pushes = [];
     eq('parent activity does not block a newer price', await task(mum, 'HLT-MILK'), 200);
 
     await open(dad, 'parent.html');
-    eq('renamed preset survives a restart', await dad.evaluate(() => { const t = state.tasks.find((x) => x.id === 'DDL-03'); return [t.title, t.stars]; }), ['改名', 4]);
+    eq('renamed preset survives a restart', await dad.evaluate(() => { const t = state.tasks.find((x) => x.id === 'DDL-03'); return [t.title, t.basePoints]; }), ['改名', 125]);
     eq('renamed preset stays in the cloud', cloud().tasks.find((t) => t.id === 'DDL-03').title, '改名');
 
     // Adaptive prices
@@ -227,7 +227,7 @@ const pushes = [];
     const dad = await device('late dad', 'parent.html', 'LATE', syd('18T21:28:00'));
     await dad.evaluate(async () => {
       await connectAndSyncCloud();
-      const one = (id, deadlineType, period) => ({ id, icon: '📝', title: id, titleEn: id, domain: 'study', rarity: 'common', stars: 1, zone: '', basePoints: 100, deadlineType, photoPolicy: 'none', enabled: true, cap: { period, max: period === 'none' ? 0 : 2 } });
+      const one = (id, deadlineType, period) => ({ id, icon: '📝', title: id, titleEn: id, domain: 'study', zone: '', basePoints: 100, deadlineType, photoPolicy: 'none', enabled: true, cap: { period, max: period === 'none' ? 0 : 2 } });
       state.tasks = [one('WD', 'weekdays_2130', 'none'), one('WD2', 'weekdays_2130', 'day'), one('OPEN', 'none', 'none')];
       await saveState(true, false, 'config');
     });
@@ -466,6 +466,67 @@ const pushes = [];
     eq('new family gets nine zone tasks', await seed.evaluate(async () => { await connectAndSyncCloud(); return state.tasks.filter((t) => t.id.startsWith('ZONE-') && t.enabled).length; }), 9);
   }
 
+  // v74: zones by long press, one list with sorting and filters, stars are gone
+  async function listTests() {
+    const DAY = 86400000, since = Date.now() - 22 * DAY;
+    const t = (id, zone, basePoints, more = {}) => ({ id, icon: '🧹', title: id, titleEn: id, domain: 'housekeeping', rarity: 'epic', stars: 3, zone, zones: [zone], basePoints, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 }, addedAt: 0, ...more });
+    dbSet(['starquest_families', 'LIST'], { updatedAt: 5, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], zones: ['a', 'b', 'c'].map((id) => ({ id, icon: '📍', labelZh: `区${id}`, labelEn: `Zone ${id}` })),
+      tasks: [t('T1', 'a', 100), t('T2', 'b', 300, { domain: 'study', critical: true }), t('T3', 'a', 200, { enabled: false }), t('ZONE-a', 'a', 50), t('T4', '', 400, { cap: { period: 'week', max: 1 } })], keeper: { cats: ['housekeeping'], pace: 'normal', fine: 100, paused: false, since } });
+    const old = (id, rarity) => ({ id, taskId: 'T1', taskTitle: 'T1', domain: 'housekeeping', status: 'approved_unclaimed', basePoints: 100, finalPoints: 100, createdAt: new Date().toISOString(), ...(rarity ? { rarity } : {}) });
+    dbSet(['starquest_families', 'LIST_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 300, baseLevel: 1, masteryXP: 40 }, ledger: [], redemptions: [], submissions: [old('S1', 'epic'), old('S2')] });
+    const cloud = () => dbGet(['starquest_families', 'LIST']), byId = (id) => cloud().tasks.find((q) => q.id === id);
+    const [dad, kid] = [await device('list dad', 'parent.html', 'LIST'), await device('list kid', '', 'LIST')];
+    for (let i = 0; i < 40 && cloud().categoriesVersion < 3; i++) await settle(dad);
+    eq('the upgrade takes the stars away and starts the mood fresh', [cloud().categoriesVersion, cloud().tasks.filter((q) => 'stars' in q || 'rarity' in q).length, byId('T2').basePoints, Date.now() - cloud().keeper.since < 120000], [3, 0, 300, true]);
+    await kid.evaluate(() => pullFromCloud(true, true));
+    eq('nothing is charged for it and level progress of old work stays', await kid.evaluate(() => {
+      const gain = ['S1', 'S2'].map((id) => getMasteryGain(state.submissions.find((s) => s.id === id)));
+      return [getKeeperState().caught, state.profile.currentPoints, state.profile.masteryXP, gain];
+    }), [false, 300, 40, [60, 13]]);
+
+    const rows = () => dad.evaluate(() => [...document.querySelectorAll('[data-task-row]')].map((r) => r.dataset.taskRow).join());
+    const tap = (sel) => dad.evaluate((x) => document.querySelector(x).click(), sel);
+    await dad.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); openParentSub('tasks', 'list'); });
+    const seen = [await rows()];
+    await tap('#sort-tasks-btn');
+    for (const sel of ['[data-list-sort="high"]', '[data-list-filter="on"]', '[data-list-filter="critical"]', '#list-clear', '[data-list-sort="zone"]', '[data-list-filter="week"]', '#list-clear']) { await tap(sel); seen.push(await rows()); }
+    await tap('#list-show');
+    eq('tasks can be sorted and filtered', seen, ['T1,T2,ZONE-a,T4,T3', 'T4,T2,T1,ZONE-a,T3', 'T4,T2,T1,ZONE-a', 'T2', 'T1,T2,ZONE-a,T4,T3', 'T1,ZONE-a,T3,T2,T4', 'T4', 'T1,T2,ZONE-a,T4,T3']);
+    await tap('[data-task-zone="b"]');
+    eq('a zone shows its tasks, a new task starts there', [await rows(), await dad.evaluate(() => { openTaskEditor(null); const z = document.getElementById('edit-task-zone').value; document.getElementById('task-editor-dialog').close(); return z; })], ['T2', 'b']);
+
+    const hold = async (id) => {
+      const at = await dad.evaluate((x) => { const b = document.querySelector(`[data-hold-zone="${x}"]`); b.scrollIntoView({ inline: 'center' }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+      await dad.mouse.move(...at); await dad.mouse.down(); await dad.waitForTimeout(800); await dad.mouse.up();
+    };
+    await hold('b');
+    await dad.fill('#zone-zh', '浴室<b>');
+    await tap('#zone-save');
+    await dad.waitForFunction(() => !document.getElementById('zone-dialog').open);
+    eq('a zone is renamed by holding it', [cloud().zones.map((z) => `${z.id}:${z.labelZh}/${z.labelEn}`).join(), byId('T2').zone], ['a:区a/Zone a,b:浴室＜b＞/Zone b,c:区c/Zone c', 'b']);
+    await tap('[data-add-zone]');
+    await tap('[data-zone-idea="0"]');
+    await tap('#zone-save');
+    await dad.waitForFunction(() => !document.getElementById('zone-dialog').open);
+    eq('a zone can be added and is shown', [cloud().zones.length, cloud().zones[3].labelEn, await dad.evaluate(() => listedZone()) === cloud().zones[3].id], [4, 'My Room', true]);
+    // The other parent changes a price at the same time
+    dbSet(['starquest_families', 'LIST'], { ...cloud(), updatedAt: Date.now() + 5, tasks: cloud().tasks.map((q) => (q.id === 'T1' ? { ...q, basePoints: 125 } : q)) });
+    await hold('a');
+    await tap('#zone-delete');
+    await tap('#zone-delete-confirm');
+    await dad.waitForFunction(() => !document.getElementById('zone-dialog').open);
+    eq('deleting a zone keeps its tasks, only its daily tidy task goes off', [cloud().zones.map((z) => z.id).slice(0, 2), ['T1', 'T3', 'ZONE-a'].map((id) => byId(id)).map((q) => [q.zone, q.enabled, (q.zones || []).length]), byId('T1').basePoints], [['b', 'c'], [['', true, 0], ['', false, 0], ['', false, 0]], 125]);
+    await tap('[data-task-zone="none"]');
+    eq('tasks without a zone have their own button', await rows(), 'T1,T4,T3,ZONE-a');
+    eq('any other limit can be set in the editor', await dad.evaluate(() => {
+      openTaskEditor('T1');
+      const c = document.getElementById('edit-task-cap'); c.value = 'other'; c.dispatchEvent(new Event('change'));
+      document.getElementById('custom-cap-days').value = 5; document.getElementById('custom-cap-max').value = 2; document.getElementById('save-custom-cap-btn').click();
+      document.getElementById('task-editor-form').requestSubmit();
+      return state.tasks.find((q) => q.id === 'T1').cap;
+    }), { period: 'days', intervalDays: 5, max: 2 });
+  }
+
   async function toolTests() {
     const dad = await device('tools dad', 'parent.html', 'TOOL');
     await dad.evaluate(() => connectAndSyncCloud());
@@ -475,7 +536,7 @@ const pushes = [];
     const byId = (id) => cloud().tasks.find((t) => t.id === id);
     const show = (tab, page) => dad.evaluate(([t, p]) => openParentSub(t, p), [tab, page]);
     const preview = async (text) => {
-      if (!await dad.evaluate(() => document.getElementById('ai-task-dialog')?.open)) { await show('tasks', 'tools'); await dad.locator('[data-tool-ai]').click(); }
+      if (!await dad.evaluate(() => document.getElementById('ai-task-dialog')?.open)) { await show('tasks', 'list'); await dad.locator('[data-tool-ai]').click(); }
       await dad.fill('#ai-import-text', text);
       await dad.locator('#ai-preview-btn').click();
       return dad.evaluate(() => [document.querySelectorAll('#ai-import-errors li').length, document.querySelectorAll('[data-plan-item]').length, !document.getElementById('ai-apply-btn').classList.contains('hidden')]);
@@ -485,7 +546,7 @@ const pushes = [];
 
     // What the AI receives
     await dad.evaluate(() => { state.notifications.ntfyTopic = '918273'; navigator.clipboard.writeText = async (t) => { window.copied = t; }; });
-    await show('tasks', 'tools');
+    await show('tasks', 'list');
     await dad.locator('[data-tool-ai]').click();
     await dad.locator('#ai-copy-btn').click();
     const prompt = await dad.evaluate(() => window.copied);
@@ -515,7 +576,7 @@ const pushes = [];
     await dad.evaluate(() => openTaskEditor(state.tasks.find((t) => t.titleEn === 'Read a book').id));
     eq('the editor keeps "no zone"', await dad.inputValue('#edit-task-zone'), '');
     await dad.evaluate(() => document.getElementById('task-editor-dialog').close());
-    await show('tasks', 'tools');
+    await show('tasks', 'list');
     await dad.locator('[data-tool-ai]').click();
     await dad.locator('#ai-copy-btn').click();
     const again = await dad.evaluate(() => window.copied);
@@ -541,14 +602,14 @@ const pushes = [];
     // Another parent changes a price after this device last synced
     cloud().tasks.find((t) => t.id === 'RAR-02').basePoints = 275;
     cloud().updatedAt += 1;
-    const reply = 'Here you go:\n```json\n{“tasks”:[' + [dog, { id: 'HLT-BRUSH-AM', points: 75, limit: '2/day' }, { id: 'RAR-TENNIS', enabled: false }, { id: 'DDL-HW', points: 'auto', stars: 3 }].map((t) => JSON.stringify(t)).join(',') + ',]}\n```\nDone';
+    const reply = 'Here you go:\n```json\n{“tasks”:[' + [dog, { id: 'HLT-BRUSH-AM', points: 75, limit: '2/day' }, { id: 'RAR-TENNIS', enabled: false }, { id: 'DDL-HW', points: 'auto', stars: 3, photo: 'required' }].map((t) => JSON.stringify(t)).join(',') + ',]}\n```\nDone';
     eq('AI reply with prose, curly quotes and a trailing comma', await preview(reply), [0, 4, true]);
     if (process.env.SHOT_DIR) { await shot(dad, 'import'); }
     await dad.locator('#ai-apply-btn').click();
     await dad.waitForFunction(() => !document.getElementById('ai-task-dialog').open);
     await settle(dad);
     const fed = cloud().tasks.find((t) => t.titleEn === 'Feed the dog');
-    eq('import adds, edits and turns off tasks in Firebase', [fed.basePoints, fed.zone, fed.cap, fed.desc, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('DDL-HW').rarity], [50, 'garden', { period: 'day', max: 1 }, '早上 ＜8 点', 75, 2, false, 'epic']);
+    eq('import adds, edits and turns off tasks in Firebase', [fed.basePoints, fed.zone, fed.cap, fed.desc, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('DDL-HW').photoPolicy], [50, 'garden', { period: 'day', max: 1 }, '早上 ＜8 点', 75, 2, false, 'required']);
     eq("import keeps the other parent's newer price", byId('RAR-02').basePoints, 275);
     eq('imported tasks are shown on top and can be edited', await dad.evaluate((id) => {
       const rows = [...document.querySelectorAll('#view-container [data-edit-task]')];
@@ -566,14 +627,15 @@ const pushes = [];
     eq('kid sees the imported task', await kid.evaluate(() => { state.childTab = 'quests'; renderShell(); return document.getElementById('view-container').innerText.includes('Feed the dog'); }), true);
     eq('importing the same reply again changes only what differs', await preview(json(dog)), [0, 1, true]);
     await dad.evaluate(() => document.getElementById('ai-task-dialog').close());
-    await show('tasks', 'tools');
+    await show('tasks', 'list');
     if (process.env.SHOT_DIR) { await shot(dad, 'tasks'); }
+    await dad.locator('[data-tool-ai]').click();
     await dad.locator('[data-tool-undo]').click();
-    await dad.waitForFunction(() => !document.querySelector('[data-tool-undo]'));
+    await dad.waitForFunction(() => !document.getElementById('ai-task-dialog').open);
     await settle(dad);
     eq('undo removes new tasks and restores old values', [byId(fed.id) === undefined, byId('HLT-BRUSH-AM').basePoints, byId('HLT-BRUSH-AM').cap.max, byId('RAR-TENNIS').enabled, byId('RAR-02').basePoints], [true, 50, 1, true, 275]);
 
-    await show('redeem', 'rates');
+    await show('tasks', 'economy');
     await dad.fill('[data-slot-rate="1"]', '80');
     await dad.locator('#save-advanced-assets-btn').click();
     await settle(dad);
@@ -636,9 +698,9 @@ const pushes = [];
     }));
     eq('adjustments go the right way, stay in limits and skip new tasks', res, Array(3).fill([true, true, 0, false]));
 
-    await dad.evaluate(() => { openParentSub('tasks', 'prices'); });
-    const card = () => dad.evaluate(() => { openParentSub('tasks', 'prices'); return document.getElementById('adaptive-status').innerText; });
-    if (process.env.SHOT_DIR) { await dad.evaluate(() => { openParentSub('tasks', 'prices'); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-manual'); }
+    await dad.evaluate(() => { openParentSub('tasks', 'economy'); });
+    const card = () => dad.evaluate(() => { openParentSub('tasks', 'economy'); return document.getElementById('adaptive-status').innerText; });
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { openParentSub('tasks', 'economy'); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-manual'); }
     eq('Manual is the default: suggestions are counted, nothing changes', [await dad.evaluate(() => [getAdaptiveEngineConfig().auto, adaptiveAutoReview(), getAppliedAdaptiveRecord()]), /[1-9]\d* (条建议|suggestions)/.test(await card())], [[false, false, null], true]);
     await dad.locator('[data-open-adaptive-review]').click();
     const picks = dad.locator('[data-adaptive-pick]');
@@ -656,7 +718,7 @@ const pushes = [];
     eq('no automatic change on the day of an approval', await dad.evaluate(() => adaptiveAutoReview()), false);
     // Reviewing again compares with the prices in force, not with the base prices
     const review = async (strength) => {
-      await dad.evaluate(() => { openParentSub('tasks', 'prices'); });
+      await dad.evaluate(() => { openParentSub('tasks', 'economy'); });
       await dad.locator('[data-open-adaptive-review]').click();
       if (strength) await dad.locator(`[data-review-strength="${strength}"]`).evaluate((b) => b.click());
       return dad.evaluate(() => [...document.querySelectorAll('[data-adaptive-pick]')].map((c) => [c.dataset.adaptivePick, c.checked]));
@@ -703,7 +765,7 @@ const pushes = [];
     await settle(mum);
     eq('an unrelated save does not switch Auto off', engine().auto, true);
     // Manual: prices stay, nothing moves by itself, a review by hand still works
-    if (process.env.SHOT_DIR) { await dad.evaluate(() => { openParentSub('tasks', 'prices'); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-auto'); }
+    if (process.env.SHOT_DIR) { await dad.evaluate(() => { openParentSub('tasks', 'economy'); document.getElementById('caasi-adaptive-card').scrollIntoView({ block: 'center' }); }); await shot(dad, 'adaptive-auto'); }
     await card();
     await dad.locator('[data-adaptive-auto="false"]').evaluate((b) => b.click());
     await settle(dad);
@@ -875,9 +937,9 @@ const pushes = [];
   // The keeper's mood, the four categories and the daily coins
   async function keeperTests() {
     const DAY = 86400000;
-    const base = { rarity: 'common', stars: 1, zone: 'kid_room', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 } };
+    const base = { zone: 'kid_room', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 } };
     const tasks = [['T1', 'housekeeping'], ['T2', 'housekeeping'], ['T3', 'study'], ['M1', 'health']].map(([id, domain]) => ({ ...base, id, title: id, titleEn: id, domain }));
-    const family = (days, more = {}) => ({ updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks, keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * DAY, ...more } });
+    const family = (days, more = {}) => ({ updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 3, kids: [{ id: 'kid_1', name: 'Kid' }], tasks, keeper: { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: Date.now() - days * DAY, ...more } });
     const bucket = { updatedAt: Date.now() - 3600000, profile: { activeTheme: 'chad_poly', unlockedThemes: ['nintendo', 'chad_poly'], giftsClaimed: ['chad_poly'], currentPoints: 250, baseLevel: 22 }, ledger: [], submissions: [], redemptions: [] };
     const start = (code, days, more) => { dbSet(['starquest_families', code], family(days, more)); dbSet(['starquest_families', `${code}_kids`, 'kid_1'], bucket); };
 
@@ -924,8 +986,8 @@ const pushes = [];
     await dad.evaluate(() => pullFromCloud(true, true));
     await settle(dad);
     eq('the parent app never charges', dbGet(['starquest_families', 'PARK_kids', 'kid_1']).profile.currentPoints, 250);
-    const press = async (sel) => { await dad.evaluate((x) => openParentSub('tasks', x.includes('critical') ? 'tools' : 'farm'), sel); await dad.evaluate((x) => document.querySelector(x).click(), sel); await settle(dad); };
-    await press('[data-toggle-critical="M1"]'); await press('[data-keeper-fine="0"]'); await press('[data-keeper-cat="study"]'); await press('[data-keeper-cat="housekeeping"]');
+    const press = async (sel) => { await dad.evaluate((x) => openParentSub('tasks', 'farm'), sel); await dad.evaluate((x) => document.querySelector(x).click(), sel); await settle(dad); };
+    await dad.evaluate(() => { openTaskEditor('M1'); document.getElementById('edit-task-critical').checked = true; document.getElementById('task-editor-form').requestSubmit(); }); await settle(dad); await press('[data-keeper-fine="0"]'); await press('[data-keeper-cat="study"]'); await press('[data-keeper-cat="housekeeping"]');
     const saved = dbGet(['starquest_families', 'PARK']);
     eq('parent choices reach the cloud and start fresh', [saved.tasks.find((t) => t.id === 'M1').critical, saved.keeper.fine, (saved.keeper.cats || []).length, Date.now() - saved.keeper.since < 60000], [true, 0, 0, true]);
     await press('[data-keeper-pause]');
@@ -937,7 +999,7 @@ const pushes = [];
     const mum = await device('category mum', 'parent.html', 'CATS');
     await mum.evaluate(() => pullFromCloud(true, false)); await settle(mum);
     const up = dbGet(['starquest_families', 'CATS']);
-    eq('old categories are sorted into the four new ones', [up.tasks.filter((t) => t.id.startsWith('O')).map((t) => t.domain), up.tasks.find((t) => t.id === 'O0').basePoints, up.categoriesVersion, up.keeper.cats], [['active', 'study', 'health', 'active', 'study'], 325, 2, ['study', 'housekeeping']]);
+    eq('old categories are sorted into the four new ones', [up.tasks.filter((t) => t.id.startsWith('O')).map((t) => t.domain), up.tasks.find((t) => t.id === 'O0').basePoints, up.categoriesVersion, up.keeper.cats], [['active', 'study', 'health', 'active', 'study'], 325, 3, ['study', 'housekeeping']]);
     // v63: the "all week" tidy tasks go off once; a parent can bring them back
     const on = () => dbGet(['starquest_families', 'WEEKLY']).tasks.filter((t) => t.id.startsWith('UPK-') && t.enabled).map((t) => t.id);
     dbSet(['starquest_families', 'WEEKLY'], { updatedAt: 5, zoneTasksVersion: 1, categoriesVersion: 1, kids: old.kids, tasks: ['UPK-01', 'UPK-03', 'UPK-05'].map((id) => ({ ...base, id, title: id, titleEn: id, domain: 'housekeeping' })) });
@@ -1292,7 +1354,7 @@ const pushes = [];
     const kid = await device('eat kid', '', 'EAT');
     const res = await kid.evaluate(() => {
       state.mode = 'child';
-      const meal = { id: 'MEAL', icon: '🍚', title: '吃完饭', titleEn: 'Finish meal', domain: 'health', rarity: 'common', stars: 1, zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'none', max: 0 }, addedAt: 0 };
+      const meal = { id: 'MEAL', icon: '🍚', title: '吃完饭', titleEn: 'Finish meal', domain: 'health', zone: 'dining_kitchen', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'none', max: 0 }, addedAt: 0 };
       const chore = { ...meal, id: 'CHORE', domain: 'housekeeping' };
       state.tasks.unshift(meal, chore);
       const add = (taskId, daysAgo, more = {}) => state.submissions.push({ id: `${taskId}-${daysAgo}-${Math.random()}`, taskId, status: 'claimed', initiatedBy: 'child', createdAt: new Date(new Date().setDate(new Date().getDate() - daysAgo)).toISOString(), ...more });
@@ -1329,7 +1391,7 @@ const pushes = [];
   // SUITES=chad,keeper runs only those, so several processes can share the work
   async function eveningTests() {
     const at = (t) => new Date(`2026-12-16T${t}+11:00`);
-    const task = (id, more = {}) => ({ id, icon: '🧹', title: id, titleEn: id, domain: 'housekeeping', rarity: 'common', stars: 1, zone: '', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 }, addedAt: 0, ...more });
+    const task = (id, more = {}) => ({ id, icon: '🧹', title: id, titleEn: id, domain: 'housekeeping', zone: '', basePoints: 100, deadlineType: 'none', photoPolicy: 'none', enabled: true, cap: { period: 'day', max: 1 }, addedAt: 0, ...more });
     dbSet(['starquest_families', 'NIGHT'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 2, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [...['E1', 'E2', 'E3', 'E4'].map((id) => task(id)), task('PHOTO', { photoPolicy: 'required' }), task('WEEK', { cap: { period: 'week', max: 1 } })] });
     const kid = await device('evening kid', '', 'NIGHT', at('20:20:00'));
     const dad = await device('evening dad', 'parent.html', 'NIGHT', at('20:20:00'));
@@ -1387,9 +1449,9 @@ const pushes = [];
     // Parent pages: nothing got lost behind a sub page
     const has = (tab, page, sel) => dad.evaluate(([t, p, s]) => { openParentSub(t, p); return s.filter((x) => !document.querySelector(`#view-container ${x}`)); }, [tab, page, sel]);
     eq('every parent tool is on its page', [
-      await has('tasks', 'list', ['#add-new-task-btn', '[data-toggle-task]', '[data-task-zone]']), await has('tasks', 'prices', ['#caasi-adaptive-card']), await has('tasks', 'farm', ['#keeper-card', '#sky-card']),
-      await has('tasks', 'tools', ['[data-tool-ai]', '#open-zone-manager-btn', '#sync-tasks-firebase-btn', '[data-toggle-critical]', '[data-set-cap-task]']), await has('approvals', 'log', ['[data-parent-history-filter]']),
-      await has('adhoc', 'weekly', []), await has('redeem', 'rates', ['#save-advanced-assets-btn']), await has('settings', 'cloud', ['#cloud-family-code', '#cloud-db-url']), await has('settings', 'backup', ['[data-tool-backup]', '[data-tool-restore]'])
+      await has('tasks', 'list', ['#add-new-task-btn', '[data-toggle-task]', '[data-task-zone]', '[data-tool-ai]', '#sort-tasks-btn', '[data-add-zone]']), await has('tasks', 'economy', ['#caasi-adaptive-card', '#save-advanced-assets-btn']), await has('tasks', 'farm', ['#keeper-card', '#sky-card']),
+      await has('approvals', 'log', ['[data-parent-history-filter]']),
+      await has('adhoc', 'weekly', []), await has('settings', 'cloud', ['#cloud-family-code', '#cloud-db-url']), await has('settings', 'backup', ['[data-tool-backup]', '[data-tool-restore]'])
     ].flat(), []);
     eq('the editor sets how often and what is important', await dad.evaluate(() => {
       openTaskEditor('E4');
@@ -1442,7 +1504,7 @@ const pushes = [];
     eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
-  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   // These steer the mock database, so they take turns
   let turn = Promise.resolve();
   ['clock', 'plain', 'blip', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { return run(); })); });

@@ -11,13 +11,12 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   // --- Task format shared with the AI ---
-  const STARS_TO_RARITY = { 1: 'common', 2: 'rare', 3: 'epic', 4: 'legendary' };
   const CATEGORIES = ['study', 'housekeeping', 'health', 'active'];
   const DEADLINE_IDS = DEADLINES.map((d) => d[0]);
   const PHOTOS = ['none', 'optional', 'required'];
   const FIELD_LABELS = {
     title: ['中文名称', 'Chinese name'], titleEn: ['英文名称', 'English name'], desc: ['中文说明', 'Chinese note'], descEn: ['英文说明', 'English note'],
-    icon: ['图标', 'Icon'], points: ['分值', 'Points'], stars: ['星级', 'Stars'], category: ['类别', 'Category'], zone: ['分区', 'Zone'],
+    icon: ['图标', 'Icon'], points: ['分值', 'Points'], category: ['类别', 'Category'], zone: ['分区', 'Zone'],
     limit: ['次数上限', 'Limit'], deadline: ['截止', 'Deadline'], photo: ['拍照', 'Photo'], critical: ['重点', 'Important'], enabled: ['启用', 'Enabled']
   };
 
@@ -34,7 +33,7 @@
   function toSimple(q) {
     return {
       id: q.id, title: q.title || '', titleEn: q.titleEn || '', desc: q.desc || '', descEn: q.descEn || '', icon: q.icon || '⭐',
-      points: q.isHomeworkLadder ? 'auto' : q.basePoints, stars: getTaskStars(q), category: q.domain, zone: q.zone,
+      points: q.isHomeworkLadder ? 'auto' : q.basePoints, category: q.domain, zone: q.zone,
       limit: capToLimit(getTaskCap(q)), deadline: q.deadlineType || 'none', photo: q.photoPolicy || 'none', critical: q.critical === true, enabled: q.enabled !== false
     };
   }
@@ -56,7 +55,6 @@
 - desc / descEn：中文 / 英文说明，写清楚怎样才算完成
 - icon：一个 emoji
 - points：分值，25 的倍数，25 到 5000（"auto" 表示由 App 自动计算，不能改）
-- stars：难度 1 到 4
 - category：study 学习（学校、悟空课、钢琴等）、housekeeping 家务收拾、health 吃饭喝奶、active 睡觉刷牙和运动（网球等）
 - zone：在哪里做。跟地方无关的任务（例如看书）写空字串 ""；其他只能用这些 id：${getManagedZones().map((z) => `${z.id} ${z.labelZh}`).join('、')}
 - limit：次数上限，写法 "unlimited"、"1/day"、"2/week"、"1/3days"（每 3 天 1 次）
@@ -113,7 +111,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
 
       const next = {};
       Object.entries(input).forEach(([field, value]) => {
-        if (field === 'id') return;
+        if (field === 'id' || field === 'stars') return; // stars: from a text copied before v74
         if (!FIELD_LABELS[field]) { fail(`不认识的栏位「${field}」`, `unknown field "${field}"`); return; }
         if (['title', 'titleEn', 'desc', 'descEn', 'icon'].includes(field)) {
           const max = field === 'icon' ? 12 : field.startsWith('title') ? 120 : 500;
@@ -129,13 +127,13 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
         } else if (field === 'zone') {
           const z = ['', 'none'].includes(norm(value)) ? { id: '' } : zones.find((x) => [x.id, x.labelZh, x.labelEn].some((n) => norm(n) === norm(value)));
           if (z) next.zone = z.id;
-          else fail(`没有分区「${value}」，请先在「管理分区」新增`, `no zone "${value}"; add it in Zones first`);
+          else fail(`没有分区「${value}」，请先在任务页的区域那一行点 ＋ 新增`, `no zone "${value}"; add it with ＋ in the row of zones`);
         } else if (field === 'limit') {
           const cap = limitToCap(value);
           if (cap) next.limit = capToLimit(cap);
           else fail(`看不懂次数上限「${value}」`, `cannot read limit "${value}"`);
         } else {
-          const allowed = { stars: [1, 2, 3, 4], category: CATEGORIES, deadline: DEADLINE_IDS, photo: PHOTOS, critical: [true, false], enabled: [true, false] }[field];
+          const allowed = { category: CATEGORIES, deadline: DEADLINE_IDS, photo: PHOTOS, critical: [true, false], enabled: [true, false] }[field];
           // A task may already hold a value outside the list; sending it back unchanged is fine
           if (allowed.includes(value) || (existing && toSimple(existing)[field] === value)) next[field] = value;
           else fail(`「${field}」不能是「${value}」，可用：${allowed.join('、')}`, `"${field}" cannot be "${value}"; use ${allowed.join(', ')}`);
@@ -151,7 +149,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
       } else {
         const missing = ['title', 'titleEn', 'points', 'category', 'limit'].filter((f) => !(f in input));
         if (missing.length) fail(`新任务缺少：${missing.join('、')}`, `new task is missing: ${missing.join(', ')}`);
-        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ zone: '', desc: '', descEn: '', icon: '⭐', stars: 1, deadline: 'none', photo: 'optional', critical: false, enabled: true }, next) });
+        items.push({ id: null, isNew: true, name: en() ? next.titleEn : next.title, before: null, after: Object.assign({ zone: '', desc: '', descEn: '', icon: '⭐', deadline: 'none', photo: 'optional', critical: false, enabled: true }, next) });
       }
     });
     if (!list.length) errors.push(L('里面没有任务', 'It contains no tasks'));
@@ -161,7 +159,6 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   function applyFields(q, f) {
     ['title', 'titleEn', 'desc', 'descEn', 'icon', 'critical', 'enabled'].forEach((k) => { if (k in f) q[k] = f[k]; });
     if ('points' in f && f.points !== 'auto') q.basePoints = f.points;
-    if ('stars' in f) { q.stars = f.stars; q.rarity = STARS_TO_RARITY[f.stars]; }
     if ('category' in f) q.domain = f.category;
     if ('zone' in f) { q.zone = f.zone; q.zones = [f.zone]; }
     if ('limit' in f) q.cap = limitToCap(f.limit);
@@ -178,7 +175,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     const ok = await saveState(true, false, 'config');
     return ok || !getCloudEndpoint();
   }
-  const unsyncedMsg = () => L('已改好，但还没存到云端。联网后点任务页的 ☁️ 再同步一次。', 'Changed here but not saved to the cloud. Tap ☁️ on the Tasks tab once online.');
+  const unsyncedMsg = () => L('已改好，但还没存到云端。联网后会自动存上去。', 'Changed here but not saved to the cloud yet. It is sent once you are online.');
 
   async function applyImport(text) {
     if (!await pullLatest()) return { errors: [offlineMsg()] };
@@ -240,6 +237,8 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
       <button type="button" data-tool-close aria-label="${L('关闭', 'Close')}" class="btn-3d btn-white w-9 h-9 text-xs shrink-0">✕</button>
     </div>`;
 
+  window.openParentDialog = (id, title, html) => openDialog(id, header(title) + html);
+
   async function copyText(text, fallbackEl) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
     fallbackEl.value = text;
@@ -254,7 +253,6 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     if (field === 'category') return (QUEST_DOMAINS.find((d) => d.id === value) || {})[en() ? 'labelEn' : 'labelZh'] || value;
     if (field === 'limit') return formatCapLabel(limitToCap(value), activeLang());
     if (field === 'deadline') return deadlineLabel(value);
-    if (field === 'stars') return '★'.repeat(value);
     const words = {
       photo: { none: ['不用', 'none'], optional: ['选填', 'optional'], required: ['必须', 'required'] }
     }[field]?.[value];
@@ -298,7 +296,8 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
         <button type="button" id="ai-preview-btn" class="btn-3d btn-white w-full py-2.5 text-sm">${L('查看改动', 'Preview changes')}</button>
       </div>
       <div id="ai-import-plan" class="space-y-2" aria-live="polite"></div>
-      <button type="button" id="ai-apply-btn" class="btn-3d btn-green w-full py-2.5 text-sm hidden"></button>`);
+      <button type="button" id="ai-apply-btn" class="btn-3d btn-green w-full py-2.5 text-sm hidden"></button>
+      ${getUndo() ? `<button type="button" data-tool-undo class="btn-3d btn-white w-full py-2.5 text-sm">↩ ${L('撤销上次导入', 'Undo last import')}</button>` : ''}`);
     const $ = (id) => dlg.querySelector('#' + id);
     const input = $('ai-import-text');
     const applyBtn = $('ai-apply-btn');
@@ -409,15 +408,91 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
       run((s) => { s.status = 'rejected'; s.rejectedAt = stamp(); });
     };
   }
+  // --- Zones: hold one in the row above the task list, or add one with ＋ ---
+  const ZONE_ICONS = '🛏️ 🛋️ 📺 🍽️ 🍳 🛁 🚽 🚿 🧺 🧸 📚 💻 ✏️ 🎹 🎨 🚪 🪜 🌿 🌳 🪴 ☀️ 🚗 🚲 🐶 🐱 🧹 🗑️ 👕 👟 🎒 🏫 ⚽ 🏊 🛒 👨 👩 👵 👶 🌙 ⭐ ❤️ 📍 🏠 🏡'.split(' ');
+  const ZONE_IDEAS = [['🛏️', '自己房间', 'My Room'], ['🛁', '浴室', 'Bathroom'], ['🛋️', '客厅', 'Living Room'], ['🍽️', '餐厅厨房', 'Kitchen'], ['🧸', '玩具区', 'Playroom'], ['📚', '书房', 'Study'], ['🧺', '洗衣房', 'Laundry'], ['🚪', '玄关', 'Entryway'], ['🚗', '车库', 'Garage'], ['🌿', '花园', 'Garden'], ['☀️', '阳台', 'Balcony'], ['🏫', '学校', 'School'], ['🐶', '宠物角', 'Pet Corner'], ['🏊', '游泳馆', 'Pool'], ['🛒', '外出', 'Outings']];
+  async function saveZones(change) {
+    if (!await pullLatest()) { showToast(offlineMsg(), 'warn'); return false; }
+    const zones = change(getManagedZones());
+    state.zones = zones; state.profile.zones = zones;
+    syncManagedZonesToGlobal();
+    const ok = await saveConfig();
+    AudioEngine.submit();
+    showToast(ok ? L('已保存', 'Saved') : unsyncedMsg(), ok ? 'success' : 'warn');
+    renderShell();
+    return true;
+  }
+  function editZone(id) {
+    const all = getManagedZones(), z = id ? all.find((x) => x.id === id) : { icon: '📍', labelZh: '', labelEn: '' };
+    if (!z) return;
+    const ideas = id ? [] : ZONE_IDEAS.filter(([, zh, eng]) => !all.some((x) => x.labelZh === zh || x.labelEn === eng));
+    const input = 'class="theme-input w-full px-3.5 py-3 text-base" maxlength="40"';
+    const dlg = openDialog('zone-dialog', `
+      ${header(id ? L('修改区域', 'Edit zone') : L('加区域', 'Add a zone'))}
+      ${ideas.length ? `<div class="flex flex-wrap gap-1.5">${ideas.map(([icon, zh, eng], i) => `<button type="button" data-zone-idea="${i}" class="caasi-cap-btn" style="padding:7px 10px;font-size:13px;">${icon} ${L(zh, eng)}</button>`).join('')}</div>` : ''}
+      <div class="flex gap-2.5">
+        <button type="button" id="zone-icon" aria-label="${L('换图标', 'Change the icon')}" class="theme-input text-3xl shrink-0 flex items-center justify-center" style="width:64px;"></button>
+        <div class="flex-1 min-w-0 space-y-2"><input id="zone-zh" ${input} aria-label="中文" placeholder="中文名称"><input id="zone-en" ${input} aria-label="English" placeholder="English"></div>
+      </div>
+      <div id="zone-icons" class="hidden grid grid-cols-8 gap-1">${ZONE_ICONS.map((x) => `<button type="button" data-zone-icon="${x}" class="h-10 rounded-lg text-xl flex items-center justify-center">${x}</button>`).join('')}</div>
+      <div class="flex gap-2">
+        ${id ? `<button type="button" id="zone-delete" class="btn-3d btn-red flex-1 py-3 text-sm">${L('删除', 'Delete')}</button>` : ''}
+        <button type="button" id="zone-save" class="btn-3d btn-blue flex-1 py-3 text-sm">${L('保存', 'Save')}</button>
+      </div>`);
+    const $ = (x) => dlg.querySelector(x);
+    const fill = (icon, zh, eng) => { $('#zone-icon').textContent = icon; $('#zone-zh').value = zh; $('#zone-en').value = eng; };
+    const run = async (b, change) => { b.disabled = true; if (await saveZones(change)) dlg.close(); else b.disabled = false; };
+    fill(z.icon, z.labelZh, z.labelEn);
+    dlg.querySelectorAll('[data-zone-idea]').forEach((b) => { b.onclick = () => { AudioEngine.tap(); fill(...ideas[b.dataset.zoneIdea]); }; });
+    $('#zone-icon').onclick = () => { AudioEngine.tap(); $('#zone-icons').classList.toggle('hidden'); };
+    dlg.querySelectorAll('[data-zone-icon]').forEach((b) => { b.onclick = () => { AudioEngine.tap(); $('#zone-icon').textContent = b.dataset.zoneIcon; $('#zone-icons').classList.add('hidden'); }; });
+    $('#zone-save').onclick = (e) => {
+      // Zone names are shown through innerHTML elsewhere in the app
+      const clean = (x) => $(x).value.trim().replace(/</g, '＜').replace(/>/g, '＞'), zh = clean('#zone-zh') || clean('#zone-en');
+      if (!zh) { showToast(L('请写上名称', 'Please enter a name'), 'warn'); return; }
+      const next = { id: id || `zone_${familyNow()}`, icon: $('#zone-icon').textContent, labelZh: zh, labelEn: clean('#zone-en') || zh };
+      run(e.currentTarget, (zones) => { if (!id) showListedZone(next.id); return zones.some((x) => x.id === id) ? zones.map((x) => (x.id === id ? next : x)) : [...zones, next]; });
+    };
+    if (id) $('#zone-delete').onclick = () => { AudioEngine.tap(); askDeleteZone(z); };
+  }
+  function askDeleteZone(z) {
+    const inside = state.tasks.filter((q) => q.zone === z.id), daily = inside.some((q) => q.id.startsWith('ZONE-') && q.enabled);
+    if (getManagedZones().length < 2) { showToast(L('至少保留 1 个区域', 'Keep at least 1 zone'), 'warn'); return; }
+    const dlg = openDialog('zone-dialog', `
+      ${header(L('删除这个区域？', 'Delete this zone?'))}
+      <p class="text-base font-semibold">${esc(z.icon)} ${esc(L(z.labelZh, z.labelEn))}</p>
+      ${inside.length ? `<p class="text-sm text-muted">${L(`这里的 ${inside.length} 个任务会留下，改成「不限区域」。`, `Its ${inside.length} tasks stay, without a zone.`)}${daily ? L('「今天没有在这里留下杂物」那个任务会关掉。', ' The daily "free from my mess" task of this zone is switched off.') : ''}</p>` : ''}
+      <div class="flex gap-2">
+        <button type="button" id="zone-keep" class="btn-3d btn-white flex-1 py-3 text-sm">${L('取消', 'Cancel')}</button>
+        <button type="button" id="zone-delete-confirm" class="btn-3d btn-red flex-1 py-3 text-sm">${L('删除', 'Delete')}</button>
+      </div>`);
+    dlg.querySelector('#zone-keep').onclick = () => dlg.close();
+    dlg.querySelector('#zone-delete-confirm').onclick = async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      const ok = await saveZones((zones) => {
+        const left = zones.filter((x) => x.id !== z.id);
+        state.tasks.forEach((q) => {
+          if (Array.isArray(q.zones)) q.zones = q.zones.filter((x) => x !== z.id);
+          if (q.zone !== z.id) return;
+          q.zone = '';
+          if (q.id.startsWith('ZONE-')) q.enabled = false; // its room is gone
+        });
+        return left.length ? left : zones;
+      });
+      if (ok) dlg.close(); else b.disabled = false;
+    };
+  }
+
   let hold = null, swallowClick = false;
   const endHold = () => { if (!hold) return; clearTimeout(hold.timer); hold.row.classList.remove('is-held'); hold = null; };
   document.addEventListener('pointerdown', (e) => {
     swallowClick = false;
     endHold();
-    const row = state.mode === 'parent' && e.target.closest('[data-task-row], [data-edit-award]');
+    const row = state.mode === 'parent' && e.target.closest('[data-task-row], [data-edit-award], [data-hold-zone]');
     if (!row) return;
     row.classList.add('is-held');
-    hold = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => { endHold(); swallowClick = true; Juice.vibrate(30); if (row.dataset.editAward) editAward(row.dataset.editAward, row.dataset.subKid); else askDelete(row.dataset.taskRow); }, 600) };
+    hold = { row, x: e.clientX, y: e.clientY, timer: setTimeout(() => { endHold(); swallowClick = true; Juice.vibrate(30); if (row.dataset.editAward) editAward(row.dataset.editAward, row.dataset.subKid); else if (row.dataset.holdZone) editZone(row.dataset.holdZone); else askDelete(row.dataset.taskRow); }, 600) };
   });
   document.addEventListener('pointermove', (e) => { if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) endHold(); });
   ['pointerup', 'pointercancel'].forEach((n) => document.addEventListener(n, endHold));
@@ -532,17 +607,7 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
     input.click();
   }
 
-  // --- Buttons on the Tasks and Settings tabs ---
-  const prevTasks = window.renderParentTasks;
-  window.renderParentTasks = function (container) {
-    const r = prevTasks.apply(this, arguments);
-    const box = container.querySelector('#task-tools');
-    if (box) box.insertAdjacentHTML('afterbegin', `
-      <button type="button" data-tool-ai class="btn-3d btn-blue w-full py-3.5 text-base">✨ ${L('用 AI 改任务', 'Change tasks with AI')}</button>
-      ${getUndo() ? `<button type="button" data-tool-undo class="btn-3d btn-white w-full py-2.5 text-sm">↩ ${L('撤销上次导入', 'Undo last import')}</button>` : ''}`);
-    return r;
-  };
-
+  // --- Settings ---
   // Themes that were taken out of the app: parents can look at them and put them into the kid's shop
   function themeArchive() {
     const open = state.releasedThemes || [], list = archivedThemes();
@@ -596,7 +661,8 @@ ${state.tasks.map((q) => JSON.stringify(toSimple(q))).join(',\n')}
   document.addEventListener('click', (e) => {
     const hit = (name) => e.target.closest(`[data-tool-${name}]`);
     if (hit('ai')) { AudioEngine.tap(); openAiDialog(); }
-    else if (hit('undo')) { hit('undo').disabled = true; undoImport(); }
+    else if (e.target.closest('[data-add-zone]')) { AudioEngine.tap(); editZone(null); }
+    else if (hit('undo')) { hit('undo').disabled = true; undoImport().finally(() => document.getElementById('ai-task-dialog').close()); }
     else if (hit('backup')) { AudioEngine.tap(); exportBackup(); }
     else if (hit('restore')) { AudioEngine.tap(); pickBackupFile(); }
   });

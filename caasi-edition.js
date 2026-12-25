@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v73';
+  const APP_VER = 'v74';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -57,14 +57,7 @@
         [...document.getElementById('edit-task-domain').options].forEach((o) => { const d = QUEST_DOMAINS.find((x) => x.id === o.value); if (d) o.textContent = `${d.icon} ${en ? d.labelEn : d.labelZh}`; });
       }
       const res = prevOpenTaskEditor.call(this, taskId);
-      if (!taskId && window.__CAASI_TASK_PREFILL__) {
-        const pf = window.__CAASI_TASK_PREFILL__;
-        window.__CAASI_TASK_PREFILL__ = null;
-        if (pf.zone && document.getElementById('edit-task-zone')) document.getElementById('edit-task-zone').value = pf.zone;
-        if (pf.rarity && document.getElementById('edit-task-rarity')) document.getElementById('edit-task-rarity').value = pf.rarity;
-        if (pf.domain && document.getElementById('edit-task-domain')) document.getElementById('edit-task-domain').value = pf.domain;
-        if (pf.basePoints && document.getElementById('edit-task-points')) document.getElementById('edit-task-points').value = pf.basePoints;
-      }
+      if (!taskId && zSel && window.listedZone) zSel.value = listedZone();
       return res;
     };
   }
@@ -77,8 +70,6 @@
       title: '早上刷牙',
       titleEn: 'Morning Brush Teeth',
       domain: 'active',
-      rarity: 'common',
-      stars: 1,
       zone: 'kid_room',
       basePoints: 50,
       deadlineType: 'none',
@@ -92,8 +83,6 @@
       title: '晚上刷牙',
       titleEn: 'Night Brush Teeth',
       domain: 'active',
-      rarity: 'common',
-      stars: 1,
       zone: 'kid_room',
       basePoints: 50,
       deadlineType: 'none',
@@ -107,8 +96,6 @@
       title: '收拾地上物品（袜子、玩具等）',
       titleEn: 'Pick Up Floor Items (Socks, Toys, etc.)',
       domain: 'housekeeping',
-      rarity: 'common',
-      stars: 1,
       zone: 'kid_room',
       zones: ['kid_room', 'tv_room', 'hallway'],
       basePoints: 100,
@@ -187,8 +174,6 @@
         desc: '没有留下我的脏衣服、玩具、书本、袜子或杂物。',
         descEn: 'None of my dirty clothes, toys, books, socks or other things are left there.',
         domain: 'housekeeping',
-        rarity: 'common',
-        stars: 1,
         zone: zone.id,
         basePoints: 100,
         deadlineType: 'none',
@@ -208,6 +193,11 @@
   window.upgradeCategories = function () {
     state.tasks.forEach(upgradeTaskDomain);
     if (!(state.categoriesVersion >= 2)) state.tasks.forEach((t) => { if (['UPK-01', 'UPK-02', 'UPK-03', 'UPK-04'].includes(t.id)) t.enabled = false; });
+    // v74: tasks have no stars any more. The mood counts tasks instead, so it starts fresh: no old day may turn into a caught one.
+    if (state.tasks.some((t) => 'stars' in t || 'rarity' in t)) {
+      state.tasks.forEach((t) => { delete t.stars; delete t.rarity; });
+      if (state.keeper) state.keeper.since = familyNow();
+    }
     state.categoriesVersion = CATEGORIES_VERSION;
     if (!state.keeper) state.keeper = { cats: ['study', 'housekeeping'], pace: 'normal', fine: 100, paused: false, since: familyNow() };
   };
@@ -482,80 +472,27 @@
     });
   }
 
-  function openCustomCapModal(taskId) {
-    const q = state.tasks.find(x => x.id === taskId);
-    if (!q) return;
-    const cap = getTaskCap(q);
-    const lang = activeLang();
+  /** Any other limit than the ones in the list of the task editor */
+  window.openCustomCapModal = function (cap, done) {
+    const L = (zh, en) => (activeLang() === 'en' ? en : zh);
     let dlg = document.getElementById('custom-cap-dialog');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'custom-cap-dialog';
-      dlg.innerHTML = `
-        <div class="pop-card p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 id="custom-cap-title" class="text-base font-bold leading-tight">⏱️ 自定义领取上限</h3>
-            <button type="button" data-close-dialog="custom-cap-dialog" class="w-9 h-9 rounded-xl surface-alt font-bold">✕</button>
-          </div>
-          <p id="custom-cap-task-name" class="text-xs font-bold text-muted"></p>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="custom-cap-period" class="block text-xs font-bold text-muted mb-1">周期 / Period</label>
-              <select id="custom-cap-period" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
-                <option value="day">每天 / Per Day</option>
-                <option value="days">每 N 天 / Every N Days</option>
-                <option value="week">每周 / Per Week</option>
-                <option value="none">不限 / Unlimited</option>
-              </select>
-            </div>
-            <div>
-              <label for="custom-cap-max" class="block text-xs font-bold text-muted mb-1">最多次数 / Max</label>
-              <input id="custom-cap-max" type="number" min="1" max="20" value="1" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
-            </div>
-          </div>
-          <div id="custom-cap-days-wrap" class="hidden">
-            <label for="custom-cap-days" class="block text-xs font-bold text-muted mb-1">间隔天数 (N) / Interval Days</label>
-            <input id="custom-cap-days" type="number" min="2" max="30" value="3" class="w-full px-3 py-2.5 rounded-xl border-2 text-sm font-bold" style="border-color:var(--border);background:var(--surface);color:var(--ink);">
-          </div>
-          <button id="save-custom-cap-btn" type="button" class="btn-3d btn-blue w-full py-3 font-bold text-sm">保存上限设置</button>
-        </div>`;
-      document.body.appendChild(dlg);
-      dlg.querySelector('#custom-cap-period').addEventListener('change', (ev) => {
-        dlg.querySelector('#custom-cap-days-wrap').classList.toggle('hidden', ev.target.value !== 'days');
-      });
-      dlg.addEventListener('click', (e) => {
-        if (e.target.closest('[data-close-dialog="custom-cap-dialog"]') || e.target === dlg) { dlg.close(); return; }
-        if (e.target.closest('#save-custom-cap-btn')) {
-          const tid = dlg.getAttribute('data-task-id');
-          const target = state.tasks.find(x => x.id === tid);
-          if (target) {
-            const p = document.getElementById('custom-cap-period').value;
-            const m = p === 'none' ? 0 : Math.max(1, Math.min(20, parseInt(document.getElementById('custom-cap-max').value, 10) || 1));
-            const newCap = { period: p, max: m };
-            if (p === 'days') {
-              newCap.intervalDays = Math.max(2, Math.min(30, parseInt(document.getElementById('custom-cap-days').value, 10) || 3));
-            }
-            target.cap = newCap;
-            saveState(true, false, 'config');
-            AudioEngine.submit();
-            showToast(activeLang() === 'en' ? `Cap saved: ${formatCapLabel(target.cap, 'en')}` : `已保存上限：${formatCapLabel(target.cap, 'zh')}`, 'success');
-            window.renderShell();
-          }
-          dlg.close();
-        }
-      });
-    }
-    dlg.setAttribute('data-task-id', taskId);
-    document.getElementById('custom-cap-title').textContent = lang === 'en' ? '⏱️ Custom Claim Cap' : '⏱️ 自定义任务领取上限';
-    document.getElementById('custom-cap-task-name').textContent = taskTitle(q);
-    const pVal = cap.period === 'none' ? 'days' : cap.period;
-    document.getElementById('custom-cap-period').value = pVal;
-    document.getElementById('custom-cap-max').value = cap.max > 0 ? cap.max : 1;
-    document.getElementById('custom-cap-days').value = cap.intervalDays || 3;
-    document.getElementById('custom-cap-days-wrap').classList.toggle('hidden', pVal !== 'days');
-    document.getElementById('save-custom-cap-btn').textContent = lang === 'en' ? 'Save Cap' : '保存上限设置';
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'custom-cap-dialog'; document.body.appendChild(dlg); }
+    const num = (id, max, value) => `<input id="${id}" type="number" inputmode="numeric" min="1" max="${max}" value="${value}" class="theme-input w-20 px-3 py-3 text-base text-center">`;
+    dlg.innerHTML = `
+      <div class="pop-card p-5 space-y-4">
+        <div class="flex items-center justify-between"><h3 class="text-base font-bold">${L('最多可以领几次', 'How often at most')}</h3><button type="button" data-cap-close aria-label="${L('关闭', 'Close')}" class="w-9 h-9 rounded-xl surface-alt font-bold">✕</button></div>
+        <div class="flex items-center justify-center gap-2 text-sm">${L('每', 'Every')} ${num('custom-cap-days', 30, cap.period === 'week' ? 7 : cap.period === 'days' ? cap.intervalDays : 1)} ${L('天', 'days:')} ${num('custom-cap-max', 20, cap.max || 1)} ${L('次', 'times')}</div>
+        <button id="save-custom-cap-btn" type="button" class="btn-3d btn-blue w-full py-3 text-sm">${L('好', 'OK')}</button>
+      </div>`;
+    const value = (id, max) => Math.max(1, Math.min(max, parseInt(dlg.querySelector(id).value, 10) || 1));
+    dlg.querySelector('[data-cap-close]').onclick = () => dlg.close();
+    dlg.querySelector('#save-custom-cap-btn').onclick = () => {
+      const days = value('#custom-cap-days', 30), max = value('#custom-cap-max', 20);
+      dlg.close();
+      done(days === 1 ? { period: 'day', max } : { period: 'days', intervalDays: days, max });
+    };
     dlg.showModal();
-  }
+  };
 
   /** The pairing dialog is for parents, so a paired kid does not see a button for it */
   function longPressForPairing(btn) {
@@ -736,48 +673,6 @@
       e.stopImmediatePropagation();
       if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
       forceRefreshPwaAndFirebase();
-      return;
-    }
-
-    if (e.target.closest('#sync-tasks-firebase-btn')) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      AudioEngine.submit();
-      ensureDefaultTasksAndCaps();
-      if (typeof getCloudEndpoint === 'function' && getCloudEndpoint()) {
-        saveState(true, false, 'config');
-        showToast(activeLang() === 'en' ? `Synced all ${state.tasks.length} tasks to Firebase!` : `已将全部 ${state.tasks.length} 项任务存入 Firebase`, 'gold');
-      } else {
-        showToast(activeLang() === 'en' ? 'Connect Firebase in Settings first' : '请先在「设置」填入家庭代码联机 Firebase', 'warn');
-      }
-      return;
-    }
-
-    const capBtn = e.target.closest('[data-set-cap-task]');
-    if (capBtn) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const tid = capBtn.getAttribute('data-set-cap-task');
-      const p = capBtn.getAttribute('data-cap-period');
-      const m = Number(capBtn.getAttribute('data-cap-max')) || 0;
-      const d = Number(capBtn.getAttribute('data-cap-days')) || 0;
-      const q = state.tasks.find(x => x.id === tid);
-      if (q) {
-        q.cap = p === 'days' ? { period: 'days', intervalDays: d || 3, max: m || 1 } : { period: p, max: m };
-        saveState(true, false, 'config');
-        AudioEngine.tap();
-        showToast(activeLang() === 'en' ? `Cap updated: ${formatCapLabel(q.cap, 'en')}` : `已更新上限：${formatCapLabel(q.cap, 'zh')}`, 'success');
-        window.renderShell();
-      }
-      return;
-    }
-
-    const customCapBtn = e.target.closest('[data-custom-cap-task]');
-    if (customCapBtn) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      AudioEngine.tap();
-      openCustomCapModal(customCapBtn.getAttribute('data-custom-cap-task'));
       return;
     }
 

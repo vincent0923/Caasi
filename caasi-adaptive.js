@@ -755,7 +755,7 @@
       try {
         if (!container) return r;
         const lang = typeof activeLang === 'function' ? activeLang() : 'zh';
-        if (parentSub('tasks') === 'prices') container.firstElementChild.insertAdjacentHTML('beforeend', renderAdaptiveEngineCard(lang));
+        if (parentSub('tasks') === 'economy') container.querySelector('#economy-earn').insertAdjacentHTML('beforeend', renderAdaptiveEngineCard(lang));
         {
           container.querySelectorAll('[data-edit-task]').forEach(editBtn => {
             const tid = editBtn.getAttribute('data-edit-task');

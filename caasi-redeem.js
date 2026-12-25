@@ -268,7 +268,6 @@
     const legacyPending = (state.redemptions || []).filter(r => r.status === 'pending_approval' || r.status === 'pending_fulfill');
     const recentHistory = (state.redemptions || []).filter(r => r.status === 'fulfilled').slice(0, 40);
 
-    if (parentSub('redeem') === 'rates') { container.innerHTML = `<div class="space-y-3">${parentSubBar('redeem')}${ratesPanel()}</div>`; return; }
     const now = `
         <div class="flex items-center justify-center gap-2 py-1 text-3xl font-semibold tabular-nums">${cCoinImg('w-8 h-8')} <span>${pts.toLocaleString()}</span></div>
 
@@ -361,8 +360,9 @@
     container.innerHTML = `<div class="space-y-3">${parentSubBar('redeem')}${parentSub('redeem') === 'log' ? log : now}</div>`;
   };
 
-  /* ===== 3. Exchange rates and what coins can buy (Redeem > Rates) ===== */
-  function ratesPanel() {
+  /* ===== 3. Exchange rates and what coins can buy (Tasks > Economy) ===== */
+  window.coinsBuy = (pts) => getEnabledAssets().map((a) => `${a.icon} ${formatAssetValue(a, pts / a.coinsPerUnit, activeLang())}`).join(' · ');
+  window.ratesPanel = function () {
     const isEn = activeLang() === 'en';
     const slots = ensureRedeemAssets();
     const presetOptions = Object.values(ASSET_PRESETS);
@@ -435,7 +435,7 @@
           <button type="button" id="reset-advanced-assets-btn" class="btn-3d btn-white px-3.5 py-2.5 text-xs font-bold">${isEn ? 'Defaults' : '恢复默认'}</button>
         </div>
       </div>`;
-  }
+  };
 
   /* ===== 4. Dynamic Kid HUD Equivalent Value + Bilingual Ledger Polish ===== */
   function localizeV40Ledger() {

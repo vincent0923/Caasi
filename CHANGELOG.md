@@ -2,6 +2,14 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v74 (2026-12-25)
+- Parents: the Tools page is gone. Everything on it was there twice: tasks are edited by a tap, saving to the cloud happens by itself, and ⚠️ and the limit are in the editor (any other limit too).
+- A sort button next to "New task": eight ways to sort, filters for state, type, limit and more.
+- Zones: hold one to edit or delete it, ＋ at the end of the row adds one. Tasks of a deleted zone stay, without a zone.
+- Smart prices and exchange rates are together on the new Economy page.
+- Stars (difficulty) are gone. Level progress follows the coins of a task, the farmer's mood counts tasks. The mood starts fresh once, so nobody is charged for the change.
+- The worth shown when giving extra coins uses the family's own exchange rates.
+
 ## v73 (2026-12-25)
 - The UFO is a big ship with lights that cruises far out in the sky, from 7 pm on. A tap sends it running; Joe takes the rocket launcher and a homing rocket does the rest. It can be tapped all the time, also with the hen on board.
 - What it leaves falls into the chest. The kid opens it with a long press and does not see before what it is.

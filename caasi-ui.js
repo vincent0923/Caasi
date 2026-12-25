@@ -112,7 +112,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   if (isAdhocSubmit) {
     const customTitle = document.getElementById('submit-adhoc-title').value.trim();
     if (!customTitle) { AudioEngine.error(); showToast(activeLang() === 'en' ? 'Please describe what you did!' : '请填写你做了什么事哦', 'warn'); return; }
-    state.submissions.unshift({ id: uid('SUB-'), taskId: 'ADHOC', taskTitle: `${customTitle}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
+    state.submissions.unshift({ id: uid('SUB-'), taskId: 'ADHOC', taskTitle: `${customTitle}`, domain: 'adhoc', initiatedBy: 'child', status: 'pending', basePoints: 200, parentAdjustment: 0, finalPoints: 200, childNote, checkedSubItems: [], beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
     saveState(); document.getElementById('submit-dialog').close(); Juice.sendOff(['✋']);
     sendPushNotification('Caasi Ad-hoc Quest!', `Kid submitted: ${customTitle}`);
     renderShell(); return;
@@ -129,7 +129,7 @@ document.getElementById('confirm-submit-btn').addEventListener('click', () => {
   const hwTier = q.isHomeworkLadder ? getHomeworkTier(selectedHwDay) : null;
   const subPts = hwTier ? hwTier.pts : getLiveTaskPoints(q);
   const subTitle = hwTier ? `${taskTitle(q)} · ${activeLang() === 'en' ? hwTier.labelEn : hwTier.labelZh}` : taskTitle(q);
-  state.submissions.unshift({ id: uid('SUB-'), taskId: q.id, taskTitle: subTitle, domain: q.domain, rarity: q.rarity, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
+  state.submissions.unshift({ id: uid('SUB-'), taskId: q.id, taskTitle: subTitle, domain: q.domain, initiatedBy: 'child', status: 'pending', basePoints: subPts, parentAdjustment: 0, finalPoints: subPts, childNote, checkedSubItems: checkedSubs, beforePhoto: tempBeforePhoto, afterPhoto: tempAfterPhoto, parentNote: '', createdAt: stamp() });
   saveState(); document.getElementById('submit-dialog').close(); Juice.sendOff([q.icon || '⭐']);
   sendPushNotification('Caasi Approval Needed!', `Kid finished "${q.titleEn || q.title}" (${subPts} pts)`);
   renderShell();
@@ -215,7 +215,7 @@ document.getElementById('claim-loot-confirm-btn').addEventListener('click', () =
   loot.status = 'claimed';
   loot.claimedAt = stamp();
   const prevLevel = getLevelInfo().level;
-  const masteryGain = getMasteryGainForTask(loot.taskId, loot.rarity);
+  const masteryGain = getMasteryGain(loot);
   state.profile.currentPoints += loot.finalPoints;
   state.profile.totalXP = (state.profile.totalXP || 0) + loot.finalPoints;
   state.profile.completedQuests = (state.profile.completedQuests || 0) + 1;
@@ -373,6 +373,18 @@ document.getElementById('edit-task-icon-groups').addEventListener('click', (e) =
 });
 const capToKey = (c) => (c.period === 'none' || !(c.max > 0) ? 'none' : [c.period, c.max, ...(c.period === 'days' ? [c.intervalDays || 3] : [])].join(':'));
 const keyToCap = (k) => { const [period, max, days] = k.split(':'); return period === 'days' ? { period, intervalDays: Number(days), max: Number(max) } : { period, max: Number(max) || 0 }; };
+/** The usual limits, the one the task has, and "other" */
+function setCapChoice(cap) {
+  const el = document.getElementById('edit-task-cap'), now = capToKey(cap), en = activeLang() === 'en';
+  el.innerHTML = [...new Set(['none', 'day:1', 'day:2', 'days:1:3', 'week:1', 'week:2', now])].map((k) => `<option value="${k}">${formatCapLabel(keyToCap(k), activeLang())}</option>`).join('') + `<option value="other">${en ? 'Other…' : '其他…'}</option>`;
+  el.value = el.dataset.now = now;
+}
+document.getElementById('edit-task-cap').addEventListener('change', (e) => {
+  const el = e.currentTarget;
+  if (el.value !== 'other') { el.dataset.now = el.value; return; }
+  el.value = el.dataset.now; // stays if the small window is closed
+  openCustomCapModal(keyToCap(el.dataset.now), setCapChoice);
+});
 function openTaskEditor(taskId = null) {
   const q = taskId ? state.tasks.find(x => x.id === taskId) : null;
   document.getElementById('edit-task-id').value = q ? q.id : '';
@@ -383,17 +395,12 @@ function openTaskEditor(taskId = null) {
   document.getElementById('edit-task-desc').value = q ? (q.desc || '') : '';
   document.getElementById('edit-task-desc-en').value = q ? (q.descEn || '') : '';
   document.getElementById('edit-task-domain').value = q ? (q.domain || 'housekeeping') : 'housekeeping';
-  document.getElementById('edit-task-rarity').value = q ? (q.rarity || 'rare') : 'rare';
   const zEl = document.getElementById('edit-task-zone'); if (zEl) zEl.value = q ? (q.zone ?? 'kid_room') : '';
   document.getElementById('edit-task-points').value = q ? q.basePoints : 200;
   document.getElementById('edit-task-dl').innerHTML = DEADLINES.map(([id]) => `<option value="${id}">${deadlineLabel(id)}</option>`).join('');
   document.getElementById('edit-task-dl').value = q && getDeadlineWindow(q.deadlineType) ? q.deadlineType : 'none';
   document.getElementById('edit-task-photo').value = q ? q.photoPolicy : 'optional';
-  // A custom limit (set under Tools) stays in the list as it is
-  const cap = q ? getTaskCap(q) : { period: 'day', max: 1 }, capKey = capToKey(cap);
-  const caps = ['none', 'day:1', 'day:2', 'days:1:3', 'week:1', 'week:2'];
-  document.getElementById('edit-task-cap').innerHTML = [...new Set([...caps, capKey])].map((k) => `<option value="${k}">${formatCapLabel(keyToCap(k), activeLang())}</option>`).join('');
-  document.getElementById('edit-task-cap').value = capKey;
+  setCapChoice(q ? getTaskCap(q) : { period: 'day', max: 1 });
   document.getElementById('edit-task-critical').checked = Boolean(q && q.critical);
   document.getElementById('task-editor-dialog').showModal();
 }
@@ -406,15 +413,13 @@ document.getElementById('task-editor-form').addEventListener('submit', (e) => {
   const desc = document.getElementById('edit-task-desc').value.trim();
   const descEn = document.getElementById('edit-task-desc-en').value.trim();
   const domain = document.getElementById('edit-task-domain').value;
-  const rarity = document.getElementById('edit-task-rarity').value;
-  const stars = RARITY_TO_STARS[rarity] || 2;
   const zone = document.getElementById('edit-task-zone')?.value ?? '';
   const basePoints = Math.max(25, Math.round((parseInt(document.getElementById('edit-task-points').value, 10) || 100) / 25) * 25);
   const deadlineType = document.getElementById('edit-task-dl').value;
   const photoPolicy = document.getElementById('edit-task-photo').value;
   const cap = keyToCap(document.getElementById('edit-task-cap').value), critical = document.getElementById('edit-task-critical').checked;
-  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, ex.zone !== zone ? { zones: [zone] } : {}, { titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, cap, critical }); }
-  else state.tasks.unshift({ id: uid('CST-'), addedAt: familyNow(), titleEn, title, icon, desc, descEn, domain, rarity, stars, zone, basePoints, deadlineType, photoPolicy, cap, critical, enabled: true });
+  if (id) { const ex = state.tasks.find(x => x.id === id); if (ex) Object.assign(ex, ex.zone !== zone ? { zones: [zone] } : {}, { titleEn, title, icon, desc, descEn, domain, zone, basePoints, deadlineType, photoPolicy, cap, critical }); }
+  else state.tasks.unshift({ id: uid('CST-'), addedAt: familyNow(), titleEn, title, icon, desc, descEn, domain, zone, basePoints, deadlineType, photoPolicy, cap, critical, enabled: true });
   saveState(true, false, 'config'); document.getElementById('task-editor-dialog').close(); AudioEngine.submit(); showToast('Quest Saved', 'success'); renderShell();
 });
 
@@ -430,7 +435,7 @@ document.addEventListener('pointerdown', (e) => {
   parentAdhocPoints = Math.max(100, parentAdhocPoints + step);
   AudioEngine.tap();
   document.getElementById('padhoc-pts-display').textContent = parentAdhocPoints;
-  document.getElementById('padhoc-equiv').textContent = `≈ $${(parentAdhocPoints / 100).toFixed(0)}`;
+  document.getElementById('padhoc-equiv').textContent = coinsBuy(parentAdhocPoints);
 });
 
 document.addEventListener('click', (e) => {
@@ -614,7 +619,7 @@ document.addEventListener('submit', (e) => {
     e.preventDefault();
     const title = document.getElementById('adhoc-title-input').value.trim(), note = document.getElementById('adhoc-note-input').value.trim();
     if (!title) return;
-    state.submissions.unshift({ id: uid('ADHOC-'), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', rarity: 'rare', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `You helped with: ${title}`, createdAt: stamp(), approvedAt: stamp() });
+    state.submissions.unshift({ id: uid('ADHOC-'), taskId: 'ADHOC', taskTitle: `${title}`, domain: 'adhoc', initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: parentAdhocPoints, parentAdjustment: 0, finalPoints: parentAdhocPoints, parentNote: note || `You helped with: ${title}`, createdAt: stamp(), approvedAt: stamp() });
     saveState(); AudioEngine.submit(); showToast(`Sent +${parentAdhocPoints} PTS for "${title}"!`, 'gold');
     sendPushNotification('Surprise Ad-hoc Reward!', `You earned +${parentAdhocPoints} PTS for "${title}"!`);
     document.getElementById('adhoc-title-input').value = ''; document.getElementById('adhoc-note-input').value = '';

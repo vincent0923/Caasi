@@ -1,6 +1,6 @@
 /* Caasi v42: Oura-inspired Flat Minimalist Parent UI (Dark & Light Modes)
    - Toggleable Dark / Light / Auto appearance for eye comfort (Parent Mode only; Kid Edition untouched)
-   - Tasks Tab: View & configure tasks by Zone (with Zone Manager), Difficulty, or Category
+   - Tasks Tab: one list with zones, sorting and filters; economy and farm pages next to it
    - Plain, normal adult wording & icon-first minimal copy */
 (function () {
   if (window.__CAASI_PARENT_OURA_V42_LOADED__) return;
@@ -8,7 +8,7 @@
 
   const IS_PARENT_APP = (window.CAASI_APP_EDITION === 'parent');
   const APPEARANCE_KEY = 'caasi_parent_appearance';
-  const TASK_VIEW_KEY = 'caasi_parent_task_view';
+  const TASK_SORT_KEY = 'caasi_parent_task_sort';
   const OURA_ICONS = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -25,6 +25,7 @@
     tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    sort: '<path d="M3 6h18M6.5 12h11M10 18h4"/>',
     message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'
   };
   function ouraIcon(name, cls = 'w-4 h-4') {
@@ -50,18 +51,6 @@
     const mode = getParentAppearance();
     if (mode === 'light' || mode === 'dark') return mode;
     return (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
-  }
-
-  function getTaskViewMode() {
-    try {
-      const v = localStorage.getItem(TASK_VIEW_KEY);
-      if (v === 'zone' || v === 'difficulty' || v === 'category') return v;
-    } catch (e) {}
-    return 'zone';
-  }
-
-  function setTaskViewMode(v) {
-    try { localStorage.setItem(TASK_VIEW_KEY, v); } catch (e) {}
   }
 
   function ensureColorSchemeMeta(schemeContent) {
@@ -384,7 +373,7 @@
       body.caasi-parent-oura .oura-seg-wide { display: flex; }
       body.caasi-parent-oura .oura-seg-wide .oura-seg-btn { flex: 1; padding: 10px 4px; font-size: 13px; white-space: nowrap; border: 1px solid transparent; }
       body.caasi-parent-oura .oura-seg-wide .oura-seg-btn.active { background: #2563EB; color: #fff; }
-      body.caasi-parent-oura [data-edit-award], body.caasi-parent-oura [data-task-row] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform 0.5s ease; }
+      body.caasi-parent-oura [data-edit-award], body.caasi-parent-oura [data-task-row], body.caasi-parent-oura [data-hold-zone] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; transition: transform 0.5s ease; }
       body.caasi-parent-oura .is-held { transform: scale(0.95); }
       body.caasi-parent-oura .oura-switch { width: 46px; height: 28px; border-radius: 99px; background: var(--border); padding: 3px; flex-shrink: 0; transition: background-color 0.2s; }
       body.caasi-parent-oura .oura-switch.on { background: #15803D; }
@@ -431,14 +420,6 @@
       body.caasi-parent-oura #view-container > * {
         animation: ouraFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      body.caasi-parent-oura .zm-row-wrap {
-        animation: ouraRowIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-        transition: opacity 0.18s ease, transform 0.18s ease;
-      }
-      body.caasi-parent-oura .zm-row-removing {
-        opacity: 0;
-        transform: scale(0.96);
-      }
       body.caasi-parent-oura details.oura-closing > summary .oura-chev {
         transform: rotate(0deg) !important;
       }
@@ -451,8 +432,7 @@
       @media (prefers-reduced-motion: reduce) {
         body.caasi-parent-oura .oura-collapse,
         body.caasi-parent-oura #view-container > *,
-        body.caasi-parent-oura dialog[open],
-        body.caasi-parent-oura .zm-row-wrap {
+        body.caasi-parent-oura dialog[open] {
           animation: none !important;
           transition: none !important;
         }
@@ -535,8 +515,8 @@
   const SUBS = {
     approvals: [['todo', '✅', '待批准', 'To do'], ['log', '🕘', '记录', 'History']],
     adhoc: [['quick', '⚡', '加分', 'Award'], ['weekly', '🗓️', '每周奖励', 'Weekly']],
-    tasks: [['list', '📋', '任务', 'Tasks'], ['prices', '⚖️', '调分', 'Prices'], ['farm', '🐔', '农场', 'Farm'], ['tools', '🛠️', '工具', 'Tools']],
-    redeem: [['now', '🎁', '兑换', 'Redeem'], ['log', '🕘', '记录', 'History'], ['rates', '💱', '汇率', 'Rates']]
+    tasks: [['list', '📋', '任务', 'Tasks'], ['economy', '💰', '经济', 'Economy'], ['farm', '🐔', '农场', 'Farm']],
+    redeem: [['now', '🎁', '兑换', 'Redeem'], ['log', '🕘', '记录', 'History']]
   };
   const openSubs = {}; // tab -> page; a fresh start always shows the first page
   window.parentSub = (tab) => openSubs[tab] || (SUBS[tab] ? SUBS[tab][0][0] : '');
@@ -544,7 +524,7 @@
   window.parentSubBar = (tab) => `<div class="oura-seg oura-seg-wide" role="tablist">${SUBS[tab].map(([id, icon, zh, en]) => `<button type="button" role="tab" data-parent-sub="${tab}:${id}" aria-selected="${parentSub(tab) === id}" class="oura-seg-btn ${parentSub(tab) === id ? 'active' : ''}">${icon} ${activeLang() === 'en' ? en : zh}</button>`).join('')}</div>`;
 
   /* ===== One task on the simple list: tap to edit, switch on or off ===== */
-  function renderSimpleTaskRow(q, lang) {
+  function renderSimpleTaskRow(q, lang, extra = '') {
     const cap = getTaskCap(q);
     return `
       <div data-task-row="${q.id}" class="p-3 rounded-xl border surface-alt flex items-center gap-2.5 ${q.enabled ? '' : 'opacity-50'}">
@@ -552,339 +532,77 @@
           <span class="w-11 h-11 rounded-xl border flex items-center justify-center text-2xl shrink-0" style="background:var(--surface);border-color:var(--border);">${q.icon || '⭐'}</span>
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-semibold truncate">${(window.__caasiImportedIds || []).includes(q.id) ? '🆕 ' : ''}${q.critical ? '⚠️ ' : ''}${taskTitle(q)}</span>
-            <span class="block text-xs text-muted mt-0.5"><span class="font-semibold tabular-nums" style="color:var(--accent-gold);">${q.basePoints}</span>${cap.period === 'none' ? '' : ` · ${formatCapLabel(cap, lang)}`}</span>
+            <span class="block text-xs text-muted mt-0.5"><span class="font-semibold tabular-nums" style="color:var(--accent-gold);">${q.basePoints}</span>${cap.period === 'none' ? '' : ` · ${formatCapLabel(cap, lang)}`}${extra}</span>
           </span>
         </button>
         <button type="button" data-toggle-task="${q.id}" role="switch" aria-checked="${q.enabled}" aria-label="${lang === 'en' ? 'On or off' : '开关'}" class="oura-switch ${q.enabled ? 'on' : ''}"><span></span></button>
       </div>`;
   }
 
-  /* ===== Helper: Render One Flat Task Row ===== */
-  function renderFlatTaskRow(q, viewMode, lang) {
-    const rMeta = getRarityMeta(q.rarity);
-    const dMeta = getDomainMeta(q.domain);
-    const zMeta = getZoneMeta(q.zone);
-    const stars = typeof getTaskStars === 'function' ? getTaskStars(q) : 2;
-    const cap = typeof getTaskCap === 'function' ? getTaskCap(q) : { period: 'none', max: 0 };
-    const usage = typeof getTaskClaimUsage === 'function' ? getTaskClaimUsage(q.id) : { used: 0 };
-
-    const presets = [
-      { key: 'none:0:0', label: '∞', p: 'none', m: 0, d: 0 },
-      { key: 'day:1:0', label: lang === 'en' ? '1/d' : '1/天', p: 'day', m: 1, d: 0 },
-      { key: 'day:2:0', label: lang === 'en' ? '2/d' : '2/天', p: 'day', m: 2, d: 0 },
-      { key: 'days:1:3', label: lang === 'en' ? '1/3d' : '1/3天', p: 'days', m: 1, d: 3 },
-      { key: 'week:1:0', label: lang === 'en' ? '1/w' : '1/周', p: 'week', m: 1, d: 0 },
-      { key: 'week:2:0', label: lang === 'en' ? '2/w' : '2/周', p: 'week', m: 2, d: 0 }
-    ];
-    const curKey = `${cap.period}:${cap.max}:${cap.period === 'days' ? (cap.intervalDays || 3) : 0}`;
-    const isPreset = presets.some(pr => pr.key === curKey);
-
-    return `
-      <div data-task-row="${q.id}" class="p-3 rounded-xl border surface-alt ${q.enabled ? '' : 'opacity-50'} space-y-2.5">
-        <div class="flex items-center justify-between gap-2.5">
-          <div class="flex items-center gap-2.5 min-w-0 flex-1">
-            <span class="w-9 h-9 rounded-xl border flex items-center justify-center text-lg shrink-0" style="background:var(--surface);border-color:var(--border);">${q.icon || '⭐'}</span>
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-semibold truncate">${taskTitle(q)}</div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-muted">
-                <span style="color:${rMeta.color};">${'★'.repeat(stars)}</span>
-                <span>·</span>
-                <span>${dMeta.label}</span>
-                ${viewMode !== 'zone' && q.zone !== '' ? `<span>·</span><span>${zMeta.label}</span>` : ''}
-                <span>·</span>
-                <span class="font-semibold tabular-nums" style="color:var(--accent-gold);">${q.basePoints}</span>
-              </div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" data-edit-task="${q.id}" title="${lang === 'en' ? 'Edit' : '编辑'}" class="btn-3d btn-white w-8 h-8 text-xs flex items-center justify-center">✏️</button>
-            <button type="button" data-toggle-task="${q.id}" class="btn-3d ${q.enabled ? 'btn-green' : 'btn-white'} px-2.5 h-8 text-xs">${q.enabled ? (lang === 'en' ? 'ON' : '开') : (lang === 'en' ? 'OFF' : '关')}</button>
-          </div>
-        </div>
-
-        ${viewMode === 'difficulty' ? `
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-            <div class="flex items-center gap-1">
-              ${[1, 2, 3, 4].map(st => `
-                <button type="button" data-quick-star="${q.id}" data-star-val="${st}" class="caasi-cap-btn ${stars === st ? 'active' : ''}">${'★'.repeat(st)}</button>
-              `).join('')}
-            </div>
-            <div class="flex items-center gap-1">
-              <button type="button" data-quick-pts="${q.id}" data-pts-delta="-25" class="caasi-cap-btn">-25</button>
-              <span class="text-xs font-semibold tabular-nums px-1.5" style="color:var(--accent-gold);">${q.basePoints}</span>
-              <button type="button" data-quick-pts="${q.id}" data-pts-delta="25" class="caasi-cap-btn">+25</button>
-            </div>
-          </div>
-        ` : ''}
-
-        <div class="caasi-parent-cap-row flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-[var(--border)]">
-          <div class="flex flex-wrap items-center gap-1">
-            <span class="text-xs text-muted mr-0.5">⏱️</span>
-            ${presets.map(pr => `<button type="button" data-set-cap-task="${q.id}" data-cap-period="${pr.p}" data-cap-max="${pr.m}" data-cap-days="${pr.d}" class="caasi-cap-btn ${curKey === pr.key ? 'active' : ''}">${pr.label}</button>`).join('')}
-            <button type="button" data-custom-cap-task="${q.id}" class="caasi-cap-btn ${!isPreset ? 'active' : ''}">⚙️${!isPreset && typeof formatCapLabel === 'function' ? ' ' + formatCapLabel(cap, lang) : ''}</button>
-          </div>
-          ${cap.period !== 'none' ? `<span class="text-xs text-muted tabular-nums">${usage.used}/${cap.max}</span>` : ''}
-        </div>
-      </div>
-    `;
-  }
-
-  /* ===== Zone Manager Modal ===== */
-  const ZONE_EMOJI_OPTIONS = [
-    '🛏️','🛋️','🍽️','🍳','🛁','🚽','🚿','🧺',
-    '🧸','📚','💻','✏️','🎹','🎨','🚗','🚲',
-    '🚪','🪜','🌿','🌳','🪴','🐶','🐱','🧹',
-    '🗑️','👕','👟','🎒','🏫','⚽','🏊','🛒',
-    '✨','⭐','📍','🏠','🏡','☀️','🌙','❤️'
+  /* ===== Order and filters of the task list. The order is kept on this device, filters end with the app ===== */
+  const TASK_SORTS = [
+    ['new', '🆕', '最新', 'Newest'], ['high', '💰', '分数高的', 'Most coins'], ['low', '🪙', '分数低的', 'Fewest coins'], ['zone', '📍', '按区域', 'By zone'],
+    ['domain', '🏷️', '按类型', 'By type'], ['often', '🔥', '做得最多', 'Done most'], ['idle', '💤', '最久没做', 'Not done lately'], ['name', '🔤', '按名称', 'By name']
   ];
-
-  const COMMON_ZONE_SUGGESTIONS = [
-    { icon: '🛏️', zh: '自己房间', en: 'My Room', kw: 'bedroom 卧室 房间' },
-    { icon: '🛁', zh: '浴室', en: 'Bathroom', kw: 'bath 卫生间 洗澡 冲凉' },
-    { icon: '🚽', zh: '洗手间', en: 'Toilet', kw: 'restroom wc 厕所 卫生间' },
-    { icon: '🛋️', zh: '客厅', en: 'Living Room', kw: 'lounge 起居室' },
-    { icon: '📺', zh: '电视厅', en: 'TV Room', kw: 'tv family room' },
-    { icon: '🍽️', zh: '餐厅厨房', en: 'Dining & Kitchen', kw: 'kitchen dining 饭厅 厨房' },
-    { icon: '🧸', zh: '玩具区', en: 'Playroom', kw: 'toys 游戏区 玩乐区' },
-    { icon: '📚', zh: '书房', en: 'Study', kw: 'office desk 写字台 书桌' },
-    { icon: '🧺', zh: '洗衣房', en: 'Laundry', kw: 'washing clothes 洗衣服' },
-    { icon: '🚪', zh: '玄关门口', en: 'Entryway', kw: 'foyer door shoes 鞋柜' },
-    { icon: '🪜', zh: '楼上走廊', en: 'Hallway', kw: 'stairs 楼梯 走廊' },
-    { icon: '🚗', zh: '车库车道', en: 'Garage', kw: 'car 车里 车子' },
-    { icon: '🌿', zh: '花园院子', en: 'Garden', kw: 'yard backyard 草坪 后院' },
-    { icon: '☀️', zh: '阳台', en: 'Balcony', kw: 'patio deck 露台' },
-    { icon: '🏫', zh: '学校', en: 'School', kw: 'class homework 上学' },
-    { icon: '🎹', zh: '练琴区', en: 'Music Corner', kw: 'piano 钢琴 乐器' },
-    { icon: '🐶', zh: '宠物角', en: 'Pet Corner', kw: 'dog cat 狗 猫' },
-    { icon: '🗑️', zh: '垃圾区', en: 'Bin Area', kw: 'trash recycling 倒垃圾' },
-    { icon: '🏊', zh: '游泳馆', en: 'Pool', kw: 'swim 泳池' },
-    { icon: '⚽', zh: '运动场', en: 'Sports', kw: 'park field 球场 公园' },
-    { icon: '🛒', zh: '超市外出', en: 'Outings', kw: 'shopping errans 逛街 买菜' },
-    { icon: '🌙', zh: '睡前区', en: 'Bedtime', kw: 'sleep 睡觉 晚上' }
+  const deviceSort = () => { try { return localStorage.getItem(TASK_SORT_KEY); } catch (e) { return ''; } };
+  const list = { zone: 'all', sort: (TASK_SORTS.find(([id]) => id === deviceSort()) || TASK_SORTS[0])[0], filters: new Set() };
+  /** The zone the list shows; a new task starts there */
+  window.listedZone = () => (state.parentTab === 'tasks' && !['all', 'none'].includes(list.zone) ? list.zone : '');
+  window.showListedZone = (id) => { list.zone = id; };
+  const FILTERS = () => [
+    ['状态', 'Status', [['on', '✅ 开着', '✅ On', (q) => q.enabled], ['off', '💤 关着', '💤 Off', (q) => !q.enabled]]],
+    ['类型', 'Type', QUEST_DOMAINS.map((d) => [d.id, `${d.icon} ${d.labelZh}`, `${d.icon} ${d.labelEn}`, (q) => q.domain === d.id])],
+    ['次数', 'How often', [['day', '每天', 'Daily', (q) => ['day', 'days'].includes(getTaskCap(q).period)], ['week', '每周', 'Weekly', (q) => getTaskCap(q).period === 'week'], ['any', '不限', 'No limit', (q) => getTaskCap(q).period === 'none']]],
+    ['特别', 'Special', [['critical', '⚠️ 重点', '⚠️ Important', (q) => q.critical], ['deadline', '⏰ 有截止', '⏰ Deadline', (q) => q.deadlineType && q.deadlineType !== 'none'], ['photo', '📷 要拍照', '📷 Photo', (q) => q.photoPolicy === 'required'], ['adjusted', '⚖️ 调过分', '⚖️ Price adjusted', (q) => getAdaptiveTaskInfo(q).delta]]]
   ];
-
-  function closeDialogSmooth(dlg) {
-    if (!dlg || !dlg.open) return;
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof dlg.animate !== 'function') { dlg.close(); return; }
-    const anim = dlg.animate(
-      [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.97)' }],
-      { duration: 150, easing: 'ease-out' }
-    );
-    anim.onfinish = () => { if (dlg.open) dlg.close(); };
+  /** How often each task was done and when last, all kids together */
+  function doneStats() {
+    const stats = {};
+    Object.values(state.kidData || {}).forEach((b) => (b.submissions || []).forEach((s) => {
+      if (!s || !['approved_unclaimed', 'claimed'].includes(s.status)) return;
+      const x = stats[s.taskId] = stats[s.taskId] || { n: 0, last: 0 };
+      x.n += 1; x.last = Math.max(x.last, new Date(s.createdAt).getTime() || 0);
+    }));
+    return stats;
   }
-
-  function initSmoothDetailsAccordion() {
-    if (window.__CAASI_SMOOTH_DETAILS__) return;
-    window.__CAASI_SMOOTH_DETAILS__ = true;
+  function listedTasks() {
+    const zones = getManagedZones(), added = window.__caasiImportedIds || [], known = new Set(zones.map((z) => z.id));
+    if (!['all', 'none'].includes(list.zone) && !known.has(list.zone)) list.zone = 'all';
+    // Within a group one match is enough, every group has to match
+    const groups = FILTERS().map(([, , options]) => options.filter(([id]) => list.filters.has(id))).filter((g) => g.length);
+    const stats = doneStats(), price = (q) => getAdaptiveTaskInfo(q).livePoints, place = (l, id) => { const i = l.findIndex((x) => x.id === id); return i < 0 ? 99 : i; };
+    const by = {
+      new: () => 0, high: (a, b) => price(b) - price(a), low: (a, b) => price(a) - price(b),
+      zone: (a, b) => place(zones, a.zone) - place(zones, b.zone), domain: (a, b) => place(QUEST_DOMAINS, a.domain) - place(QUEST_DOMAINS, b.domain),
+      often: (a, b) => (stats[b.id]?.n || 0) - (stats[a.id]?.n || 0), idle: (a, b) => (stats[a.id]?.last || 0) - (stats[b.id]?.last || 0),
+      name: (a, b) => taskTitle(a).localeCompare(taskTitle(b), activeLang() === 'en' ? 'en' : 'zh')
+    }[list.sort];
+    const tasks = (state.tasks || []).filter((q) => (list.zone === 'all' || (list.zone === 'none' ? !known.has(q.zone) : q.zone === list.zone)) && groups.every((g) => g.some(([, , , test]) => test(q))))
+      .sort((a, b) => added.includes(b.id) - added.includes(a.id) || (['zone', 'domain'].includes(list.sort) ? by(a, b) : 0) || Number(b.enabled) - Number(a.enabled) || by(a, b));
+    return { tasks, stats, zones, loose: (state.tasks || []).some((q) => !known.has(q.zone)) };
   }
-
-  function openZoneManagerModal() {
-    const lang = activeLang();
-    let dlg = document.getElementById('parent-zone-manager-dialog');
-
-    function buildRowHtml(id, icon, zh, en) {
-      return `
-        <div class="zm-row-wrap space-y-1.5" data-zone-wrap="${id}">
-          <div class="zm-row flex items-center gap-1.5" data-zone-id="${id}">
-            <input type="hidden" class="zm-icon" value="${icon}">
-            <button type="button" data-zm-emoji-toggle="${id}" class="zm-icon-btn theme-input w-11 h-9 px-1.5 text-center text-base flex items-center justify-center shrink-0">${icon}</button>
-            <input type="text" class="zm-zh theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${zh}" placeholder="中文名称">
-            <input type="text" class="zm-en theme-input flex-1 min-w-0 px-2.5 py-2 text-xs" value="${en}" placeholder="English">
-            <button type="button" data-zm-del="${id}" class="btn-3d btn-red w-8 h-8 text-xs shrink-0 flex items-center justify-center">${ouraIcon('x', 'w-3.5 h-3.5')}</button>
-          </div>
-          <div class="zm-emoji-drawer oura-collapse" data-zm-emoji-drawer="${id}">
-            <div class="oura-collapse-inner">
-              <div class="grid grid-cols-8 gap-1 p-2 rounded-xl surface-alt border border-[var(--border)]">
-                ${ZONE_EMOJI_OPTIONS.map(em => `<button type="button" data-zm-pick-emoji="${id}" data-emoji="${em}" class="h-8 rounded-lg hover:bg-[var(--surface)] text-base flex items-center justify-center transition-transform active:scale-90">${em}</button>`).join('')}
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderZoneSuggestions(query = '') {
-      const box = document.getElementById('zm-suggest-chips');
-      if (!box) return;
-      const q = query.trim().toLowerCase();
-      const existingZh = new Set(Array.from(dlg.querySelectorAll('.zm-zh')).map(i => i.value.trim()).filter(Boolean));
-      const existingEn = new Set(Array.from(dlg.querySelectorAll('.zm-en')).map(i => i.value.trim().toLowerCase()).filter(Boolean));
-      const candidates = COMMON_ZONE_SUGGESTIONS.filter(s => {
-        if (existingZh.has(s.zh) && existingEn.has(s.en.toLowerCase())) return false;
-        if (!q) return true;
-        return s.zh.toLowerCase().includes(q) || s.en.toLowerCase().includes(q) || s.kw.toLowerCase().includes(q);
-      }).slice(0, 8);
-      if (!candidates.length) {
-        box.innerHTML = `<span class="text-xs text-muted">${lang === 'en' ? 'No matching presets' : '无匹配推荐'}</span>`;
-        return;
-      }
-      box.innerHTML = candidates.map((s) => `
-        <button type="button" data-zm-suggest-idx="${COMMON_ZONE_SUGGESTIONS.indexOf(s)}" class="px-2.5 py-1 rounded-full border text-xs surface-alt hover:border-[#2563EB] flex items-center gap-1 transition-colors">
-          <span>${s.icon}</span><span>${s.zh} · ${s.en}</span>
-        </button>
-      `).join('');
-    }
-
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'parent-zone-manager-dialog';
-      let activeRowId = null;
-
-      dlg.addEventListener('focusin', (e) => {
-        const row = e.target.closest('.zm-row');
-        if (row) {
-          activeRowId = row.getAttribute('data-zone-id');
-          renderZoneSuggestions(e.target.value || '');
-        }
-      });
-
-      dlg.addEventListener('input', (e) => {
-        if (e.target.classList.contains('zm-zh') || e.target.classList.contains('zm-en')) {
-          const row = e.target.closest('.zm-row');
-          if (row) activeRowId = row.getAttribute('data-zone-id');
-          renderZoneSuggestions(e.target.value || '');
-        }
-      });
-
-      dlg.addEventListener('click', (e) => {
-        if (e.target === dlg || e.target.closest('[data-close-dialog="parent-zone-manager-dialog"]')) {
-          closeDialogSmooth(dlg);
-          return;
-        }
-        const emojiTog = e.target.closest('[data-zm-emoji-toggle]')?.getAttribute('data-zm-emoji-toggle');
-        if (emojiTog) {
-          dlg.querySelectorAll('.zm-emoji-drawer').forEach(dr => {
-            if (dr.getAttribute('data-zm-emoji-drawer') === emojiTog) dr.classList.toggle('is-open');
-            else dr.classList.remove('is-open');
-          });
-          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-          return;
-        }
-        const pickBtn = e.target.closest('[data-zm-pick-emoji]');
-        if (pickBtn) {
-          const id = pickBtn.getAttribute('data-zm-pick-emoji');
-          const em = pickBtn.getAttribute('data-emoji') || '📍';
-          const row = dlg.querySelector(`.zm-row[data-zone-id="${id}"]`);
-          if (row) {
-            const inp = row.querySelector('.zm-icon');
-            const btn = row.querySelector('.zm-icon-btn');
-            if (inp) inp.value = em;
-            if (btn) btn.textContent = em;
-          }
-          dlg.querySelector(`[data-zm-emoji-drawer="${id}"]`)?.classList.remove('is-open');
-          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-          return;
-        }
-        const sugBtn = e.target.closest('[data-zm-suggest-idx]');
-        if (sugBtn) {
-          const s = COMMON_ZONE_SUGGESTIONS[Number(sugBtn.getAttribute('data-zm-suggest-idx'))];
-          if (!s) return;
-          let targetRow = activeRowId ? dlg.querySelector(`.zm-row[data-zone-id="${activeRowId}"]`) : null;
-          if (!targetRow || (targetRow.querySelector('.zm-zh')?.value.trim() && targetRow.querySelector('.zm-en')?.value.trim())) {
-            targetRow = Array.from(dlg.querySelectorAll('.zm-row')).find(r => !r.querySelector('.zm-zh')?.value.trim() || !r.querySelector('.zm-en')?.value.trim()) || null;
-          }
-          if (targetRow) {
-            targetRow.querySelector('.zm-icon').value = s.icon;
-            targetRow.querySelector('.zm-icon-btn').textContent = s.icon;
-            targetRow.querySelector('.zm-zh').value = s.zh;
-            targetRow.querySelector('.zm-en').value = s.en;
-          } else {
-            const list = document.getElementById('zm-rows-list');
-            const newId = 'zone_' + Date.now();
-            const tmp = document.createElement('div');
-            tmp.innerHTML = buildRowHtml(newId, s.icon, s.zh, s.en).trim();
-            list?.appendChild(tmp.firstElementChild);
-            activeRowId = newId;
-          }
-          renderZoneSuggestions('');
-          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-          return;
-        }
-        const delId = e.target.closest('[data-zm-del]')?.getAttribute('data-zm-del');
-        if (delId) {
-          const wraps = dlg.querySelectorAll('.zm-row-wrap');
-          if (wraps.length <= 1) {
-            showToast(activeLang() === 'en' ? 'Keep at least 1 zone' : '至少保留 1 个分区', 'warn');
-            return;
-          }
-          const wrap = e.target.closest('.zm-row-wrap');
-          if (wrap) {
-            wrap.classList.add('zm-row-removing');
-            setTimeout(() => { wrap.remove(); renderZoneSuggestions(''); }, 170);
-          }
-          return;
-        }
-        if (e.target.closest('#zm-add-row-btn')) {
-          const list = document.getElementById('zm-rows-list');
-          if (!list) return;
-          const newId = 'zone_' + Date.now();
-          const tmp = document.createElement('div');
-          tmp.innerHTML = buildRowHtml(newId, '📍', '', '').trim();
-          const el = tmp.firstElementChild;
-          list.appendChild(el);
-          activeRowId = newId;
-          renderZoneSuggestions('');
-          el.querySelector('.zm-zh')?.focus();
-          return;
-        }
-        if (e.target.closest('#zm-save-btn')) {
-          const rows = Array.from(dlg.querySelectorAll('.zm-row'));
-          const nextZones = [];
-          rows.forEach((r, idx) => {
-            const id = r.getAttribute('data-zone-id') || ('zone_' + Date.now() + '_' + idx);
-            const icon = (r.querySelector('.zm-icon')?.value || '📍').trim() || '📍';
-            const labelZh = (r.querySelector('.zm-zh')?.value || '').trim();
-            const labelEn = (r.querySelector('.zm-en')?.value || '').trim();
-            if (!labelZh && !labelEn) return;
-            nextZones.push({ id, icon, labelZh: labelZh || labelEn, labelEn: labelEn || labelZh });
-          });
-          if (nextZones.length === 0) {
-            showToast(activeLang() === 'en' ? 'Add at least 1 zone' : '请至少保留 1 个分区', 'warn');
-            return;
-          }
-          const validIds = new Set(nextZones.map(z => z.id));
-          const fallbackId = nextZones[0].id;
-          (state.tasks || []).forEach(q => {
-            if (q.zone === '' || validIds.has(q.zone)) return;
-            if (String(q.id).startsWith('ZONE-')) q.enabled = false; // its room is gone
-            q.zone = fallbackId;
-          });
-          state.zones = nextZones;
-          state.profile.zones = nextZones;
-          if (typeof window.syncManagedZonesToGlobal === 'function') window.syncManagedZonesToGlobal();
-          saveState(true, false, 'config');
-          closeDialogSmooth(dlg);
-          if (typeof AudioEngine !== 'undefined') AudioEngine.submit();
-          showToast(activeLang() === 'en' ? 'Zones saved' : '分区已保存并同步', 'success');
-          renderShell();
-        }
-      });
-      document.body.appendChild(dlg);
-    }
-
-    const zones = typeof window.getManagedZones === 'function' ? window.getManagedZones() : [];
-    dlg.innerHTML = `
-      <div class="pop-card p-5 space-y-3.5 w-[92vw] max-w-md">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold">📍 ${lang === 'en' ? 'Manage Zones' : '管理分区'}</h3>
-          <button type="button" data-close-dialog="parent-zone-manager-dialog" class="w-8 h-8 rounded-xl surface-alt text-xs">✕</button>
-        </div>
-        <div class="space-y-1.5">
-          <div class="text-xs text-muted">${lang === 'en' ? 'Quick suggestions (tap to add/fill):' : '常用分区推荐（点击快速填入）：'}</div>
-          <div id="zm-suggest-chips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto"></div>
-        </div>
-        <div id="zm-rows-list" class="space-y-2 max-h-[45vh] overflow-y-auto pr-0.5">
-          ${zones.map(z => buildRowHtml(z.id, z.icon, z.labelZh, z.labelEn)).join('')}
-        </div>
-        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-          <button id="zm-add-row-btn" type="button" class="btn-3d btn-white px-3.5 py-2 text-xs">＋ ${lang === 'en' ? 'Zone' : '新增分区'}</button>
-          <button id="zm-save-btn" type="button" class="btn-3d btn-blue px-5 py-2 text-xs">${lang === 'en' ? 'Save' : '保存'}</button>
-        </div>
-      </div>
-    `;
-    renderZoneSuggestions('');
-    dlg.showModal();
+  function listNote(q, stats, lang) {
+    const x = stats[q.id], days = x ? Math.max(0, Math.floor((familyNow() - x.last) / 86400000)) : 0;
+    if (list.sort === 'often') return ` · ${lang === 'en' ? `done ${x ? x.n : 0}×` : `做过 ${x ? x.n : 0} 次`}`;
+    if (list.sort === 'idle') return ` · ${!x ? (lang === 'en' ? 'never done' : '没做过') : days < 1 ? (lang === 'en' ? 'today' : '今天') : lang === 'en' ? `${days} days ago` : `${days} 天前`}`;
+    return '';
+  }
+  function openSortDialog() {
+    const en = activeLang() === 'en';
+    const pick = (attr, id, on, label) => `<button type="button" ${attr}="${id}" aria-pressed="${on}" class="caasi-cap-btn ${on ? 'active' : ''}" style="padding:9px 12px;font-size:13px;">${label}</button>`;
+    const part = (title, html) => `<div class="space-y-1.5"><h4 class="text-xs text-muted">${title}</h4><div class="flex flex-wrap gap-1.5">${html}</div></div>`;
+    const dlg = openParentDialog('task-sort-dialog', en ? 'Sort and filter' : '排序和筛选', `
+      ${part(en ? 'Sort' : '排序', TASK_SORTS.map(([id, icon, zh, eng]) => pick('data-list-sort', id, list.sort === id, `${icon} ${en ? eng : zh}`)).join(''))}
+      ${FILTERS().map(([zh, eng, options]) => part(en ? eng : zh, options.map(([id, z, e]) => pick('data-list-filter', id, list.filters.has(id), en ? e : z)).join(''))).join('')}
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="list-clear" class="btn-3d btn-white flex-1 py-3 text-sm">${en ? 'Clear' : '清除'}</button>
+        <button type="button" id="list-show" class="btn-3d btn-blue flex-1 py-3 text-sm">${en ? `Show ${listedTasks().tasks.length}` : `看这 ${listedTasks().tasks.length} 个`}</button>
+      </div>`);
+    dlg.querySelector('#list-show').onclick = () => dlg.close();
+    const change = (fn) => { fn(); AudioEngine.tap(); try { localStorage.setItem(TASK_SORT_KEY, list.sort); } catch (e) {} renderShell(); openSortDialog(); };
+    dlg.querySelector('#list-clear').onclick = () => change(() => { list.sort = 'new'; list.filters.clear(); });
+    dlg.querySelectorAll('[data-list-sort]').forEach((b) => { b.onclick = () => change(() => { list.sort = b.dataset.listSort; }); });
+    dlg.querySelectorAll('[data-list-filter]').forEach((b) => { b.onclick = () => change(() => { const id = b.dataset.listFilter; if (!list.filters.delete(id)) list.filters.add(id); }); });
   }
 
   if (IS_PARENT_APP) {
@@ -1087,7 +805,7 @@
     /* ===== 2. Minimalist Award ===== */
     window.renderParentAdhocAndAward = function (container) {
       const lang = activeLang();
-      const upkeepTasks = (state.tasks || []).filter(x => x.enabled && (x.rarity === 'legendary' || x.id.startsWith('UPK-')));
+      const upkeepTasks = (state.tasks || []).filter(x => x.enabled && (getTaskCap(x).period === 'week' || /^weekly/.test(x.deadlineType) || x.id.startsWith('UPK-')));
       const quickChips = lang === 'en'
         ? [['🌿', 'Garden'], ['📦', 'Parcels'], ['🍽️', 'Dinner table'], ['🚗', 'Garage']]
         : [['🌿', '打扫花园'], ['📦', '收包裹'], ['🍽️', '擦餐桌'], ['🚗', '整理车库']];
@@ -1109,7 +827,7 @@
             <input id="adhoc-title-input" type="text" required placeholder="${lang === 'en' ? 'What did they do?' : '做了什么？'}" class="theme-input w-full px-3.5 py-3 text-base">
             <div class="flex items-center justify-between gap-3">
               <button id="padhoc-minus" type="button" class="btn-3d btn-white w-14 h-12 text-xl" aria-label="-100">−</button>
-              <div class="text-center"><div id="padhoc-pts-display" class="text-3xl font-semibold tabular-nums" style="color:var(--accent-gold);">${parentAdhocPoints}</div><div id="padhoc-equiv" class="text-xs text-muted tabular-nums">≈ $${(parentAdhocPoints / 100).toFixed(0)}</div></div>
+              <div class="text-center"><div id="padhoc-pts-display" class="text-3xl font-semibold tabular-nums" style="color:var(--accent-gold);">${parentAdhocPoints}</div><div id="padhoc-equiv" class="text-xs text-muted tabular-nums">${coinsBuy(parentAdhocPoints)}</div></div>
               <button id="padhoc-plus" type="button" class="btn-3d btn-white w-14 h-12 text-xl" aria-label="+100">+</button>
             </div>
             <input id="adhoc-note-input" type="text" placeholder="${lang === 'en' ? 'A few words for them (optional)' : '想对孩子说的话（可不填）'}" class="theme-input w-full px-3.5 py-2.5 text-sm">
@@ -1119,119 +837,37 @@
       `;
     };
 
-    /* ===== 3. Tasks Tab: View & Configure by Zone / Difficulty / Category ===== */
-    let listZone = 'all';
+    /* ===== 3. Tasks Tab: the list; economy and farm are filled by the modules they belong to ===== */
     window.renderParentTasks = function (container) {
-      const lang = activeLang();
-      const viewMode = getTaskViewMode();
-      const tasks = state.tasks || [];
-      const zones = typeof window.getManagedZones === 'function' ? window.getManagedZones() : [];
-      const page = parentSub('tasks'), added = window.__caasiImportedIds || [];
-      if (page === 'prices' || page === 'farm') { container.innerHTML = `<div class="space-y-3">${parentSubBar('tasks')}</div>`; return; } // filled by caasi-adaptive.js, caasi-keeper.js and caasi-weather.js
-      if (page === 'list') {
-        if (listZone !== 'all' && !zones.some((z) => z.id === listZone)) listZone = 'all';
-        const shown = tasks.filter((q) => listZone === 'all' || q.zone === listZone).sort((a, b) => added.includes(b.id) - added.includes(a.id) || Number(b.enabled) - Number(a.enabled));
-        const chip = (id, label) => `<button type="button" data-task-zone="${id}" aria-pressed="${listZone === id}" class="caasi-cap-btn shrink-0 ${listZone === id ? 'active' : ''}" style="padding:8px 12px;font-size:13px;">${label}</button>`;
-        container.innerHTML = `
-          <div class="space-y-3">
-            ${parentSubBar('tasks')}
-            <button id="add-new-task-btn" type="button" class="btn-3d btn-blue w-full py-3 text-sm">＋ ${lang === 'en' ? 'New task' : '新任务'}</button>
-            <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3.5 px-3.5" id="task-zone-chips">${chip('all', lang === 'en' ? 'All' : '全部')}${zones.map((z) => chip(z.id, `${z.icon} ${lang === 'en' ? z.labelEn : z.labelZh}`)).join('')}</div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${shown.map((q) => renderSimpleTaskRow(q, lang)).join('') || `<div class="pop-card text-center py-10 text-sm text-muted">${lang === 'en' ? 'No tasks here' : '这里还没有任务'}</div>`}</div>
-            <p class="text-center text-xs text-muted">${lang === 'en' ? 'Tap to edit, hold to delete' : '点一下修改，长按删除'}</p>
-          </div>`;
+      const lang = activeLang(), L = (zh, en) => (lang === 'en' ? en : zh), page = parentSub('tasks');
+      if (page === 'economy') {
+        const part = (id, title, html = '') => `<section id="${id}" class="space-y-2.5"><h3 class="text-base font-semibold pt-1">${title}</h3>${html}</section>`;
+        container.innerHTML = `<div class="space-y-3">${parentSubBar('tasks')}${part('economy-earn', L('💪 做任务赚多少', '💪 What tasks pay'))}${part('economy-spend', L('🎁 金币能换什么', '🎁 What coins buy'), ratesPanel())}</div>`; // prices come from caasi-adaptive.js
         return;
       }
-
-      let groups = [];
-      if (viewMode === 'zone') {
-        groups = zones.map(z => ({
-          key: z.id,
-          icon: z.icon,
-          title: lang === 'en' ? z.labelEn : z.labelZh,
-          addAttr: `data-add-task-zone="${z.id}"`,
-          items: tasks.filter(q => q.zone === z.id)
-        }));
-        const knownIds = new Set(zones.map(z => z.id));
-        const unmapped = tasks.filter(q => !knownIds.has(q.zone));
-        if (unmapped.length) {
-          groups.push({
-            key: '_other',
-            icon: ouraIcon('mapPin', 'w-4 h-4 text-muted'),
-            title: getZoneMeta('').label,
-            addAttr: '',
-            items: unmapped
-          });
-        }
-      } else if (viewMode === 'difficulty') {
-        const tiers = [
-          { rarity: 'legendary', stars: 4, icon: '★★★★', title: lang === 'en' ? '4-Star' : '4星' },
-          { rarity: 'epic', stars: 3, icon: '★★★', title: lang === 'en' ? '3-Star' : '3星' },
-          { rarity: 'rare', stars: 2, icon: '★★', title: lang === 'en' ? '2-Star' : '2星' },
-          { rarity: 'common', stars: 1, icon: '★', title: lang === 'en' ? '1-Star' : '1星' }
-        ];
-        groups = tiers.map(tr => ({
-          key: tr.rarity,
-          icon: tr.icon,
-          title: tr.title,
-          addAttr: `data-add-task-rarity="${tr.rarity}"`,
-          items: tasks.filter(q => (typeof getTaskStars === 'function' ? getTaskStars(q) : 2) === tr.stars)
-        }));
-      } else {
-        const domains = typeof QUEST_DOMAINS !== 'undefined' ? QUEST_DOMAINS : [];
-        groups = domains.map(d => ({
-          key: d.id,
-          icon: d.icon,
-          title: lang === 'en' ? d.labelEn : d.labelZh,
-          addAttr: `data-add-task-domain="${d.id}"`,
-          items: tasks.filter(q => q.domain === d.id)
-        }));
-      }
-
-      const imported = tasks.filter(q => (window.__caasiImportedIds || []).includes(q.id));
-      if (imported.length) groups.unshift({ key: '_imported', icon: '🆕', title: lang === 'en' ? 'Just imported' : '刚导入', addAttr: '', items: imported });
-
+      if (page !== 'list') { container.innerHTML = `<div class="space-y-3">${parentSubBar('tasks')}</div>`; return; } // caasi-keeper.js and caasi-weather.js
+      const { tasks, stats, zones, loose } = listedTasks(), set = list.filters.size + (list.sort === 'new' ? 0 : 1);
+      const chip = (id, label, hold) => `<button type="button" data-task-zone="${id}" ${hold ? `data-hold-zone="${id}"` : ''} aria-pressed="${list.zone === id}" class="caasi-cap-btn shrink-0 ${list.zone === id ? 'active' : ''}" style="padding:8px 12px;font-size:13px;">${label}</button>`;
+      let last;
+      const heading = (q) => {
+        const key = list.sort === 'zone' ? q.zone : list.sort === 'domain' ? q.domain : undefined;
+        if (key === undefined || key === last) return '';
+        last = key;
+        const d = QUEST_DOMAINS.find((x) => x.id === key);
+        return `<h4 class="text-sm font-semibold pt-2" style="grid-column:1/-1;">${list.sort === 'domain' ? (d ? `${d.icon} ${L(d.labelZh, d.labelEn)}` : '') : getZoneMeta(zones.some((z) => z.id === key) ? key : '').label}</h4>`;
+      };
       container.innerHTML = `
         <div class="space-y-3">
           ${parentSubBar('tasks')}
-          <div class="pop-card p-4 space-y-3" id="task-tools">
-            <div class="grid grid-cols-2 gap-2">
-              <button id="open-zone-manager-btn" type="button" class="btn-3d btn-white py-3 text-sm">📍 ${lang === 'en' ? 'Zones' : '管理分区'}</button>
-              <button id="sync-tasks-firebase-btn" type="button" class="btn-3d btn-white py-3 text-sm">☁️ ${lang === 'en' ? 'Send to cloud' : '存到云端'}</button>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs text-muted">${lang === 'en' ? 'Group by' : '分组'}</span>
-              <div class="oura-seg" role="tablist" aria-label="Task grouping">
-                <button type="button" data-task-view="zone" class="oura-seg-btn ${viewMode === 'zone' ? 'active' : ''}">📍 ${lang === 'en' ? 'Zone' : '分区'}</button>
-                <button type="button" data-task-view="difficulty" class="oura-seg-btn ${viewMode === 'difficulty' ? 'active' : ''}">⭐ ${lang === 'en' ? 'Level' : '难度'}</button>
-                <button type="button" data-task-view="category" class="oura-seg-btn ${viewMode === 'category' ? 'active' : ''}">🏷️ ${lang === 'en' ? 'Type' : '类别'}</button>
-              </div>
-            </div>
+          <div class="flex gap-2">
+            <button type="button" data-tool-ai class="btn-3d btn-white px-3.5 py-3 text-sm shrink-0" aria-label="${L('用 AI 改任务', 'Change tasks with AI')}">✨ AI</button>
+            <button id="add-new-task-btn" type="button" class="btn-3d btn-blue flex-1 py-3 text-sm">＋ ${L('新任务', 'New task')}</button>
+            <button id="sort-tasks-btn" type="button" class="btn-3d ${set ? 'btn-blue' : 'btn-white'} px-3.5 py-3 text-sm shrink-0 flex items-center gap-1" aria-label="${L('排序和筛选', 'Sort and filter')}">${ouraIcon('sort', 'w-5 h-5')}${set ? `<b class="tabular-nums">${set}</b>` : ''}</button>
           </div>
-
-          <!-- Grouped Task Cards -->
-          ${groups.map((g, idx) => `
-            <details class="pop-card p-3.5 sm:p-4" ${idx < 2 || g.items.length > 0 ? 'open' : ''}>
-              <summary class="cursor-pointer list-none flex items-center justify-between gap-2 select-none">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-base">${g.icon}</span>
-                  <h3 class="text-sm sm:text-base font-semibold truncate">${g.title}</h3>
-                  <span class="text-xs px-2 py-0.5 rounded-full surface-alt border text-muted tabular-nums">${g.items.length}</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  ${g.addAttr ? `<button type="button" ${g.addAttr} title="${lang === 'en' ? 'Add here' : '在此新增'}" class="btn-3d btn-white w-7 h-7 text-xs flex items-center justify-center">＋</button>` : ''}
-                  <span class="oura-chev text-xs text-muted">▾</span>
-                </div>
-              </summary>
-              <div class="mt-3 pt-3 border-t border-[var(--border)] space-y-2">
-                ${g.items.length === 0
-                  ? `<div class="text-center py-4 text-xs text-muted">${lang === 'en' ? 'No tasks' : '暂无任务'}</div>`
-                  : g.items.map(q => renderFlatTaskRow(q, viewMode, lang)).join('')}
-              </div>
-            </details>
-          `).join('')}
-        </div>
-      `;
+          <div class="flex gap-1.5 overflow-x-auto pb-1 -mx-3.5 px-3.5" id="task-zone-chips">${chip('all', L('全部', 'All'))}${zones.map((z) => chip(z.id, `${z.icon} ${L(z.labelZh, z.labelEn)}`, true)).join('')}${loose ? chip('none', getZoneMeta('').label) : ''}<button type="button" data-add-zone class="caasi-cap-btn shrink-0" style="padding:8px 14px;font-size:15px;" aria-label="${L('加区域', 'Add a zone')}">＋</button></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${tasks.map((q) => heading(q) + renderSimpleTaskRow(q, lang, listNote(q, stats, lang))).join('') || `<div class="pop-card text-center py-10 text-sm text-muted">${L('这里没有任务', 'No tasks here')}</div>`}</div>
+          <p class="text-center text-xs text-muted">${L('任务：点一下修改，长按删除。区域：长按修改或删除。', 'Tasks: tap to edit, hold to delete. Zones: hold to edit or delete.')}</p>
+        </div>`;
     };
 
     /* ===== 4. Minimalist Settings (Appearance + Flat Collapsible Accordion) ===== */
@@ -1425,19 +1061,14 @@
       `;
     };
 
-    /* ===== Delegated Clicks for Tasks Grouping, Quick Star/Pts, Zone Manager & Appearance ===== */
+    /* ===== Delegated clicks of the parent pages ===== */
     document.addEventListener('click', (e) => {
       if (state.mode !== 'parent') return;
       const sub = e.target.closest('[data-parent-sub]');
       if (sub) { const [tab, page] = sub.dataset.parentSub.split(':'); AudioEngine.tap(); openParentSub(tab, page); return; }
       const zoneChip = e.target.closest('[data-task-zone]');
-      if (zoneChip) {
-        listZone = zoneChip.dataset.taskZone;
-        const left = document.getElementById('task-zone-chips').scrollLeft;
-        AudioEngine.tap(); renderShell();
-        document.getElementById('task-zone-chips').scrollLeft = left;
-        return;
-      }
+      if (zoneChip) { list.zone = zoneChip.dataset.taskZone; AudioEngine.tap(); renderShell(); return; }
+      if (e.target.closest('#sort-tasks-btn')) { AudioEngine.tap(); openSortDialog(); return; }
       if (e.target.closest('[data-switch-lang]')) { document.getElementById('mobile-lang-btn').click(); return; }
       if (e.target.closest('[data-nav-tab]')) Object.keys(openSubs).forEach((k) => delete openSubs[k]); // a tab opens on its first page
 
@@ -1461,46 +1092,6 @@
         window.__parentHistoryLimit = (window.__parentHistoryLimit || 30) + 30;
         if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
         renderShell();
-        return;
-      }
-
-      const viewBtn = e.target.closest('[data-task-view]');
-      if (viewBtn) {
-        setTaskViewMode(viewBtn.getAttribute('data-task-view'));
-        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-        renderShell();
-        return;
-      }
-
-      if (e.target.closest('#open-zone-manager-btn')) {
-        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-        openZoneManagerModal();
-        return;
-      }
-
-      const addZ = e.target.closest('[data-add-task-zone]')?.getAttribute('data-add-task-zone');
-      if (addZ) {
-        e.preventDefault();
-        window.__CAASI_TASK_PREFILL__ = { zone: addZ };
-        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-        openTaskEditor(null);
-        return;
-      }
-      const addR = e.target.closest('[data-add-task-rarity]')?.getAttribute('data-add-task-rarity');
-      if (addR) {
-        e.preventDefault();
-        const ptsMap = { common: 100, rare: 200, epic: 300, legendary: 500 };
-        window.__CAASI_TASK_PREFILL__ = { rarity: addR, basePoints: ptsMap[addR] || 200 };
-        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-        openTaskEditor(null);
-        return;
-      }
-      const addD = e.target.closest('[data-add-task-domain]')?.getAttribute('data-add-task-domain');
-      if (addD) {
-        e.preventDefault();
-        window.__CAASI_TASK_PREFILL__ = { domain: addD };
-        if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-        openTaskEditor(null);
         return;
       }
 
@@ -1654,36 +1245,6 @@
         return;
       }
 
-      const starBtn = e.target.closest('[data-quick-star]');
-      if (starBtn) {
-        const tid = starBtn.getAttribute('data-quick-star');
-        const stars = parseInt(starBtn.getAttribute('data-star-val'), 10);
-        const rarityMap = { 1: 'common', 2: 'rare', 3: 'epic', 4: 'legendary' };
-        const q = (state.tasks || []).find(x => x.id === tid);
-        if (q && rarityMap[stars]) {
-          q.stars = stars;
-          q.rarity = rarityMap[stars];
-          saveState(true, false, 'config');
-          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-          renderShell();
-        }
-        return;
-      }
-
-      const ptsBtn = e.target.closest('[data-quick-pts]');
-      if (ptsBtn) {
-        const tid = ptsBtn.getAttribute('data-quick-pts');
-        const delta = parseInt(ptsBtn.getAttribute('data-pts-delta'), 10) || 0;
-        const q = (state.tasks || []).find(x => x.id === tid);
-        if (q) {
-          q.basePoints = Math.max(25, (Number(q.basePoints) || 100) + delta);
-          saveState(true, false, 'config');
-          if (typeof AudioEngine !== 'undefined') AudioEngine.tap();
-          renderShell();
-        }
-        return;
-      }
-
       const appBtn = e.target.closest('[data-set-appearance]');
       if (appBtn) {
         setParentAppearance(appBtn.getAttribute('data-set-appearance'));
@@ -1718,7 +1279,6 @@
   }
 
   if (IS_PARENT_APP) {
-    initSmoothDetailsAccordion();
     document.addEventListener('change', (e) => {
       const devSel = e.target.closest('[data-bind-device]');
       if (devSel) {

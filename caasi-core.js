@@ -68,7 +68,7 @@ function loadState() {
       DEFAULT_TASKS.forEach(d => { defMap[d.id] = d; });
       merged.tasks = merged.tasks.map(t => defMap[t.id]
         ? Object.assign({}, defMap[t.id], t)
-        : Object.assign({ stars: getTaskStars(t), zone: t.zone || 'kid_room' }, t));
+        : Object.assign({ zone: t.zone || 'kid_room' }, t));
       // Auto-add newly introduced preset tasks (e.g. Milk, WuKong HW, Garden) if not present
       const existingIds = new Set(merged.tasks.map(x => x.id));
       DEFAULT_TASKS.forEach(d => { if (!existingIds.has(d.id) && !(merged.deletedTaskIds || []).includes(d.id)) merged.tasks.push(JSON.parse(JSON.stringify(d))); });
@@ -415,7 +415,7 @@ function mergeKidBuckets(localB, remoteB) {
       if (subTs <= calTs) return;
     }
     extraQuests += 1;
-    extraMastery += (typeof getMasteryGainForTask === 'function' ? getMasteryGainForTask(s.taskId, s.rarity) : 25);
+    extraMastery += getMasteryGain(s);
   });
 
   const mergedProfile = Object.assign({}, baseP, {
@@ -552,7 +552,7 @@ async function writeKidBucket(kidId, forceOverwrite, tries = 1) {
 }
 
 // --- Family config: parents can edit on two phones, so changes are merged field by field ---
-const CATEGORIES_VERSION = 2; // one-time task upgrades, see upgradeCategories()
+const CATEGORIES_VERSION = 3; // 3: no stars. One-time task upgrades, see upgradeCategories()
 const CONFIG_LISTS = ['kids', 'tasks', 'zones', 'redeemAssets'];
 function configNow() {
   return {
@@ -1036,13 +1036,10 @@ function getLiveTaskPoints(q) {
   return getHomeworkTier(d >= 1 && d <= 4 ? d : 4).pts;
 }
 
-const RARITY_MASTERY_XP = { common: 10, rare: 25, epic: 60, legendary: 100 };
-
-function getMasteryGainForTask(taskId, rarity) {
-  if (rarity && RARITY_MASTERY_XP[rarity]) return RARITY_MASTERY_XP[rarity];
-  const found = (state && state.tasks || []).find(t => t.id === taskId);
-  if (found && RARITY_MASTERY_XP[found.rarity]) return RARITY_MASTERY_XP[found.rarity];
-  return 25;
+// Level progress follows the coins. Work sent before v74 carries the stars of that time and keeps their value on every device.
+const OLD_MASTERY_XP = { common: 10, rare: 25, epic: 60, legendary: 100 };
+function getMasteryGain(sub) {
+  return OLD_MASTERY_XP[sub.rarity] || Math.max(10, Math.min(100, Math.round((Number(sub.finalPoints ?? sub.basePoints) || 0) / 8)));
 }
 
 function getLevelInfo() {
@@ -1215,10 +1212,6 @@ function getDomainMeta(domain) {
   if (d) return { label: activeLang() === 'en' ? `${d.icon} ${d.labelEn}` : `${d.icon} ${d.labelZh}`, color: d.color };
   const colors = { housekeeping: '#0284C7', study: '#7C3AED', health: '#059669', extra: '#EA580C', adhoc: '#EA580C' };
   return { label: (T().domains && T().domains[domain]) || '⚡ Extra', color: colors[domain] || '#0284C7' };
-}
-function getRarityMeta(rarity) {
-  const colors = { legendary: '#D97706', epic: '#9333EA', rare: '#0284C7', common: '#64748B' };
-  return { label: T().rarities[rarity] || T().rarities.rare, color: colors[rarity] || '#0284C7' };
 }
 function formatTime(iso) {
   if (!iso) return '';
