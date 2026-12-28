@@ -41,6 +41,7 @@ export function checkThemes() {
     const levels = forms.map((f, i) => f.level ?? [0, 5, 15][i]);
     if (levels.some((l, i) => !Number.isInteger(l) || l > 99 || (i ? l <= levels[i - 1] : l !== 0))) err(`form levels must start at 0 and rise: ${levels}`);
     forms.forEach((f, i) => { for (const k of ['img', 'nameEn', 'nameZh']) if (!f[k]) err(`form ${i + 1}: "${k}" is missing`); });
+    for (const [f, b] of Object.entries(def.beaks ?? {})) if (!existsSync(join(dir, f)) || !Array.isArray(b) || b.length !== 3 || b.some((n) => !(n > 0 && n < 1))) err(`beaks: "${f}" must be a picture of the theme with [x, y, width] between 0 and 1`);
     if (def.gift) for (const k of ['bannerEn', 'bannerZh', 'teaserEn', 'teaserZh', 'noteEn', 'noteZh', 'claimEn', 'claimZh']) if (!def.gift[k]) err(`gift: "${k}" is missing`);
     for (const [k, notes] of Object.entries(def.sounds ?? {})) {
       if (!SOUNDS.includes(k)) err(`unknown sound "${k}"`);

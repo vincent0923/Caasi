@@ -31,7 +31,7 @@ Order matters: later files wrap or replace globals defined earlier. `caasi-boot.
 7. `caasi-parent-oura.js`: current parent UI. Parent Edition only; `index.html` does not load it.
 8. `caasi-adaptive.js`: Adaptive Engine and its sync.
    Then `caasi-keeper.js`: the keeper's mood, the moving stage scene, UFO, prizes, the daily coins and the parent cards (sections 4 and 8), and `caasi-weather.js` (section 9).
-   Then `caasi-kid.js`: quests, check-in and wins pages, celebrations and the evening reminder (section 13).
+   Then `caasi-kid.js`: quests, check-in and wins pages, celebrations and the evening reminder (section 13), and `caasi-talk.js`: Talking Chad (section 14).
 9. `caasi-parent-tools.js` (parent only): AI task import/export and file backup/restore. Imported text is validated in `planImport()`; a new task field must be added there and in `toSimple()`/`applyFields()`. A new family-config field must be added to `BACKUP_FIELDS`.
 
 Where the live version of a function comes from:
@@ -179,7 +179,7 @@ Every theme is data in `themes/<id>/`; the app holds no theme-specific code. For
 
 `AudioEngine` (`caasi-data.js`) plays, `caasi-sound.js` makes the samples with small physical models; there are no audio files. `play(name)` answers a tap. `ambient(name)` is for the farm itself: silent until the user has touched the app. A theme's own `sounds` notes are played on the same instruments.
 
-Nobody talks. `manTap()` in the scene makes the farmer hum: `hum-<uncle|aunt>-<calm|fond|angry|sad>`. Animals left alone call at most once in 90 seconds (`CALLS` in `scene3d.js`).
+Nobody on the farm talks (Talking Chad, section 14, is a page of its own). `manTap()` in the scene makes the farmer hum: `hum-<uncle|aunt>-<calm|fond|angry|sad>`. Animals left alone call at most once in 90 seconds (`CALLS` in `scene3d.js`).
 
 `caasi-music.js` plays the background music live from six small samples through `AudioEngine.bus`, only in the Kid Edition. Tunes are text (`B4.2` = note and eighths). By day `DAY`, after dark `NIGHT`, and `eerie()` as long as `ufoHere()` (the scene's `visitor`) says a UFO is about or comes within 15 seconds (`soon`). The farm tunes play twice, then 25 to 50 seconds of quiet. `caasiMusic.render(offlineContext, night)` makes a file to listen to. All tunes must be our own.
 
@@ -198,3 +198,12 @@ Optional: ntfy.sh topics, a generic HTTPS webhook, or browser notifications. Set
 `Juice.sendOff(icons)` and `Juice.celebrate(icon, title)` draw above everything without catching taps. The app ignores `prefers-reduced-motion` on purpose (the family wants the same app on every device); `release.mjs check` refuses it.
 
 The reminder (`caasiEvening`) runs on kid devices from 20:30 local time: at most three times an evening, ten minutes apart, never over another dialog or while typing, and only if something can still be claimed or waits for approval. It stops for the day once an adult approved three or more of today's claims within ten minutes. The count is in `caasi_evening_v1` on the device and is not synced.
+
+## 14. Talking Chad
+
+`caasi-talk.js` is a full-screen dialog of the Kid Edition, opened by `#talk-btn`. As an open dialog it stops the farm, polling and updates; `caasiTalk.open` stops the music. It never touches `state` and pays nothing.
+
+- **Microphone**: asked for when he is opened, given back on closing, on leaving the app and with 🎤 (`caasi_talk_mic_v1` = `0` on this device). Without it everything works except repeating; on the phone a tap on him is then the question. The sound stays in memory until it is played: never store or send it.
+- **Ear** (`makeEar`): measures the noise for 0.4 s, then follows it. Speech is what is clearly louder; it ends after 0.6 s of quiet or 8 s. What lasts 8 s without a pause is a song or the road: it is not repeated, `review()` makes a silly noise at it. He does not listen while he makes a sound (`deafUntil`, `busyUntil`).
+- **Voice**: `stretch()` makes speech 1.25 times longer at the same pitch, then it plays 1.45 times faster. Phone answers are drawn at random from `ANSWERS`; there is no speech recognition. Sounds are `chad-*` in `caasi-sound.js`.
+- **Picture**: the still of the form or outfit he wears, with an open beak drawn on top at the place given by `beaks` in `theme.json`. A new form or outfit needs an entry there.

@@ -117,7 +117,7 @@
     return src;
   }
   let now = null, restUntil = 0, turn = 0, was = 0;
-  const wanted = () => window.CAASI_APP_EDITION === 'kid' && typeof state !== 'undefined' && state.mode === 'child' && state.music !== false && !document.hidden && !document.documentElement.classList.contains('booting');
+  const wanted = () => window.CAASI_APP_EDITION === 'kid' && typeof state !== 'undefined' && state.mode === 'child' && state.music !== false && !(window.caasiTalk && caasiTalk.open) && !document.hidden && !document.documentElement.classList.contains('booting');
   const dark = () => { const s = window.caasiSky && window.caasiSky.current(); return s ? s.alt < -4 : false; };
   function level(ctx, k, v, sec) { const g = k.out.gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(v, ctx.currentTime, sec / 3); }
   function stop(ctx, k, rest = 1.5) { if (!now) return; now.live.forEach((s) => { try { s.stop(ctx.currentTime + 0.5); } catch (e) { /* over already */ } }); level(ctx, k, 0, 0.4); now = null; restUntil = ctx.currentTime + rest; }

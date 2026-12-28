@@ -127,6 +127,29 @@
       "gearZh": "整个鸡窝都归他管"
     }
   ],
+  "beaks": {
+    "form-1.webp": [0.438, 0.737, 0.065],
+    "form-2.webp": [0.446, 0.526, 0.065],
+    "form-3.webp": [0.403, 0.679, 0.08],
+    "form-5.webp": [0.464, 0.432, 0.07],
+    "form-6.webp": [0.827, 0.424, 0.08],
+    "form-7.webp": [0.438, 0.587, 0.07],
+    "form-8.webp": [0.438, 0.575, 0.07],
+    "form-9.webp": [0.453, 0.532, 0.075],
+    "form-big.webp": [0.436, 0.575, 0.07],
+    "form-chick.webp": [0.425, 0.649, 0.055],
+    "form-cool.webp": [0.443, 0.600, 0.065],
+    "form-fly.webp": [0.478, 0.440, 0.06],
+    "form-wealth.webp": [0.436, 0.575, 0.07],
+    "fit-robot.webp": [0.439, 0.531, 0.075],
+    "fit-diamond.webp": [0.439, 0.531, 0.075],
+    "fit-hunter.webp": [0.439, 0.531, 0.075],
+    "fit-kaiju.webp": [0.439, 0.531, 0.075],
+    "fit-street.webp": [0.439, 0.531, 0.075],
+    "fit-rock.webp": [0.439, 0.531, 0.075],
+    "fit-star.webp": [0.439, 0.531, 0.075],
+    "fit-titan.webp": [0.434, 0.547, 0.07]
+  },
   "outfits": {
     "robot": "fit-robot.webp",
     "titan": "fit-titan.webp",

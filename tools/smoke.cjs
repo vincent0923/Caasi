@@ -1519,6 +1519,62 @@ const pushes = [];
     await page.setViewportSize({ width: 1100, height: 900 });
   }
 
+  // Talking Chad: hears, repeats, answers, and gives the microphone back
+  async function talkTests() {
+    dbSet(['starquest_families', 'TALK'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 3, kids: [{ id: 'kid_1', name: 'Kid' }] });
+    dbSet(['starquest_families', 'TALK_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 100, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: [] });
+    const kid = await device('talk kid', '', 'TALK'), dad = await device('talk dad', 'parent.html', 'TALK');
+    eq('parents have no talking Chad', await dad.evaluate(() => Boolean(document.getElementById('talk-btn'))), false);
+    // A car: noise all the time, 0.8 s of speech, a cough, then a radio that never stops
+    eq('the ear cuts out speech, not the road', await kid.evaluate(() => {
+      const rate = 48000, takes = [], ear = caasiTalk.makeEar(rate, { onTake: (t, long) => takes.push(long ? 'long' : t && t.length / rate) }); let at = 0;
+      const play = (sec, noise, voice) => { for (let n = 0; n < sec * rate; n += 2048) ear.hear(Float32Array.from({ length: 2048 }, () => (Math.random() * 2 - 1) * noise + Math.sin((at++ / rate) * 2 * Math.PI * 300) * voice)); };
+      play(4, 0.04, 0); const road = takes.length; play(0.8, 0.04, 0.35); play(1.5, 0.04, 0); const said = takes.slice(); play(0.1, 0.04, 0.35); play(1.5, 0.04, 0); const cough = takes[1]; play(30, 0.04, 0.12);
+      return [road, said.length, said[0] > 0.8 && said[0] < 1.6, cough, takes.length <= 4 && takes.slice(2).every((x) => x === 'long')];
+    }), [0, 1, true, null, true]);
+    eq('longer speech keeps its pitch', await kid.evaluate(() => {
+      const rate = 48000, x = Float32Array.from({ length: rate }, (_, i) => Math.sin((i / rate) * 2 * Math.PI * 250) * 0.5), y = caasiTalk.stretch(x, 1.25, rate); let n = 0;
+      for (let i = 4800; i < 4800 + rate / 2; i++) if (y[i - 1] < 0 && y[i] >= 0) n++;
+      return [Math.abs(y.length / x.length - 1.25) < 0.06, Math.abs(n * 2 - 250) <= 6];
+    }), [true, true]);
+    const before = await kid.evaluate(() => JSON.stringify([state.ledger, state.profile.currentPoints, state.submissions]));
+    // A microphone made of an oscillator; the clicks go through the real buttons
+    await kid.evaluate(() => {
+      window.heard = []; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { heard.push([this.buffer.duration, this.playbackRate.value]); return start.apply(this, a); };
+      navigator.mediaDevices.getUserMedia = async () => { const ctx = AudioEngine.ensure(), osc = ctx.createOscillator(), g = ctx.createGain(), to = ctx.createMediaStreamDestination(); osc.frequency.value = 400; g.gain.value = 0; osc.connect(g); g.connect(to); osc.start(); window.speak = (sec) => { g.gain.setValueAtTime(0.4, ctx.currentTime); g.gain.setValueAtTime(0, ctx.currentTime + sec); }; window.micTrack = to.stream.getTracks()[0]; return to.stream; };
+    });
+    await kid.locator('#talk-btn').click(); await kid.waitForTimeout(2200);
+    eq('he opens and listens, the music waits', await kid.evaluate(() => [document.getElementById('talk-dialog').open, document.querySelector('[data-talk="mic"]').getAttribute('aria-pressed'), caasiMusic.playing]), [true, 'true', '']);
+    await kid.evaluate(() => { heard.length = 0; speak(1); }); await kid.waitForTimeout(2600);
+    eq('he repeats it once, in a high voice', await kid.evaluate(() => [heard.length, heard[0] && heard[0][0] > 1 && heard[0][0] < 2.2, heard[0] && Math.round(heard[0][1] * 100)]), [1, true, 145]);
+    await kid.waitForTimeout(1500);
+    eq('and does not answer himself', await kid.evaluate(() => heard.length), 1);
+    await kid.evaluate(() => { heard.length = 0; speak(8.5); }); await kid.waitForTimeout(9600);
+    eq('a song gets one silly noise, it is not repeated', await kid.evaluate(() => [heard.length, heard[0] && heard[0][1]]), [1, 1]);
+    await kid.waitForTimeout(2500); // the song was loud: he gets used to the quiet again
+    await kid.locator('[data-talk="phone"]').click(); await kid.waitForTimeout(3400);
+    await kid.evaluate(() => { heard.length = 0; speak(0.7); }); await kid.waitForTimeout(2600);
+    eq('on the phone he answers instead', await kid.evaluate(() => [heard.length, heard[0] && heard[0][1]]), [1, 1]);
+    if (process.env.SHOT_DIR) await shot(kid, 'talk-phone');
+    for (const t of ['corn', 'beans', 'drink', 'paper']) { await kid.locator(`[data-talk="${t}"]`).click(); await kid.waitForTimeout(500); if (process.env.SHOT_DIR) await shot(kid, `talk-${t}`); await kid.waitForTimeout(400); }
+    await kid.locator('[data-talk="lab"]').click(); await kid.locator('[data-potion="b"]').click(); await kid.locator('[data-potion="y"]').click(); await kid.waitForTimeout(1500);
+    eq('two potions make him big', await kid.evaluate(() => document.querySelector('.talk-chad').classList.contains('fx-big')), true);
+    if (process.env.SHOT_DIR) await shot(kid, 'talk-big');
+    eq('ten mixtures for five potions', await kid.evaluate(async () => { const src = await (await fetch('./caasi-talk.js')).text(), ids = [...'rygbp']; return ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b].sort().join(''))).filter((k) => !new RegExp(`\\b${k}: \\['`).test(src)); }), []);
+    await kid.locator('[data-talk="lab"]').click(); const face = kid.locator('.talk-chad'); await kid.waitForTimeout(600);
+    for (let i = 0; i < 6; i++) await face.dispatchEvent('pointerdown', { clientX: 550, clientY: 500 });
+    await kid.waitForTimeout(1000); if (process.env.SHOT_DIR) await shot(kid, 'talk-fall');
+    await kid.locator('[data-talk="close"]').click(); await kid.waitForTimeout(300);
+    eq('closing switches the microphone off', await kid.evaluate(() => [document.getElementById('talk-dialog').open, micTrack.readyState, caasiTalk.open]), [false, 'ended', false]);
+    eq('no coins, nothing recorded', await kid.evaluate(() => JSON.stringify([state.ledger, state.profile.currentPoints, state.submissions])) === before, true);
+    await kid.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; });
+    await kid.locator('#talk-btn').click(); await kid.waitForTimeout(1300);
+    await kid.evaluate(() => { heard.length = 0; }); await face.dispatchEvent('pointerdown', { clientX: 550, clientY: 400 }); await kid.waitForTimeout(300);
+    eq('without a microphone he still reacts', await kid.evaluate(() => [document.querySelector('[data-talk="mic"]').classList.contains('is-off'), heard.length]), [true, 1]);
+    const marks = await kid.evaluate(() => ['chad', 'chad_poly'].flatMap((id) => { const t = THEMES[id], f = (u) => u.replace(/^.*\/|\?.*$/g, ''); return [...t.forms.flatMap((x) => [x.img, ...Object.values(x.hats || {})]), ...Object.values(t.outfits)].map(f).filter((x) => !t.beaks[x]); }));
+    eq('every form and outfit has a beak', marks, []);
+  }
+
   // SUITES=chad,keeper runs only those, so several processes can share the work
   async function eveningTests() {
     const at = (t) => new Date(`2026-12-16T${t}+11:00`);
@@ -1635,7 +1691,7 @@ const pushes = [];
     eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
-  const suites = { evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, taken: takenTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { talk: talkTests, evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, taken: takenTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   // These steer the mock database, so they take turns
   let turn = Promise.resolve();
   ['clock', 'plain', 'blip', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { return run(); })); });

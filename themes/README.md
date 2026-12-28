@@ -21,6 +21,7 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 | `sounds` | `tap submit coin fanfare redeem error evolve`: optional, otherwise the app's own sounds. Notes as `[frequency, start, duration, wave, volume, slideTo]`; the wave picks the instrument: `triangle` string, `sine` bell, `square` kazoo, `sawtooth` growl |
 | `aura: false`, `growEn`, `growZh`, `coinChar` | optional: no glow, level-up title, floating symbol |
 | `outfits` | optional pictures of Chad's outfits, `id: file`; ids as in `OUTFITS` in `caasi-keeper.js`. Without them the theme has no wardrobe |
+| `beaks` | optional, for Talking Chad: `picture file: [x, y, width]`, the middle of the lower edge of the beak and the width of the open mouth, as parts of the picture. Without it he only bounces while he talks |
 | `scene` | optional live scene, see below |
 
 ## Live scene
