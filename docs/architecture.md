@@ -19,6 +19,15 @@ The two manifests have scopes that do not overlap (`./index.html` and `./parent.
 
 ## 2. Modules and load order
 
+| Folder | Files |
+| --- | --- |
+| `src/core/` | boot, vendor, assets, data, themes, core, ui, edition, redeem, adaptive; `styles.css`, `vendor.css` |
+| `src/farm/` | sound, music, keeper, weather |
+| `src/kid/` | kid, talk (the Parent Edition loads them too) |
+| `src/parent/` | parent-oura, parent-tools (Parent Edition only) |
+
+This document names files without their folder.
+
 Order matters: later files wrap or replace globals defined earlier. `caasi-boot.js` runs in the head (section 11), `caasi-vendor.js` before everything else.
 
 1. `caasi-assets.js`: loads the 32 images of the archived themes (section 6).
@@ -102,7 +111,7 @@ There is no login; the family code is the only secret the app uses. Recommended 
 A task, cap, zone or kid-list change **must** use `config`, or it never leaves the device.
 
 - **Pull**: at boot, every 5s, and on return to the foreground. Paused while the user is typing, a dialog is open or the app is in the background. A poll reads only the `updatedAt` of the config and of each bucket, and downloads what is newer. Anything written to these paths must therefore raise `updatedAt`.
-- Rules, reasons and how to test them: `docs/SYNC_GUIDE.md`.
+- Rules, reasons and how to test them: `docs/sync-guide.md`, `docs/runbooks/testing.md`.
 - **Clock**: never use `Date.now()` for data. `familyNow()` / `familyDate()` follow the clock of the database (`syncClock()` writes a server timestamp to `{code}_clock` every 5 minutes at most). `stamp()` makes the time of a record, always after the last calibration or reset; `nextTime(prev)` a mark later than the previous one. Day and week borders still use the time zone of the device.
 - **Versions**: `nextVersion(...seen)` is higher than every version seen, and its fraction differs per device. "News" means a *different* version, not a newer time.
 - **Conditional writes** (`readTagged`, `writeTagged`): read with `X-Firebase-ETag`, write with `if-match`. Status 412 means the copy changed meanwhile: read, merge, write again. Without tag support the app writes plainly and repairs lost changes at the next poll.

@@ -31,7 +31,7 @@ Themes that were taken out are in `archive/themes/`, see `archive/README.md`.
 - `tap(x, y)` (css pixels) lets the thing at that place answer and returns its name. `poke()` counts every touch of the hero: three in a row and the keeper picks him up. Nobody on the farm talks: show it with moves and faces.
 - `hour` is the family's time (22 to 6 asleep, 6 to 8 can be woken, 8 awake). `awake` lists who was woken this morning, `woke(id)` reports a new one.
 - `ufo: true` lets the saucer come once; the scene calls `visit()` when it is there and `won()` when its prize has landed in the chest, or `took(id)` when it got away with something. `gone` lists the ids that are missing; one that leaves the list sinks back to its place. `back` lists the ids the saucer now brings home by itself; it cannot be hit then, and `returned(id)` is called for each. `scene.things` in `theme.json` holds a picture for each kind (`hen`, `roo`, `chick`, `tree`, `pine`, `pumpkin`, `can`, `trough`) for the jail. `show: 1 | 2` asks for one fireworks show; `shown()` is called when it starts.
-- `sky` is `caasiSky.current()` (see `ARCHITECTURE.md` section 9): `alt` and `az` place the sun (the picture looks west), `cover` is lying snow, `flag` is `cn`, `au` or empty.
+- `sky` is `caasiSky.current()` (see `docs/architecture.md` section 9): `alt` and `az` place the sun (the picture looks west), `cover` is lying snow, `flag` is `cn`, `au` or empty.
 - `aunt: true` in `set()` shows the woman farmer; `manTap()` makes the farmer hum and returns the mood. An optional `aunt` in a stage is her portrait.
 - Each stage has `portrait`, `nameEn/Zh`, `sayEn/Zh` and `linesEn/Zh` (nobody talks any more, but the app still refuses a scene without them).
 - Without WebGL the theme shows its still pictures and the portrait.
@@ -50,7 +50,7 @@ The king: the black feathers are his tail, standing up behind him (three thin on
 Keep `art/` out of the repository.
 
 ## `theme.css`
-Every selector starts with `[data-theme="<id>"]`. Files are written as `url("./file")`. The variables are at the top of `styles.css`.
+Every selector starts with `[data-theme="<id>"]`. Files are written as `url("./file")`. The variables are at the top of `src/core/styles.css`.
 
 Text inside `theme.json` is inserted into the page, so only publish themes you wrote or checked. Keep a theme below 2 MB.
 

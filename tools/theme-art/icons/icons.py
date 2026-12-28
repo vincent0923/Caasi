@@ -41,7 +41,7 @@ MORE = '🎮 🪣 🧴 🧻 🪒 🛠 🔨 🪛 🧯 🧤 👗 👖 🩳 👚 �
 
 
 def wanted():
-    files = [f for f in glob.glob(ROOT + 'caasi-*.js') if 'vendor' not in f] + [ROOT + 'index.html', ROOT + 'parent.html'] + glob.glob(ROOT + 'themes/*/theme.json')
+    files = [f for f in glob.glob(ROOT + 'src/*/caasi-*.js') if 'vendor' not in f] + [ROOT + 'index.html', ROOT + 'parent.html'] + glob.glob(ROOT + 'themes/*/theme.json')
     found = set(MORE)
     for f in files: found |= set(EMOJI.findall(open(f, encoding='utf-8').read()))
     return sorted({e.replace('\uFE0F', '') for e in found} - WORDS)

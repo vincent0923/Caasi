@@ -65,11 +65,21 @@ node tools/smoke.cjs            # 浏览器测试（模拟 Firebase，需要 Pla
 ```
 推送到 `main` 就会发布到家里的设备。
 
+```
+index.html  parent.html  sw.js   两个入口和离线缓存（地址不能改）
+src/    core 数据、同步、积分 · farm 农场、天气、声音 · kid 小孩版 · parent 大人版
+themes/ 主题    chad/ 图标、3D Chad 和他的声音    archive/ 旧主题
+tools/  发布、测试和画图脚本    docs/ 文档    .claude/ 给 Claude 的流程和守卫
+```
+
 | 文档 | 内容 |
 | --- | --- |
-| [CLAUDE.md](./CLAUDE.md) | 接手必读：规则和发布步骤 |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | 代码结构和各部分的做法 |
-| [docs/SYNC_GUIDE.md](./docs/SYNC_GUIDE.md) | 多设备同步的规则和测试 |
-| [docs/KNOWN_ISSUES.md](./docs/KNOWN_ISSUES.md) | 已知风险 |
+| [CLAUDE.md](./CLAUDE.md) | 接手必读：总规则和目录；各文件夹另有自己的 `CLAUDE.md` |
+| [.claude/skills/](./.claude/skills/) | 固定流程：发布、改主题、改同步 |
+| [docs/architecture.md](./docs/architecture.md) | 代码结构和各部分的做法 |
+| [docs/sync-guide.md](./docs/sync-guide.md) | 多设备同步的规则 |
+| [docs/runbooks/testing.md](./docs/runbooks/testing.md) | 怎么跑测试 |
+| [docs/decisions/](./docs/decisions/) | 为什么这样做 |
+| [docs/known-issues.md](./docs/known-issues.md) | 已知风险 |
 | [themes/README.md](./themes/README.md) · [archive/README.md](./archive/README.md) | 主题格式 · 收起来的旧主题 |
 | [CHANGELOG.md](./CHANGELOG.md) | 版本记录 |

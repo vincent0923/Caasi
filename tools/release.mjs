@@ -4,12 +4,11 @@
 //   node tools/release.mjs bump 55    rewrite every version marker to v55, then check
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { VENDOR, modules as scripts, root } from './files.mjs';
 import { checkThemes } from './themes.mjs';
 import { checkVendor } from './vendor.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => readFileSync(join(root, f), 'utf8');
 
 const ASSET = [/(\.(?:js|css)\?v=)(\d+)/g, 'asset ?v='];
@@ -17,7 +16,7 @@ const MARKERS = {
   'sw.js': [ASSET, [/(CACHE_NAME = 'caasi-v)(\d+)/g, 'CACHE_NAME']],
   'index.html': [ASSET],
   'parent.html': [ASSET],
-  'caasi-edition.js': [[/(APP_VER = 'v)(\d+)/g, 'APP_VER']],
+  'src/core/caasi-edition.js': [[/(APP_VER = 'v)(\d+)/g, 'APP_VER']],
 };
 
 function bump(next) {
@@ -49,7 +48,7 @@ function check() {
   for (const [, path] of sw.matchAll(/'\.\/([^'?]+)(?:\?[^']*)?'/g)) {
     if (!existsSync(join(root, path))) errors.push(`sw.js: precached file missing: ${path}`);
   }
-  const modules = readdirSync(root).filter((f) => /^caasi-.*\.js$/.test(f));
+  const modules = scripts();
   for (const f of modules) {
     if (!sw.includes(`./${f}?`)) errors.push(`sw.js: ${f} is not precached`);
     if (!read('parent.html').includes(`./${f}?`)) errors.push(`parent.html: ${f} is not loaded`);
@@ -66,7 +65,7 @@ function check() {
   if (kid.id === parent.id || url(parent).startsWith(url(kid)) || url(kid).startsWith(url(parent))) errors.push('the two manifests overlap: phones would take both editions for one app');
   // The family wants the same app on every device, whatever its Reduce Motion setting says
   const styles = readdirSync(join(root, 'themes'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `themes/${d.name}/theme.css`);
-  for (const f of [...modules.filter((x) => x !== 'caasi-vendor.js'), 'styles.css', 'index.html', 'parent.html', ...styles]) if (read(f).includes('prefers-reduced-motion')) errors.push(`${f}: prefers-reduced-motion must not change the app`);
+  for (const f of [...modules.filter((x) => x !== VENDOR.js), 'src/core/styles.css', 'index.html', 'parent.html', ...styles]) if (read(f).includes('prefers-reduced-motion')) errors.push(`${f}: prefers-reduced-motion must not change the app`);
   errors.push(...checkVendor());
   errors.push(...checkThemes().map((e) => `themes/${e}`));
   if (!read('CHANGELOG.md').includes(`## v${version} `)) errors.push(`CHANGELOG.md: no entry for v${version}`);

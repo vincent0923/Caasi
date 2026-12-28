@@ -1,7 +1,7 @@
 # Sync guide: several devices, one family
 
 Read this before changing anything that saves, loads or merges data, or that moves coins.
-How the code is built is in `ARCHITECTURE.md` section 4. This file says **why**, and what must stay true.
+How the code is built is in `docs/architecture.md` section 4. This file says **why**, and what must stay true.
 
 > 中文摘要：多台设备同时使用时，时钟会不准、网络会断、两个人会同时修改。下面的规则保证金币不丢、不重复发，家长的修改不会互相盖掉。改同步代码之前先读，改完必须跑"混乱测试"。
 
@@ -34,31 +34,12 @@ How the code is built is in `ARCHITECTURE.md` section 4. This file says **why**,
 ## Adding something new
 - **A new field in the family config**: add it to `getDefaultState()`, `configNow()`, `applyConfig()` and `BACKUP_FIELDS`. Lists need items with an `id`, or plain values.
 - **A new field in a kid's profile**: decide how two copies merge in `mergeKidBuckets()`. Without a rule, the field of the base copy wins. Marks that only grow use `Math.max`, sets use a union.
-- **A new reward or cost**: a fixed ledger id made from *what* is paid, `stamp()` as time, `saveState(true)`. The button needs a long press (`HOLD` in `caasi-kid.js`).
+- **A new reward or cost**: a fixed ledger id made from *what* is paid, `stamp()` as time, `saveState(true)`. The button needs a long press (`HOLD` in `src/kid/caasi-kid.js`).
 - **A one-time upgrade of families**: raise a version such as `CATEGORIES_VERSION`, run it only on a parent device and only on top of a config just pulled. It must be safe to run twice.
 - **A plan all devices must share** (like the UFO days): compute it from the family and the kid instead of saving it. Save only what somebody changed (`ufoChanges`).
 
 ## Testing
-Never use the production database. `tools/smoke.cjs` has a mock that behaves like Firebase, including tags and 412.
-
-| Suite | What it does |
-| --- | --- |
-| `clock` | wrong clocks, saves in the same moment, offline, a slow answer, one chest on two devices |
-| `plain` | the same on a database without ETag support |
-| `blip` | one failed read or save must not switch the protected saves off |
-| `chaos` | four devices with wrong clocks do 70 random things on a slow network that drops out; then coins, ledger and prices must be exact on all of them |
-| `chaosplain` | the same without ETag; prices may rarely fall back there, coins never |
-
-```
-SUITES=clock,plain,blip node tools/smoke.cjs
-SUITES=chaos node tools/smoke.cjs               # new random choices each time
-CHAOS=109 SUITES=chaos node tools/smoke.cjs     # the choices of seed 109
-```
-- **After every change to sync, run `chaos` and `chaosplain` with at least 20 seeds each** (four or five at a time). The bug that set a balance to 0 showed up in about 1 of 50 runs; one green run proves little.
-- A failure prints its seed. The seed repeats the choices, not the exact network timing, so run it several times.
-- **A test that fails only sometimes is a bug until proven otherwise.** Three real bugs of v63 first looked like flaky tests. Log every write (`name`, version, the changed field) and read the order.
-- Add a new kind of action to the list `act` in `chaosTests()`, and extend the expected result.
-- `cloudCtl.hold` delays a request, `cloudCtl.late` delays the answer (the way to test stale reads), `offline` cuts a device off, the last argument of `device()` shifts its clock.
+How to run the tests, and the chaos test after every change to sync: `docs/runbooks/testing.md`.
 
 ## Not proven yet
 - The ETag and clock requests have not been tried against the real Firebase from a browser. Parents see the state under Settings > Connect the kid's iPad ("防撞车保存 / Protected saving"). Without ETag the app falls back to plain writes and repairs lost changes afterwards (`writers`, `configPrev`).

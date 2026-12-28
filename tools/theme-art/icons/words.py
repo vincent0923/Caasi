@@ -13,7 +13,7 @@ SRC = os.environ['FONTS']
 # The 3755 most common characters (level 1 of GB 2312), the signs, and every character the app itself shows
 common = {bytes([a, b]).decode('gb2312', 'ignore') for a in range(0xB0, 0xD8) for b in range(0xA1, 0xFF)}
 signs = {bytes([a, b]).decode('gb2312', 'ignore') for a in (0xA1, 0xA3) for b in range(0xA1, 0xFF)}
-own = set(''.join(open(f, encoding='utf-8').read() for f in glob.glob(ROOT + 'caasi-*.js') + glob.glob(ROOT + '*.html') + glob.glob(ROOT + 'themes/*/theme.json')))
+own = set(''.join(open(f, encoding='utf-8').read() for f in glob.glob(ROOT + 'src/*/caasi-*.js') + glob.glob(ROOT + '*.html') + glob.glob(ROOT + 'themes/*/theme.json')))
 text = ''.join(c for c in common | signs | own | {chr(i) for i in range(32, 127)} if c)
 for src, out, licence in (('fusion-pixel-12px-proportional-sc/files/fusion-pixel-12px-proportional-sc-latin-400-normal', 'themes/chad/fusion-pixel', 'fusion-pixel-12px-proportional-sc'),
                           ('zcool-kuaile/files/zcool-kuaile-chinese-simplified-400-normal', 'themes/chad_poly/kuaile', 'zcool-kuaile')):

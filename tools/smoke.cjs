@@ -387,7 +387,7 @@ const pushes = [];
     for (let k = 0; k < 2; k++) for (const p of all) { await settle(p); await p.evaluate(() => pullFromCloud(true)); await settle(p); }
     const want = 1000 + LOOT * 10 + gifts.length * 5, cloud = dbGet(['starquest_families', `${code}_kids`, 'kid_1']);
     const seen = await Promise.all(all.map((p) => p.evaluate(() => [state.profile.currentPoints, new Set(state.ledger.map((l) => l.id)).size, state.ledger.length, state.tasks.map((t) => `${t.id}${t.basePoints}`).sort().join()])));
-    // Without tags a price can rarely fall back when both parents save again and again on a bad network (docs/KNOWN_ISSUES.md)
+    // Without tags a price can rarely fall back when both parents save again and again on a bad network (docs/known-issues.md)
     if (code !== 'CHAOS') { eq(`chaos ${seed}: without tags the coins are right and all devices agree`, [cloud.profile.currentPoints, ...seen.map((l) => l[0]), new Set(seen.map(String)).size], [want, want, want, want, want, 1]); return; }
     const one = [want, LOOT + gifts.length, LOOT + gifts.length, Object.entries(prices).map(([k, v]) => k + v).sort().join()];
     eq(`chaos ${seed}: every device ends with the same coins and prices`, [cloud.profile.currentPoints, ...seen], [want, one, one, one, one]);
@@ -1418,6 +1418,7 @@ const pushes = [];
     // Chasing it away brings nothing back, only a piece of a gem
     await night(days[3], '', [kid, tablet]); await fetchAll(); await fetchAll(); await night(days[4], ''); await night(days[5], ''); await night(days[6], ''); await fetchAll();
     eq('chasing it away frees nothing and pays nothing', [await coins(kid), await coins(tablet)].map((x) => x.slice(0, 2)), [[0, ['hen0', 'pumpkin2', 'can0']], [0, ['hen0', 'pumpkin2', 'can0']]]);
+    await kid.waitForTimeout(6000); await kid.waitForFunction(() => !document.querySelector('.gem-slot.is-whole')); // the whole gem is shown for a moment, 4 s after the third victory
     const pieces = (p) => p.evaluate(() => [state.ledger.filter((l) => l.gem).length, state.ledger.filter((l) => l.box).length, pendingPrizes().length, document.querySelector('.gem-slot [role]')?.getAttribute('aria-label') || '']);
     eq('three victories make one gem and one prize, the fourth begins a new gem', [cloud().ledger.filter((l) => l.gem).length, cloud().ledger.filter((l) => l.box).map((l) => l.id), await pieces(kid), await pieces(tablet)], [4, ['L-UFO-GEM1'], [4, 1, 1, '1/3'], [4, 1, 1, '1/3']]);
     // Pieces five and six are won on two devices that do not know of each other: together they make the second gem, once

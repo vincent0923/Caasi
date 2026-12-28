@@ -2,6 +2,10 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v89 (2026-12-28)
+- Nothing changes on the screen. The scripts moved into `src/` (core, farm, kid, parent) and the documents into `docs/`.
+- `CLAUDE.md` is short now: each folder has its own rules, and releasing, changing a theme and changing the sync are skills. A guard stops edits of generated files and pushes to `main` that fail the release check.
+
 ## v88 (2026-12-28)
 - Talking Chad is made anew: a real 3D figure instead of an enlarged picture, sharp on every screen. He opens his beak while he talks, blinks, holds a wing to his ear while he listens, holds the phone, gives way to the finger that pokes him, and falls over with stars around his head.
 - Three buttons instead of six: corn, phone, fizzy drink. The potions, the beans and the newspaper are gone.
