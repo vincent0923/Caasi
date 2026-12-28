@@ -8,7 +8,7 @@ Family chores and rewards PWA, used by a real family. Static files, no build ste
 - Do not rewrite git history: the app loads images from commit `442df65`.
 - Do not rename `starquest_pwa_state_v11`, `starquest_families` or `caasi-assets-v1`; that orphans live data.
 - The addresses of `index.html`, `parent.html`, `sw.js`, both manifests and `icon-*.png` stay as they are: installed apps know them.
-- Publish to `main` only when the user has said so for this version.
+- Finished work goes to `main` without asking again (the user's standing wish), but only after the release check and the browser tests have passed. Then tell the user what changed.
 
 ## Where things are
 Read the `CLAUDE.md` of a folder before changing anything in it.
