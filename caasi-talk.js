@@ -7,6 +7,7 @@
   const L = (zh, en) => (activeLang() === 'en' ? en : zh);
   const { min, max, abs, floor, round, sqrt, random, PI } = Math;
   const clamp = (v, a, b) => max(a, min(b, v)), pick = (l) => l[floor(random() * l.length)];
+  const LOOK = 'chad_poly'; // his style on this page, whatever theme the kid has chosen. 'chad' is the pixel one, also complete
   const MIC_KEY = 'caasi_talk_mic_v1'; // '0' on this device when the kid or a parent switched the microphone off
 
   // ===== 1. Listening and the voice (no page, no state: also used by the tests) =====
@@ -93,14 +94,18 @@
 
   // Chad as he looks now. The empty border of the picture is cut off, so he stands on the ground and fills the room.
   let shape = null;
+  const BEAKS = {
+    chad: '<path shape-rendering="crispEdges" d="M2 0h16v8h-2v4h-4v4H8v-4H4V8H2z" fill="#4B2A14"/><path shape-rendering="crispEdges" d="M4 0h12v8h-2v2H6V8H4z" fill="#5E1220"/><path shape-rendering="crispEdges" d="M6 10h8v2h-2v2H8v-2H6z" fill="#E08A1E"/><path shape-rendering="crispEdges" d="M8 6h4v4H8z" fill="#E8483C"/>',
+    chad_poly: '<path d="M1 0h18L10 16z" fill="#E8891C"/><path d="M3 0h14l-7 11z" fill="#5E1220"/><path d="M6.500 5.500Q10 3 13.500 5.500L10 11z" fill="#F0605A"/>'
+  };
+  const look = () => THEMES[LOOK] || THEMES.chad_poly || THEMES.chad || THEMES.nintendo;
   function dress() {
-    const th = THEMES[state.profile.activeTheme] || THEMES.chad || THEMES.chad_poly, own = th.beaks ? th : THEMES.chad_poly || THEMES.chad || th, p = state.profile; // the other themes have no beaks: there he is the 3D one
-    const fit = p.outfit && (p.outfits || []).includes(p.outfit) && (own.outfits || {})[p.outfit], src = fit || getActiveHeroForm(own.id).img;
+    const th = look(), p = state.profile, now = THEMES[p.activeTheme], same = now && now.forms.length === th.forms.length ? now.id : th.id; // both Chad themes grow through the same forms, so he keeps the one chosen there
+    const form = th.forms[getDisplayTier(same) - 1] || th.forms[0], hat = form.hats && window.caasiSky && form.hats[window.caasiSky.hat()];
+    const src = (p.outfit && (p.outfits || []).includes(p.outfit) && (th.outfits || {})[p.outfit]) || hat || form.img;
     box.querySelector('.talk-stage').style.backgroundImage = `url("${th.stageImg}")`;
-    box.classList.toggle('is-pixel', own.id === 'chad');
-    beak.innerHTML = own.id === 'chad' ? '<path shape-rendering="crispEdges" d="M2 0h16v8h-2v4h-4v4H8v-4H4V8H2z" fill="#4B2A14"/><path shape-rendering="crispEdges" d="M4 0h12v8h-2v2H6V8H4z" fill="#5E1220"/><path shape-rendering="crispEdges" d="M6 10h8v2h-2v2H8v-2H6z" fill="#E08A1E"/><path shape-rendering="crispEdges" d="M8 6h4v4H8z" fill="#E8483C"/>'
-      : '<path d="M1 0h18L10 16z" fill="#E8891C"/><path d="M3 0h14l-7 11z" fill="#5E1220"/><path d="M6.500 5.500Q10 3 13.500 5.500L10 11z" fill="#F0605A"/>';
-    const mark = (own.beaks || {})[src.replace(/^.*\/|\?.*$/g, '')] || null;
+    box.classList.toggle('is-pixel', th.id === 'chad'); beak.innerHTML = BEAKS[th.id] || '';
+    const mark = (th.beaks || {})[src.replace(/^.*\/|\?.*$/g, '')] || null;
     pic.onload = () => {
       const w = pic.naturalWidth, h = pic.naturalHeight; let x0 = 0, y0 = 0, x1 = w, y1 = h;
       try {
@@ -269,6 +274,17 @@
     AudioEngine.prepare(['chad-yes/1', 'chad-no/1', 'chad-laugh/1', 'chad-laugh/2', 'chad-munch/1', 'chad-burp/1', 'chad-ring/1', 'squawk/1']);
     if (micWanted()) startMic();
   }
+  // In the car there may be no network, and with another theme nobody else has fetched these pictures: store them while there is one
+  let stored = '';
+  function store() {
+    const th = THEMES[LOOK]; if (!th || stored === th.stageImg || ('serviceWorker' in navigator && !navigator.serviceWorker.controller)) return;
+    stored = th.stageImg;
+    [th.stageImg, ...th.forms.flatMap((f) => [f.img, ...Object.values(f.hats || {})]), ...Object.values(th.outfits || {})].forEach((src) => { new Image().src = src; });
+    const icons = new FontFace('Talk Icons', `url("${th.stageImg.replace(/[^/]+(\?.*)$/, 'icons.woff2$1')}")`); // the signs in the same style
+    icons.load().then((f) => document.fonts.add(f)).catch(() => {});
+  }
+  window.addEventListener('online', () => { stored = ''; });
+  setTimeout(store, 4000); setInterval(store, 15000);
   entry.addEventListener('click', open);
   box.addEventListener('close', () => { run++; window.caasiTalk.open = false; stopMic(); hush(); clearEffect(); if (moving) moving.cancel(); mode = 'play'; chad.querySelectorAll('.talk-puff').forEach((e) => e.remove()); });
   box.addEventListener('click', (e) => {

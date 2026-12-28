@@ -1544,6 +1544,7 @@ const pushes = [];
       navigator.mediaDevices.getUserMedia = async () => { const ctx = AudioEngine.ensure(), osc = ctx.createOscillator(), g = ctx.createGain(), to = ctx.createMediaStreamDestination(); osc.frequency.value = 400; g.gain.value = 0; osc.connect(g); g.connect(to); osc.start(); window.speak = (sec) => { g.gain.setValueAtTime(0.4, ctx.currentTime); g.gain.setValueAtTime(0, ctx.currentTime + sec); }; window.micTrack = to.stream.getTracks()[0]; return to.stream; };
     });
     await kid.locator('#talk-btn').click(); await kid.waitForTimeout(2200);
+    eq('low-poly, although the kid has the pixel theme', await kid.evaluate(() => [state.profile.activeTheme, /chad_poly\/form-/.test(document.querySelector('.talk-body img').src), /chad_poly/.test(document.querySelector('.talk-stage').style.backgroundImage)]), ['chad', true, true]);
     eq('he opens and listens, the music waits', await kid.evaluate(() => [document.getElementById('talk-dialog').open, document.querySelector('[data-talk="mic"]').getAttribute('aria-pressed'), caasiMusic.playing]), [true, 'true', '']);
     await kid.evaluate(() => { heard.length = 0; speak(1); }); await kid.waitForTimeout(2600);
     eq('he repeats it once, in a high voice', await kid.evaluate(() => [heard.length, heard[0] && heard[0][0] > 1 && heard[0][0] < 2.2, heard[0] && Math.round(heard[0][1] * 100)]), [1, true, 145]);

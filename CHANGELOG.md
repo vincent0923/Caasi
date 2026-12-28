@@ -3,7 +3,7 @@
 Entries for v35–v54 were reconstructed from the git history.
 
 ## v87 (2026-12-28)
-- Talking Chad, for example for the back seat: the button 🐔🎤 above the farm of the Kid Edition opens him large, in the form and outfit he wears.
+- Talking Chad, for example for the back seat: the button 🐔🎤 above the farm of the Kid Edition opens him large, in the form and outfit he wears. He is always the low-poly one, whatever theme is chosen.
 - He says what the kid says in a high chicken voice, with a moving beak. On the phone he answers any question at random: yes, no, a laugh, a groan or, rarely, a burp. A song on the car radio he does not repeat: he burps at it, laughs, says no or dances. He eats corn, burps after a fizzy drink, and beans have consequences. Two of five potions make ten mixtures; some change his voice too. Poked too often he falls over. Left alone he reads the newspaper.
 - Works without a network. No coins, nothing is saved to the family. What the microphone hears stays in the memory of the device until he has said it; it is never stored or sent. 🎤 switches it off, and the device remembers that. Everything but repeating works without it.
 
