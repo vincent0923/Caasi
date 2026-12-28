@@ -2,6 +2,12 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v88 (2026-12-28)
+- Talking Chad is made anew: a real 3D figure instead of an enlarged picture, sharp on every screen. He opens his beak while he talks, blinks, holds a wing to his ear while he listens, holds the phone, gives way to the finger that pokes him, and falls over with stars around his head.
+- Three buttons instead of six: corn, phone, fizzy drink. The potions, the beans and the newspaper are gone.
+- Two rules: he repeats what the kid says, and on the phone he answers. He says real words now: hello, yes, no. He no longer hangs up by himself.
+- The noise of the road is ignored; of a long song he repeats the last three seconds.
+
 ## v87 (2026-12-28)
 - Talking Chad, for example for the back seat: the button 🐔🎤 above the farm of the Kid Edition opens him large, in the form and outfit he wears. He is always the low-poly one, whatever theme is chosen.
 - He says what the kid says in a high chicken voice, with a moving beak. On the phone he answers any question at random: yes, no, a laugh, a groan or, rarely, a burp. A song on the car radio he does not repeat: he burps at it, laughs, says no or dances. He eats corn, burps after a fizzy drink, and beans have consequences. Two of five potions make ten mixtures; some change his voice too. Poked too often he falls over. Left alone he reads the newspaper.

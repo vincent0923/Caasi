@@ -1527,10 +1527,10 @@ const pushes = [];
     eq('parents have no talking Chad', await dad.evaluate(() => Boolean(document.getElementById('talk-btn'))), false);
     // A car: noise all the time, 0.8 s of speech, a cough, then a radio that never stops
     eq('the ear cuts out speech, not the road', await kid.evaluate(() => {
-      const rate = 48000, takes = [], ear = caasiTalk.makeEar(rate, { onTake: (t, long) => takes.push(long ? 'long' : t && t.length / rate) }); let at = 0;
+      const rate = 48000, takes = [], ear = caasiTalk.makeEar(rate, { onTake: (t) => takes.push(t && t.length / rate) }); let at = 0;
       const play = (sec, noise, voice) => { for (let n = 0; n < sec * rate; n += 2048) ear.hear(Float32Array.from({ length: 2048 }, () => (Math.random() * 2 - 1) * noise + Math.sin((at++ / rate) * 2 * Math.PI * 300) * voice)); };
       play(4, 0.04, 0); const road = takes.length; play(0.8, 0.04, 0.35); play(1.5, 0.04, 0); const said = takes.slice(); play(0.1, 0.04, 0.35); play(1.5, 0.04, 0); const cough = takes[1]; play(30, 0.04, 0.12);
-      return [road, said.length, said[0] > 0.8 && said[0] < 1.6, cough, takes.length <= 4 && takes.slice(2).every((x) => x === 'long')];
+      return [road, said.length, said[0] > 0.8 && said[0] < 1.6, cough, takes.length <= 4 && takes.slice(2).every((x) => x === null)];
     }), [0, 1, true, null, true]);
     eq('longer speech keeps its pitch', await kid.evaluate(() => {
       const rate = 48000, x = Float32Array.from({ length: rate }, (_, i) => Math.sin((i / rate) * 2 * Math.PI * 250) * 0.5), y = caasiTalk.stretch(x, 1.25, rate); let n = 0;
@@ -1543,35 +1543,39 @@ const pushes = [];
       window.heard = []; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { heard.push([this.buffer.duration, this.playbackRate.value]); return start.apply(this, a); };
       navigator.mediaDevices.getUserMedia = async () => { const ctx = AudioEngine.ensure(), osc = ctx.createOscillator(), g = ctx.createGain(), to = ctx.createMediaStreamDestination(); osc.frequency.value = 400; g.gain.value = 0; osc.connect(g); g.connect(to); osc.start(); window.speak = (sec) => { g.gain.setValueAtTime(0.4, ctx.currentTime); g.gain.setValueAtTime(0, ctx.currentTime + sec); }; window.micTrack = to.stream.getTracks()[0]; return to.stream; };
     });
-    await kid.locator('#talk-btn').click(); await kid.waitForTimeout(2200);
-    eq('low-poly, although the kid has the pixel theme', await kid.evaluate(() => [state.profile.activeTheme, /chad_poly\/form-/.test(document.querySelector('.talk-body img').src), /chad_poly/.test(document.querySelector('.talk-stage').style.backgroundImage)]), ['chad', true, true]);
-    eq('he opens and listens, the music waits', await kid.evaluate(() => [document.getElementById('talk-dialog').open, document.querySelector('[data-talk="mic"]').getAttribute('aria-pressed'), caasiMusic.playing]), [true, 'true', '']);
+    const press = (id) => kid.locator(`[data-talk="${id}"]`).click(), noises = () => kid.evaluate(() => heard.map((h) => Math.round(h[1] * 100)));
+    const poke = (x, y) => kid.evaluate(([a, b]) => { const r = document.querySelector('.talk-room'); r.dispatchEvent(new PointerEvent('pointerdown', { clientX: a * innerWidth, clientY: b * innerHeight, bubbles: true })); }, [x, y]);
+    await kid.locator('#talk-btn').click(); await kid.waitForFunction(() => document.querySelector('.talk-room canvas')); await kid.waitForTimeout(2500);
+    eq('he stands there in 3D and listens, the music waits', await kid.evaluate(() => [document.getElementById('talk-dialog').open, document.querySelector('[data-talk="mic"]').getAttribute('aria-pressed'), caasiMusic.playing]), [true, 'true', '']);
+    eq('three buttons, and two small ones', await kid.evaluate(() => [document.querySelectorAll('.talk-bar button').length, document.querySelectorAll('#talk-dialog button').length, [...document.querySelectorAll('#talk-dialog button')].every((b) => b.getAttribute('aria-label'))]), [3, 5, true]);
+    if (process.env.SHOT_DIR) await shot(kid, 'talk-open');
     await kid.evaluate(() => { heard.length = 0; speak(1); }); await kid.waitForTimeout(2600);
     eq('he repeats it once, in a high voice', await kid.evaluate(() => [heard.length, heard[0] && heard[0][0] > 1 && heard[0][0] < 2.2, heard[0] && Math.round(heard[0][1] * 100)]), [1, true, 145]);
     await kid.waitForTimeout(1500);
-    eq('and does not answer himself', await kid.evaluate(() => heard.length), 1);
-    await kid.evaluate(() => { heard.length = 0; speak(8.5); }); await kid.waitForTimeout(9600);
-    eq('a song gets one silly noise, it is not repeated', await kid.evaluate(() => [heard.length, heard[0] && heard[0][1]]), [1, 1]);
-    await kid.waitForTimeout(2500); // the song was loud: he gets used to the quiet again
-    await kid.locator('[data-talk="phone"]').click(); await kid.waitForTimeout(3400);
-    await kid.evaluate(() => { heard.length = 0; speak(0.7); }); await kid.waitForTimeout(2600);
-    eq('on the phone he answers instead', await kid.evaluate(() => [heard.length, heard[0] && heard[0][1]]), [1, 1]);
+    eq('and does not answer himself', (await noises()).length, 1);
+    await press('phone'); await kid.waitForTimeout(3600);
+    eq('the phone rings, then he says hello', (await noises()).slice(1), [100, 145]);
     if (process.env.SHOT_DIR) await shot(kid, 'talk-phone');
-    for (const t of ['corn', 'beans', 'drink', 'paper']) { await kid.locator(`[data-talk="${t}"]`).click(); await kid.waitForTimeout(500); if (process.env.SHOT_DIR) await shot(kid, `talk-${t}`); await kid.waitForTimeout(400); }
-    await kid.locator('[data-talk="lab"]').click(); await kid.locator('[data-potion="b"]').click(); await kid.locator('[data-potion="y"]').click(); await kid.waitForTimeout(1500);
-    eq('two potions make him big', await kid.evaluate(() => document.querySelector('.talk-chad').classList.contains('fx-big')), true);
-    if (process.env.SHOT_DIR) await shot(kid, 'talk-big');
-    eq('ten mixtures for five potions', await kid.evaluate(async () => { const src = await (await fetch('./caasi-talk.js')).text(), ids = [...'rygbp']; return ids.flatMap((a, i) => ids.slice(i + 1).map((b) => [a, b].sort().join(''))).filter((k) => !new RegExp(`\\b${k}: \\['`).test(src)); }), []);
-    await kid.locator('[data-talk="lab"]').click(); const face = kid.locator('.talk-chad'); await kid.waitForTimeout(600);
-    for (let i = 0; i < 6; i++) await face.dispatchEvent('pointerdown', { clientX: 550, clientY: 500 });
-    await kid.waitForTimeout(1000); if (process.env.SHOT_DIR) await shot(kid, 'talk-fall');
-    await kid.locator('[data-talk="close"]').click(); await kid.waitForTimeout(300);
-    eq('closing switches the microphone off', await kid.evaluate(() => [document.getElementById('talk-dialog').open, micTrack.readyState, caasiTalk.open]), [false, 'ended', false]);
+    // Never the words of the kid: his answers are his own sounds or words, so none is as long as the question
+    await kid.evaluate(() => { heard.length = 0; speak(3); }); await kid.waitForTimeout(5200);
+    eq('on the phone he answers instead', await kid.evaluate(() => [heard.length, heard[0] && heard[0][0] < 2.4]), [1, true]);
+    await press('phone'); await kid.waitForTimeout(500); await kid.evaluate(() => { heard.length = 0; });
+    await press('drink'); await kid.waitForTimeout(3900); eq('he drinks and burps', (await noises()).length, 2);
+    await kid.evaluate(() => { heard.length = 0; }); await press('corn'); await kid.waitForTimeout(4700); eq('he eats, and that has consequences', (await noises()).length, 2);
+    await kid.evaluate(() => { heard.length = 0; }); await poke(0.05, 0.4); await kid.waitForTimeout(200); eq('a tap beside him does nothing', (await noises()).length, 0);
+    for (let i = 0; i < 6; i++) await poke(0.5, 0.5); await kid.waitForTimeout(1300);
+    const fell = (await noises()).length; await poke(0.5, 0.5); await kid.waitForTimeout(200);
+    eq('poked six times he falls over and is left alone', [fell, (await noises()).length], [7, 7]);
+    if (process.env.SHOT_DIR) await shot(kid, 'talk-fall');
+    await press('close'); await kid.waitForTimeout(300);
+    eq('closing switches the microphone and the 3D picture off', await kid.evaluate(() => [document.getElementById('talk-dialog').open, micTrack.readyState, caasiTalk.open, document.querySelectorAll('.talk-room *').length]), [false, 'ended', false, 0]);
     eq('no coins, nothing recorded', await kid.evaluate(() => JSON.stringify([state.ledger, state.profile.currentPoints, state.submissions])) === before, true);
-    await kid.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; });
-    await kid.locator('#talk-btn').click(); await kid.waitForTimeout(1300);
-    await kid.evaluate(() => { heard.length = 0; }); await face.dispatchEvent('pointerdown', { clientX: 550, clientY: 400 }); await kid.waitForTimeout(300);
-    eq('without a microphone he still reacts', await kid.evaluate(() => [document.querySelector('[data-talk="mic"]').classList.contains('is-off'), heard.length]), [true, 1]);
+    // No microphone and no 3D: the still picture does the same
+    const flat = await device('talk flat', '', 'TALK');
+    await flat.evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : get.call(this, t, ...a); }; navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; window.heard = 0; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { heard++; return start.apply(this, a); }; });
+    await flat.locator('#talk-btn').click(); await flat.waitForFunction(() => document.querySelector('.talk-flat img')?.naturalWidth); await flat.waitForTimeout(1300);
+    if (process.env.SHOT_DIR) await shot(flat, 'talk-flat');
+    eq('without 3D and microphone he still reacts', await flat.evaluate(() => { heard = 0; const r = document.querySelector('.talk-flat div').getBoundingClientRect(); document.querySelector('.talk-room').dispatchEvent(new PointerEvent('pointerdown', { clientX: r.left + r.width / 2, clientY: r.top + r.height * 0.6, bubbles: true })); return [document.querySelector('[data-talk="mic"]').classList.contains('is-off'), /chad_poly/.test(document.querySelector('.talk-flat img').src), heard]; }), [true, true, 1]);
     const marks = await kid.evaluate(() => ['chad', 'chad_poly'].flatMap((id) => { const t = THEMES[id], f = (u) => u.replace(/^.*\/|\?.*$/g, ''); return [...t.forms.flatMap((x) => [x.img, ...Object.values(x.hats || {})]), ...Object.values(t.outfits)].map(f).filter((x) => !t.beaks[x]); }));
     eq('every form and outfit has a beak', marks, []);
   }
