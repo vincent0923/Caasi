@@ -6,7 +6,7 @@
 (function () {
   if (window.__CAASI_EDITION_LOADED__) return;
   window.__CAASI_EDITION_LOADED__ = true;
-  const APP_VER = 'v89';
+  const APP_VER = 'v90';
   const EDITION = window.CAASI_APP_EDITION || 'kid';
   const IS_PARENT_APP = EDITION === 'parent';
   const IS_KID_APP = EDITION === 'kid';
@@ -442,6 +442,9 @@
         [/^🎁 Surprise opened$/, '🎁 打开了惊喜宝箱'],
         [/^🎁 A surprise from a parent$/, '🎁 家长放进宝箱的惊喜'],
         [/^🔒 Surprise taken back$/, '🔒 收回了一件惊喜'],
+        [/^🐔 Jumping game$/, '🐔 玩 Chad 跳一跳'],
+        [/^🐔 Jumping game: coins found$/, '🐔 Chad 跳一跳赚到的'],
+        [/^🎁 Found in the jumping game$/, '🎁 Chad 跳一跳发现的惊喜'],
         [/^Chad was caught!$/, 'Chad 被抓住了！'],
         [/^Finish important quests to set him free$/, '完成重点任务就能救它出来'],
         [/^🔥\s*5-Night Bedtime Streak Bonus!$/i, '🔥 连续 5 晚按时睡觉奖励'],

@@ -371,25 +371,27 @@ const pushes = [];
     await stop();
     cloudCtl.hold = cloudCtl.late = async (name) => { if (names.includes(name)) await new Promise((r) => setTimeout(r, rnd() * 160)); };
     const prices = { A: 100, B: 100, C: 100, D: 100, E: 100, F: 100 }, gifts = []; let loot = 0;
+    let games = 0, booked = 0; // the jumping game: 10 coins paid, 15 won
     const act = [
       (p, i) => i < 2 && (loot < LOOT) && p.evaluate((ids) => ids.forEach((id) => { const s = state.submissions.find((q) => q.id === id); if (s && s.status === 'approved_unclaimed') { setLootDialogMode(null); activeLootId = id; document.getElementById('claim-loot-confirm-btn').click(); } }), [`S${loot++}`, `S${int(loot)}`]),
       (p, i) => { if (i < 2) return null; const id = `G${gifts.length}`; gifts.push(id); return p.evaluate((g) => { state.submissions.unshift({ id: g, taskId: 'ADHOC', taskTitle: g, initiatedBy: 'parent', status: 'approved_unclaimed', basePoints: 5, finalPoints: 5, createdAt: stamp(), approvedAt: stamp() }); saveState(true); }, id); },
       (p, i) => { if (i < 2) return null; const id = (i === 2 ? 'ABC' : 'DEF')[int(3)]; prices[id] = 101 + int(300); return p.evaluate(([t, v]) => { state.tasks.find((q) => q.id === t).basePoints = v; saveState(true, false, 'config'); }, [id, prices[id]]); },
       (p) => p.evaluate(() => { pullFromCloud(true); }),
-      (p, i) => { if (offline.has(names[i])) offline.delete(names[i]); else if (rnd() < 0.5) offline.add(names[i]); return null; }
+      (p, i) => { if (offline.has(names[i])) offline.delete(names[i]); else if (rnd() < 0.5) offline.add(names[i]); return null; },
+      async (p, i) => { if (i > 1) return; const [net, lines] = await p.evaluate(() => { const g = caasiJump.pay(); if (!g || g.free) return [0, 0]; g.coins = 15; caasiJump.settle(g); return [5, 2]; }); games += net; booked += lines; }
     ];
-    for (let n = 0; n < 70; n++) { const i = int(4); await act[int(5)](all[i], i); if (rnd() < 0.4) await all[0].waitForTimeout(int(120)); }
+    for (let n = 0; n < 70; n++) { const i = int(4); await act[int(6)](all[i], i); if (rnd() < 0.4) await all[0].waitForTimeout(int(120)); }
     names.forEach((n) => offline.delete(n));
     cloudCtl.hold = cloudCtl.late = null;
     for (let k = 0; k < 4; k++) for (const p of all) { await p.evaluate(() => pullFromCloud(true)); await settle(p); }
     // Open whatever is left
     await all[0].evaluate(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); state.submissions.filter((s) => s.status === 'approved_unclaimed').map((s) => s.id).forEach((id) => { setLootDialogMode(null); activeLootId = id; document.getElementById('claim-loot-confirm-btn').click(); }); });
     for (let k = 0; k < 2; k++) for (const p of all) { await settle(p); await p.evaluate(() => pullFromCloud(true)); await settle(p); }
-    const want = 1000 + LOOT * 10 + gifts.length * 5, cloud = dbGet(['starquest_families', `${code}_kids`, 'kid_1']);
+    const want = 1000 + LOOT * 10 + gifts.length * 5 + games, cloud = dbGet(['starquest_families', `${code}_kids`, 'kid_1']);
     const seen = await Promise.all(all.map((p) => p.evaluate(() => [state.profile.currentPoints, new Set(state.ledger.map((l) => l.id)).size, state.ledger.length, state.tasks.map((t) => `${t.id}${t.basePoints}`).sort().join()])));
     // Without tags a price can rarely fall back when both parents save again and again on a bad network (docs/known-issues.md)
     if (code !== 'CHAOS') { eq(`chaos ${seed}: without tags the coins are right and all devices agree`, [cloud.profile.currentPoints, ...seen.map((l) => l[0]), new Set(seen.map(String)).size], [want, want, want, want, want, 1]); return; }
-    const one = [want, LOOT + gifts.length, LOOT + gifts.length, Object.entries(prices).map(([k, v]) => k + v).sort().join()];
+    const one = [want, LOOT + gifts.length + booked, LOOT + gifts.length + booked, Object.entries(prices).map(([k, v]) => k + v).sort().join()];
     eq(`chaos ${seed}: every device ends with the same coins and prices`, [cloud.profile.currentPoints, ...seen], [want, one, one, one, one]);
   }
 
@@ -1581,6 +1583,49 @@ const pushes = [];
     eq('every form and outfit has a beak', marks, []);
   }
 
+  async function jumpTests() {
+    dbSet(['starquest_families', 'JUMP'], { updatedAt: 1, zoneTasksVersion: 1, categoriesVersion: 3, kids: [{ id: 'kid_1', name: 'Kid' }], tasks: [{ id: 'T1', icon: '🧹', title: 'T1', titleEn: 'T1', domain: 'study', zone: '', basePoints: 100, deadlineType: 'none', enabled: true, addedAt: 0 }] });
+    dbSet(['starquest_families', 'JUMP_kids', 'kid_1'], { updatedAt: 5, profile: { currentPoints: 100, totalXP: 300, giftsClaimed: ['chad_poly'], activeTheme: 'chad' }, ledger: [], redemptions: [], submissions: [] });
+    const [kid, dad, mum] = await Promise.all([device('jump kid', '', 'JUMP'), device('jump dad', 'parent.html', 'JUMP'), device('jump mum', 'parent.html', 'JUMP')]);
+    eq('parents have no jumping game', await dad.evaluate(() => Boolean(document.getElementById('jump-btn'))), false);
+    eq('20 kinds of tiles pay 5 to 100', await kid.evaluate(async () => { const m = await import('/chad/jump3d.js'), k = caasiJump.KINDS; return [k.length, Math.min(...k.map((x) => x.pays)), Math.max(...k.map((x) => x.pays)), k.every((x) => m.tiles.includes(x.id)), m.tiles.length]; }), [20, 5, 100, true, 21]);
+    const open = async (p = kid) => { await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close())); await p.locator('#jump-btn').click(); await p.waitForFunction(() => caasiJump.play && !document.querySelector('.jump-card').hidden); };
+    const begin = async () => { await kid.locator('#jump-start').hover(); await kid.mouse.down(); await kid.waitForTimeout(1000); await kid.mouse.up(); await kid.waitForFunction(() => caasiJump.play.mode === 'ready'); };
+    // Holds as long as the next tile is far, plus `extra` seconds, on the real picture
+    const jump = async (extra = 0, only) => { await kid.evaluate(([x, o]) => new Promise((done) => { const r = document.querySelector('.jump-room'), t = performance.now(), sec = o || caasiJump.play.need + x, go = (n, at) => { const e = new PointerEvent(n, { pointerId: 5, clientX: 300, clientY: 500, bubbles: true }); Object.defineProperty(e, 'timeStamp', { value: at }); r.dispatchEvent(e); }; go('pointerdown', t); // the event carries the time, so a busy machine does not spoil the jump
+      const wait = () => (performance.now() - t >= sec * 1000 ? (go('pointerup', t + sec * 1000), done()) : setTimeout(wait, 4)); wait(); }), [extra, only]); await kid.waitForFunction(() => ['ready', 'down'].includes(caasiJump.play.mode)); return kid.evaluate(() => caasiJump.play.mode); };
+    const book = () => kid.evaluate(() => [state.profile.currentPoints, state.ledger.filter((l) => l.id.startsWith('L-JMP-')).map((l) => [l.id.replace(/^.*?(-WIN|-BOX1)?$/, '$1'), l.points]).reverse()]);
+    await kid.evaluate(() => { caasiJump.force = ['cheese', 'gift', 'gold', 'hay']; }); await open();
+    if (process.env.SHOT_DIR) { await kid.waitForTimeout(700); await shot(kid, 'jump-open'); }
+    await kid.locator('#jump-start').click(); await kid.waitForTimeout(200); eq('a short tap costs nothing', await book(), [100, []]);
+    await begin(); eq('a game costs 10', await book(), [90, [['', -10]]]);
+    const chances = await kid.evaluate(() => { const f = caasiJump.force, n = {}; caasiJump.force = null; for (let i = 0; i < 20000; i++) { const t = caasiJump.next(9).id; n[t] = (n[t] || 0) + 1; } caasiJump.force = f; return n; });
+    eq('one tile in a hundred is a present, and every kind turns up', [chances.gift > 130 && chances.gift < 280, Object.keys(chances).length], [true, 21]);
+    eq('too short: he stays where he is', [await jump(0, 0.05), await kid.evaluate(() => caasiJump.play.count)], ['ready', 1]);
+    eq('three good jumps', [await jump(), await jump(), await jump()], ['ready', 'ready', 'ready']);
+    if (process.env.SHOT_DIR) await shot(kid, 'jump-gold');
+    eq('the present lies in the chest at once, the coins are counted', [await kid.evaluate(() => [pendingPrizes().length, document.querySelector('.jump-score').textContent.trim()]), await book()], [[1, '110'], [90, [['', -10], ['-BOX1', 0]]]]);
+    eq('too far: he falls', await jump(0, 1.6), 'down'); await kid.waitForFunction(() => !document.querySelector('.jump-card').hidden); await settle(kid);
+    if (process.env.SHOT_DIR) await shot(kid, 'jump-over');
+    eq('the coins are booked once and reach the cloud', [await book(), dbGet(['starquest_families', 'JUMP_kids', 'kid_1']).profile.currentPoints], [[200, [['', -10], ['-BOX1', 0], ['-WIN', 110]]], 200]);
+    eq('coins from the game are not earned by tasks', await kid.evaluate(() => [state.profile.weeklyPoints, state.profile.totalXP]), [0, 300]);
+    // The app dies in the middle of a game
+    await kid.evaluate(() => { caasiJump.force = ['gold', 'hay']; }); await begin(); eq('he reaches the gold', await jump(), 'ready'); await settle(kid); await kid.reload(); await kid.waitForFunction(() => window.caasiJump && caasiJump.pay && state.ledger.length >= 5, null, { timeout: 20000 }); await settle(kid);
+    eq('closed in the middle: nothing is lost, nothing paid twice', [(await book())[0], await kid.evaluate(() => state.ledger.filter((l) => /-WIN$/.test(l.id)).map((l) => l.points))], [290, [100, 110]]);
+    // 210 won: the day is full
+    await open(); eq('the day is full: free, no price', await kid.locator('#jump-start').textContent(), ''); await begin(); await jump(); await jump(0, 1.6); await kid.waitForFunction(() => !document.querySelector('.jump-card').hidden);
+    eq('a free game books nothing', [(await book())[0], await kid.evaluate(() => state.ledger.length)], [290, 5]);
+    if (process.env.SHOT_DIR) await shot(kid, 'jump-free');
+    await kid.locator('.jump-close').click(); eq('closing removes the 3D picture', await kid.evaluate(() => [caasiJump.open, document.querySelectorAll('.jump-room *').length]), [false, 0]);
+    // The limit is family config. A phone that comes from an older version must not put its default over the choice of the other parent.
+    await mum.evaluate(() => { delete state.configBase.jumpCap; });
+    await dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-jump-cap="500"]').click(); }); await settle(dad); await mum.evaluate(() => { state.tasks[0].basePoints = 150; saveState(true, false, 'config'); }); await settle(mum);
+    if (process.env.SHOT_DIR) await dad.locator('#jump-card').screenshot({ path: `${process.env.SHOT_DIR}/jump-parent.png` });
+    eq('the limit of one parent survives a save of the other', [dbGet(['starquest_families', 'JUMP']).jumpCap, await mum.evaluate(() => state.jumpCap)], [500, 500]);
+    await dad.evaluate(() => { document.querySelector('[data-jump-cap="0"]').click(); }); await settle(dad); await kid.evaluate(() => pullFromCloud(true)); await settle(kid);
+    eq('a parent can take the game away', await kid.evaluate(() => [state.jumpCap, document.getElementById('jump-btn').offsetParent === null]), [0, true]);
+  }
+
   // SUITES=chad,keeper runs only those, so several processes can share the work
   async function eveningTests() {
     const at = (t) => new Date(`2026-12-16T${t}+11:00`);
@@ -1697,7 +1742,7 @@ const pushes = [];
     eq('a reward the kid opened meanwhile keeps its coins', await kidSees('AW-3'), ['claimed', 'Race Dad', 100]);
   }
 
-  const suites = { talk: talkTests, evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, taken: takenTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
+  const suites = { talk: talkTests, jump: jumpTests, evening: eveningTests, sync: syncTests, clock: () => clockTests(), plain: () => clockTests('PLAIN'), blip: blipTests, chaos: () => chaosTests(), chaosplain: () => chaosTests('PLAINCHAOS'), hold: holdTests, egg: eggTests, taken: takenTests, week: weekTests, deadline: deadlineTests, zone: zoneTests, list: listTests, tool: toolTests, adaptive: adaptiveTests, chad: chadTests, theme: themeTests, keeper: keeperTests, scene: sceneTests, weather: weatherTests, visit: visitTests, repeat: repeatTests };
   // These steer the mock database, so they take turns
   let turn = Promise.resolve();
   ['clock', 'plain', 'blip', 'chaos', 'chaosplain'].forEach((n) => { const run = suites[n]; suites[n] = () => (turn = turn.then(() => { return run(); })); });

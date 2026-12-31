@@ -2,6 +2,13 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v90 (2026-12-31)
+- New in the Kid Edition: the jumping game. Hold, let go, and Chad somersaults to the next tile. A game costs 10 C (long press).
+- 20 kinds of low-poly tiles pay 5 to 100 C, the better the rarer. One tile in a hundred is a present: an outfit that waits in the chest.
+- He squashes while he is wound up, tiles give way, the centre of a tile rings higher every time, and falling hurts. Phones with a motor buzz along.
+- Parents: Settings > Themes and prizes sets how much a kid can win per day (200 C to begin with; no limit or no game are possible). After that the game goes on for free, without coins.
+- The coins of a game are booked in one entry, also when the app is closed in the middle. They do not count for the week or the level.
+
 ## v89 (2026-12-28)
 - Nothing changes on the screen. The scripts moved into `src/` (core, farm, kid, parent) and the documents into `docs/`.
 - `CLAUDE.md` is short now: each folder has its own rules, and releasing, changing a theme and changing the sync are skills. A guard stops edits of generated files and pushes to `main` that fail the release check.

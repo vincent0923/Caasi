@@ -11,7 +11,7 @@ const clamp = (v, a, b) => max(a, min(b, v)), ease = (t) => { const x = clamp(t,
 /** 0 before a, 1 between, 0 after b, with soft edges */
 const during = (t, a, b, soft = 0.15) => ease((t - a) / soft) * ease((b - t) / soft);
 
-function chadModel(i, hat, outfit) {
+export function chadModel(i, hat, outfit) {
   setPose({ act: 'idle', t: 0 }); setHat(hat || '');
   const name = Object.keys(forms)[i] || 'big', g = outfit ? dressed(name, outfit) : forms[name](); setPose(null); setHat('');
   if (name === 'runner') { g.children[0].rotation.y = 0; g.children[0].position.x = 0; }

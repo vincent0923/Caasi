@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const stop = (why) => { console.error(why); process.exit(2); };
 const GENERATED = {
   'src/core/vendor.css': 'node tools/vendor.mjs', 'src/core/caasi-vendor.js': 'node tools/vendor.mjs', 'themes/index.json': 'node tools/themes.mjs build',
-  'chad/talk3d.js': 'node tools/theme-art/talk3d.mjs', 'themes/chad/scene3d.js': 'node tools/theme-art/scene3d.mjs', 'themes/chad_poly/scene3d.js': 'node tools/theme-art/scene3d.mjs',
+  ...Object.fromEntries(['talk3d', 'jump3d', 'shared3d'].map((f) => [`chad/${f}.js`, 'node tools/theme-art/talk3d.mjs'])), 'themes/chad/scene3d.js': 'node tools/theme-art/scene3d.mjs', 'themes/chad_poly/scene3d.js': 'node tools/theme-art/scene3d.mjs',
 };
 let call; try { call = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
 const { file_path: file, command = '' } = call.tool_input || {};

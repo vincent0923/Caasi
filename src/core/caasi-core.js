@@ -34,6 +34,7 @@ function getDefaultState() {
     kidData: {},
     zones: null,
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
+    jumpCap: 200, // coins a kid can win per day in the jumping game (caasi-jump.js); 0 hides it, 99999 is no limit
     releasedThemes: [], // archived themes a parent put into the kid's shop
     ufoChanges: [], // days a parent switched in the UFO calendar: "<kid id>/<day number>", see caasi-keeper.js
     ufoRuns: [], // today switched off and on again by a parent, so the UFO may come once more: "<kid id>/<day number>/<n>"
@@ -260,6 +261,8 @@ function ownedPrizes(bucket = state) {
   return Array.from(new Set([...(Array.isArray(bucket.profile?.outfits) ? bucket.profile.outfits : []).filter((x) => !known.has(x)), ...list.filter((l) => l.prize && !ids.has(`${l.id}-OFF`)).map((l) => l.prize)]));
 }
 function pixelLocked(p = state.profile) { return Boolean(state.pixelLock) && !(p.outfits || []).includes(`${DEFAULT_THEME}/${state.pixelLock}`); }
+/** Coins that come back, and coins won in the jumping game, do not count as earned by tasks (week total, level) */
+const NOT_EARNED = ['L-CXL-', 'L-REJ-', 'L-UFO-', 'L-JMP-'];
 function syncDerivedProgress() {
   const p = state.profile;
   if (p.chadFormTier) p.formTiers = Object.assign({ chad: p.chadFormTier }, p.formTiers); // v57
@@ -282,7 +285,7 @@ function syncDerivedProgress() {
   const hasPrefix = (i, list) => list.some(x => String(i.id || '').startsWith(x));
   // L-SC- and L-GC- are the weekly chests, removed in v71
   p.weeklyPoints = weekLedger
-    .filter(i => !hasPrefix(i, ['L-SC-', 'L-GC-', 'L-CXL-', 'L-REJ-', 'L-UFO-']))
+    .filter(i => !hasPrefix(i, ['L-SC-', 'L-GC-', ...NOT_EARNED]))
     .reduce((sum, i) => sum + (Number(i.points) || 0), 0);
   p.weeklyClaimedIds = Array.from(new Set(state.submissions
     .filter(s => s && s.status === 'claimed' && (String(s.taskId).startsWith('UPK-') || s.taskId === 'DDL-HW') && inWeek(s.createdAt))
@@ -410,7 +413,7 @@ function mergeKidBuckets(localB, remoteB) {
     }
     const pts = Number(item.points ?? item.delta ?? 0) || 0;
     ptsDelta += pts;
-    const isRefund = ['L-CXL-', 'L-REJ-', 'L-UFO-'].some((x) => String(item.id || '').startsWith(x));
+    const isRefund = NOT_EARNED.some((x) => String(item.id || '').startsWith(x));
     if (item.type === 'earn' && pts > 0 && !isRefund) {
       earnXpDelta += pts;
     }
@@ -577,6 +580,7 @@ function configNow() {
     ufoRuns: state.ufoRuns || [],
     farmer: state.farmer || null,
     music: state.music !== false,
+    jumpCap: state.jumpCap ?? 200,
     pixelLock: state.pixelLock || null,
     keeper: state.keeper || null,
     zones: state.zones || (state.profile && state.profile.zones) || null,
@@ -622,6 +626,7 @@ function applyConfig(c) {
   state.ufoChanges = Object.values(c.ufoChanges || []);
   state.ufoRuns = Object.values(c.ufoRuns || []);
   state.music = c.music !== false;
+  state.jumpCap = Number(c.jumpCap ?? 200);
   state.farmer = c.farmer === 'aunt' ? 'aunt' : null;
   state.pixelLock = Number(c.pixelLock) || null;
   state.keeper = c.keeper || null;
@@ -633,6 +638,7 @@ function takeConfig(remote, isParent) {
   let merged = theirs;
   // What the cloud does not have at all (such as built-in zones) is not a change made here
   CONFIG_LISTS.forEach((k) => { if (theirs[k] === null && state.configBase && state.configBase[k] == null) state.configBase[k] = JSON.parse(JSON.stringify(configNow()[k])); });
+  if (state.configBase) state.configBase.jumpCap ??= 200; // new in v90: the default is not a change made here, it must not beat the other parent's
   if (isParent) {
     // Just paired with this family: what was set up here before belongs to nobody
     if (state.configFamily !== familyKey()) { state.configBase = state.configPrev = null; state.configDirty = false; state.configFamily = familyKey(); }
@@ -1082,7 +1088,7 @@ function setChosenTier(tier, themeId = state.profile.activeTheme) {
 }
 /**
  * What lies in the chest and the kid has not opened yet. Ledger entries that are only ever added, so devices can never disagree:
- * `L-UFO-GEM<k>` (won) or `L-BOX-<prize>-<n>` (a parent put it there) with `box`, `…-GOT` with `prize` (opened), `…-BACK` (taken back
+ * `L-UFO-GEM<k>` (won), `L-JMP-<game>-BOX<n>` (found in the jumping game) or `L-BOX-<prize>-<n>` (a parent put it there) with `box`, `…-GOT` with `prize` (opened), `…-BACK` (taken back
  * from the chest), `…-GOT-OFF` with `off` (taken back from the kid, see ownedPrizes()).
  */
 function pendingPrizes(bucket = state) {

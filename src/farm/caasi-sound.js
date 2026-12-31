@@ -196,9 +196,22 @@
     'chad-toot'(n) { const l = 0.45 + n * 0.16, o = make(l + 0.2); voice(o, 0, l, (t) => (120 + n * 12) * (1 + 0.3 * sin(t * 17) - 0.35 * (t / l)), [[flat(330), 90, 1], [flat(760), 140, 0.6], [flat(1500), 240, 0.3]], (t) => hump(l, 0.015, 0.06)(t) * (0.6 + 0.4 * sin(t * (70 - 30 * t))), { rough: 0.16, breath: 0.3, open: 0.2 }); return room(o, 0.08); },
     'chad-ring'() { const o = make(1.1); for (let i = 0; i < 14; i++) strike(o, i * 0.05, metal(i % 2 ? 1480 : 1760, 0.25), 0.35, 0.2); return room(o, 0.15); },
   });
+  // The jumping game (caasi-jump.js). Bells and landings are played faster or slower for higher and lower notes.
+  Object.assign(R, {
+    /** A rubber band is pulled tighter and tighter, with a ratchet that clicks faster and faster. Cut off when he jumps. */
+    'jump-wind'() {
+      const o = make(1.9), up = (t) => 1 - exp(-t * 1.3); voice(o, 0, 1.85, (t) => 70 + 190 * up(t) + (t > 1.5 ? 6 * sin(t * 90) : 0), [[(t) => 320 + 900 * up(t), 110, 1], [(t) => 900 + 1500 * up(t), 170, 0.6]], (t) => hump(1.85, 0.05, 0.1)(t) * (0.25 + 0.3 * up(t)), { rough: 0.015, breath: 0.03, open: 0.3 });
+      whistle(o, 0, 1.85, (t) => 210 + 560 * up(t), (t) => hump(1.85, 0.08, 0.1)(t) * 0.16, 0.02); let t = 0.02, gap = 0.12; while (t < 1.6) { strike(o, t, wood(500 + 500 * up(t)), 0.3, 0.4); t += gap; gap = max(0.045, gap * 0.93); } return room(o, 0.06);
+    },
+    'jump-go'() { const o = make(0.6); whistle(o, 0, 0.24, line([0, 260], [0.24, 980]), (t) => hump(0.24, 0.008, 0.12)(t) * 0.6, 0.03); voice(o, 0, 0.26, (t) => 120 + 120 * exp(-t * 9) + 40 * sin(t * 110) * exp(-t * 10), [[flat(420), 90, 1], [flat(1300), 160, 0.5]], (t) => exp(-t * 13) * 0.9); air(o, 0.03, 0.36, line([0, 700], [0.16, 2400], [0.36, 900]), 2, (t) => hump(0.36, 0.1, 0.2)(t) * 0.35); return room(o, 0.08); },
+    'jump-land'() { const o = make(0.45); thump(o, 0, 74, 0.2, 1.1); strike(o, 0.001, [[240, 0.12, 1], [610, 0.06, 0.5], [1150, 0.03, 0.3]], 0.6, 0.5); air(o, 0, 0.09, flat(1500), 0.9, (t) => exp(-t * 55) * 0.35); return room(o, 0.1); },
+    'jump-bell'() { const o = make(1.1); strike(o, 0, [[1047, 0.9, 1], [2094, 0.5, 0.35], [2888, 0.3, 0.3], [5650, 0.1, 0.15]], 0.6, 0.12); strike(o, 0.055, [[1568, 0.7, 0.6], [3136, 0.3, 0.2]], 0.5, 0.05); return room(o, 0.22); },
+    'jump-fall'() { const o = make(0.95); whistle(o, 0, 0.75, (t) => (1500 * exp(-t * 2.1) + 130) * (1 + 0.03 * sin(t * 55)), (t) => hump(0.75, 0.02, 0.12)(t) * 0.5, 0.04); return room(o, 0.12); },
+    'jump-splat'() { const o = make(0.9); thump(o, 0, 55, 0.35, 1.3); air(o, 0, 0.14, line([0, 1800], [0.14, 300]), 0.8, (t) => exp(-t * 28)); strike(o, 0.002, [[180, 0.16, 1], [420, 0.08, 0.5]], 0.5, 0.5); cackle(o, 0.17, 420, 0.75); return room(o, 0.14); }
+  });
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
-  const LOUD = { hit: 0.85, blast: 0.9, tap: 0.3, tick: 0.16, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  const LOUD = { 'jump-wind': 0.32, 'jump-go': 0.45, 'jump-land': 0.6, 'jump-bell': 0.3, 'jump-fall': 0.3, 'jump-splat': 0.65, hit: 0.85, blast: 0.9, tap: 0.3, tick: 0.16, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
     make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || (name.startsWith('hum-') ? 0.5 : 0.55)); },

@@ -3,7 +3,7 @@
 `tools/smoke.cjs` runs both editions in a browser against a mock Firebase. It needs Playwright on `NODE_PATH`. Without `SUITES` it runs everything, which takes long; run groups side by side instead, but not more than three (a crowded machine makes the 3D tests time out):
 ```
 SUITES=sync,clock,plain,blip,chaos,chaosplain,hold,week,deadline,zone node tools/smoke.cjs
-SUITES=evening,list,tool,adaptive,egg,taken,weather,repeat,talk,theme node tools/smoke.cjs
+SUITES=evening,list,tool,adaptive,egg,taken,weather,repeat,talk,jump,theme node tools/smoke.cjs
 SUITES=chad,keeper,scene node tools/smoke.cjs
 SUITES=visit node tools/smoke.cjs               # the UFO, several minutes
 ```

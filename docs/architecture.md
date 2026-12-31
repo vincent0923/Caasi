@@ -218,3 +218,14 @@ The reminder (`caasiEvening`) runs on kid devices from 20:30 local time: at most
 - **Microphone**: asked for when he is opened, given back on closing, on leaving the app and with the button (`caasi_talk_mic_v1` = `0` on this device). Without it everything works except repeating; on the phone a tap on him is then the question. The sound stays in memory until it is played: never store or send it.
 - **Ear** (`makeEar`): measures the noise for 0.4 s, then follows it. Speech is what is clearly louder; it ends after 0.5 s of quiet or 8 s. He does not listen while he makes a sound (`deafUntil`, `busyUntil`).
 - **Voice** (`chicken()`): `stretch()` makes speech 1.25 times longer at the same pitch, then it plays 1.45 times faster. His own words are `chad/voice/*.wav`, made with CMU Flite; other noises are `chad-*` in `caasi-sound.js`.
+
+## 15. The jumping game
+
+`caasi-jump.js` (Kid Edition, `#jump-btn`) has the coins, sounds and buttons; the tiles, the figure and the jump are `chad/jump3d.js`, bundled together with Talking Chad from `tools/theme-art/jump3d.js`. `chad/shared3d.js` holds what both use (three.js, the models of Chad). Without WebGL the game closes again and costs nothing.
+
+- **Jump**: only the length of the hold matters (`SPEED` units per second, `LONGEST`); he always flies towards the middle of the next tile. The time comes from the pointer events, not from the frames. Tiles shrink and move apart during the first 35 jumps.
+- **Tiles**: `KINDS` says what a kind pays and how often it comes, on average 13 C. A new kind needs a model in `TILES` with a flat top at height `H`.
+- **Presents**: `PRESENT` = 1% per tile, only while something is left in `prizesLeft()`. The entry `L-JMP-<game>-BOX<n>` has a `box`, so the chest and the parents' page treat it like the prizes of the UFO.
+- **Ledger**: `L-JMP-<game>` (-10 C) at the start, `…-WIN` with all coins at the end. In between the sum is kept on the device (`caasi_jump_run_v1_<kid>`) and booked at the next start if the app was closed. `NOT_EARNED` keeps these coins out of the week total and the level.
+- **Limit**: `jumpCap` in the family config, coins per kid and local day (`wonToday()` reads the ledger). The tile that reaches it is paid in full, then games are free and pay nothing. 0 hides the game, 99999 is no limit. Two devices offline at the same time can each fill it.
+- **Touch**: `navigator.vibrate` where it exists; on iPhones a hidden switch gives a tick; iPads have no motor.

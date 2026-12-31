@@ -317,7 +317,7 @@
 
   // ===== 5. Buttons that move coins have to be held =====
   // A tap by accident must not send a request, open a chest or buy a theme.
-  const HOLD = '#confirm-submit-btn, #claim-loot-confirm-btn, #buy-theme-confirm, [data-submit-today-review]', HOLD_MS = 800;
+  const HOLD = '#confirm-submit-btn, #claim-loot-confirm-btn, #buy-theme-confirm, [data-submit-today-review], #jump-start', HOLD_MS = 800;
   let held = null, heldDone = false;
   const holdButton = (e) => (state.mode === 'child' && e.target.closest ? e.target.closest(HOLD) : null);
   const letGo = () => { if (!held) return; clearTimeout(held.timer); held.b.classList.remove('is-holding'); held = null; };
@@ -341,7 +341,7 @@
     if (!heldDone) hintHold(b);
   }, true);
   window.hintHold = (b) => {
-    b.dataset.hint = b.matches('#buy-theme-confirm') ? L('长按购买', 'Long press to buy') : b.matches('#confirm-submit-btn, [data-submit-today-review]') ? L('长按送出', 'Long press to send') : L('长按领奖', 'Long press to claim');
+    b.dataset.hint = b.matches('#jump-start') ? L('长按开始', 'Long press to play') : b.matches('#buy-theme-confirm') ? L('长按购买', 'Long press to buy') : b.matches('#confirm-submit-btn, [data-submit-today-review]') ? L('长按送出', 'Long press to send') : L('长按领奖', 'Long press to claim');
     b.classList.add('hold-hint');
     setTimeout(() => b.classList.remove('hold-hint'), 1800);
   };

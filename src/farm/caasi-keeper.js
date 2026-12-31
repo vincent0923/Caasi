@@ -116,6 +116,7 @@
     const p = state.profile, own = [...ownedPrizes(), ...pendingPrizes().map((l) => l.box)], left = OUTFITS.filter((o) => !own.includes(o.id) && (!o.grown || isGrown())).map((o) => o.id);
     return pixelLocked(p) && !own.includes(`chad/${state.pixelLock}`) ? [...left, `chad/${state.pixelLock}`] : left;
   }
+  window.prizesLeft = prizesLeft; // the jumping game hides one now and then
   const UFO_START = Math.floor(Date.UTC(2026, 11, 25) / 86400000);
   /** A number that looks random and is the same on every device */
   function dice(text) {
@@ -505,7 +506,11 @@
     const s1 = (THEMES.chad_poly || THEMES.chad)?.scene?.keeper.stages[0], who = state.farmer === 'aunt' ? 'aunt' : 'uncle';
     const farmer = !s1 ? '' : `<div class="pop-card p-4 mb-3" id="farmer-card"><h4 class="text-sm font-semibold mb-2">${L('农场主', 'Farmer')}</h4><div class="prizes">${[['uncle', s1.portrait, L('叔叔', 'Uncle')], ['aunt', s1.aunt, L('阿姨', 'Aunt')]].map(([id, pic, name]) => `<button type="button" data-farmer="${id}" aria-pressed="${who === id}" class="wardrobe ${who === id ? 'is-on' : ''}"><img src="${pic}" alt=""><small>${name}</small>${who === id ? '<i class="on-tick" aria-hidden="true">✓</i>' : ''}</button>`).join('')}</div></div>`;
     const music = `<div class="pop-card p-4 mb-3 flex items-center justify-between gap-2"><span class="text-sm font-semibold">🎵 ${L('背景音乐', 'Music')}</span><span class="flex gap-1.5">${[[1, L('开', 'On')], [0, L('关', 'Off')]].map(([v, l]) => `<button type="button" data-music="${v}" aria-pressed="${(state.music !== false) === Boolean(v)}" class="caasi-cap-btn ${(state.music !== false) === Boolean(v) ? 'active' : ''}">${l}</button>`).join('')}</span></div>`;
-    return `${farmer}${music}<div id="prize-card" class="space-y-3"><p class="text-xs text-muted px-1">${L('🔒 孩子看不到　🎁 在宝箱里，等孩子打开', '🔒 the kid cannot see it　🎁 waits in the chest')}${state.kids.length > 1 && !state.pixelLock ? L('。第一次收回像素主题，对所有孩子生效', '. Taking the pixel theme back for the first time counts for all kids') : ''}</p>${state.kids.map(kid).join('')}</div>`;
+    const cap = state.jumpCap ?? 200;
+    const jump = `<div class="pop-card p-4 mb-3 space-y-2" id="jump-card"><h4 class="text-sm font-semibold">🐔 ${L('Chad 跳一跳', 'Jumping game')}</h4><p class="text-xs text-muted">${L('玩一局 10 C，每个格子 5–100 C，1% 是惊喜道具。每天最多赚：', '10 C a game, 5 to 100 C a tile, 1% hold a surprise. Most a kid can win per day:')}</p>
+      <div class="flex flex-wrap gap-1.5">${[[100, '100 C'], [200, '200 C'], [500, '500 C'], [99999, L('不限', 'No limit')], [0, L('关掉游戏', 'No game')]].map(([v, l]) => `<button type="button" data-jump-cap="${v}" aria-pressed="${cap === v}" class="caasi-cap-btn ${cap === v ? 'active' : ''}">${l}</button>`).join('')}</div>
+      <p class="text-xs text-muted">${L('赚满后可以免费玩，不再给分。', 'After that they can play on for free, without coins.')}</p></div>`;
+    return `${farmer}${music}${jump}<div id="prize-card" class="space-y-3"><p class="text-xs text-muted px-1">${L('🔒 孩子看不到　🎁 在宝箱里，等孩子打开', '🔒 the kid cannot see it　🎁 waits in the chest')}${state.kids.length > 1 && !state.pixelLock ? L('。第一次收回像素主题，对所有孩子生效', '. Taking the pixel theme back for the first time counts for all kids') : ''}</p>${state.kids.map(kid).join('')}</div>`;
   };
   // The kid sees only what was found, and nothing at all before the first one
   const baseThemes = window.renderChildThemes;
@@ -534,6 +539,8 @@
     }
     const who = e.target.closest('[data-farmer]');
     if (who) { state.farmer = who.dataset.farmer === 'aunt' ? 'aunt' : null; AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
+    const cap = e.target.closest('[data-jump-cap]');
+    if (cap) { state.jumpCap = Number(cap.dataset.jumpCap); AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
     const tune = e.target.closest('[data-music]');
     if (tune) { state.music = tune.dataset.music === '1'; AudioEngine.tap(); saveState(true, false, 'config'); renderShell(); return; }
     const move = e.target.closest('[data-move-prize]');

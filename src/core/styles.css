@@ -608,3 +608,38 @@ button.ufo-day:not(:disabled):active { transform: scale(.92); }
 .talk-flat.is-pixel img { image-rendering: pixelated; }
 .talk-dialog .talk-flat svg { position: absolute; height: auto; aspect-ratio: 20 / 16; transform: scaleY(0); transform-origin: 50% 0; }
 .talk-flat b { position: absolute; right: 8%; top: 34%; font-size: 72px; line-height: 1; }
+
+/* The jumping game (caasi-jump.js) */
+.jump-dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; overflow: hidden; overscroll-behavior: contain; background: #CFE8F7; color: #3A3550; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.jump-room { position: absolute; inset: 0; touch-action: none; }
+.jump-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 50%; box-shadow: 0 5px 14px rgba(40, 40, 80, 0.2); }
+.jump-close svg { width: 55%; }
+.jump-score { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: calc(18px + env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; font-size: 46px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; pointer-events: none; }
+.jump-score img, .jump-score svg { width: 38px; height: 38px; }
+.jump-score.is-up { animation: jumpUp 0.32s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.jump-score small { font-size: 34px; }
+.jump-pop { width: max-content; position: absolute; display: flex; align-items: center; gap: 5px; font-size: 30px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px #7A4A10; paint-order: stroke fill; pointer-events: none; transform: translate(-50%, -50%); animation: jumpPop 1.05s ease-out forwards; }
+.jump-pop img { width: 28px; }
+.jump-pop.is-big { font-size: 58px; } .jump-pop.is-big img { width: 50px; }
+.jump-pop.is-star { -webkit-text-stroke-color: #B45309; color: #FFE27A; font-size: 38px; }
+.jump-card { width: max-content; max-width: 96vw; position: absolute; left: 50%; bottom: calc(6vh + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.jump-card[hidden] { display: none; }
+.jump-card.is-over { animation: jumpCard 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.jump-won { display: flex; align-items: center; gap: 18px; padding: 10px 22px; background: rgba(255, 255, 255, 0.92); border-radius: 22px; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 8px 22px rgba(40, 40, 80, 0.18); }
+.jump-won:empty { display: none; }
+.jump-won span { flex: none; display: flex; align-items: center; gap: 7px; } .jump-won img, .jump-won svg { width: 34px; height: 34px; }
+.jump-won .is-best { animation: jumpUp 0.5s 0.4s 3; }
+#jump-start { position: relative; display: flex; align-items: center; gap: 12px; height: 78px; padding: 0 30px; border-radius: 39px; background: #FFD34D; color: #5A3B08; font-size: 28px; font-weight: 800; box-shadow: 0 6px 0 #D99A1B, 0 12px 22px rgba(80, 60, 10, 0.25); overflow: visible; }
+#jump-start:disabled { filter: grayscale(1); opacity: 0.6; }
+#jump-start svg { width: 36px; height: 36px; } #jump-start img { width: 30px; }
+.jump-day { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: rgba(255, 255, 255, 0.8); border-radius: 16px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.jump-day img { width: 20px; } .jump-day i { position: relative; width: 120px; height: 10px; border-radius: 5px; background: #D8D5E4; overflow: hidden; } .jump-day i::after { content: ''; position: absolute; inset: 0; width: var(--full); border-radius: 5px; background: #F5B62C; }
+.jump-hand { position: absolute; left: 50%; bottom: 13vh; width: 74px; height: 74px; margin-left: -20px; pointer-events: none; }
+.jump-hand::before { content: ''; position: absolute; left: -9px; top: -15px; width: 48px; height: 48px; border-radius: 50%; border: 5px solid #fff; animation: jumpRing 1.6s infinite; }
+.jump-hand svg { width: 100%; height: 100%; animation: jumpHand 1.6s infinite; transform-origin: 20% 10%; }
+.jump-hand[hidden] { display: none; }
+@keyframes jumpUp { 40% { transform: scale(1.28); } }
+@keyframes jumpPop { 0% { transform: translate(-50%, 0) scale(0.3); } 18% { transform: translate(-50%, -70%) scale(1.25); } 30% { transform: translate(-50%, -80%) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -190%); opacity: 0; } }
+@keyframes jumpCard { from { transform: translate(-50%, 60%) scale(0.8); opacity: 0; } }
+@keyframes jumpHand { 0%, 100% { transform: translateY(-10px); } 22%, 72% { transform: scale(0.88); } }
+@keyframes jumpRing { 0%, 20% { transform: scale(0.3); opacity: 0; } 25% { opacity: 1; } 72% { transform: scale(1.3); opacity: 1; } 85%, 100% { transform: scale(1.7); opacity: 0; } }
