@@ -1,4 +1,4 @@
-/* Talking Chad. Two rules: he repeats what the kid says, and on the phone he answers instead (yes, no, a laugh, a groan, a burp).
+/* Talking Chad. Two rules: he repeats what the kid says in one of his seven voices, and on the phone he answers instead (yes, no, a laugh, a groan, a burp).
    Corn and a fizzy drink have consequences, and he does not like to be poked. Only in the Kid Edition.
    It works without a network, pays no coins and changes nothing in the state.
    What the microphone hears stays in the memory of the device until he has said it: never stored, never sent. */
@@ -48,7 +48,7 @@
       }
     };
   }
-  /** Makes speech longer without changing its pitch (overlapping grains, each laid where it fits best). Played faster it becomes a small bird. */
+  /** Makes speech longer without changing its pitch (overlapping grains, each laid where it fits best). Played faster or slower afterwards, only the pitch has changed. */
   function stretch(x, k, rate) {
     const N = floor(rate * 0.04) & ~1, H = N / 2, S = floor(rate * 0.008), frames = max(1, floor((x.length - N - S) / (H / k))), out = new Float32Array(frames * H + N);
     if (x.length < N + S * 2) return x;
@@ -70,7 +70,47 @@
     for (let i = 0; i < data.length; i += n) { let s = 0; const e = min(data.length, i + n); for (let j = i; j < e; j += 2) s += data[j] * data[j]; const v = sqrt((2 * s) / (e - i)); out.push(v); top = max(top, v); }
     return out.map((v) => min(1, (v / top) * 1.25));
   }
-  window.caasiTalk = { open: false, makeEar, stretch };
+  /* His voices, from low and scary to high and friendly. `speed` moves the pitch and the size of the throat together, `keep` makes up for the lost or won time.
+     wob: [times per second, depth] the pitch trembles; drop: it sinks towards the end; growl: [times per second, depth] the cords rattle; drive: distorted;
+     air: whispered part; low / high: cut above / below; twin: a second, slightly different voice; hall: echo; before / after: a noise of his own */
+  const VOICES = [
+    { id: 'giant', speed: 0.56, keep: 0.78, growl: [31, 0.35], drive: 2, low: 2600, twin: 0.97, hall: 0.35 },
+    { id: 'zombie', speed: 0.66, keep: 0.88, wob: [1.7, 0.07], drop: 0.2, growl: [47, 0.65], drive: 2.5, air: 0.35, low: 2300, hall: 0.22, before: 'chad-zombie' },
+    { id: 'gollum', speed: 0.93, keep: 1.12, wob: [7, 0.03], growl: [78, 0.85], drive: 3, air: 0.45, high: 480, hall: 0.12, after: 'chad-gollum' },
+    { id: 'grandpa', speed: 0.76, keep: 1.02, wob: [6.2, 0.05], growl: [24, 0.3], air: 0.25, high: 300, low: 3200, after: 'chad-cough' },
+    { id: 'chicken', speed: 1.45, keep: 1.25 },
+    { id: 'mermaid', speed: 1.24, keep: 1.55, wob: [5.2, 0.035], air: 0.12, high: 260, twin: 1.007, hall: 0.6, after: 'chad-bubbles' },
+    { id: 'mouse', speed: 1.95, keep: 1.7, wob: [11, 0.02], high: 500 }
+  ];
+  /** Speech in one of his voices, to be played as it is. `extra(name)` returns the samples of a noise of his own. */
+  function dress(data, rate, v, extra = () => null) {
+    const x = stretch(even(data), v.keep, rate), [wobRate, wob] = v.wob || [0, 0], [growlRate, growl] = v.growl || [0, 0], TAU = 2 * PI;
+    const ring = v.hall ? floor(rate * 0.5) : 0, y = new Float32Array(floor(x.length / (v.speed * (1 - wob) * (1 - (v.drop || 0)))) + ring + 2);
+    const lp = 1 - Math.exp((-TAU * (v.low || 9000)) / rate), hp = 1 - Math.exp((-TAU * (v.high || 60)) / rate), hiss = 1 - Math.exp((-TAU * 1800) / rate);
+    let p = 0, n = 0, turn = 0, jit = 1, env = 0, l1 = 0, l2 = 0, h1 = 0, ns = 0;
+    const at = (q) => { const i = floor(q); return i + 1 < x.length ? x[i] + (x[i + 1] - x[i]) * (q - i) : 0; };
+    while (p < x.length - 1 && n < y.length - ring) {
+      let s = at(p); if (v.twin) s = s * 0.62 + at(max(0, p * v.twin - rate * 0.012 * (v.twin > 1 ? 2 : 0))) * (v.twin > 1 ? 0.5 : 0);
+      if (growl) { turn += (growlRate * jit) / rate; if (turn >= 1) { turn -= 1; jit = 0.75 + random() * 0.5; } s *= 1 - growl * (0.5 + 0.5 * Math.cos(TAU * turn)); }
+      env += (abs(s) - env) * (abs(s) > env ? 0.02 : 0.0012);
+      if (v.air) { const z = random() * 2 - 1; ns += (z - ns) * hiss; s += (z - ns) * env * v.air; }
+      if (v.drive) s = Math.tanh(s * v.drive) / Math.tanh(v.drive);
+      l1 += (s - l1) * lp; l2 += (l1 - l2) * lp; h1 += (l2 - h1) * hp; y[n] = l2 - h1;
+      p += v.speed * (1 + wob * Math.sin((TAU * wobRate * n) / rate)) * (1 - (v.drop || 0) * (p / x.length)); n++;
+    }
+    let out = y.subarray(0, n + ring);
+    if (ring) for (const [sec, g] of [[0.031, 0.5], [0.053, 0.42], [0.089, 0.34], [0.137, 0.24]]) { const d = floor(sec * rate); for (let i = d; i < out.length; i++) out[i] += out[i - d] * g * v.hall; }
+    out = even(out);
+    const parts = [v.before && extra(v.before), out, v.after && extra(v.after)].filter(Boolean), all = new Float32Array(parts.reduce((s, a) => s + a.length, 0)); let to = 0;
+    parts.forEach((a) => { all.set(a, to); to += a.length; }); return all;
+  }
+  let bag = [], latest = null;
+  /** A voice by chance, but all of them have their turn and none comes twice in a row */
+  function nextVoice() {
+    if (!bag.length) { bag = [...VOICES]; for (let i = bag.length - 1; i > 0; i--) { const j = floor(random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag[bag.length - 1] === latest) bag.reverse(); }
+    return (latest = bag.pop());
+  }
+  window.caasiTalk = { open: false, makeEar, stretch, dress, VOICES, nextVoice };
   if (window.CAASI_APP_EDITION !== 'kid') return;
 
   // ===== 2. The page =====
@@ -141,24 +181,26 @@
   // ===== 4. His voice: one sound at a time, and the beak follows it. While he makes a noise he does not listen, or he would answer himself. =====
   let speaking = null, deafUntil = 0, busyUntil = 0, calling = false, run = 0; // run: a new number for every act, so an old one stops
   function hush() { if (speaking) { speaking.src.onended = null; try { speaking.src.stop(); } catch (e) { /* over already */ } speaking = null; } }
-  function utter(buffer, speed = 1, mouth = true) {
+  function utter(buffer, mouth = true) {
     const { ctx } = AudioEngine; if (!ctx) return 0;
-    hush(); const src = ctx.createBufferSource(); src.buffer = buffer; src.playbackRate.value = speed; src.connect(ctx.destination); src.start();
-    const mine = speaking = { src, speed, from: ctx.currentTime, lips: mouth ? lips(buffer.getChannelData(0), buffer.sampleRate) : null };
+    hush(); const src = ctx.createBufferSource(); src.buffer = buffer; src.connect(ctx.destination); src.start();
+    const mine = speaking = { src, from: ctx.currentTime, lips: mouth ? lips(buffer.getChannelData(0), buffer.sampleRate) : null };
     src.onended = () => { if (speaking === mine) speaking = null; };
-    const ms = (buffer.duration / speed) * 1000; deafUntil = max(deafUntil, now() + ms + 250); if (ear) ear.reset(); if (chad) chad.listen(false);
+    const ms = buffer.duration * 1000; deafUntil = max(deafUntil, now() + ms + 250); if (ear) ear.reset(); if (chad) chad.listen(false);
     return ms;
   }
-  const sound = (name, mouth = true) => (window.caasiSound && AudioEngine.ensure() ? utter(AudioEngine.buffer(name), 1, mouth) : 0);
-  /** Any speech, the kid's or his own words, comes out in the same small chicken voice */
-  const SPEED = 1.45;
-  function chicken(data) { const { ctx } = AudioEngine, y = stretch(even(data), 1.25, ctx.sampleRate), buf = ctx.createBuffer(1, y.length, ctx.sampleRate); buf.getChannelData(0).set(y); return buf; }
+  const sound = (name, mouth = true) => (window.caasiSound && AudioEngine.ensure() ? utter(AudioEngine.buffer(name), mouth) : 0);
+  /** Any speech, the kid's or his own words, comes out in one of his voices */
+  function speech(data) {
+    const { ctx } = AudioEngine, rate = ctx.sampleRate, noise = (name) => { if (!window.caasiSound || random() < 0.3) return null; const b = AudioEngine.buffer(name), d = b.getChannelData(0), k = b.sampleRate / rate; return Float32Array.from({ length: floor(d.length / k) - 1 }, (_, i) => { const q = i * k, a = floor(q); return d[a] + (d[a + 1] - d[a]) * (q - a); }); };
+    const y = dress(data, rate, window.caasiTalk.force || nextVoice(), noise), buf = ctx.createBuffer(1, y.length, rate); buf.getChannelData(0).set(y); return buf;
+  }
   const words = {}; // real words, made once with a speech engine (chad/voice)
-  async function learn() { for (const w of ['yes', 'no', 'hello']) if (!words[w]) try { const raw = await (await fetch(`./chad/voice/${w}.wav`)).arrayBuffer(); words[w] = chicken((await AudioEngine.ctx.decodeAudioData(raw)).getChannelData(0)); } catch (e) { console.warn('voice', w, e); } }
-  const say = (w) => (words[w] ? utter(words[w], SPEED) : sound('cluck'));
+  async function learn() { for (const w of ['yes', 'no', 'hello']) if (!words[w]) try { const raw = await (await fetch(`./chad/voice/${w}.wav`)).arrayBuffer(); words[w] = (await AudioEngine.ctx.decodeAudioData(raw)).getChannelData(0); } catch (e) { console.warn('voice', w, e); } }
+  const say = (w) => (words[w] ? utter(speech(words[w])) : sound('cluck'));
   function tick() {
     if (!box.open) return; requestAnimationFrame(tick);
-    if (chad) chad.mouth((speaking && speaking.lips && speaking.lips[floor(((AudioEngine.ctx.currentTime - speaking.from) * speaking.speed) / 0.03)]) || 0);
+    if (chad) chad.mouth((speaking && speaking.lips && speaking.lips[floor((AudioEngine.ctx.currentTime - speaking.from) / 0.03)]) || 0);
   }
 
   // ===== 5. The microphone =====
@@ -188,7 +230,7 @@
   }
   function heard(take) {
     if (chad) chad.listen(false); if (!take || !box.open) return;
-    if (calling) answer(); else utter(chicken(take), SPEED);
+    if (calling) answer(); else utter(speech(take));
   }
 
   // ===== 6. What he does =====
@@ -231,7 +273,7 @@
     if (box.open) return;
     window.caasiTalk.open = true; AudioEngine.ensure(); AudioEngine.tap(); pokes = []; down = busyUntil = 0; deafUntil = now() + 1200; // the music fades out first
     label(); box.showModal(); call(false); showMic(); build(); tick(); learn();
-    AudioEngine.prepare(['chad-laugh/1', 'chad-laugh/2', 'chad-burp/1', 'chad-ring/1', 'squawk/1']);
+    AudioEngine.prepare(['chad-laugh/1', 'chad-laugh/2', 'chad-burp/1', 'chad-ring/1', 'squawk/1', ...['chad-zombie', 'chad-gollum', 'chad-cough', 'chad-bubbles'].flatMap((n) => [1, 2, 3].map((i) => `${n}/${i}`))]);
     if (micWanted()) startMic();
   }
   label(); entry.addEventListener('click', open);

@@ -1540,6 +1540,12 @@ const pushes = [];
       for (let i = 4800; i < 4800 + rate / 2; i++) if (y[i - 1] < 0 && y[i] >= 0) n++;
       return [Math.abs(y.length / x.length - 1.25) < 0.06, Math.abs(n * 2 - 250) <= 6];
     }), [true, true]);
+    // Seven voices: a tone of 250 Hz comes out lower or higher, as loud as ever, and all have their turn before one comes again
+    const tones = await kid.evaluate(() => { const rate = 48000, x = Float32Array.from({ length: rate }, (_, i) => Math.sin((i / rate) * 2 * Math.PI * 250) * 0.5);
+      return caasiTalk.VOICES.map((v) => { const y = caasiTalk.dress(x, rate, { ...v, growl: null, air: 0, before: null, after: null }), z = caasiTalk.dress(x, rate, v); let n = 0, top = 0; for (let i = 9601; i < 24000; i++) if (y[i - 1] < 0 && y[i] >= 0) n++; for (const a of z) top = Math.max(top, Math.abs(a)); return [v.id, n / 0.3, z.length / rate, top, z.every(Number.isFinite)]; }); });
+    eq('every voice has its own pitch', tones.filter(([id, hz, sec, top, ok]) => { const want = 250 * { giant: 0.56, zombie: 0.62, gollum: 0.93, grandpa: 0.76, chicken: 1.45, mermaid: 1.24, mouse: 1.95 }[id]; return !ok || Math.abs(hz / want - 1) > 0.1 || sec < 0.7 || sec > 2.4 || top < 0.5 || top > 0.8; }), []);
+    eq('all seven take turns', await kid.evaluate(() => { const l = Array.from({ length: 21 }, () => caasiTalk.nextVoice().id); return [0, 7, 14].map((i) => new Set(l.slice(i, i + 7)).size).concat(l.filter((x, i) => x === l[i - 1]).length); }), [7, 7, 7, 0]);
+    await kid.evaluate(() => { caasiTalk.force = caasiTalk.VOICES.find((v) => v.id === 'chicken'); });
     const before = await kid.evaluate(() => JSON.stringify([state.ledger, state.profile.currentPoints, state.submissions]));
     // A microphone made of an oscillator; the clicks go through the real buttons
     await kid.evaluate(() => {
@@ -1553,11 +1559,11 @@ const pushes = [];
     eq('three buttons, and two small ones', await kid.evaluate(() => [document.querySelectorAll('.talk-bar button').length, document.querySelectorAll('#talk-dialog button').length, [...document.querySelectorAll('#talk-dialog button')].every((b) => b.getAttribute('aria-label'))]), [3, 5, true]);
     if (process.env.SHOT_DIR) await shot(kid, 'talk-open');
     await kid.evaluate(() => { heard.length = 0; speak(1); }); await kid.waitForTimeout(2600);
-    eq('he repeats it once, in a high voice', await kid.evaluate(() => [heard.length, heard[0] && heard[0][0] > 1 && heard[0][0] < 2.2, heard[0] && Math.round(heard[0][1] * 100)]), [1, true, 145]);
+    eq('he repeats it once', await kid.evaluate(() => [heard.length, heard[0] && heard[0][0] > 0.8 && heard[0][0] < 1.7]), [1, true]);
     await kid.waitForTimeout(1500);
     eq('and does not answer himself', (await noises()).length, 1);
     await press('phone'); await kid.waitForTimeout(3600);
-    eq('the phone rings, then he says hello', (await noises()).slice(1), [100, 145]);
+    eq('the phone rings, then he says hello', (await noises()).slice(1).length, 2);
     if (process.env.SHOT_DIR) await shot(kid, 'talk-phone');
     // Never the words of the kid: his answers are his own sounds or words, so none is as long as the question
     await kid.evaluate(() => { heard.length = 0; speak(3); }); await kid.waitForTimeout(5200);

@@ -2,6 +2,9 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v92 (2026-12-31)
+- Talking Chad has seven voices, from low and scary to high and friendly: a giant, a zombie, Gollum, an old man, the chicken, a mermaid and a mouse. Every reply takes another one by chance, on the phone too.
+
 ## v91 (2026-12-31)
 - The jumping game feels lighter: Chad is 30% smaller, leaves the tile faster, hangs in the air for a moment and lands softly with a small hop. The landing sounds are short and high instead of a thud. The distances are the same.
 - The coins are balanced: every game costs 10 C, and only tiles with a coin over them pay. One game can win a lot or nothing, in the long run about 9 C a game come back, however well he jumps.

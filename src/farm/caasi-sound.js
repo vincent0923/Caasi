@@ -196,6 +196,19 @@
     'chad-toot'(n) { const l = 0.45 + n * 0.16, o = make(l + 0.2); voice(o, 0, l, (t) => (120 + n * 12) * (1 + 0.3 * sin(t * 17) - 0.35 * (t / l)), [[flat(330), 90, 1], [flat(760), 140, 0.6], [flat(1500), 240, 0.3]], (t) => hump(l, 0.015, 0.06)(t) * (0.6 + 0.4 * sin(t * (70 - 30 * t))), { rough: 0.16, breath: 0.3, open: 0.2 }); return room(o, 0.08); },
     'chad-ring'() { const o = make(1.1); for (let i = 0; i < 14; i++) strike(o, i * 0.05, metal(i % 2 ? 1480 : 1760, 0.25), 0.35, 0.2); return room(o, 0.15); },
   });
+  // Noises that belong to his voices
+  Object.assign(R, {
+    /** A dead man wakes up: uuuuh */
+    'chad-zombie'(n) { const o = make(0.95), f = 78 + n * 7; say(o, 0, 0.85, [[0, f * 0.8], [0.4, f * 1.35], [1, f * 0.75]], [[0, 330, 800], [0.5, 520, 980], [1, 380, 820]], 1, { rough: 0.3, breath: 0.35, r: 0.2 }); return o; },
+    /** Gollum, gollum: it sticks in his throat */
+    'chad-gollum'(n) {
+      const o = make(1.15); [0.06, 0.6].forEach((t, i) => { const f = 128 + n * 6 - i * 14; air(o, t - 0.05, 0.05, flat(700), 1.5, (x) => hump(0.05, 0.02, 0.02)(x) * 0.7); thump(o, t, 150, 0.06, 0.5);
+        say(o, t, 0.2, [[0, f * 1.5], [1, f]], [[0, 380, 750], [0.4, 560, 900], [1, 400, 1050]], 1, { rough: 0.45, breath: 0.6, r: 0.05 }); say(o, t + 0.21, 0.2, [[0, f], [1, f * 0.72]], [[0, 460, 1100], [0.6, 380, 950], [1, 250, 800]], 0.8, { rough: 0.45, breath: 0.5, r: 0.1 }); }); return room(o, 0.12);
+    },
+    /** Hem-hem */
+    'chad-cough'(n) { const o = make(0.85); [0.08, 0.4].forEach((t, i) => { air(o, t, 0.16, line([0, 1500], [0.16, 700]), 0.9, (x) => exp(-x * 24) * 0.9); say(o, t + 0.01, 0.17, [[0, 190 + n * 10], [1, 120]], [[0, 620, 1250], [1, 430, 1100]], 0.8 - i * 0.2, { rough: 0.35, breath: 0.5, r: 0.09 }); }); return room(o, 0.08); },
+    'chad-bubbles'(n) { const o = make(0.9); for (let i = 0; i < 6 + n; i++) { const f = rnd(420, 1300), t = 0.03 + i * 0.075 + rnd(0, 0.03); whistle(o, t, 0.07, line([0, f], [0.07, f * 1.9]), (x) => hump(0.07, 0.008, 0.04)(x) * rnd(0.35, 0.6), 0.02); } return room(o, 0.35); }
+  });
   // The jumping game (caasi-jump.js). Bells and landings are played faster or slower for higher and lower notes.
   Object.assign(R, {
     /** A rubber band is pulled tighter and tighter, with a ratchet that clicks faster and faster. Cut off when he jumps. */

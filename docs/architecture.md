@@ -217,7 +217,7 @@ The reminder (`caasiEvening`) runs on kid devices from 20:30 local time: at most
 - **Without WebGL** `still()` moves the still picture of the theme `LOOK`, with an open beak at the place given by `beaks` in `theme.json`. The pixel style is complete too (`LOOK = 'chad'`).
 - **Microphone**: asked for when he is opened, given back on closing, on leaving the app and with the button (`caasi_talk_mic_v1` = `0` on this device). Without it everything works except repeating; on the phone a tap on him is then the question. The sound stays in memory until it is played: never store or send it.
 - **Ear** (`makeEar`): measures the noise for 0.4 s, then follows it. Speech is what is clearly louder; it ends after 0.5 s of quiet or 8 s. He does not listen while he makes a sound (`deafUntil`, `busyUntil`).
-- **Voice** (`chicken()`): `stretch()` makes speech 1.25 times longer at the same pitch, then it plays 1.45 times faster. His own words are `chad/voice/*.wav`, made with CMU Flite; other noises are `chad-*` in `caasi-sound.js`.
+- **Voices** (`VOICES`, `dress()`): giant, zombie, gollum, grandpa, chicken, mermaid and mouse. `nextVoice()` shuffles them for every reply, so all have their turn; there is no button for it. `stretch()` changes the length at the same pitch, then the speech is read faster or slower; growl, breath, filters and echo follow. Some have a noise of their own (`chad-gollum`, `chad-cough` ...), left out in 3 of 10 replies. His own words are `chad/voice/*.wav`, made with CMU Flite; other noises are `chad-*` in `caasi-sound.js`.
 
 ## 15. The jumping game
 
