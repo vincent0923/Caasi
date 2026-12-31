@@ -34,7 +34,7 @@ function getDefaultState() {
     kidData: {},
     zones: null,
     zoneTasksVersion: 0, // 1 once the family config has the daily per-zone tasks
-    jumpCap: 200, // coins a kid can win per day in the jumping game (caasi-jump.js); 0 hides it, 99999 is no limit
+    jumpCap: 200, // the jumping game (caasi-jump.js): 0 hides it, any other number shows it (in v90 it was a limit per day)
     releasedThemes: [], // archived themes a parent put into the kid's shop
     ufoChanges: [], // days a parent switched in the UFO calendar: "<kid id>/<day number>", see caasi-keeper.js
     ufoRuns: [], // today switched off and on again by a parent, so the UFO may come once more: "<kid id>/<day number>/<n>"

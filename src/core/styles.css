@@ -632,8 +632,6 @@ button.ufo-day:not(:disabled):active { transform: scale(.92); }
 #jump-start { position: relative; display: flex; align-items: center; gap: 12px; height: 78px; padding: 0 30px; border-radius: 39px; background: #FFD34D; color: #5A3B08; font-size: 28px; font-weight: 800; box-shadow: 0 6px 0 #D99A1B, 0 12px 22px rgba(80, 60, 10, 0.25); overflow: visible; }
 #jump-start:disabled { filter: grayscale(1); opacity: 0.6; }
 #jump-start svg { width: 36px; height: 36px; } #jump-start img { width: 30px; }
-.jump-day { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: rgba(255, 255, 255, 0.8); border-radius: 16px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.jump-day img { width: 20px; } .jump-day i { position: relative; width: 120px; height: 10px; border-radius: 5px; background: #D8D5E4; overflow: hidden; } .jump-day i::after { content: ''; position: absolute; inset: 0; width: var(--full); border-radius: 5px; background: #F5B62C; }
 .jump-hand { position: absolute; left: 50%; bottom: 13vh; width: 74px; height: 74px; margin-left: -20px; pointer-events: none; }
 .jump-hand::before { content: ''; position: absolute; left: -9px; top: -15px; width: 48px; height: 48px; border-radius: 50%; border: 5px solid #fff; animation: jumpRing 1.6s infinite; }
 .jump-hand svg { width: 100%; height: 100%; animation: jumpHand 1.6s infinite; transform-origin: 20% 10%; }

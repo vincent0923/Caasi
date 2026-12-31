@@ -1,8 +1,8 @@
 'use strict';
 /* The jumping game: hold, let go, and Chad hops to the next tile. The longer the hold, the further he flies. Only in the Kid Edition.
-   A game costs PRICE coins. Every tile pays once, by its kind; now and then there is a present with an outfit in it. He falls: the game is over, the coins stay.
+   A game costs PRICE coins. Tiles with a coin over them pay once, by their kind; now and then there is a present with an outfit in it. He falls: the game is over, the coins stay.
    The figure and the jump are chad/jump3d.js, this file has the coins, the sounds and the buttons.
-   Ledger: L-JMP-<game> (paid), …-WIN (all coins of one game in one entry), …-BOX<n> (a present, `box` lands in the chest like those of the UFO). */
+   Ledger: L-JMP-2-… (paid), …-WIN (all coins of one game in one entry), …-BOX<n> (a present, `box` lands in the chest like those of the UFO). */
 (function initCaasiJump() {
   if (window.caasiJump) return;
   const PRICE = 10, PRESENT = 0.01, RUN = 'caasi_jump_run_v1_', BEST_KEY = 'caasi_jump_best_v1';
@@ -27,48 +27,62 @@
   };
   const box = document.createElement('dialog'); box.className = 'jump-dialog'; box.id = 'jump-dialog';
   box.innerHTML = `<div class="jump-room"></div><div class="jump-score" role="status"></div><div class="jump-hand" hidden aria-hidden="true">${ICONS.hand}</div>
-    <div class="jump-card" hidden><div class="jump-won"></div><button type="button" id="jump-start"></button><div class="jump-day" hidden></div></div><button type="button" class="jump-close">${ICONS.close}</button>`;
+    <div class="jump-card" hidden><div class="jump-won"></div><button type="button" id="jump-start"></button></div><button type="button" class="jump-close">${ICONS.close}</button>`;
   document.body.appendChild(box);
-  const $ = (q) => box.querySelector(q), room = $('.jump-room'), score = $('.jump-score'), card = $('.jump-card'), start = $('#jump-start'), won = $('.jump-won'), day = $('.jump-day'), hand = $('.jump-hand');
+  const $ = (q) => box.querySelector(q), room = $('.jump-room'), score = $('.jump-score'), card = $('.jump-card'), start = $('#jump-start'), won = $('.jump-won'), hand = $('.jump-hand');
   const entry = document.createElement('button'); entry.type = 'button'; entry.id = 'jump-btn'; entry.className = 'stage-pill h-10 px-3 rounded-2xl active:scale-95 transition-transform'; entry.innerHTML = ICONS.entry; entry.firstChild.style.cssText = 'width:30px;height:30px';
   document.getElementById('kid-lang-btn').before(entry);
 
   // ===== 1. Coins =====
-  const cap = () => Number(state.jumpCap ?? 200), coins = () => Number(state.profile.currentPoints) || 0;
-  const today = (iso) => new Date(iso).toDateString() === familyDate().toDateString();
-  const wonToday = () => state.ledger.reduce((n, l) => (l && /^L-JMP-.*-WIN$/.test(l.id) && today(l.time) ? n + (Number(l.points) || 0) : n), 0);
-  const full = () => wonToday() >= cap(); // from then on he plays for fun: free, no coins, no presents
+  /* Only tiles with a coin over them pay. How many there are follows a budget, so that in the long run the game takes a little more than it gives:
+     PAYOUT per game on ordinary tiles, and BIG per game on the rare tiles of 40 and more. What was not won stays in the budget of the next games, what was won
+     above it is held back later. One game can still go either way. A better player gets no more in total: his coins are spread over more tiles. */
+  const PAYOUT = 8.4, BIG = 1, SKILL_KEY = 'caasi_jump_skill_v1', GAME = /^L-JMP-2-/; // the games of v90 were far too generous and do not count
+  const allowed = () => Number(state.jumpCap ?? 200) > 0, coins = () => Number(state.profile.currentPoints) || 0;
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }, write = (key, v) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* only for this time */ } };
-  let game = null; // { id, kid, coins, free, boxes, last }
+  const skill = () => max(1, (read(SKILL_KEY) || {})[state.activeKidId] || 4); // tiles he reaches per game, on average
+  /** What this game may pay on ordinary tiles. Read from the ledger, so all his devices agree. */
+  function budget() {
+    let left = 0; state.ledger.forEach((l) => { if (!l || !GAME.test(l.id)) return; if (/-WIN$/.test(l.id)) left -= (Number(l.points) || 0) - (Number(l.big) || 0); else if (l.type === 'spend') left += PAYOUT; });
+    return PAYOUT + min(60, left);
+  }
+  let game = null; // { id, kid, coins, big (of these from tiles of 40 and more), budget, laid, jumps, boxes }
   /** Pays for the game. The coins won are noted on the device after every jump and booked once at the end, or at the next start if the app was closed. */
   function pay() {
-    const free = full(); if (!free && coins() < PRICE) return false;
-    game = { id: uid('L-JMP-'), kid: state.activeKidId, coins: 0, free, boxes: 0, last: 0, before: wonToday() };
-    if (!free) { state.profile.currentPoints = coins() - PRICE; state.ledger.unshift({ id: game.id, type: 'spend', title: '🐔 Jumping game', points: -PRICE, note: '', time: stamp() }); write(RUN + game.kid, game); saveState(true); renderShell(); }
+    if (coins() < PRICE) return null;
+    game = { id: uid('L-JMP-2-'), kid: state.activeKidId, coins: 0, big: 0, budget: budget(), laid: 0, jumps: 0, boxes: 0 };
+    state.profile.currentPoints = coins() - PRICE; state.ledger.unshift({ id: game.id, type: 'spend', title: '🐔 Jumping game', points: -PRICE, note: '', time: stamp() }); write(RUN + game.kid, game); saveState(true); renderShell();
     return game;
   }
   function settle(g) {
-    if (!g || g.free || g.kid !== state.activeKidId) return; const id = `${g.id}-WIN`; write(RUN + g.kid, null);
+    if (!g || g.kid !== state.activeKidId) return; const id = `${g.id}-WIN`; write(RUN + g.kid, null);
+    if (!g.counted) { g.counted = true; write(SKILL_KEY, { ...read(SKILL_KEY), [g.kid]: skill() * 0.85 + (g.jumps || 0) * 0.15 }); }
     if (!(g.coins > 0) || state.ledger.some((l) => l && l.id === id)) return;
-    state.profile.currentPoints = coins() + g.coins; state.ledger.unshift({ id, type: 'earn', title: '🐔 Jumping game: coins found', points: g.coins, note: '', time: stamp() });
+    state.profile.currentPoints = coins() + g.coins; state.ledger.unshift({ id, type: 'earn', title: '🐔 Jumping game: coins found', points: g.coins, big: g.big || 0, note: '', time: stamp() });
     saveState(true); renderShell();
   }
-  const earning = () => Boolean(game) && !game.free && game.before + game.coins < cap(); // the tile that fills the day is still paid in full
+  function win(pays) { game.coins += pays; if (pays >= 40) game.big += pays; write(RUN + game.kid, game); }
+  const pick = (list) => { let r = random() * list.reduce((s, k) => s + k.often, 0); return list.find((x) => (r -= x.often) < 0) || list[0]; }, mean = (list) => list.reduce((s, k) => s + k.pays * k.often, 0) / list.reduce((s, k) => s + k.often, 0);
+  const DEAR = KINDS.filter((k) => k.pays >= 40), CHEAP = KINDS.filter((k) => k.pays < 40);
   let lastKind = '';
-  /** Which tile comes next */
+  /** Which tile comes next, and whether it `pays` */
   function next(n) {
-    const forced = n && window.caasiJump.force && window.caasiJump.force.shift(); if (forced) { lastKind = forced; return { id: forced }; } // for tests
+    const other = (list) => list.filter((k) => k.id !== lastKind), use = (k, pays) => { lastKind = k.id; return { id: k.id, small: k.small, pays }; };
+    const forced = n && window.caasiJump.force && window.caasiJump.force.shift(); if (forced) return use(KINDS.find((k) => k.id === forced) || { id: forced }, PAYS[forced] || 0); // for tests
     if (n === 0) { lastKind = 'grass'; return { id: 'grass' }; }
-    if (earning() && n > 2 && random() < PRESENT && window.prizesLeft().length) return { id: 'gift', small: 0.9 };
-    const list = KINDS.filter((k) => k.id !== lastKind); let r = random() * list.reduce((s, k) => s + k.often, 0); const k = list.find((x) => (r -= x.often) < 0) || list[0];
-    lastKind = k.id; return k;
+    if (!game) return use(pick(other(CHEAP.map((k) => ({ ...k, often: 1 })))), 0);
+    if (n > 2 && random() < PRESENT && window.prizesLeft().length) return { id: 'gift', small: 0.9 };
+    if (random() < BIG / mean(DEAR) / skill()) { const k = pick(DEAR); return use(k, k.pays); } // these never stand there without a coin
+    const left = game.budget - game.laid, fits = other(CHEAP).filter((k) => k.pays <= max(5, left + 10));
+    if (left > 0 && random() < min(0.95, left / mean(fits) / max(1, skill() * 0.5))) { const k = pick(fits); game.laid += k.pays; return use(k, k.pays); }
+    return use(pick(other(CHEAP.map((k) => ({ ...k, often: 1 })))), 0);
   }
   function present() {
     const left = window.prizesLeft(); if (!left.length) return false;
     game.boxes++; state.ledger.unshift({ id: `${game.id}-BOX${game.boxes}`, type: 'earn', title: '🎁 Found in the jumping game', points: 0, box: left[floor(random() * left.length)], note: '', time: stamp() }); saveState(true); return true;
   }
 
-  Object.assign(window.caasiJump, { pay, settle, next });
+  Object.assign(window.caasiJump, { pay, settle, next, win, budget });
 
   // ===== 2. Sound and touch =====
   let winding = null;
@@ -85,32 +99,31 @@
 
   // ===== 3. The game =====
   let play = null, jumps = 0, run = 0;
-  function showScore() { score.innerHTML = !game ? '' : game.free ? `${ICONS.foot}${jumps}` : `${COIN}${game.coins}${game.boxes ? ICONS.present : ''}`; score.classList.remove('is-up'); void score.offsetWidth; if (jumps) score.classList.add('is-up'); }
+  function showScore() { score.innerHTML = !game ? '' : `${COIN}${game.coins}${game.boxes ? ICONS.present : ''}`; score.classList.remove('is-up'); void score.offsetWidth; if (jumps) score.classList.add('is-up'); }
   function on(what, d) {
     if (!game) return;
     if (what === 'tick') { if (typeof navigator.vibrate === 'function') Juice.vibrate(4 + Math.round(d.power * 10)); return; }
-    if (what === 'jump') { unwind(); sound('jump-go', 1.15 - d.power * 0.35); buzz(18); hand.hidden = true; return; }
+    if (what === 'jump') { unwind(); sound('jump-go', 1.15 - d.power * 0.35); buzz(10); hand.hidden = true; return; }
     if (what === 'back') { sound('jump-land', 1.1, 0.7); buzz(12); return; }
     if (what === 'oops') { sound('jump-fall'); return; }
     if (what === 'fall') { buzz(25); return; }
     if (what === 'splat') { sound('jump-splat'); buzz([90, 40, 60]); over(); return; }
-    jumps++; const k = d.perfect ? min(5, d.streak - 1) : 0;
-    sound('jump-land', 0.92 + random() * 0.16); buzz(d.perfect ? [28, 30, 45] : 28); if (d.perfect) sound('jump-bell', SCALE[k]);
+    game.jumps = ++jumps; const k = d.perfect ? min(5, d.streak - 1) : 0;
+    sound('jump-land', 0.92 + random() * 0.16); buzz(d.perfect ? [14, 30, 24] : 14); if (d.perfect) sound('jump-bell', SCALE[k]);
     const best = read(BEST_KEY) || {}; if (jumps > (best[game.kid] || 0)) { game.best = true; write(BEST_KEY, { ...best, [game.kid]: jumps }); }
     if (d.id === 'gift') {
-      if (earning() && present()) { play.burst('gift'); AudioEngine.fanfare(); buzz([40, 40, 40, 40, 140]); pop(ICONS.present.replace('<svg', '<svg width="90" height="90"'), 'is-big'); }
-    } else if (earning()) {
-      const pays = PAYS[d.id]; game.coins += pays; write(RUN + game.kid, game); play.burst(pays); pop(`+${pays}${COIN}`, pays >= 50 ? 'is-big' : '');
+      if (present()) { play.burst('gift'); AudioEngine.fanfare(); buzz([40, 40, 40, 40, 140]); pop(ICONS.present.replace('<svg', '<svg width="90" height="90"'), 'is-big'); }
+    } else if (d.pays) {
+      const { pays } = d; win(pays); play.burst(pays); pop(`+${pays}${COIN}`, pays >= 50 ? 'is-big' : '');
       setTimeout(() => sound('coin', 1 + min(0.3, pays / 300), pays >= 20 ? 1 : 0.6), 70); if (pays >= 30) setTimeout(() => sound('sparkle'), 160); if (pays >= 60) { setTimeout(() => AudioEngine.fanfare(), 260); buzz([30, 30, 30, 30, 90]); }
     } else if (d.perfect) pop('★', 'is-star');
     showScore();
   }
   function showCard(ended) {
-    const free = full(), can = free || coins() >= PRICE;
-    start.innerHTML = `${ICONS.play}${free ? '' : `<span>${PRICE}</span>${COIN}`}`; start.disabled = !can || !play; start.setAttribute('aria-label', free ? L('开始，免费', 'Play for free') : L(`开始，${PRICE} 分`, `Play, ${PRICE} coins`));
-    const limit = cap(), got = wonToday(); day.hidden = limit > 9999; day.innerHTML = `${COIN}<i style="--full:${min(100, (got / limit) * 100)}%"></i>${free ? '✓' : `${got}/${limit}`}`; day.setAttribute('aria-label', L(`今天赚了 ${got}，最多 ${limit}`, `Won today: ${got} of ${limit}`));
+    const can = coins() >= PRICE;
+    start.innerHTML = `${ICONS.play}<span>${PRICE}</span>${COIN}`; start.disabled = !can || !play; start.setAttribute('aria-label', L(`开始，${PRICE} 分`, `Play, ${PRICE} coins`));
     const best = (read(BEST_KEY) || {})[state.activeKidId] || 0;
-    won.innerHTML = ended ? `${game.free ? '' : `<span>${COIN}+${game.coins}</span>`}${game.boxes ? `<span>${ICONS.present}</span>` : ''}<span>${ICONS.foot}${jumps}</span><span class="${game.best ? 'is-best' : ''}">${ICONS.cup}${best}</span>` : best ? `<span>${ICONS.cup}${best}</span>` : '';
+    won.innerHTML = ended ? `${`<span>${COIN}+${game.coins}</span>`}${game.boxes ? `<span>${ICONS.present}</span>` : ''}<span>${ICONS.foot}${jumps}</span><span class="${game.best ? 'is-best' : ''}">${ICONS.cup}${best}</span>` : best ? `<span>${ICONS.cup}${best}</span>` : '';
     card.classList.toggle('is-over', ended); card.hidden = false;
   }
   function over() {
@@ -130,7 +143,7 @@
     play = window.caasiJump.play = made; made.lost.then(() => { if (play === made) box.close(); }); showCard(false);
   }
   function open() {
-    if (box.open || cap() <= 0) return;
+    if (box.open || !allowed()) return;
     window.caasiJump.open = true; AudioEngine.ensure(); AudioEngine.tap(); settle(read(RUN + state.activeKidId)); game = null; jumps = 0; showScore(); card.hidden = hand.hidden = true;
     box.setAttribute('aria-label', L('Chad 跳一跳', 'Jumping game')); $('.jump-close').setAttribute('aria-label', L('关闭', 'Close')); box.showModal(); build();
     AudioEngine.prepare(['jump-wind/1', 'jump-go', 'jump-land/1', 'jump-land/2', 'jump-land/3', 'jump-bell', 'jump-splat', 'jump-fall', 'sparkle', 'coin'].flatMap((n) => (n.includes('/') ? [n] : [1, 2, 3].map((i) => `${n}/${i}`))));
@@ -148,7 +161,7 @@
   box.addEventListener('keydown', (e) => { if (e.code === 'Space' && !card.contains(e.target)) { e.preventDefault(); if (!e.repeat) press('key', when(e)); } }); box.addEventListener('keyup', (e) => { if (e.code === 'Space') release('key', when(e)); });
   document.addEventListener('visibilitychange', () => { if (box.open && document.hidden) drop(); });
 
-  const label = () => { entry.setAttribute('aria-label', L('Chad 跳一跳', 'Jumping game')); entry.classList.toggle('hidden', cap() <= 0); };
+  const label = () => { entry.setAttribute('aria-label', L('Chad 跳一跳', 'Jumping game')); entry.classList.toggle('hidden', !allowed()); };
   const baseRender = window.renderShell; window.renderShell = function (...args) { const res = baseRender.apply(this, args); label(); return res; };
   label(); setTimeout(() => { if (!box.open) settle(read(RUN + state.activeKidId)); }, 4000); // the app was closed in the middle of a game
 })();

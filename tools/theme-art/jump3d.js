@@ -1,6 +1,6 @@
 // The jumping game in 3D: Chad hops from tile to tile. Bundled into chad/jump3d.js by talk3d.mjs.
 // mount(host, { form, hat, outfit, next(n), on(event, data) }) returns { start(), press(at), release(at), cancel(), need, head(), burst(value), destroy(), lost }.
-// next(n) names the n-th tile: { id, small }. caasi-jump.js decides about coins and makes the sounds, this file knows only the jump.
+// next(n) names the n-th tile: { id, small, pays }. A coin floats over a tile that pays. caasi-jump.js decides about coins and makes the sounds, this file knows only the jump.
 import * as THREE from 'three';
 import { at, ball, box, cone, rod, star, turned } from './chad-poly-models.js';
 import { chadModel } from './talk3d.js';
@@ -62,7 +62,7 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
   const { g: model, name } = chadModel(form, hat, outfit), spin = group(), body = group(), turn = group(model), root = group(spin), part = { leg: [], wing: [], eye: [] };
   if (name === 'runner') model.rotation.y = -0.5;
   model.traverse((o) => { if (part[o.userData.part]) part[o.userData.part].push(o); }); model.updateMatrixWorld(true);
-  const size = new THREE.Box3().setFromObject(model), k = min(1.72 / size.max.y, 1.6 / max(1, size.max.x - size.min.x)), tall = size.max.y * k, mid = tall * 0.45;
+  const size = new THREE.Box3().setFromObject(model), k = min(1.2 / size.max.y, 1.12 / max(1, size.max.x - size.min.x)), tall = size.max.y * k, mid = tall * 0.45;
   model.scale.multiplyScalar(k); body.add(turn); spin.add(body); body.position.y = -mid; scene.add(root);
   const rest = new Map(part.wing.map((w) => [w, w.rotation.z])), eyeY = new Map(part.eye.map((e) => [e, e.scale.y]));
   const stars = group(...[0, 1, 2, 3, 4].map(() => { const s = star(0.13, 0xffc53a); s.castShadow = false; return s; })); scene.add(stars);
@@ -78,8 +78,9 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
   const way = []; let count = 0;
   function lay(first) {
     const n = count++, t = next(n), old = way[way.length - 1], hard = clamp((n - 3) / 32, 0, 1), s = first ? 1.12 : clamp(mix(1.06, 0.68, hard) * (t.small || 1) * (0.94 + random() * 0.12), 0.56, 1.12);
-    const g = group(TILES[t.id]()); g.scale.set(s, 1, s); const r = R * s, tile = { id: t.id, g, r, round: ROUND.has(t.id), squash: 0, vel: 0, age: first ? 9 : 0, n };
+    const g = group(TILES[t.id]()); g.scale.set(s, 1, s); const r = R * s, tile = { id: t.id, pays: t.pays || 0, g, r, round: ROUND.has(t.id), squash: 0, vel: 0, age: first ? 9 : 0, n };
     if (old) { const right = way.length < 2 ? true : random() < 0.5, gap = old.r + r + mix(0.35, 0.55, hard) + random() * mix(0.9, 1.75, hard); tile.dir = right ? V(1, 0, 0) : V(0, 0, -1); tile.p = old.p.clone().addScaledVector(tile.dir, gap); } else { tile.dir = V(1, 0, 0); tile.p = V(); }
+    if (tile.pays) { const o = { ...flat, extra: { emissive: 0xc98200, emissiveIntensity: 0.4, roughness: 0.3 } }, big = 1.1 + min(0.7, tile.pays / 110); tile.coin = group(at(disc(0.3, -0.04, 0.04, 0xc7780c, flat, 20), 0, 0, 0, PI / 2), at(disc(0.24, -0.05, 0.05, 0xffc53a, o, 20), 0, 0, 0, PI / 2), ...[0.055, -0.055].map((z) => at(star(0.16, 0xfff1a8), 0, 0, z))); tile.coin.scale.set(big / s, big, big / s); tile.coin.position.y = H + 0.38 + big * 0.3; g.add(tile.coin); }
     g.position.copy(tile.p); scene.add(g); way.push(tile);
     while (way.length > 6) { const gone = way.shift(); gone.g.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); gone.g.removeFromParent(); }
     return tile;
@@ -88,7 +89,7 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
   const inside = (tile, p) => { const x = p.x - tile.p.x, z = p.z - tile.p.z; return tile.round ? Math.hypot(x, z) <= tile.r * 0.98 : max(abs(x), abs(z)) <= tile.r; };
 
   // ----- Playing -----
-  let mode = 'idle', pressed = 0, power = 0, alive = true, time = 0, yaw = 0, yawV = 0, squash = 0, squashV = 0, fly = null, tumble = null, ticks = 0, blink = 2, cheer = 0, shake = 0, streak = 0;
+  let mode = 'idle', pressed = 0, power = 0, alive = true, time = 0, yaw = 0, yawV = 0, squash = 0, squashV = 0, fly = null, tumble = null, ticks = 0, blink = 2, cheer = 0, shake = 0, streak = 0, hop = 9;
   const look0 = V(), lookAt = V(); let snap = true;
   const heading = (d) => Math.atan2(d.x, d.z);
   /** How far he has to go, along the way to the next tile */
@@ -97,20 +98,21 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
   function land() {
     const p = V(fly.to.x, H, fly.to.z), to = goal(), from = here(); root.position.copy(p); spin.quaternion.identity(); fly = null;
     if (inside(to, p)) {
-      const off = Math.hypot(p.x - to.p.x, p.z - to.p.z), perfect = off < PERFECT; streak = perfect ? streak + 1 : 0; squashV = -7; to.vel = 5.5; mode = 'ready'; cheer = perfect ? 0.7 : 0.25;
-      dust(p, perfect ? 12 : 8, 0xffffff); if (perfect) for (let i = 0; i < min(4, streak); i++) ring(p, i % 2 ? 0xffffff : 0xffc53a, to.r * 1.35 + i * 0.3, i * 0.09);
-      const jumped = to.n; paint(jumped); lay(); on('land', { id: to.id, n: jumped, perfect, streak }); return;
+      const off = Math.hypot(p.x - to.p.x, p.z - to.p.z), perfect = off < PERFECT; streak = perfect ? streak + 1 : 0; squashV = -5.5; to.vel = 2.6; hop = 0; mode = 'ready'; cheer = perfect ? 0.7 : 0.25;
+      dust(p, perfect ? 9 : 5, 0xffffff, 1.2); if (perfect) for (let i = 0; i < min(4, streak); i++) ring(p, i % 2 ? 0xffffff : 0xffc53a, to.r * 1.35 + i * 0.3, i * 0.09);
+      if (to.coin) { to.coin.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); to.coin.removeFromParent(); to.coin = null; }
+      const jumped = to.n; paint(jumped); lay(); on('land', { id: to.id, pays: to.pays, n: jumped, perfect, streak }); return;
     }
-    if (inside(from, p)) { squashV = -5; from.vel = 4; mode = 'ready'; streak = 0; dust(p, 5, 0xffffff); on('back'); return; }
+    if (inside(from, p)) { squashV = -4.5; from.vel = 2; hop = 0; mode = 'ready'; streak = 0; dust(p, 5, 0xffffff); on('back'); return; }
     // Beside it: on the edge he tips over, further away he drops like a stone
-    const near = [to, from].find((t) => max(abs(p.x - t.p.x), abs(p.z - t.p.z)) < t.r + 0.3), out = near ? p.clone().sub(near.p).setY(0).normalize() : dirOf.clone();
+    const near = [to, from].find((t) => max(abs(p.x - t.p.x), abs(p.z - t.p.z)) < t.r + 0.24), out = near ? p.clone().sub(near.p).setY(0).normalize() : dirOf.clone();
     const side = near ? (abs(out.x) > abs(out.z) ? V(Math.sign(out.x)) : V(0, 0, Math.sign(out.z))) : out;
     tumble = { t: 0, near, side, axis: V(0, 1, 0).cross(side), from: p.clone(), v: near ? 0 : -5.5 }; mode = 'fall'; on('fall', { near: Boolean(near) });
   }
   const dirOf = V(1, 0, 0);
   function jump(hold) {
     const dir = dirTo().normalize(); dirOf.copy(dir); const d = min(hold, LONGEST) * SPEED, from = root.position.clone();
-    fly = { t: 0, from, to: from.clone().addScaledVector(dir, d), sec: 0.4 + d * 0.05, high: 1.15 + d * 0.28, axis: V(0, 1, 0).cross(dir) }; mode = 'fly'; here().vel = -7; dust(from, 6, 0xffffff, 1.1); on('jump', { power: min(1, hold / LONGEST) });
+    fly = { t: 0, from, to: from.clone().addScaledVector(dir, d), sec: 0.4 + d * 0.05, high: 1.35 + d * 0.27, axis: V(0, 1, 0).cross(dir) }; mode = 'fly'; here().vel = -4; squashV = 5; dust(from, 5, 0xffffff, 0.9); on('jump', { power: min(1, hold / LONGEST) });
   }
 
   let last = performance.now();
@@ -119,31 +121,31 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
     const t1 = performance.now(), dt = min(0.05, (t1 - last) / 1000); last = t1; if (!dt) return; time += dt; cheer -= dt; shake = max(0, shake - dt * 4);
     const hold = mode === 'hold' ? min((t1 - pressed) / 1000, LONGEST) : 0; power = hold / LONGEST;
     if (mode === 'hold') {
-      const want = floor(hold / 0.085); if (want > ticks && hold < LONGEST) { ticks = want; on('tick', { power }); if (ticks % 2) { const a = random() * PI * 2, h = root.position; bit(softBall, 0xffffff, V(h.x + cos(a) * 1.1, H + 0.2 + random(), h.z + sin(a) * 1.1), V(), 0.05, 0.32, { to: V(h.x, H + 0.25, h.z) }); } }
+      const want = floor(hold / 0.085); if (want > ticks && hold < LONGEST) { ticks = want; on('tick', { power }); if (ticks % 2) { const a = random() * PI * 2, h = root.position; bit(softBall, 0xffffff, V(h.x + cos(a) * 0.85, H + 0.15 + random() * 0.8, h.z + sin(a) * 0.85), V(), 0.05, 0.32, { to: V(h.x, H + 0.25, h.z) }); } }
     }
     // Springs: Chad and the tile under him give way together
-    const press = mode === 'hold' ? 0.46 * (1 - exp(-hold * 1.9)) : 0;
-    squashV += ((-press - squash) * (mode === 'hold' ? 420 : 340) - squashV * (mode === 'hold' ? 34 : 15)) * dt; squash += squashV * dt; squash = clamp(squash, -0.6, 0.35);
+    const press = mode === 'hold' ? 0.4 * (1 - exp(-hold * 2.2)) : 0;
+    squashV += ((-press - squash) * (mode === 'hold' ? 520 : 560) - squashV * (mode === 'hold' ? 36 : 21)) * dt; squash += squashV * dt; squash = clamp(squash, -0.6, 0.35);
     for (const t of way) {
-      const aim = t === here() && mode === 'hold' ? press * 0.62 : 0; t.vel += ((aim - t.squash) * 380 - t.vel * (aim ? 34 : 14)) * dt; t.squash = clamp(t.squash + t.vel * dt, -0.25, 0.55); t.age += dt;
+      const aim = t === here() && mode === 'hold' ? press * 0.42 : 0; t.vel += ((aim - t.squash) * 380 - t.vel * (aim ? 34 : 14)) * dt; t.squash = clamp(t.squash + t.vel * dt, -0.25, 0.55); t.age += dt; if (t.coin) { t.coin.rotation.y = time * 3.2; t.coin.position.y += 0.18 * dt * cos(time * 3); }
       const fresh = clamp(t.age / 0.5, 0, 1), y = fresh < 1 ? (1 - fresh) ** 2 * 3.2 * abs(cos(fresh * PI * 1.5)) : 0; t.g.position.y = y; const fat = 1 + t.squash * 0.16; t.g.scale.set((t.r / R) * fat, 1 - t.squash, (t.r / R) * fat);
     }
     let flap = 0.05 * sin(time * 2.4), shut = false;
     if (fly) {
-      fly.t += dt / fly.sec; const u = min(1, fly.t); root.position.lerpVectors(fly.from, fly.to, u); root.position.y = H + 4 * fly.high * u * (1 - u);
-      spin.quaternion.setFromAxisAngle(fly.axis, ease((u - 0.06) / 0.84) * PI * 2); flap = 0.75 + 0.3 * sin(time * 48); squash = mix(squash, 0.12 * sin(u * PI), 0.4);
+      fly.t += dt / fly.sec; const u = min(1, fly.t); root.position.lerpVectors(fly.from, fly.to, u); root.position.y = H + fly.high * (1 - abs(2 * u - 1) ** 2.35); // quick up, then he hangs in the air for a moment
+      spin.quaternion.setFromAxisAngle(fly.axis, ease((u - 0.06) / 0.84) * PI * 2); flap = u < 0.5 ? 0.6 + 0.4 * sin(time * 60) : 0.95 + 0.06 * sin(time * 30); squash = mix(squash, 0.16 * (1 - u), 0.35);
       if (floor(fly.t * 14) !== floor((fly.t - dt / fly.sec) * 14) && u < 0.95) bit(softBall, 0xffffff, root.position.clone().add(V(0, mid * 0.6, 0)), V(), 0.09, 0.35);
       if (u >= 1) land(); else if (u > 0.5 && !fly.sure) { const p = V(fly.to.x, H, fly.to.z); fly.sure = true; if (!inside(goal(), p) && !inside(here(), p)) on('oops'); }
     } else if (mode === 'fall') {
-      const f = tumble; f.t += dt; const lean = f.near ? ease(f.t / 0.42) : 1; if (f.t > (f.near ? 0.34 : 0)) f.v -= 26 * dt; root.position.y += f.v * dt; if (f.near) root.position.copy(V(f.from.x, root.position.y, f.from.z).addScaledVector(f.side, lean * 0.42 + max(0, f.t - 0.42) * 0.9)); else root.position.addScaledVector(f.side, dt * 1.2);
+      const f = tumble; f.t += dt; const lean = f.near ? ease(f.t / 0.42) : 1; if (f.t > (f.near ? 0.34 : 0)) f.v -= 26 * dt; root.position.y += f.v * dt; if (f.near) root.position.copy(V(f.from.x, root.position.y, f.from.z).addScaledVector(f.side, lean * 0.32 + max(0, f.t - 0.42) * 0.9)); else root.position.addScaledVector(f.side, dt * 1.2);
       spin.quaternion.setFromAxisAngle(f.axis, f.near ? lean * 1.5 + max(0, f.t - 0.42) * 3 : f.t * 3); flap = 0.6 + 0.6 * sin(time * 55);
       if (root.position.y <= 0) { root.position.y = 0; mode = 'down'; shake = 1; squashV = -9; dust(root.position, 14, 0xffffff, 2.4); on('splat'); }
     } else if (mode === 'down') { root.position.y = 0; const q = new THREE.Quaternion().setFromAxisAngle(tumble.axis, PI / 2); spin.quaternion.slerp(q, 0.4); shut = true; flap = 0.35 + 0.05 * sin(time * 6); }
-    else { root.position.y = H * (1 - (here() ? here().squash : 0)); if (cheer > 0) flap = 0.6 + 0.4 * sin(time * 40); }
+    else { hop += dt / 0.2; const skip = mode === 'ready' && hop > 0.35 && hop < 1.35 ? 0.13 * sin((hop - 0.35) * PI) : 0; root.position.y = H * (1 - (here() ? here().squash : 0)) + skip; if (cheer > 0) flap = 0.6 + 0.4 * sin(time * 40); }
     // He looks at us while nothing happens and ahead when it counts
     const ahead = heading(mode === 'idle' || mode === 'ready' ? dirTo() : dirOf), us = heading(EYE); let want = mode === 'hold' || fly || mode === 'fall' ? heading(mode === 'hold' ? dirTo() : dirOf) : us + 0.3 * Math.atan2(sin(ahead - us), cos(ahead - us)); if (mode === 'down') want = us;
     yawV += (Math.atan2(sin(want - yaw), cos(want - yaw)) * 170 - yawV * 19) * dt; yaw += yawV * dt; turn.rotation.y = yaw;
-    const s = 1 + squash, w = 1 / sqrt(max(0.4, s)), quiver = mode === 'hold' && power > 0.55 ? sin(time * 90) * 0.012 * power : 0; body.scale.set(w, s, w); body.position.y = -mid; body.position.x = quiver; const low = mode === 'down' ? 0.26 : 0; spin.position.y = mode === 'down' ? mix(spin.position.y, low + 0.12, 0.4) : mid;
+    const s = 1 + squash, w = 1 / sqrt(max(0.4, s)), quiver = mode === 'hold' && power > 0.55 ? sin(time * 90) * 0.012 * power : 0; body.scale.set(w, s, w); body.position.y = -mid; body.position.x = quiver; const low = 0.15; spin.position.y = mode === 'down' ? mix(spin.position.y, low + 0.12, 0.4) : mid;
     turn.rotation.z = mode === 'idle' || mode === 'ready' ? 0.03 * sin(time * 1.6) : 0; if (mode === 'idle') body.scale.y *= 1 + 0.018 * sin(time * 3);
     for (const wing of part.wing) { const r = rest.get(wing); wing.rotation.z = r + (wing.userData.side * 2.1 - r) * clamp(flap, -0.1, 1); }
     blink -= dt; if (blink < 0) blink = 1.6 + random() * 3; for (const e of part.eye) e.scale.y = eyeY.get(e) * (shut || blink < 0.1 ? 0.08 : mode === 'fall' ? 1.35 : mode === 'hold' ? 0.75 : 1); for (const l of part.leg) l.rotation.x = fly ? -0.7 : 0;
@@ -160,7 +162,7 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
     get mode() { return mode; }, get count() { return goal().n; },
     /** Seconds to hold for the middle of the next tile */
     get need() { return Math.hypot(dirTo().x, dirTo().z) / SPEED; },
-    start() { if (mode === 'down' || count > 2) reset(); mode = 'ready'; },
+    start() { reset(); mode = 'ready'; },
     press(now) { if (mode !== 'ready') return false; mode = 'hold'; pressed = now; ticks = 0; return true; },
     release(now) { if (mode !== 'hold') return false; jump(max(0.02, (now - pressed) / 1000)); return true; },
     cancel() { if (mode === 'hold') mode = 'ready'; },

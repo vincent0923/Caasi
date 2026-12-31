@@ -378,7 +378,7 @@ const pushes = [];
       (p, i) => { if (i < 2) return null; const id = (i === 2 ? 'ABC' : 'DEF')[int(3)]; prices[id] = 101 + int(300); return p.evaluate(([t, v]) => { state.tasks.find((q) => q.id === t).basePoints = v; saveState(true, false, 'config'); }, [id, prices[id]]); },
       (p) => p.evaluate(() => { pullFromCloud(true); }),
       (p, i) => { if (offline.has(names[i])) offline.delete(names[i]); else if (rnd() < 0.5) offline.add(names[i]); return null; },
-      async (p, i) => { if (i > 1) return; const [net, lines] = await p.evaluate(() => { const g = caasiJump.pay(); if (!g || g.free) return [0, 0]; g.coins = 15; caasiJump.settle(g); return [5, 2]; }); games += net; booked += lines; }
+      async (p, i) => { if (i > 1) return; const [net, lines] = await p.evaluate(() => { const g = caasiJump.pay(); if (!g) return [0, 0]; g.coins = 15; caasiJump.settle(g); return [5, 2]; }); games += net; booked += lines; }
     ];
     for (let n = 0; n < 70; n++) { const i = int(4); await act[int(6)](all[i], i); if (rnd() < 0.4) await all[0].waitForTimeout(int(120)); }
     names.forEach((n) => offline.delete(n));
@@ -1595,7 +1595,7 @@ const pushes = [];
     const jump = async (extra = 0, only) => { await kid.evaluate(([x, o]) => new Promise((done) => { const r = document.querySelector('.jump-room'), t = performance.now(), sec = o || caasiJump.play.need + x, go = (n, at) => { const e = new PointerEvent(n, { pointerId: 5, clientX: 300, clientY: 500, bubbles: true }); Object.defineProperty(e, 'timeStamp', { value: at }); r.dispatchEvent(e); }; go('pointerdown', t); // the event carries the time, so a busy machine does not spoil the jump
       const wait = () => (performance.now() - t >= sec * 1000 ? (go('pointerup', t + sec * 1000), done()) : setTimeout(wait, 4)); wait(); }), [extra, only]); await kid.waitForFunction(() => ['ready', 'down'].includes(caasiJump.play.mode)); return kid.evaluate(() => caasiJump.play.mode); };
     const book = () => kid.evaluate(() => [state.profile.currentPoints, state.ledger.filter((l) => l.id.startsWith('L-JMP-')).map((l) => [l.id.replace(/^.*?(-WIN|-BOX1)?$/, '$1'), l.points]).reverse()]);
-    await kid.evaluate(() => { caasiJump.force = ['cheese', 'gift', 'gold', 'hay']; }); await open();
+    await open(); await kid.evaluate(() => { caasiJump.force = ['cheese', 'gift', 'gold', 'hay']; });
     if (process.env.SHOT_DIR) { await kid.waitForTimeout(700); await shot(kid, 'jump-open'); }
     await kid.locator('#jump-start').click(); await kid.waitForTimeout(200); eq('a short tap costs nothing', await book(), [100, []]);
     await begin(); eq('a game costs 10', await book(), [90, [['', -10]]]);
@@ -1612,17 +1612,24 @@ const pushes = [];
     // The app dies in the middle of a game
     await kid.evaluate(() => { caasiJump.force = ['gold', 'hay']; }); await begin(); eq('he reaches the gold', await jump(), 'ready'); await settle(kid); await kid.reload(); await kid.waitForFunction(() => window.caasiJump && caasiJump.pay && state.ledger.length >= 5, null, { timeout: 20000 }); await settle(kid);
     eq('closed in the middle: nothing is lost, nothing paid twice', [(await book())[0], await kid.evaluate(() => state.ledger.filter((l) => /-WIN$/.test(l.id)).map((l) => l.points))], [290, [100, 110]]);
-    // 210 won: the day is full
-    await open(); eq('the day is full: free, no price', await kid.locator('#jump-start').textContent(), ''); await begin(); await jump(); await jump(0, 1.6); await kid.waitForFunction(() => !document.querySelector('.jump-card').hidden);
-    eq('a free game books nothing', [(await book())[0], await kid.evaluate(() => state.ledger.length)], [290, 5]);
-    if (process.env.SHOT_DIR) await shot(kid, 'jump-free');
+    // Whatever his skill, the game takes a little in the long run. One game can go either way.
+    const odds = await kid.evaluate(() => { const keep = [state.ledger, state.profile.currentPoints, saveState, renderShell, prizesLeft, localStorage.getItem('caasi_jump_skill_v1')], res = [];
+      saveState = window.renderShell = () => {}; window.prizesLeft = () => []; caasiJump.force = null;
+      for (const hit of [0.5, 0.75, 0.9, 0.97]) { state.ledger = []; state.profile.currentPoints = 1e6; const net = []; localStorage.removeItem('caasi_jump_skill_v1');
+        for (let i = 0; i < 2400; i++) { const at = state.profile.currentPoints, g = caasiJump.pay(); for (let n = 1; ; n++) { const t = caasiJump.next(n); if (Math.random() > hit) break; g.jumps = n; if (t.pays) caasiJump.win(t.pays); } caasiJump.settle(g); net.push(state.profile.currentPoints - at); }
+        const tens = []; for (let i = 0; i < 2400; i += 10) tens.push(net.slice(i, i + 10).reduce((a, b) => a + b, 0)); tens.sort((a, b) => a - b);
+        res.push({ hit, ten: tens.reduce((a, b) => a + b, 0) / 240, p10: tens[24], mid: tens[120], p90: tens[216], won: net.filter((x) => x > 0).length / 2400, best: Math.max(...net) }); }
+      [state.ledger, state.profile.currentPoints, saveState, window.renderShell, window.prizesLeft] = keep; if (keep[5]) localStorage.setItem('caasi_jump_skill_v1', keep[5]); return res; });
+    if (process.env.ODDS) console.table(odds);
+    eq('ten games cost a little on average, for every skill, and single games are won', odds.filter((o) => o.ten < -20 || o.ten > 5 || o.won < 0.2).map((o) => JSON.stringify(o)), []);
+    await open(); await kid.evaluate(() => { caasiJump.force = ['cheese']; }); await begin(); await kid.waitForTimeout(700); if (process.env.SHOT_DIR) await shot(kid, 'jump-coin');
     await kid.locator('.jump-close').click(); eq('closing removes the 3D picture', await kid.evaluate(() => [caasiJump.open, document.querySelectorAll('.jump-room *').length]), [false, 0]);
     // The limit is family config. A phone that comes from an older version must not put its default over the choice of the other parent.
     await mum.evaluate(() => { delete state.configBase.jumpCap; });
-    await dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-jump-cap="500"]').click(); }); await settle(dad); await mum.evaluate(() => { state.tasks[0].basePoints = 150; saveState(true, false, 'config'); }); await settle(mum);
+    await dad.evaluate(() => { openParentSub('settings', 'themes'); document.querySelector('[data-jump-cap="0"]').click(); }); await settle(dad); await mum.evaluate(() => { state.tasks[0].basePoints = 150; saveState(true, false, 'config'); }); await settle(mum);
     if (process.env.SHOT_DIR) await dad.locator('#jump-card').screenshot({ path: `${process.env.SHOT_DIR}/jump-parent.png` });
-    eq('the limit of one parent survives a save of the other', [dbGet(['starquest_families', 'JUMP']).jumpCap, await mum.evaluate(() => state.jumpCap)], [500, 500]);
-    await dad.evaluate(() => { document.querySelector('[data-jump-cap="0"]').click(); }); await settle(dad); await kid.evaluate(() => pullFromCloud(true)); await settle(kid);
+    eq('the choice of one parent survives a save of the other', [dbGet(['starquest_families', 'JUMP']).jumpCap, await mum.evaluate(() => state.jumpCap)], [0, 0]);
+    await kid.evaluate(() => pullFromCloud(true)); await settle(kid);
     eq('a parent can take the game away', await kid.evaluate(() => [state.jumpCap, document.getElementById('jump-btn').offsetParent === null]), [0, true]);
   }
 

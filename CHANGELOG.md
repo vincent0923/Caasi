@@ -2,6 +2,11 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v91 (2026-12-31)
+- The jumping game feels lighter: Chad is 30% smaller, leaves the tile faster, hangs in the air for a moment and lands softly with a small hop. The landing sounds are short and high instead of a thud. The distances are the same.
+- The coins are balanced: every game costs 10 C, and only tiles with a coin over them pay. One game can win a lot or nothing, in the long run about 9 C a game come back, however well he jumps.
+- The daily limit and the free games are gone. Parents can still switch the game off.
+
 ## v90 (2026-12-31)
 - New in the Kid Edition: the jumping game. Hold, let go, and Chad somersaults to the next tile. A game costs 10 C (long press).
 - 20 kinds of low-poly tiles pay 5 to 100 C, the better the rarer. One tile in a hundred is a present: an outfit that waits in the chest.
