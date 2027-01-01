@@ -341,7 +341,7 @@
     if (!heldDone) hintHold(b);
   }, true);
   window.hintHold = (b) => {
-    b.dataset.hint = b.matches('#jump-start') ? L('长按开始', 'Long press to play') : b.matches('#buy-theme-confirm') ? L('长按购买', 'Long press to buy') : b.matches('#confirm-submit-btn, [data-submit-today-review]') ? L('长按送出', 'Long press to send') : L('长按领奖', 'Long press to claim');
+    b.dataset.hint = b.matches('#jump-start') ? L('长按投币', 'Long press to pay') : b.matches('#buy-theme-confirm') ? L('长按购买', 'Long press to buy') : b.matches('#confirm-submit-btn, [data-submit-today-review]') ? L('长按送出', 'Long press to send') : L('长按领奖', 'Long press to claim');
     b.classList.add('hold-hint');
     setTimeout(() => b.classList.remove('hold-hint'), 1800);
   };

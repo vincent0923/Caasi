@@ -629,9 +629,32 @@ button.ufo-day:not(:disabled):active { transform: scale(.92); }
 .jump-won:empty { display: none; }
 .jump-won span { flex: none; display: flex; align-items: center; gap: 7px; } .jump-won img, .jump-won svg { width: 34px; height: 34px; }
 .jump-won .is-best { animation: jumpUp 0.5s 0.4s 3; }
-#jump-start { position: relative; display: flex; align-items: center; gap: 12px; height: 78px; padding: 0 30px; border-radius: 39px; background: #FFD34D; color: #5A3B08; font-size: 28px; font-weight: 800; box-shadow: 0 6px 0 #D99A1B, 0 12px 22px rgba(80, 60, 10, 0.25); overflow: visible; }
+#jump-start { position: relative; display: flex; align-items: center; gap: 12px; height: 84px; padding: 0 24px; border-radius: 18px; background: linear-gradient(#5B6178, #3A3F55); border: 4px solid #252A3D; color: #fff; font-size: 32px; font-weight: 800; box-shadow: 0 6px 0 #1B1F2E, 0 12px 22px rgba(20, 20, 50, 0.3); overflow: visible; }
 #jump-start:disabled { filter: grayscale(1); opacity: 0.6; }
-#jump-start svg { width: 36px; height: 36px; } #jump-start img { width: 30px; }
+#jump-start img { width: 36px; }
+#jump-start i { width: 46px; height: 56px; margin-left: 8px; border-radius: 8px; background: linear-gradient(90deg, transparent 42%, #14060a 42% 58%, transparent 58%) center / 100% 70% no-repeat, #E5383B; animation: jumpGlow 1s infinite alternate; }
+.jump-arcade { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; color: #fff; font-weight: 800; text-align: center; }
+.jump-arcade[hidden] { display: none; }
+.jump-arcade b { font-size: min(13vw, 64px); line-height: 1.1; color: #FFE14D; -webkit-text-stroke: 10px #B3262C; paint-order: stroke fill; }
+.jump-arcade.is-insert { padding-top: 17vh; } .jump-arcade.is-insert b { animation: jumpBlink 1.1s steps(1) infinite; }
+.jump-arcade.is-count { padding-top: 13vh; }
+.jump-arcade strong { font-size: min(44vw, 230px); line-height: 1.05; -webkit-text-stroke: 16px #3A3550; paint-order: stroke fill; animation: jumpCount 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.jump-arcade.is-hurt { padding-top: 15vh; }
+.jump-arcade q { quotes: none; max-width: 86vw; padding: 16px 24px; border-radius: 24px; background: #fff; color: #3A3550; font-size: min(7.5vw, 36px); box-shadow: 0 8px 22px rgba(40, 40, 80, 0.2); position: relative; animation: jumpCard2 0.4s 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.jump-arcade q::after { content: ''; position: absolute; left: 50%; top: 99%; margin-left: -12px; border: 12px solid transparent; border-top-color: #fff; }
+@keyframes jumpCard2 { from { transform: scale(0.3); opacity: 0; } }
+.jump-arcade.is-coin { justify-content: center; background: rgba(20, 22, 45, 0.5); }
+.jump-door { width: 250px; padding: 22px 0 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; border-radius: 22px; border: 6px solid #252A3D; background: linear-gradient(#666D86, #3E4359); box-shadow: 0 16px 40px rgba(10, 10, 30, 0.45); animation: jumpDoor 0.25s ease-out; }
+.jump-door em { font-style: normal; font-size: 27px; color: #FFE14D; } .jump-door small { font-size: 24px; }
+.jump-slot { position: relative; width: 120px; height: 150px; border-radius: 16px; background: linear-gradient(90deg, transparent 44%, #14060a 44% 56%, transparent 56%) center / 100% 74% no-repeat, #E5383B; box-shadow: inset 0 0 0 5px #8E1D23, 0 0 26px rgba(255, 70, 70, 0.7); }
+.jump-slot u { position: absolute; left: 50%; top: 50%; width: 104px; height: 104px; margin: -52px; animation: jumpCoin 0.62s forwards; } .jump-slot u img { width: 100%; height: 100%; }
+.jump-door.is-paid .jump-slot { background-color: #3DB45A; box-shadow: inset 0 0 0 5px #24783A, 0 0 34px rgba(90, 255, 130, 0.9); } .jump-door.is-paid { animation: jumpKnock 0.25s; } .jump-door.is-paid u { display: none; } .jump-door.is-paid em { animation: jumpBlink 0.3s steps(1) infinite; }
+@keyframes jumpGlow { to { background-color: #FF6B5E; box-shadow: 0 0 16px rgba(255, 90, 80, 0.9); } }
+@keyframes jumpBlink { 60% { opacity: 0; } }
+@keyframes jumpCount { from { transform: scale(1.7); opacity: 0; } }
+@keyframes jumpDoor { from { transform: translateY(40px) scale(0.85); opacity: 0; } }
+@keyframes jumpKnock { 30% { transform: translateY(6px) rotate(-1deg); } 65% { transform: translateY(-3px) rotate(1deg); } }
+@keyframes jumpCoin { 0% { transform: translate(-90px, 46vh) scale(1.5) rotate(-200deg); } 62% { transform: translate(0, 0) scale(1) rotate(0); } 76% { transform: scaleX(0.16); clip-path: inset(0); } 100% { transform: scaleX(0.16) scaleY(0.72) translateY(6px); opacity: 0.1; } }
 .jump-hand { position: absolute; left: 50%; bottom: 13vh; width: 74px; height: 74px; margin-left: -20px; pointer-events: none; }
 .jump-hand::before { content: ''; position: absolute; left: -9px; top: -15px; width: 48px; height: 48px; border-radius: 50%; border: 5px solid #fff; animation: jumpRing 1.6s infinite; }
 .jump-hand svg { width: 100%; height: 100%; animation: jumpHand 1.6s infinite; transform-origin: 20% 10%; }

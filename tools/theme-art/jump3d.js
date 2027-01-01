@@ -1,5 +1,5 @@
 // The jumping game in 3D: Chad hops from tile to tile. Bundled into chad/jump3d.js by talk3d.mjs.
-// mount(host, { form, hat, outfit, next(n), on(event, data) }) returns { start(), press(at), release(at), cancel(), need, head(), burst(value), destroy(), lost }.
+// mount(host, { form, hat, outfit, next(n), on(event, data) }) returns { start(), resume(), hurt(), press(at), release(at), cancel(), need, head(), burst(value), destroy(), lost }.
 // next(n) names the n-th tile: { id, small, pays }. A coin floats over a tile that pays. caasi-jump.js decides about coins and makes the sounds, this file knows only the jump.
 import * as THREE from 'three';
 import { at, ball, box, cone, rod, star, turned } from './chad-poly-models.js';
@@ -65,6 +65,26 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
   const size = new THREE.Box3().setFromObject(model), k = min(1.2 / size.max.y, 1.12 / max(1, size.max.x - size.min.x)), tall = size.max.y * k, mid = tall * 0.45;
   model.scale.multiplyScalar(k); body.add(turn); spin.add(body); body.position.y = -mid; scene.add(root);
   const rest = new Map(part.wing.map((w) => [w, w.rotation.z])), eyeY = new Map(part.eye.map((e) => [e, e.scale.y]));
+  // ----- He gave up: Chad from close by, with a bump on his head and a plaster on it -----
+  let sorry = null;
+  function hurt() {
+    if (sorry) return; const { g: m } = chadModel(form, '', ''), face = group(m), SKIN = { jitter: 0, tint: 0.02 }; if (name === 'runner') m.rotation.y = -0.5; m.scale.multiplyScalar(k); m.updateMatrixWorld(true);
+    const from = new THREE.Box3().setFromObject(m), wide = from.max.x - from.min.x, x = (from.max.x + from.min.x) / 2 + wide * 0.17, ray = new THREE.Raycaster(V(x, from.max.y + 1, 0.06), V(0, -1, 0)), on = ray.intersectObject(m, true)[0], top = on ? on.point.y : from.max.y * 0.9;
+    const bump = group(at(ball(0.17, 0.25, 0.17, 0xf2525a, { detail: 2, jitter: 0 }), 0, 0.1, 0), at(ball(0.11, 0.1, 0.11, 0xff8f8f, { detail: 2, jitter: 0 }), 0, 0.27, 0.02));
+    const strip = (a) => { const q = group(at(box(0.32, 0.1, 0.035, 0xf0c08a, SKIN), 0, 0, 0), at(box(0.1, 0.085, 0.045, 0xfff3de, SKIN), 0, 0, 0)); q.rotation.z = a; return q; }, plaster = at(group(strip(0.75), strip(-0.75)), 0, 0.17, 0.165, -0.25); bump.add(plaster); bump.position.set(x, top, 0.02); bump.rotation.z = -0.2; face.add(bump);
+    const cheek = ray.ray; cheek.origin.set((from.max.x + from.min.x) / 2 - wide * 0.24, from.max.y * 0.5, 4); cheek.direction.set(0, 0, -1); const skin = ray.intersectObject(m, true)[0]; if (skin) { const q = strip(-0.5); q.scale.setScalar(0.75); q.position.copy(skin.point).add(V(0, 0, 0.02)); q.rotation.y = -0.35; face.add(q); }
+    const eyes = [], wings = []; m.traverse((o) => { if (o.userData.part === 'eye') eyes.push([o, o.scale.y]); if (o.userData.part === 'wing') wings.push([o, o.rotation.z]); });
+    sorry = { g: group(face), face, bump, eyes, wings, t: 0 }; sorry.g.position.copy(root.position).setY(0); sorry.g.rotation.y = heading(EYE); scene.add(sorry.g); way.forEach((t) => { t.g.visible = false; }); root.visible = false; mode = 'hurt'; edge = null; sweat = 0;
+  }
+  function healed() { if (!sorry) return; sorry.g.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); sorry.g.removeFromParent(); sorry = null; root.visible = true; way.forEach((t) => { t.g.visible = true; }); camera.zoom = 1; camera.updateProjectionMatrix(); }
+  /** He sways, blinks slowly, holds his head, and the bump throbs */
+  function suffer(dt) {
+    const s = sorry, t = (s.t += dt), throb = 1 + 0.16 * max(0, sin(t * 7)) ** 3, grow = ease((t - 0.25) / 0.3); s.bump.scale.setScalar(max(0.001, grow * (1 + 0.5 * sin(PI * clamp((t - 0.25) / 0.45, 0, 1))) * throb));
+    s.face.rotation.set(0.05 * sin(t * 2.2), 0.28 * sin(t * 1.3), 0.11 * sin(t * 2.6)); const sob = 1 - 0.05 * abs(sin(t * 5)) * (sin(t * 1.1) > 0 ? 1 : 0.2); s.face.scale.set(1 / sqrt(sob), sob, 1 / sqrt(sob));
+    s.eyes.forEach(([e, y], i) => { e.scale.y = y * (sin(t * 1.9 + i * 0.25) > 0.75 ? 0.08 : 0.55); }); s.wings.forEach(([o, z], i) => { const side = o.userData.side; o.rotation.z = z + (side * 2.1 - z) * (i ? 0.85 + 0.08 * sin(t * 9) : 0.08); });
+  }
+  const tear = new THREE.LatheGeometry([[0, -1], [0.6, -0.8], [0.8, -0.3], [0.55, 0.3], [0, 1.5]].map(([x, y]) => new THREE.Vector2(x, y)), 8);
+  const drops = group(...[[-0.34, 0.05], [0.36, 0.12], [-0.12, 0.3]].map(([x, y]) => { const m = at(new THREE.Mesh(tear, new THREE.MeshStandardMaterial({ color: 0x58bdf5, emissive: 0x2a8fd0, emissiveIntensity: 0.5, roughness: 0.25 })), x, y, 0); m.scale.setScalar(0.1); return m; })); drops.rotation.y = -PI / 4; scene.add(drops); // sweat round his head, seen from the camera
   const stars = group(...[0, 1, 2, 3, 4].map(() => { const s = star(0.13, 0xffc53a); s.castShadow = false; return s; })); scene.add(stars);
 
   // ----- Small things that fly about -----
@@ -88,26 +108,48 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
   const here = () => way[way.length - 2], goal = () => way[way.length - 1];
   const inside = (tile, p) => { const x = p.x - tile.p.x, z = p.z - tile.p.z; return tile.round ? Math.hypot(x, z) <= tile.r * 0.98 : max(abs(x), abs(z)) <= tile.r; };
 
+  const REACH = 0.28; // this far beside a tile he still gets hold of the edge
+  /** Where his feet are when he only just caught the edge (`inner`: how far from the edge), or null */
+  function grip(tile, p, inner = 0.03) {
+    const x = p.x - tile.p.x, z = p.z - tile.p.z, edge = tile.r - inner, d = tile.round ? Math.hypot(x, z) : max(abs(x), abs(z)); if (d > tile.r + REACH) return null;
+    return tile.round ? V(tile.p.x + x * min(1, edge / d), H, tile.p.z + z * min(1, edge / d)) : V(tile.p.x + clamp(x, -edge, edge), H, tile.p.z + clamp(z, -edge, edge));
+  }
+
   // ----- Playing -----
-  let mode = 'idle', pressed = 0, power = 0, alive = true, time = 0, yaw = 0, yawV = 0, squash = 0, squashV = 0, fly = null, tumble = null, ticks = 0, blink = 2, cheer = 0, shake = 0, streak = 0, hop = 9;
+  let mode = 'idle', pressed = 0, power = 0, alive = true, time = 0, yaw = 0, yawV = 0, squash = 0, squashV = 0, fly = null, tumble = null, edge = null, sweat = 0, ticks = 0, blink = 2, cheer = 0, shake = 0, streak = 0, hop = 9;
   const look0 = V(), lookAt = V(); let snap = true;
   const heading = (d) => Math.atan2(d.x, d.z);
   /** How far he has to go, along the way to the next tile */
   const dirTo = () => { const d = goal().p.clone().sub(root.position); d.y = 0; return d; };
-  function reset() { [...way].forEach((t) => { t.g.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); t.g.removeFromParent(); }); way.length = 0; count = 0; lay(true); lay(); root.position.set(0, H, 0); spin.quaternion.identity(); fly = tumble = null; squash = squashV = streak = 0; mode = 'idle'; snap = true; paint(0); }
+  function reset() { healed(); [...way].forEach((t) => { t.g.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); t.g.removeFromParent(); }); way.length = 0; count = 0; lay(true); lay(); root.position.set(0, H, 0); spin.quaternion.identity(); fly = tumble = edge = null; sweat = 0; squash = squashV = streak = 0; mode = 'idle'; snap = true; paint(0); }
   function land() {
     const p = V(fly.to.x, H, fly.to.z), to = goal(), from = here(); root.position.copy(p); spin.quaternion.identity(); fly = null;
-    if (inside(to, p)) {
-      const off = Math.hypot(p.x - to.p.x, p.z - to.p.z), perfect = off < PERFECT; streak = perfect ? streak + 1 : 0; squashV = -5.5; to.vel = 2.6; hop = 0; mode = 'ready'; cheer = perfect ? 0.7 : 0.25;
-      dust(p, perfect ? 9 : 5, 0xffffff, 1.2); if (perfect) for (let i = 0; i < min(4, streak); i++) ring(p, i % 2 ? 0xffffff : 0xffc53a, to.r * 1.35 + i * 0.3, i * 0.09);
-      if (to.coin) { to.coin.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); to.coin.removeFromParent(); to.coin = null; }
-      const jumped = to.n; paint(jumped); lay(); on('land', { id: to.id, pays: to.pays, n: jumped, perfect, streak }); return;
-    }
-    if (inside(from, p)) { squashV = -4.5; from.vel = 2; hop = 0; mode = 'ready'; streak = 0; dust(p, 5, 0xffffff); on('back'); return; }
-    // Beside it: on the edge he tips over, further away he drops like a stone
-    const near = [to, from].find((t) => max(abs(p.x - t.p.x), abs(p.z - t.p.z)) < t.r + 0.24), out = near ? p.clone().sub(near.p).setY(0).normalize() : dirOf.clone();
-    const side = near ? (abs(out.x) > abs(out.z) ? V(Math.sign(out.x)) : V(0, 0, Math.sign(out.z))) : out;
-    tumble = { t: 0, near, side, axis: V(0, 1, 0).cross(side), from: p.clone(), v: near ? 0 : -5.5 }; mode = 'fall'; on('fall', { near: Boolean(near) });
+    if (inside(to, p)) return arrive(to, p, Math.hypot(p.x - to.p.x, p.z - to.p.z) < PERFECT);
+    if (inside(from, p)) return stay(from, p);
+    // Only just beside it: he hangs on, sweats and makes it. Further away he drops like a stone
+    const tile = [to, from].find((t) => grip(t, p));
+    if (tile) { const foot = grip(tile, p), x = p.x - tile.p.x, z = p.z - tile.p.z, side = tile.round ? V(x, 0, z).normalize() : abs(x) > abs(z) ? V(Math.sign(x)) : V(0, 0, Math.sign(z)); edge = { t: 0, tile, from: p.clone(), foot, side, axis: V(0, 1, 0).cross(side), home: grip(tile, p, tile.r * 0.45), drop: 0 }; tile.vel = 2; mode = 'edge'; streak = 0; on('edge'); return; }
+    tumble = { t: 0, side: dirOf.clone(), axis: V(0, 1, 0).cross(dirOf), v: -5.5 }; mode = 'fall'; on('fall');
+  }
+  function arrive(to, p, perfect, saved = false) {
+    streak = perfect ? streak + 1 : 0; squashV = saved ? -3.5 : -5.5; to.vel = saved ? 1 : 2.6; hop = saved ? 9 : 0; mode = 'ready'; cheer = perfect ? 0.7 : saved ? 0 : 0.25;
+    if (!saved) dust(p, perfect ? 9 : 5, 0xffffff, 1.2); if (perfect) for (let i = 0; i < min(4, streak); i++) ring(p, i % 2 ? 0xffffff : 0xffc53a, to.r * 1.35 + i * 0.3, i * 0.09);
+    if (to.coin) { to.coin.traverse((o) => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); to.coin.removeFromParent(); to.coin = null; }
+    const jumped = to.n; paint(jumped); lay(); on('land', { id: to.id, pays: to.pays, n: jumped, perfect, streak, saved });
+  }
+  function stay(from, p, saved = false) { squashV = saved ? -3.5 : -4.5; from.vel = saved ? 1 : 2; hop = saved ? 9 : 0; mode = 'ready'; streak = 0; if (!saved) dust(p, 5, 0xffffff); on('back', { saved }); }
+  /** On the edge: he leans out, rows with his wings, nearly goes, pulls himself up and breathes out */
+  const STRUGGLE = 1.15, PULL = 0.3;
+  function struggle(dt) {
+    const e = edge; e.t += dt; const pull = ease((e.t - STRUGGLE) / PULL), fade = 1 - pull, lean = (0.42 * ease(e.t / 0.16) + 0.3 * sin(e.t * 11) * ease(e.t / 0.3) + 0.22 * ease((e.t - 0.7) / 0.3)) * fade, roll = 0.2 * sin(e.t * 17) * fade;
+    const foot = e.from.clone().lerp(e.foot, ease(e.t / 0.12)).lerp(e.home, pull); foot.y = H * (1 - e.tile.squash) + 0.22 * sin(PI * clamp((e.t - STRUGGLE) / PULL, 0, 1));
+    spin.quaternion.setFromAxisAngle(e.axis, lean).multiply(new THREE.Quaternion().setFromAxisAngle(e.side, roll));
+    root.position.copy(foot).add(V(0, mid, 0).applyQuaternion(spin.quaternion)).sub(V(0, mid, 0)); // he turns about his feet, not about his belly
+    e.drop -= dt; if (e.drop < 0 && pull < 0.5) { e.drop = 0.075; const a = random() * PI * 2, h = root.position.clone().add(V(0, mid, 0)).add(V(0, tall - mid, 0).applyQuaternion(spin.quaternion)); bit(tear, 0x58bdf5, h, V(cos(a) * 1.3, 1.9 + random(), sin(a) * 1.3), 0.085, 0.6, { fall: 9 }); }
+    if (e.t < STRUGGLE + PULL) return;
+    edge = null; spin.quaternion.identity(); root.position.copy(e.home); sweat = 1.1;
+    const b = root.position.clone().add(V(-0.3, mid * 1.25, 0.3)); for (let i = 0; i < 7; i++) bit(softBall, 0xffffff, b, V(-1.1 - random() * 0.8, 0.25 + random() * 0.5, 1.1 + random() * 0.8), 0.06 + i * 0.012, 0.75, { wait: i * 0.05 });
+    if (e.tile === goal()) arrive(e.tile, root.position, false, true); else stay(e.tile, root.position, true);
   }
   const dirOf = V(1, 0, 0);
   function jump(hold) {
@@ -135,10 +177,10 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
       fly.t += dt / fly.sec; const u = min(1, fly.t); root.position.lerpVectors(fly.from, fly.to, u); root.position.y = H + fly.high * (1 - abs(2 * u - 1) ** 2.35); // quick up, then he hangs in the air for a moment
       spin.quaternion.setFromAxisAngle(fly.axis, ease((u - 0.06) / 0.84) * PI * 2); flap = u < 0.5 ? 0.6 + 0.4 * sin(time * 60) : 0.95 + 0.06 * sin(time * 30); squash = mix(squash, 0.16 * (1 - u), 0.35);
       if (floor(fly.t * 14) !== floor((fly.t - dt / fly.sec) * 14) && u < 0.95) bit(softBall, 0xffffff, root.position.clone().add(V(0, mid * 0.6, 0)), V(), 0.09, 0.35);
-      if (u >= 1) land(); else if (u > 0.5 && !fly.sure) { const p = V(fly.to.x, H, fly.to.z); fly.sure = true; if (!inside(goal(), p) && !inside(here(), p)) on('oops'); }
-    } else if (mode === 'fall') {
-      const f = tumble; f.t += dt; const lean = f.near ? ease(f.t / 0.42) : 1; if (f.t > (f.near ? 0.34 : 0)) f.v -= 26 * dt; root.position.y += f.v * dt; if (f.near) root.position.copy(V(f.from.x, root.position.y, f.from.z).addScaledVector(f.side, lean * 0.32 + max(0, f.t - 0.42) * 0.9)); else root.position.addScaledVector(f.side, dt * 1.2);
-      spin.quaternion.setFromAxisAngle(f.axis, f.near ? lean * 1.5 + max(0, f.t - 0.42) * 3 : f.t * 3); flap = 0.6 + 0.6 * sin(time * 55);
+      if (u >= 1) land(); else if (u > 0.5 && !fly.sure) { const p = V(fly.to.x, H, fly.to.z); fly.sure = true; if (!grip(goal(), p) && !grip(here(), p)) on('oops'); }
+    } else if (mode === 'edge') { flap = 0.6 + 0.6 * sin(time * 50); struggle(dt); } else if (mode === 'fall') {
+      const f = tumble; f.t += dt; f.v -= 26 * dt; root.position.y += f.v * dt; root.position.addScaledVector(f.side, dt * 1.2);
+      spin.quaternion.setFromAxisAngle(f.axis, f.t * 3); flap = 0.6 + 0.6 * sin(time * 55);
       if (root.position.y <= 0) { root.position.y = 0; mode = 'down'; shake = 1; squashV = -9; dust(root.position, 14, 0xffffff, 2.4); on('splat'); }
     } else if (mode === 'down') { root.position.y = 0; const q = new THREE.Quaternion().setFromAxisAngle(tumble.axis, PI / 2); spin.quaternion.slerp(q, 0.4); shut = true; flap = 0.35 + 0.05 * sin(time * 6); }
     else { hop += dt / 0.2; const skip = mode === 'ready' && hop > 0.35 && hop < 1.35 ? 0.13 * sin((hop - 0.35) * PI) : 0; root.position.y = H * (1 - (here() ? here().squash : 0)) + skip; if (cheer > 0) flap = 0.6 + 0.4 * sin(time * 40); }
@@ -148,11 +190,14 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
     const s = 1 + squash, w = 1 / sqrt(max(0.4, s)), quiver = mode === 'hold' && power > 0.55 ? sin(time * 90) * 0.012 * power : 0; body.scale.set(w, s, w); body.position.y = -mid; body.position.x = quiver; const low = 0.15; spin.position.y = mode === 'down' ? mix(spin.position.y, low + 0.12, 0.4) : mid;
     turn.rotation.z = mode === 'idle' || mode === 'ready' ? 0.03 * sin(time * 1.6) : 0; if (mode === 'idle') body.scale.y *= 1 + 0.018 * sin(time * 3);
     for (const wing of part.wing) { const r = rest.get(wing); wing.rotation.z = r + (wing.userData.side * 2.1 - r) * clamp(flap, -0.1, 1); }
-    blink -= dt; if (blink < 0) blink = 1.6 + random() * 3; for (const e of part.eye) e.scale.y = eyeY.get(e) * (shut || blink < 0.1 ? 0.08 : mode === 'fall' ? 1.35 : mode === 'hold' ? 0.75 : 1); for (const l of part.leg) l.rotation.x = fly ? -0.7 : 0;
-    stars.visible = mode === 'down'; if (stars.visible) { const h = root.position.clone().addScaledVector(tumble.side, mid + 0.35); stars.position.set(h.x, 0.75, h.z); stars.children.forEach((o, i) => { const a = (i / 5) * PI * 2 + time * 4; o.position.set(cos(a) * 0.5, 0.1 * sin(a * 2), sin(a) * 0.5); o.rotation.y = time * 5; }); }
+    blink -= dt; if (blink < 0) blink = 1.6 + random() * 3; for (const e of part.eye) e.scale.y = eyeY.get(e) * (shut || blink < 0.1 || sweat > 0.25 ? 0.08 : mode === 'fall' || mode === 'edge' ? 1.35 : mode === 'hold' ? 0.75 : 1); for (const l of part.leg) l.rotation.x = fly ? -0.7 : 0;
+    sweat = max(0, sweat - dt); drops.visible = mode === 'edge' || sweat > 0;
+    if (drops.visible) { const q = spin.quaternion; drops.position.copy(root.position).add(V(0, mid, 0)).add(V(0, (tall - mid) * 0.8, 0).applyQuaternion(q)); drops.children.forEach((m, i) => { const t = (time * 1.9 + i * 0.33) % 1; m.scale.setScalar(0.1 * min(1, t * 5) * (mode === 'edge' ? 1 : min(1, sweat * 2))); m.position.y = [0.05, 0.12, 0.3][i] + 0.1 - t * 0.22; }); }
+    if (sorry) suffer(dt);
+    stars.visible = mode === 'down' || mode === 'hurt'; if (stars.visible) { const h = root.position.clone(); if (mode === 'down') h.addScaledVector(tumble.side, mid + 0.35); stars.position.set(h.x, mode === 'down' ? 0.75 : tall + 0.22, h.z); stars.children.forEach((o, i) => { const a = (i / 5) * PI * 2 + time * 4; o.position.set(cos(a) * 0.5, 0.1 * sin(a * 2), sin(a) * 0.5); o.rotation.y = time * 5; }); }
     for (const m of [...bits.children]) { const u = m.userData; u.t += dt; if (u.t < 0) continue; const q = u.t / u.life; if (q >= 1) { if (m.geometry === ringGeo) m.material.dispose(); m.removeFromParent(); continue; } if (u.grow) { m.scale.setScalar(u.r * (0.35 + 0.65 * (1 - (1 - q) ** 3))); m.material.opacity = 1 - q; continue; } if (u.to) m.position.lerpVectors(u.from, u.to, q * q); else { u.v.y -= u.fall * dt; m.position.addScaledVector(u.v, dt); if (!u.fall) u.v.multiplyScalar(exp(-dt * 4)); } m.rotation.y += u.spinBy * dt; m.rotation.x += u.spinBy * 0.6 * dt; m.scale.setScalar(u.r * (u.to ? 1 : min(1, q * 12) * (1 - max(0, q - 0.6) / 0.4))); }
     // The camera follows the middle between here and there
-    lookAt.copy(here().p).lerp(goal().p, 0.5); if (mode === 'down' || mode === 'fall') lookAt.lerp(root.position, 0.4); lookAt.y = 0.75; if (snap) { look0.copy(lookAt); snap = false; } else look0.lerp(lookAt, 1 - exp(-dt * 5));
+    lookAt.copy(here().p).lerp(goal().p, 0.5); if (mode === 'down' || mode === 'fall') lookAt.lerp(root.position, 0.4); lookAt.y = 0.75; if (mode === 'hurt') { lookAt.copy(root.position).setY(tall * 0.42); camera.zoom += (3.1 - camera.zoom) * (1 - exp(-dt * 7)); camera.updateProjectionMatrix(); } if (snap) { look0.copy(lookAt); snap = false; } else look0.lerp(lookAt, 1 - exp(-dt * 5));
     camera.position.copy(look0).add(EYE); if (shake > 0) camera.position.add(V(sin(time * 70) * 0.09 * shake, cos(time * 83) * 0.09 * shake, 0)); camera.lookAt(camera.position.x - EYE.x, camera.position.y - EYE.y, camera.position.z - EYE.z);
     sun.position.copy(look0).add(SUN); sun.target.position.copy(look0); floorMesh.position.set(look0.x, 0, look0.z); renderer.render(scene, camera);
   }
@@ -162,7 +207,12 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
     get mode() { return mode; }, get count() { return goal().n; },
     /** Seconds to hold for the middle of the next tile */
     get need() { return Math.hypot(dirTo().x, dirTo().z) / SPEED; },
+    /** The same for a jump that only just catches the far edge (for tests) */
+    get edge() { return this.need + (goal().r + REACH / 2) / SPEED; },
     start() { reset(); mode = 'ready'; },
+    hurt,
+    /** After a fall: back on the tile he came from, everything else stays */
+    resume() { if (mode !== 'down') return; const t = here(); root.position.set(t.p.x, H, t.p.z); spin.quaternion.identity(); spin.position.y = mid; tumble = null; streak = 0; squashV = 6; hop = 0; t.vel = 2; mode = 'ready'; dust(root.position, 9, 0xffffff, 1.4); },
     press(now) { if (mode !== 'ready') return false; mode = 'hold'; pressed = now; ticks = 0; return true; },
     release(now) { if (mode !== 'hold') return false; jump(max(0.02, (now - pressed) / 1000)); return true; },
     cancel() { if (mode === 'hold') mode = 'ready'; },
@@ -175,6 +225,6 @@ export function mount(host, { form = 8, hat = '', outfit = '', next, on = () => 
       if (value === 'gift' || value >= 50) for (let i = 0; i < 3; i++) ring(p, 0xffc53a, 1.6 + i * 0.5, i * 0.1);
     },
     lost: new Promise((done) => canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (alive) done(); })),
-    destroy() { alive = false; watch.disconnect(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); [softBall, chip, coinGeo, ringGeo].forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); skies.forEach((d) => d.remove()); }
+    destroy() { alive = false; watch.disconnect(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); [tear, softBall, chip, coinGeo, ringGeo].forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); skies.forEach((d) => d.remove()); }
   };
 }

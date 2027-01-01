@@ -2,6 +2,12 @@
 
 Entries for v35–v54 were reconstructed from the git history.
 
+## v93 (2027-01-01)
+- The jumping game is an arcade machine now, and so is its icon: a coin drops into the slot before every game. After a fall a countdown asks CONTINUE?; another 10 C and he goes on where he was.
+- Who gives up sees Chad with a bump and a plaster on his head, to a sad trombone.
+- Landing on the very edge is no fall any more: he rows with his wings, sweats, pulls himself up and says phew.
+- About three times as many coins, each worth 2 to 100 C by chance. Most are small, because the balance stays: about even after 30 games. Single games differ more than before.
+
 ## v92 (2026-12-31)
 - Talking Chad has seven voices, from low and scary to high and friendly: a giant, a zombie, Gollum, an old man, the chicken, a mermaid and a mouse. Every reply takes another one by chance, on the phone too.
 

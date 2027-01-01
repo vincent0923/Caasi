@@ -209,6 +209,8 @@
     'chad-cough'(n) { const o = make(0.85); [0.08, 0.4].forEach((t, i) => { air(o, t, 0.16, line([0, 1500], [0.16, 700]), 0.9, (x) => exp(-x * 24) * 0.9); say(o, t + 0.01, 0.17, [[0, 190 + n * 10], [1, 120]], [[0, 620, 1250], [1, 430, 1100]], 0.8 - i * 0.2, { rough: 0.35, breath: 0.5, r: 0.09 }); }); return room(o, 0.08); },
     'chad-bubbles'(n) { const o = make(0.9); for (let i = 0; i < 6 + n; i++) { const f = rnd(420, 1300), t = 0.03 + i * 0.075 + rnd(0, 0.03); whistle(o, t, 0.07, line([0, f], [0.07, f * 1.9]), (x) => hump(0.07, 0.008, 0.04)(x) * rnd(0.35, 0.6), 0.02); } return room(o, 0.35); }
   });
+  /** The square tone of an old arcade machine */
+  function chip(o, at, f, sec, gain, wob = 0) { const s = floor(at * SR), n = min(o.length - s, floor(sec * SR)); let ph = 0, y = 0; for (let i = 0; i < n; i++) { const t = i / SR; ph = (ph + (f * (1 + wob * sin(t * 38))) / SR) % 1; y += ((ph < 0.5 ? 1 : -1) - y) * 0.45; o[s + i] += y * gain * min(1, t * 400, (sec - t) * 60) * exp((-2.2 * t) / sec); } }
   // The jumping game (caasi-jump.js). Bells and landings are played faster or slower for higher and lower notes.
   Object.assign(R, {
     /** A rubber band is pulled tighter and tighter, with a ratchet that clicks faster and faster. Cut off when he jumps. */
@@ -219,12 +221,32 @@
     'jump-go'() { const o = make(0.6); whistle(o, 0, 0.2, line([0, 480], [0.2, 1650]), (t) => hump(0.2, 0.006, 0.12)(t) * 0.6, 0.03); voice(o, 0, 0.18, (t) => 240 + 160 * exp(-t * 9) + 40 * sin(t * 110) * exp(-t * 10), [[flat(420), 90, 1], [flat(1300), 160, 0.5]], (t) => exp(-t * 22) * 0.5); air(o, 0.03, 0.36, line([0, 700], [0.16, 2400], [0.36, 900]), 2, (t) => hump(0.36, 0.1, 0.2)(t) * 0.35); return room(o, 0.08); },
     'jump-land'() { const o = make(0.45); thump(o, 0, 150, 0.07, 0.45); strike(o, 0.001, [[520, 0.07, 1], [1180, 0.04, 0.5], [2100, 0.02, 0.3]], 0.6, 0.3); strike(o, 0.2, [[760, 0.05, 1], [1600, 0.03, 0.4]], 0.18, 0.3); air(o, 0, 0.06, flat(2600), 0.9, (t) => exp(-t * 70) * 0.25); return room(o, 0.1); },
     'jump-bell'() { const o = make(1.1); strike(o, 0, [[1047, 0.9, 1], [2094, 0.5, 0.35], [2888, 0.3, 0.3], [5650, 0.1, 0.15]], 0.6, 0.12); strike(o, 0.055, [[1568, 0.7, 0.6], [3136, 0.3, 0.2]], 0.5, 0.05); return room(o, 0.22); },
+    /** A coin rolls into the slot, drops through, and the machine wakes up */
+    'jump-insert'() {
+      const o = make(1.7); strike(o, 0.02, metal(1900), 0.35, 0.05); for (let i = 0; i < 9; i++) strike(o, 0.12 + i * 0.045, metal(2500 + i * 60), 0.1 + i * 0.01, 0.1);
+      strike(o, 0.58, metal(1500), 0.5, 0.08); thump(o, 0.6, 130, 0.1, 0.7); strike(o, 0.7, metal(1150), 0.35, 0.1); strike(o, 0.76, wood(420), 0.5, 0.3);
+      [[0.84, 988, 0.09], [0.93, 1319, 0.55]].forEach(([t, f, d]) => chip(o, t, f, d, 0.3)); return room(o, 0.06);
+    },
+    'jump-count'() { const o = make(0.3); chip(o, 0, 523, 0.14, 0.4); return o; },
+/** Wah, wah, wah, waaaah: a trombone with a mute, and a small cluck of his own at the end */
+    'jump-over'() {
+      const o = make(3.5); [[0, 0.36, 233], [0.44, 0.36, 220], [0.88, 0.36, 208], [1.32, 1.3, 196]].forEach(([at, sec, f], i) => { const last = i === 3, wah = (t) => (last ? 0.5 + 0.5 * sin(t * 15 - 1.2) : sin((PI * t) / sec));
+        voice(o, at, sec, (t) => f * (1 + (last ? 0.03 * sin(t * 15) - 0.12 * max(0, t - 0.7) : -0.03 * (1 - min(1, t * 12)))), [[(t) => 330 + 620 * wah(t), 100, 1], [(t) => 900 + 900 * wah(t), 160, 0.7], [flat(2500), 260, 0.25]], hump(sec, 0.03, last ? 0.35 : 0.08), { edge: 0.5, breath: 0.03 }); });
+      say(o, 2.78, 0.1, [[0, 430], [1, 360]], [[0, 620, 1300], [1, 480, 1100]], 0.6, { r: 0.04 }); say(o, 2.95, 0.34, [[0, 470], [0.3, 560], [1, 300]], [[0, 520, 1400], [0.4, 760, 1500], [1, 400, 1000]], 0.7, { rough: 0.1, r: 0.15 }); return room(o, 0.14);
+    },
+    /** On the edge: wo-wo-wo-woah, and his feet scrabble */
+    'jump-edge'(n) {
+      const o = make(1.5), f = 400 + n * 25; for (let i = 0; i < 5; i++) { const t = 0.02 + i * 0.2, up = i % 2 ? 1.28 : 0.95; say(o, t, 0.17, [[0, f * up], [0.5, f * up * 1.18], [1, f * up * 0.9]], [[0, 380, 800], [0.5, 690, 1150], [1, 420, 850]], 0.7 + i * 0.07, { rough: 0.05, r: 0.05 }); }
+      say(o, 1.03, 0.38, [[0, f * 1.1], [0.7, f * 1.75], [1, f * 1.6]], [[0, 420, 1700], [1, 330, 2100]], 0.9, { rough: 0.12, r: 0.08 }); for (let i = 0; i < 13; i++) strike(o, 0.05 + i * 0.078, wood(820 + (i % 3) * 130), 0.14, 0.25); return room(o, 0.08);
+    },
+    /** Phew: made it */
+    'jump-phew'(n) { const o = make(1.15), f = 400 + n * 22; air(o, 0, 0.12, line([0, 2600], [0.12, 1500]), 1, (x) => hump(0.12, 0.02, 0.05)(x) * 0.35); say(o, 0.09, 0.62, [[0, f * 1.15], [0.18, f * 1.3], [1, f * 0.58]], [[0, 420, 1900], [0.35, 400, 1500], [1, 300, 850]], 0.9, { breath: 0.3, r: 0.3 }); air(o, 0.14, 0.85, line([0, 1900], [0.85, 750]), 1.3, (x) => hump(0.85, 0.12, 0.55)(x) * 0.5); return room(o, 0.1); },
     'jump-fall'() { const o = make(0.95); whistle(o, 0, 0.75, (t) => (1500 * exp(-t * 2.1) + 130) * (1 + 0.03 * sin(t * 55)), (t) => hump(0.75, 0.02, 0.12)(t) * 0.5, 0.04); return room(o, 0.12); },
     'jump-splat'() { const o = make(0.9); thump(o, 0, 55, 0.35, 1.3); air(o, 0, 0.14, line([0, 1800], [0.14, 300]), 0.8, (t) => exp(-t * 28)); strike(o, 0.002, [[180, 0.16, 1], [420, 0.08, 0.5]], 0.5, 0.5); cackle(o, 0.17, 420, 0.75); return room(o, 0.14); }
   });
   function finish(o, peak) { let m = 0; for (const v of o) m = max(m, abs(v)); const k = m ? peak / m : 0, n = o.length, e = min(n, 900); for (let i = 0; i < n; i++) o[i] *= k * min(1, (n - i) / e); return o; }
   // Loudness against each other: small taps stay small
-  const LOUD = { 'jump-wind': 0.32, 'jump-go': 0.45, 'jump-land': 0.42, 'jump-bell': 0.3, 'jump-fall': 0.3, 'jump-splat': 0.65, hit: 0.85, blast: 0.9, tap: 0.3, tick: 0.16, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
+  const LOUD = { 'jump-wind': 0.32, 'jump-go': 0.45, 'jump-land': 0.42, 'jump-bell': 0.3, 'jump-fall': 0.3, 'jump-edge': 0.5, 'jump-insert': 0.5, 'jump-count': 0.28, 'jump-over': 0.55, 'jump-phew': 0.6, 'jump-splat': 0.65, hit: 0.85, blast: 0.9, tap: 0.3, tick: 0.16, peep: 0.3, chirp: 0.25, crow: 0.4, moo: 0.4, ribbit: 0.35, snore: 0.3, rustle: 0.3, thock: 0.35, knock: 0.35, plop: 0.35, boing: 0.25, crackle: 0.25, strum: 0.35, sparkle: 0.25, cluck: 0.4, coo: 0.35, whoosh: 0.35, tink: 0.45, ufo: 0.4, beam: 0.35, rocket: 0.3, lock: 0.25, missile: 0.6, thunder: 0.7, boom: 0.65, shot: 0.8 };
   window.caasiSound = {
     rate: SR, names: Object.keys(R),
     make(name, n = 1) { seed = (n * 7919 + name.length * 104729 + name.charCodeAt(0) * 31) >>> 0; for (let i = 0; i < 5; i++) rand(); return finish(R[name](n), LOUD[name] || (name.startsWith('hum-') ? 0.5 : 0.55)); },
